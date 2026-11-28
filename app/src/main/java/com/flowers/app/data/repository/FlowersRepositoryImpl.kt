@@ -542,27 +542,47 @@ class FlowersRepositoryImpl(
                 )
             }
 
-            // 1. Визначаємо вкладення через currentMessageId та ChatAttachmentDao із суворою перевіркою належності рослині
+            // 1. Сувора валідація currentMessageId (якщо передано) та визначення вкладення через ChatAttachmentDao:
+            // Якщо currentMessageId != null, до виклику Gemini обов'язково перевіряємо:
+            // - повідомлення фізично існує в Room (не видалене);
+            // - повідомлення належить саме переданому plantId;
+            // - роль повідомлення — MessageRole.USER (не MODEL);
+            // - статус повідомлення — MessageStatus.SENDING (вже надіслані SENT або ERROR без процедури Retry відхиляються).
+            // Якщо currentMessageId == null, зберігається сумісність із текстовими викликами без прив'язки до збереженої репліки.
             var verifiedAttachment: ChatAttachmentEntity? = null
             if (currentMessageId != null) {
-                val currentMsg = chatMessageDao?.getById(currentMessageId)
-                if (currentMsg != null && currentMsg.plantId != plantId) {
+                val msgDao = chatMessageDao
+                    ?: return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                        "DAO повідомлень чату не ініціалізовано."
+                    )
+
+                val currentMsg = msgDao.getById(currentMessageId)
+                    ?: return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                        "Повідомлення з ID $currentMessageId не знайдено або його було видалено."
+                    )
+
+                if (currentMsg.plantId != plantId) {
                     return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
                         "Повідомлення не належить обраній рослині."
                     )
                 }
 
+                if (currentMsg.role != MessageRole.USER) {
+                    return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                        "Надсилати до ШІ дозволено лише повідомлення користувача (USER)."
+                    )
+                }
+
+                if (currentMsg.status != MessageStatus.SENDING) {
+                    return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                        "Повідомлення має неприпустимий для відправки статус (${currentMsg.status}). Повторна відправка можлива лише через процедуру Retry."
+                    )
+                }
+
                 val candidateAttachment = chatAttachmentDao?.getAttachmentForMessage(currentMessageId)
                 if (candidateAttachment != null) {
-                    // Якщо для currentMessageId існує вкладення, повідомлення зобов'язане існувати і належати саме цій рослині
-                    if (currentMsg == null || currentMsg.plantId != plantId) {
-                        return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
-                            "Вкладення повідомлення не належить обраній рослині."
-                        )
-                    }
-
                     // Перевіряємо безпеку canonical path, належність папці plant_<plantId> та фізичну наявність JPEG
-                    when (val availability = chatPhotoManager.checkPhotoAvailability(candidateAttachment.filePath, expectedPlantId = plantId)) {
+                    when (chatPhotoManager.checkPhotoAvailability(candidateAttachment.filePath, expectedPlantId = plantId)) {
                         is ChatPhotoAvailability.InvalidPath -> {
                             return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
                                 "Некоректний або небезпечний шлях до фотографії чату."

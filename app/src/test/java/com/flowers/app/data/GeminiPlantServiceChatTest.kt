@@ -228,15 +228,17 @@ class GeminiPlantServiceChatTest {
 
     @Test
     fun `concurrentCallsForSamePlant rejectsSecondCall`() = runBlocking {
+        val firstCallEntered = CompletableDeferred<Unit>()
         val gate = CompletableDeferred<Unit>()
         val s = service(chatGenerator = { _, _ ->
+            firstCallEntered.complete(Unit)
             gate.await()
             "Відповідь після затримки"
         })
         val prompt = PlantChatContextBuilder.buildPrompt(testPlant(), emptyList(), emptyList(), "Питання", "uk")
 
         val job1 = async { s.sendPlantChatMessage(prompt, plantId = 100L) }
-        delay(50) // Даємо першому запиту захопити Mutex
+        firstCallEntered.await() // Детермінований бар'єр без випадкових затримок
 
         // Другий одночасний запит для тієї ж рослини
         val result2 = s.sendPlantChatMessage(prompt, plantId = 100L)

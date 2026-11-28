@@ -558,16 +558,16 @@
   1. Синхронізовано `main` (`2dbde6b`) та створено гілку `feat/task-056-gemini-multimodal`.
   2. Перевірено офіційну документацію Gemini API (`gemini-3.5-flash-lite.md`, `whats-new-gemini-3.6.md`, `tokens.md`) та бінарні сигнатури установленого SDK `firebase-ai:18.2.0` (`GenerativeModel`, `GenerateContentResponse.usageMetadata`, `CountTokensResponse`, `GenerationConfig`).
   3. Оновлено `PlantChatContextBuilder`: підтримка режимів «Тільки текст», «Текст + фото» та «Тільки фото» (автоматичне локалізоване питання для `uk`, `en`, `de`, `ru`, `es`), текстовий маркер `[Додано фото]` для попередніх фото-повідомлень в історії без повторного завантаження старих JPEG та без витоку шляхів, посилення `systemInstruction` щодо візуальної чесності та захисту від ін'єкцій.
-  4. Оновлено `PlantChatResult.kt`: додано `PlantChatTokenUsage` та `PlantChatTokenEstimator` для обліку `promptTokens`, `outputTokens`, `totalTokens`, `precountedPromptTokens` і орієнтовних токенів фото-запиту на основі `UsageMetadata` та `countTokens` без логування приватних даних.
+  4. Оновлено `PlantChatResult.kt`: додано `PlantChatTokenUsage` та `PlantChatTokenEstimator` із чітким розмежуванням фактичних значень `usageMetadata` (`isEstimatedFallback = false`), фактичного попереднього підрахунку `countTokens` (`precountedPromptTokens`) та приблизної оцінки `PlantChatTokenEstimator` (`isEstimatedFallback = true`, коли серверні значення відсутні), без логування приватних даних.
   5. Оновлено `GeminiPlantService.kt`: у `chatGenerationConfig` прибрано застарілий параметр `temperature = 0.4f` (інші AI-функції не змінювалися), додано мультимодальний `sendPlantChatMessage` із декодуванням JPEG у `Bitmap` і гарантованим `bitmap.recycle()`, контрольовані помилки при відсутньому або пошкодженому JPEG без тихого текстового фолбеку, метод `countPlantChatTokens`, збережено таймаут 20 с, прокидання `CancellationException` та `PlantSafetyGuardrail`.
-  6. Оновлено `FlowersRepositoryImpl.sendPlantChatMessage`: визначення вкладення через `currentMessageId` і `ChatAttachmentDao`, перевірка належності рослині та безпечності шляху (`ChatPhotoManager.checkPhotoAvailability`), читання й передавання фото під `chatPhotoManager.withPhotoInUse`.
-  7. Створено тест-сьют `MultimodalPlantChatIntegrationTest.kt` (20 сценаріїв) і доповнено `PlantChatContextBuilderTest.kt`, `GeminiPlantServiceChatTest.kt` та `AndroidChatPhotoManagerTest.kt`.
+  6. Оновлено `FlowersRepositoryImpl.sendPlantChatMessage`: додано сувору валідацію `currentMessageId` до виклику Gemini (перевірка існування повідомлення в Room, належності `plantId`, ролі `MessageRole.USER` та дозволеного статусу `MessageStatus.SENDING` із забороною повтору `SENT`/`ERROR` без процедури Retry та збереженням сумісності для `currentMessageId == null`), визначення вкладення через `ChatAttachmentDao`, перевірку безпечності шляху (`ChatPhotoManager.checkPhotoAvailability`), читання й передавання фото під `chatPhotoManager.withPhotoInUse`.
+  7. Створено тест-сьют `MultimodalPlantChatIntegrationTest.kt` (21 тест, включно з усіма 8 детермінованими перевірками `currentMessageId`) і доповнено `PlantChatContextBuilderTest.kt`, `GeminiPlantServiceChatTest.kt` (без випадкових затримок) та `AndroidChatPhotoManagerTest.kt`.
 - **Тестування та верифікація:**
-  - JVM unit-тести: **369 / 369 PASSED** (100% успішно).
+  - JVM unit-тести: **370 / 370 PASSED** (100% успішно).
   - Android інструментальні тести: **66 / 66 PASSED** на ізольованому емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 0 failures, 0 skipped). Емулятор зупинено (`emu kill`).
-  - Збірка: `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (`app-release.aab` = 17 718 916 байт).
+  - Збірка: `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (~17.7 МБ).
 - **Статус завдань:**
-  - `TASK-056 / PR №45 (Gemini Multimodal Service)` — РЕАЛІЗОВАНО, ПЕРЕДАНО НА CI ТА НЕЗАЛЕЖНИЙ QA-АУДИТ.
+  - `TASK-056 / PR №45 (Gemini Multimodal Service)` — ОНОВЛЕНО ПІСЛЯ ВИПРАВЛЕНЬ, ПЕРЕДАНО НА CI ТА ПОВТОРНИЙ НЕЗАЛЕЖНИЙ QA-АУДИТ.
   - `TASK-056` загалом залишається ВІДКРИТИМ.
 - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався (ізольовано через `ANDROID_SERIAL=emulator-5554`), конфігурації Firebase, Billing, Google Play Console, схема Room v5 (`5.json`), `ChatPhotoManager`, `ChatViewModel` та Compose UI не змінювалися.
 

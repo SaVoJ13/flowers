@@ -251,16 +251,16 @@
        - Використовується чинна модель `gemini-3.5-flash-lite` (сумісність підтверджена документацією Gemini API та `firebase-ai:18.2.0`).
        - У `chatGenerationConfig` прибрано застарілий параметр `temperature = 0.4f` згідно з `gemini-api-guides/whats-new-gemini-3.6.md` (`responseMimeType = "text/plain"`, `maxOutputTokens = 350`). Конфігурація `defaultModel` для інших AI-функцій не змінювалася.
        - Декодування перевіреного JPEG у `Bitmap` із гарантованим `bitmap.recycle()` у `finally`, контрольована помилка `ServiceError` при відсутньому або пошкодженому фото без тихого фолбеку на текст, таймаут 20 с, прокидання `CancellationException`, санітизація через `PlantSafetyGuardrail`.
-       - Структуроване вимірювання токенів (`promptTokens`, `outputTokens`, `totalTokens`, `precountedPromptTokens`, `approximatePhotoRequestTokens`) через `UsageMetadata` та `countTokens` без логування приватних даних. Відкрита дія O-1 залишається за Власником.
+       - Структуроване вимірювання токенів (`promptTokens`, `outputTokens`, `totalTokens`, `precountedPromptTokens`, `approximatePhotoRequestTokens`, `isEstimatedFallback`) без логування приватних даних із чітким розмежуванням джерел: `usageMetadata` — фактичні значення, коли вони надійшли від SDK (`isEstimatedFallback = false`); `countTokens` — фактичний попередній підрахунок при виклику методу; `PlantChatTokenEstimator` — приблизна оцінка, якщо серверних значень немає (`isEstimatedFallback = true`, не представляється як гарантовано фактична). Відкрита дія O-1 залишається за Власником.
     3. **Інтеграція з репозиторієм (`FlowersRepositoryImpl.sendPlantChatMessage`):**
-       - Визначення вкладення виключно через `currentMessageId` та `ChatAttachmentDao` (зовнішні файлові шляхи не приймаються як довірені).
-       - Перевірка належності повідомлення й вкладення конкретній рослині, перевірка `ChatPhotoAvailability` та захист активного файла через `chatPhotoManager.withPhotoInUse`.
+       - Сувора валідація `currentMessageId` (якщо `currentMessageId != null`) перед зверненням до Gemini: перевірка фізичного існування повідомлення в Room, належності переданому `plantId`, ролі `MessageRole.USER` та статусу `MessageStatus.SENDING` (заборона повторної відправки вже завершеного `SENT` або `ERROR` без процедури `beginChatMessageRetry`). Збережено сумісність із викликами `currentMessageId == null` для текстового чату без прив'язки до збереженої репліки.
+       - Визначення вкладення виключно через `currentMessageId` та `ChatAttachmentDao` (зовнішні файлові шляхи не приймаються як довірені), перевірка `ChatPhotoAvailability` та захист активного файла через `chatPhotoManager.withPhotoInUse`.
   - **Тестування та верифікація:**
-    - 369/369 JVM unit-тестів (100% pass, включно з 20 обов'язковими сценаріями в `MultimodalPlantChatIntegrationTest`).
+    - 370/370 JVM unit-тестів (100% pass, включно з 21 тестом у `MultimodalPlantChatIntegrationTest` із усіма 8 детермінованими перевірками `currentMessageId` без випадкових затримок).
     - 66/66 Android інструментальних тестів на ізольованому емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 100% pass).
     - `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (~17.7 МБ).
   - **Статус завдань:**
-    - `TASK-056 / PR №45 (Gemini Multimodal Service)` — РЕАЛІЗОВАНО, ПЕРЕДАНО НА CI ТА НЕЗАЛЕЖНИЙ QA-АУДИТ.
+    - `TASK-056 / PR №45 (Gemini Multimodal Service)` — ОНОВЛЕНО ПІСЛЯ ВИПРАВЛЕНЬ, ПЕРЕДАНО НА CI ТА ПОВТОРНИЙ НЕЗАЛЕЖНИЙ QA-АУДИТ.
     - `PR №46..47` — ЗАБЛОКОВАНО ДО ОКРЕМОГО ПОГОДЖЕННЯ ВЛАСНИКА.
     - `TASK-056` загалом залишається ВІДКРИТИМ.
   - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався. Схема Room v5 (`5.json`), `ChatPhotoManager`, `ChatViewModel` та Compose UI не змінювалися.

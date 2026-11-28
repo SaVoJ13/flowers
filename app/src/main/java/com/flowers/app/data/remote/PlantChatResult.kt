@@ -4,11 +4,17 @@ import com.flowers.app.domain.PlantChatPrompt
 import kotlin.math.ceil
 
 /**
- * Метрики фактичного (через `UsageMetadata` / `countTokens` Firebase AI Logic) та орієнтовного
- * споживання токенів для запиту персонального ШІ-чату (TASK-056 / PR №45).
+ * Метрики споживання токенів для запиту персонального ШІ-чату (TASK-056 / PR №45).
  *
- * Важливо: оцінка для запиту з фотографією (~2000 токенів для зображення 1536 px + текстовий контекст)
- * є розрахунковим орієнтиром і НЕ є жорстко гарантованою для конкретної версії моделі.
+ * Чітке розмежування джерел значень:
+ * 1. `usageMetadata` ([sdkPromptTokens], [sdkOutputTokens], [sdkTotalTokens] у `GenerateContentResponse.usageMetadata`) —
+ *    **фактичні серверні значення**, коли вони надійшли у відповіді від Firebase AI Logic SDK.
+ * 2. `countTokens` ([precountedPromptTokens] із `GenerativeModel.countTokens`) —
+ *    **фактичний попередній підрахунок**, коли цей метод SDK було викликано.
+ * 3. [PlantChatTokenEstimator] — **приблизна локальна оцінка**, яка використовується виключно як фолбек
+ *    ([isEstimatedFallback] == `true`), якщо серверні значення `usageMetadata` відсутні (наприклад, у мок-тестах).
+ *    Приблизні значення (зокрема орієнтир ~2000 токенів для фото-запиту) НЕ є гарантовано фактичними.
+ *
  * Повні промпти, зображення або приватні дані рослин ніколи не записуються в журнали.
  */
 data class PlantChatTokenUsage(
@@ -17,12 +23,16 @@ data class PlantChatTokenUsage(
     val totalTokens: Int = 0,
     val precountedPromptTokens: Int? = null,
     val approximatePhotoRequestTokens: Int = 0,
-    val hasPhoto: Boolean = false
+    val hasPhoto: Boolean = false,
+    val isEstimatedFallback: Boolean = true
 )
 
 /**
- * Чистий калькулятор орієнтовного обсягу токенів та агрегатор метаданих `UsageMetadata` / `countTokens`
- * без логування приватного вмісту.
+ * Калькулятор **приблизної локальної оцінки** обсягу токенів та агрегатор фактичних метаданих
+ * `usageMetadata` і `countTokens` без логування приватного вмісту.
+ *
+ * Важливо: розрахунки цього класу є лише приблизною оцінкою на випадок відсутності серверних значень
+ * від SDK і ніколи не повинні трактуватися як гарантована фактична токенізація сервера Gemini.
  */
 object PlantChatTokenEstimator {
     const val TOKENS_PER_IMAGE_TILE = 258
@@ -56,8 +66,10 @@ object PlantChatTokenEstimator {
     }
 
     /**
-     * Формує підсумкову структуру [PlantChatTokenUsage], пріоритизуючи офіційні значення
-     * `usageMetadata` та `countTokens` із Firebase AI Logic SDK, якщо вони присутні.
+     * Формує підсумкову структуру [PlantChatTokenUsage]:
+     * - якщо надійшли фактичні серверні значення `usageMetadata` ([sdkPromptTokens] / [sdkTotalTokens]),
+     *   використовує їх і встановлює `isEstimatedFallback = false`;
+     * - якщо серверні значення відсутні, використовує приблизну локальну оцінку (`isEstimatedFallback = true`).
      */
     fun buildUsage(
         prompt: PlantChatPrompt,
@@ -79,6 +91,7 @@ object PlantChatTokenEstimator {
             0
         }
 
+        val hasActualSdkUsage = (sdkPromptTokens != null && sdkTotalTokens != null)
         val resolvedPromptTokens = sdkPromptTokens
             ?: precountedTokens
             ?: (approxTextPromptTokens + approxImageTokens)
@@ -90,12 +103,9 @@ object PlantChatTokenEstimator {
             outputTokens = resolvedOutputTokens,
             totalTokens = resolvedTotalTokens,
             precountedPromptTokens = precountedTokens,
-            approximatePhotoRequestTokens = if (hasPhoto) {
-                sdkTotalTokens ?: approxPhotoTotal
-            } else {
-                0
-            },
-            hasPhoto = hasPhoto
+            approximatePhotoRequestTokens = if (hasPhoto) approxPhotoTotal else 0,
+            hasPhoto = hasPhoto,
+            isEstimatedFallback = !hasActualSdkUsage
         )
     }
 }

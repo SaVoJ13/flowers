@@ -958,5 +958,177 @@ class MultimodalPlantChatIntegrationTest {
         assertEquals(1510, service.countPlantChatTokens(prompt, bitmap = dummyBmp))
         assertEquals(1032, PlantChatTokenEstimator.estimateImageTokens(1536, 1152)) // 2x2 тайли по 258 токенів
         assertEquals(258, PlantChatTokenEstimator.estimateImageTokens(384, 384)) // <= 384 px = 1 тайл (258 токенів)
+
+        // Розмежування фактичних серверних usageMetadata та приблизної оцінки PlantChatTokenEstimator
+        val usageFromSdk = PlantChatTokenEstimator.buildUsage(
+            prompt = prompt,
+            replyText = "Відповідь",
+            hasPhoto = true,
+            sdkPromptTokens = 1400,
+            sdkOutputTokens = 35,
+            sdkTotalTokens = 1435,
+            precountedTokens = 1400
+        )
+        assertFalse("When SDK usageMetadata is present, isEstimatedFallback must be false", usageFromSdk.isEstimatedFallback)
+        assertEquals(1400, usageFromSdk.promptTokens)
+        assertEquals(1435, usageFromSdk.totalTokens)
+
+        val usageEstimatedFallback = PlantChatTokenEstimator.buildUsage(
+            prompt = prompt,
+            replyText = "Відповідь",
+            hasPhoto = true,
+            sdkPromptTokens = null,
+            sdkOutputTokens = null,
+            sdkTotalTokens = null,
+            precountedTokens = null
+        )
+        assertTrue("When SDK usageMetadata is absent, isEstimatedFallback must be true", usageEstimatedFallback.isEstimatedFallback)
+        assertTrue(usageEstimatedFallback.approximatePhotoRequestTokens > 0)
+    }
+
+    // 21. Сувора валідація currentMessageId: всі 8 детермінованих перевірок життєвого циклу повідомлення
+    @Test
+    fun `test 21 - strict currentMessageId validation enforces existence plant ownership USER role and SENDING status`() = runBlocking {
+        val repo = createRepository()
+        val src = createGalleryJpeg("validation_test.jpg", 1200, 900)
+
+        // 1) currentMessageId вказує на видалене або неіснуюче повідомлення — Gemini не викликається
+        val deletedMsgId = repo.insertChatMessage(
+            ChatMessageEntity(plantId = 1L, role = MessageRole.USER, content = "Буде видалено", status = MessageStatus.SENDING)
+        )
+        repo.clearChatHistory(1L)
+        capturedCalls.clear()
+
+        val resDeleted = repo.sendPlantChatMessage(
+            plantId = 1L,
+            userQuestion = "Буде видалено",
+            language = "uk",
+            currentMessageId = deletedMsgId
+        )
+        assertTrue("Deleted messageId must be rejected", resDeleted is PlantChatResult.ServiceError)
+        assertTrue((resDeleted as PlantChatResult.ServiceError).message.contains("не знайдено або його було видалено"))
+        assertEquals("Gemini must NOT be called for deleted message", 0, capturedCalls.size)
+
+        // 2) currentMessageId належить іншій рослині (plantId = 2L при виклику для plantId = 1L) — виклик відхиляється
+        val plant2MsgId = repo.insertChatMessage(
+            ChatMessageEntity(plantId = 2L, role = MessageRole.USER, content = "Питання рослини 2", status = MessageStatus.SENDING)
+        )
+        val resWrongPlant = repo.sendPlantChatMessage(
+            plantId = 1L,
+            userQuestion = "Питання рослини 2",
+            language = "uk",
+            currentMessageId = plant2MsgId
+        )
+        assertTrue("Cross-plant messageId must be rejected", resWrongPlant is PlantChatResult.ServiceError)
+        assertTrue((resWrongPlant as PlantChatResult.ServiceError).message.contains("не належить обраній рослині"))
+        assertEquals("Gemini must NOT be called for wrong plant message", 0, capturedCalls.size)
+
+        // 3) currentMessageId вказує на повідомлення з роллю MODEL — виклик відхиляється
+        val modelMsgId = repo.insertChatMessage(
+            ChatMessageEntity(plantId = 1L, role = MessageRole.MODEL, content = "Відповідь моделі", status = MessageStatus.SENDING)
+        )
+        val resModelRole = repo.sendPlantChatMessage(
+            plantId = 1L,
+            userQuestion = "Відповідь моделі",
+            language = "uk",
+            currentMessageId = modelMsgId
+        )
+        assertTrue("MODEL role messageId must be rejected", resModelRole is PlantChatResult.ServiceError)
+        assertTrue((resModelRole as PlantChatResult.ServiceError).message.contains("USER"))
+        assertEquals("Gemini must NOT be called for MODEL message", 0, capturedCalls.size)
+
+        // 4) currentMessageId вказує на USER зі статусом SENT (або ERROR без процедури Retry) — повтор без Retry відхиляється
+        val sentUserMsgId = repo.insertChatMessage(
+            ChatMessageEntity(plantId = 1L, role = MessageRole.USER, content = "Вже надіслане питання", status = MessageStatus.SENT)
+        )
+        val resAlreadySent = repo.sendPlantChatMessage(
+            plantId = 1L,
+            userQuestion = "Вже надіслане питання",
+            language = "uk",
+            currentMessageId = sentUserMsgId
+        )
+        assertTrue("USER message with SENT status must be rejected", resAlreadySent is PlantChatResult.ServiceError)
+        assertTrue((resAlreadySent as PlantChatResult.ServiceError).message.contains("неприпустимий для відправки статус"))
+        assertEquals("Gemini must NOT be called for already SENT message", 0, capturedCalls.size)
+
+        val errorUserMsgId = repo.insertChatMessage(
+            ChatMessageEntity(plantId = 1L, role = MessageRole.USER, content = "Помилкове без Retry", status = MessageStatus.ERROR)
+        )
+        val resErrorWithoutRetry = repo.sendPlantChatMessage(
+            plantId = 1L,
+            userQuestion = "Помилкове без Retry",
+            language = "uk",
+            currentMessageId = errorUserMsgId
+        )
+        assertTrue("USER message with ERROR status without beginChatMessageRetry must be rejected", resErrorWithoutRetry is PlantChatResult.ServiceError)
+        assertEquals("Gemini must NOT be called for ERROR message without Retry", 0, capturedCalls.size)
+
+        // 5) USER SENDING — текстовий запит працює
+        val validTextMsgId = repo.insertChatMessage(
+            ChatMessageEntity(plantId = 1L, role = MessageRole.USER, content = "Валідний текстовий запит", status = MessageStatus.SENDING)
+        )
+        val resValidText = repo.sendPlantChatMessage(
+            plantId = 1L,
+            userQuestion = "Валідний текстовий запит",
+            language = "uk",
+            currentMessageId = validTextMsgId
+        )
+        assertTrue("Valid USER SENDING text request must succeed", resValidText is PlantChatResult.Success)
+        assertEquals(1, capturedCalls.size)
+        assertFalse(capturedCalls.last().bitmapProvided)
+
+        // 6) USER SENDING із фотографією — мультимодальний запит працює
+        val validPhotoSaved = repo.saveUserMessageWithPhoto(1L, "Валідний фото-запит", src).getOrThrow()
+        assertEquals(MessageRole.USER, validPhotoSaved.message.role)
+        assertEquals(MessageStatus.SENDING, validPhotoSaved.message.status)
+        val resValidPhoto = repo.sendPlantChatMessage(
+            plantId = 1L,
+            userQuestion = "Валідний фото-запит",
+            language = "uk",
+            currentMessageId = validPhotoSaved.message.id
+        )
+        assertTrue("Valid USER SENDING photo request must succeed", resValidPhoto is PlantChatResult.Success)
+        assertEquals(2, capturedCalls.size)
+        assertTrue(capturedCalls.last().bitmapProvided)
+
+        // 7) USER ERROR після успішного beginChatMessageRetry переходить у SENDING і повторно надсилається з тим самим JPEG
+        val savedPhotoPath = validPhotoSaved.primaryPhoto!!.filePath
+        val savedPhotoMd5 = calculateMd5(File(savedPhotoPath))
+        repo.updateChatMessageStatus(validPhotoSaved.message.id, MessageStatus.ERROR, "Тимчасовий збій")
+
+        // Без beginChatMessageRetry повтор відхиляється:
+        val rejectedBeforeRetry = repo.sendPlantChatMessage(
+            plantId = 1L,
+            userQuestion = "Валідний фото-запит",
+            language = "uk",
+            currentMessageId = validPhotoSaved.message.id
+        )
+        assertTrue(rejectedBeforeRetry is PlantChatResult.ServiceError)
+        assertEquals(2, capturedCalls.size)
+
+        // Після beginChatMessageRetry статус переходить у SENDING і запит успішно виконується з тим самим JPEG:
+        assertTrue(repo.beginChatMessageRetry(validPhotoSaved.message.id, 1L))
+        assertEquals(MessageStatus.SENDING, repo.getChatMessageById(validPhotoSaved.message.id)?.status)
+        val resAfterRetry = repo.sendPlantChatMessage(
+            plantId = 1L,
+            userQuestion = "Валідний фото-запит",
+            language = "uk",
+            currentMessageId = validPhotoSaved.message.id
+        )
+        assertTrue("After beginChatMessageRetry, request must succeed", resAfterRetry is PlantChatResult.Success)
+        assertEquals(3, capturedCalls.size)
+        assertTrue(capturedCalls.last().bitmapProvided)
+        assertEquals("Same JPEG file must be reused without modification", savedPhotoMd5, calculateMd5(File(savedPhotoPath)))
+
+        // 8) currentMessageId == null — збережена попередня поведінка текстового чату без прив'язки до збереженої репліки
+        val resLegacyNullId = repo.sendPlantChatMessage(
+            plantId = 1L,
+            userQuestion = "Запит без currentMessageId",
+            language = "uk",
+            currentMessageId = null
+        )
+        assertTrue("Null currentMessageId text request must remain supported", resLegacyNullId is PlantChatResult.Success)
+        assertEquals(4, capturedCalls.size)
+        assertFalse(capturedCalls.last().bitmapProvided)
     }
 }

@@ -35,4 +35,5 @@
     <string name="chat_navigate_back">Back</string>
     <string name="chat_more_options">More options</string>
     <string name="chat_photo_preview_desc">Selected photo preview</string>
+    <string name="chat_preparing_photo">Preparing photo…</string>
 </resources>

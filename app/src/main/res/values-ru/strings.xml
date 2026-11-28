@@ -35,4 +35,5 @@
     <string name="chat_navigate_back">Назад</string>
     <string name="chat_more_options">Дополнительные действия</string>
     <string name="chat_photo_preview_desc">Предпросмотр выбранного фото</string>
+    <string name="chat_preparing_photo">Подготовка фото…</string>
 </resources>

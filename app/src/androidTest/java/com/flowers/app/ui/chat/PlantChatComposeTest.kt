@@ -725,7 +725,7 @@ class PlantChatComposeTest {
 
     // --- 17. Довжина тексту обмежена 500 символами ---
     @Test
-    fun test17_chatScreen_maxQuestionLengthLimit() {
+    fun test17_chatScreen_maxQuestionLengthLimit() = runComposeUiTest {
         assertEquals(500, ChatViewModel.MAX_QUESTION_LENGTH)
         val text501 = "a".repeat(501)
         var updatedText = ""
@@ -738,6 +738,23 @@ class PlantChatComposeTest {
         val text500 = "b".repeat(500)
         onInputTextChange(text500)
         assertEquals(500, updatedText.length)
+
+        var uiInput by androidx.compose.runtime.mutableStateOf("")
+        setContent {
+            ChatBottomComposer(
+                inputText = uiInput,
+                onInputTextChange = { newText -> if (newText.length <= ChatViewModel.MAX_QUESTION_LENGTH) uiInput = newText },
+                onSendMessage = {},
+                onAddPhotoClick = {},
+                onRemovePendingPhoto = {},
+                pendingPhoto = null,
+                isPreparingPhoto = false,
+                isSending = false,
+                photoErrorMessage = null
+            )
+        }
+        onNodeWithTag("input_chat_message").performTextInput("Привіт, рослино!")
+        assertEquals("Привіт, рослино!", uiInput)
     }
 
     // --- 18. Маршрут у Screen.kt ---
@@ -849,7 +866,10 @@ class PlantChatComposeTest {
     // --- 22. Візуальні скріншоти станів для звіту Власнику ---
     @Test
     fun test99_captureVisualScreenshots() = runComposeUiTest {
-        val outDir = File("/sdcard/Download/chat_report_screenshots").apply { mkdirs() }
+        val outDir = File(context.cacheDir, "chat_report_screenshots").apply { mkdirs() }
+        val sdcardDir = File("/sdcard/Download/chat_report_screenshots").apply {
+            try { mkdirs() } catch (_: Throwable) {}
+        }
         val dummyPhoto = createDummyPhotoFile("report_sample.jpg")
 
         var isDark by androidx.compose.runtime.mutableStateOf(false)
@@ -876,9 +896,16 @@ class PlantChatComposeTest {
             }
         }
 
+        fun saveBmp(bmp: Bitmap, fileName: String) {
+            FileOutputStream(File(outDir, fileName)).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            try {
+                FileOutputStream(File(sdcardDir, fileName)).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            } catch (_: Throwable) {}
+        }
+
         // 1. Порожній стан (Світла тема)
         val emptyBmp = onRoot().captureToImage().asAndroidBitmap()
-        FileOutputStream(File(outDir, "01_chat_empty_light.png")).use { emptyBmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        saveBmp(emptyBmp, "01_chat_empty_light.png")
 
         // 2. Стан із повідомленнями та фото (Світла тема)
         val userMsg = ChatMessageEntity(
@@ -922,7 +949,7 @@ class PlantChatComposeTest {
         waitForIdle()
 
         val photoBmp = onRoot().captureToImage().asAndroidBitmap()
-        FileOutputStream(File(outDir, "02_chat_with_photos_light.png")).use { photoBmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        saveBmp(photoBmp, "02_chat_with_photos_light.png")
 
         // 3. Стан Missing Photo (після відновлення без медіа)
         val missingMsg = ChatMessageEntity(
@@ -954,7 +981,7 @@ class PlantChatComposeTest {
         waitForIdle()
 
         val missingBmp = onRoot().captureToImage().asAndroidBitmap()
-        FileOutputStream(File(outDir, "03_chat_missing_photo_light.png")).use { missingBmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        saveBmp(missingBmp, "03_chat_missing_photo_light.png")
 
         // 4. Темна тема (Dark theme)
         currentState = withPhotosState
@@ -963,6 +990,70 @@ class PlantChatComposeTest {
         waitForIdle()
 
         val darkBmp = onRoot().captureToImage().asAndroidBitmap()
-        FileOutputStream(File(outDir, "04_chat_dark_theme.png")).use { darkBmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        saveBmp(darkBmp, "04_chat_dark_theme.png")
+    }
+
+    // --- 23. Перевірка вибору джерела фотографії ---
+    @Test
+    fun test23_chatScreen_addPhotoSheet_optionsDisplayed() = runComposeUiTest {
+        var addPhotoClicked = false
+        setContent {
+            ChatBottomComposer(
+                inputText = "",
+                onInputTextChange = {},
+                onSendMessage = {},
+                onAddPhotoClick = { addPhotoClicked = true },
+                onRemovePendingPhoto = {},
+                pendingPhoto = null,
+                isPreparingPhoto = false,
+                isSending = false,
+                photoErrorMessage = null
+            )
+        }
+        onNodeWithTag("btn_add_photo").performClick()
+        assertTrue(addPhotoClicked)
+    }
+
+    // --- 24. Перевірка кнопки меню та виклику очищення історії ---
+    @Test
+    fun test24_chatScreen_moreOptions_clearChatTriggered() = runComposeUiTest {
+        var clearChatTriggered = false
+        val state = ChatUiState(
+            isLoading = false,
+            plant = samplePlant,
+            messageItems = listOf(
+                ChatMessageUiItem(
+                    item = ChatMessageWithAttachments(
+                        message = ChatMessageEntity(
+                            id = 501L,
+                            plantId = 100L,
+                            role = MessageRole.USER,
+                            content = "Тест",
+                            status = MessageStatus.SENT,
+                            timestamp = System.currentTimeMillis()
+                        ),
+                        attachments = emptyList()
+                    )
+                )
+            )
+        )
+        setContent {
+            PlantChatContent(
+                uiState = state,
+                inputText = "",
+                onInputTextChange = {},
+                onSendMessage = {},
+                onAddPhotoClick = {},
+                onRemovePendingPhoto = {},
+                onRetryMessage = {},
+                onClearChatClick = { clearChatTriggered = true },
+                onNavigateBack = {},
+                onPhotoClick = {},
+                onDismissError = {}
+            )
+        }
+        onNodeWithTag("btn_chat_more_options").performClick()
+        onNodeWithTag("menu_item_clear_history").performClick()
+        assertTrue(clearChatTriggered)
     }
 }

@@ -259,11 +259,16 @@
     - 370/370 JVM unit-тестів (100% pass, включно з 21 тестом у `MultimodalPlantChatIntegrationTest` із усіма 8 детермінованими перевірками `currentMessageId` без випадкових затримок).
     - 66/66 Android інструментальних тестів на ізольованому емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 100% pass).
     - `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (~17.7 МБ).
+    - GitHub Actions CI: run `46180810544` — SUCCESS (1m58s).
+    - Повторний незалежний QA-аудит (модель Flash): `QA Verified`.
   - **Статус завдань:**
-    - `TASK-056 / PR №45 (Gemini Multimodal Service)` — ОНОВЛЕНО ПІСЛЯ ВИПРАВЛЕНЬ, ПЕРЕДАНО НА CI ТА ПОВТОРНИЙ НЕЗАЛЕЖНИЙ QA-АУДИТ.
-    - `PR №46..47` — ЗАБЛОКОВАНО ДО ОКРЕМОГО ПОГОДЖЕННЯ ВЛАСНИКА.
+    - `PR №45 (Gemini Multimodal Service & Repository Integration)` — ЗАВЕРШЕНО (злито в `main` стандартним merge комітом `ed4b2fd`).
+    - `Gemini Multimodal Service` — ІНТЕГРОВАНО в `main`.
+    - `PR №46 (Multimodal ChatViewModel)` — ОЧІКУЄ ДОЗВОЛУ ВЛАСНИКА.
+    - `PR №47 (PlantChatScreen)` — НЕ РОЗПОЧАТО.
     - `TASK-056` загалом залишається ВІДКРИТИМ.
-  - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався. Схема Room v5 (`5.json`), `ChatPhotoManager`, `ChatViewModel` та Compose UI не змінювалися.
+    - `O-1` (фактичні квоти Gemini Free Tier) залишається відкритою дією Власника.
+  - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався. Схема Room v5 (`5.json`), `ChatPhotoManager`, `ChatViewModel` та Compose UI не змінювалися. Робоча директорія чиста.
 
 
 

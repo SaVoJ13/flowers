@@ -258,7 +258,15 @@
   4. Оновлено `GeminiPlantService`: мультимодальний `sendPlantChatMessage` та `countPlantChatTokens` на моделі `gemini-3.5-flash-lite`, вилучено застарілий `temperature` із `chatGenerationConfig` за офіційною документацією Gemini 3.5 Flash-Lite (інші AI-функції збережені без змін), контрольовані помилки для відсутнього/пошкодженого JPEG без тихого текстового фолбеку, гарантований `Bitmap.recycle()`, збереження `PlantSafetyGuardrail`.
   5. Інтегровано `FlowersRepositoryImpl.sendPlantChatMessage` із повною валідацією `currentMessageId` (перевірка існування в Room, належності `plantId`, ролі `MessageRole.USER` та дозволеного статусу `MessageStatus.SENDING` із забороною повтору `SENT`/`ERROR` без процедури Retry та збереженням сумісності для `currentMessageId == null`), `ChatAttachmentDao` та `ChatPhotoManager.withPhotoInUse`.
   6. Тестування: 370/370 JVM unit-тестів (100% pass, включно з 21 тестом у `MultimodalPlantChatIntegrationTest` із 8 детермінованими перевірками `currentMessageId`), 66/66 Android інструментальних тестів на емуляторі `small_phone` (API 36, 100% pass), `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (~17.7 МБ).
-  7. Статус: PR №45 оновлено для проходження CI та повторного незалежний QA-аудиту. Наступні етапи (PR №46..47) заблоковані до окремих рішень Власника.
+  7. **Злиття PR #45 та інтеграція Gemini Multimodal Service (2026-11-28):**
+     - PR #45 (HEAD `cdb4162`) пройшов GitHub Actions CI (run `46180810544`, SUCCESS) та повторний незалежний аудит `QA Verified` (модель Flash).
+     - Затверджено Власником та злито в `main` стандартним merge комітом `ed4b2fd`.
+     - **PR №45 — ЗАВЕРШЕНО.**
+     - **Gemini Multimodal Service — ІНТЕГРОВАНО** в `main`.
+     - **PR №46 (`Multimodal ChatViewModel`) — ОЧІКУЄ ДОЗВОЛУ ВЛАСНИКА.**
+     - **PR №47 (`PlantChatScreen`) — НЕ РОЗПОЧАТО.**
+     - Завдання `TASK-056` загалом залишається відкритим.
+     - Дія **O-1** (фактичні квоти Gemini Free Tier) залишається відкритою дією Власника.
 
 
 

@@ -1,0 +1,38 @@
+<resources>
+    <string name="app_name">Flowers</string>
+    <string name="app_subtitle">Уход за комнатными растениями</string>
+    <string name="nav_today">Сегодня</string>
+    <string name="nav_plants">Мои растения</string>
+    <string name="nav_catalog">Справочник</string>
+    <string name="nav_settings">Опции</string>
+
+    <!-- AI Plant Chat -->
+    <string name="chat_title">Помощник растения</string>
+    <string name="chat_action_ask_ai">Спросить AI-помощника</string>
+    <string name="chat_input_placeholder">Спросите о растении…</string>
+    <string name="chat_send_button">Отправить</string>
+    <string name="chat_add_photo">Добавить фото</string>
+    <string name="chat_take_photo">Сделать фото</string>
+    <string name="chat_choose_gallery">Выбрать из галереи</string>
+    <string name="chat_remove_photo">Удалить фото</string>
+    <string name="chat_empty_history_title">Сообщений пока нет</string>
+    <string name="chat_empty_history_subtitle">Спросите об уходе, поливе или состоянии растения!</string>
+    <string name="chat_clear_history">Очистить историю</string>
+    <string name="chat_clear_dialog_title">Очистить историю чата?</string>
+    <string name="chat_clear_dialog_message">Вы уверены, что хотите удалить историю чата и фото этого растения? Профиль растения останется без изменений.</string>
+    <string name="chat_clear_dialog_confirm">Очистить</string>
+    <string name="chat_dialog_cancel">Отмена</string>
+    <string name="chat_retry">Повторить</string>
+    <string name="chat_photo_missing">Фото недоступно (файл не входит в резервную копию)</string>
+    <string name="chat_plant_deleted_title">Растение удалено</string>
+    <string name="chat_plant_deleted_message">Это растение было удалено. Пожалуйста, вернитесь к списку растений.</string>
+    <string name="chat_return_to_plants">К списку растений</string>
+    <string name="chat_status_sending">Отправляется…</string>
+    <string name="chat_status_error">Ошибка отправки</string>
+    <string name="chat_close_fullscreen_photo">Закрыть просмотр фото</string>
+    <string name="chat_fullscreen_photo_content_desc">Полноэкранное фото растения</string>
+    <string name="chat_message_photo_content_desc">Фото в сообщении</string>
+    <string name="chat_navigate_back">Назад</string>
+    <string name="chat_more_options">Дополнительные действия</string>
+    <string name="chat_photo_preview_desc">Предпросмотр выбранного фото</string>
+</resources>

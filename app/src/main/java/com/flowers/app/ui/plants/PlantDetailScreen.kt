@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MedicalServices
@@ -30,6 +31,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,10 +50,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import java.io.File
+import com.flowers.app.R
 import com.flowers.app.data.local.entity.CareEventEntity
 import com.flowers.app.ui.components.AiDisclaimerText
 import com.flowers.app.ui.components.AiReportButton
@@ -67,7 +72,8 @@ fun PlantDetailScreen(
     plantId: Long,
     viewModel: PlantsViewModel,
     onNavigateBack: () -> Unit,
-    onNavigateToDiagnosis: (Long) -> Unit
+    onNavigateToDiagnosis: (Long) -> Unit,
+    onNavigateToChat: (Long) -> Unit = {}
 ) {
     val stateFlow = remember(plantId) { viewModel.getPlantDetail(plantId) }
     val uiState by stateFlow.collectAsState()
@@ -173,27 +179,45 @@ fun PlantDetailScreen(
 
                 // Quick Action Buttons
                 item {
-                    Row(
+                    Column(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Button(
-                            onClick = { viewModel.performWatering(plant) },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Полив")
+                            Button(
+                                onClick = { viewModel.performWatering(plant) },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Полив")
+                            }
+                            OutlinedButton(
+                                onClick = { onNavigateToDiagnosis(plant.id) },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Icon(Icons.Default.MedicalServices, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Діагностика")
+                            }
                         }
-                        OutlinedButton(
-                            onClick = { onNavigateToDiagnosis(plant.id) },
-                            modifier = Modifier.weight(1f),
+
+                        // AI Assistant Action
+                        FilledTonalButton(
+                            onClick = { onNavigateToChat(plant.id) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("btn_ask_ai_chat"),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Icon(Icons.Default.MedicalServices, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("Діагностика")
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(stringResource(R.string.chat_action_ask_ai))
                         }
                     }
                 }

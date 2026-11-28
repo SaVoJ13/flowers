@@ -1,0 +1,38 @@
+<resources>
+    <string name="app_name">Flowers</string>
+    <string name="app_subtitle">Cuidado de plantas de interior</string>
+    <string name="nav_today">Hoy</string>
+    <string name="nav_plants">Mis plantas</string>
+    <string name="nav_catalog">Catálogo</string>
+    <string name="nav_settings">Ajustes</string>
+
+    <!-- AI Plant Chat -->
+    <string name="chat_title">Asistente de planta</string>
+    <string name="chat_action_ask_ai">Preguntar al asistente IA</string>
+    <string name="chat_input_placeholder">Pregunta sobre la planta…</string>
+    <string name="chat_send_button">Enviar</string>
+    <string name="chat_add_photo">Añadir foto</string>
+    <string name="chat_take_photo">Hacer foto</string>
+    <string name="chat_choose_gallery">Elegir de la galería</string>
+    <string name="chat_remove_photo">Eliminar foto</string>
+    <string name="chat_empty_history_title">Aún no hay mensajes</string>
+    <string name="chat_empty_history_subtitle">¡Pregunta sobre el cuidado, riego o salud de la planta!</string>
+    <string name="chat_clear_history">Borrar historial</string>
+    <string name="chat_clear_dialog_title">¿Borrar el historial de chat?</string>
+    <string name="chat_clear_dialog_message">¿Seguro que deseas eliminar el historial de chat y las fotos de esta planta? El perfil de la planta no cambiará.</string>
+    <string name="chat_clear_dialog_confirm">Borrar</string>
+    <string name="chat_dialog_cancel">Cancelar</string>
+    <string name="chat_retry">Reintentar</string>
+    <string name="chat_photo_missing">Foto no disponible (el archivo no está en la copia de seguridad)</string>
+    <string name="chat_plant_deleted_title">Planta eliminada</string>
+    <string name="chat_plant_deleted_message">Esta planta fue eliminada. Regrese a la lista de plantas.</string>
+    <string name="chat_return_to_plants">A la lista de plantas</string>
+    <string name="chat_status_sending">Enviando…</string>
+    <string name="chat_status_error">Error al enviar</string>
+    <string name="chat_close_fullscreen_photo">Cerrar visor de fotos</string>
+    <string name="chat_fullscreen_photo_content_desc">Foto de planta a pantalla completa</string>
+    <string name="chat_message_photo_content_desc">Foto en el mensaje</string>
+    <string name="chat_navigate_back">Atrás</string>
+    <string name="chat_more_options">Más opciones</string>
+    <string name="chat_photo_preview_desc">Vista previa de la foto seleccionada</string>
+</resources>

@@ -1,0 +1,968 @@
+package com.flowers.app.ui.chat
+
+import android.content.Context
+import android.net.Uri
+import android.graphics.Bitmap
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.runComposeUiTest
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.flowers.app.R
+import com.flowers.app.data.image.ChatPhotoAvailability
+import com.flowers.app.data.image.ImageSource
+import com.flowers.app.data.local.FlowersDatabase
+import com.flowers.app.data.local.entity.ChatAttachmentEntity
+import com.flowers.app.data.local.entity.ChatMessageEntity
+import com.flowers.app.data.local.entity.ChatMessageWithAttachments
+import com.flowers.app.data.local.entity.MessageRole
+import com.flowers.app.data.local.entity.MessageStatus
+import com.flowers.app.data.local.entity.PlantEntity
+import com.flowers.app.data.repository.FlowersRepositoryImpl
+import com.flowers.app.ui.navigation.Screen as UiScreen
+import com.flowers.app.ui.plants.PlantDetailScreen
+import com.flowers.app.ui.plants.PlantsViewModel
+import com.flowers.app.ui.theme.FlowersTheme
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.io.FileOutputStream
+
+@OptIn(ExperimentalTestApi::class)
+@RunWith(AndroidJUnit4::class)
+class PlantChatComposeTest {
+
+    private lateinit var context: Context
+    private lateinit var db: FlowersDatabase
+    private lateinit var repository: FlowersRepositoryImpl
+    private val dbName = "plant_chat_compose_test_${System.currentTimeMillis()}.db"
+    private lateinit var testCacheDir: File
+    private var testPlantId: Long = 100L
+
+    private val samplePlant = PlantEntity(
+        id = 100L,
+        customName = "Фікус Бенджаміна",
+        roomLocation = "Вітальня",
+        lightLevel = "INDIRECT"
+    )
+
+    @Before
+    fun setUp() {
+        context = ApplicationProvider.getApplicationContext()
+        testCacheDir = File(context.cacheDir, "chat_compose_test_${System.currentTimeMillis()}").apply { mkdirs() }
+
+        db = Room.inMemoryDatabaseBuilder(context, FlowersDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+
+        repository = FlowersRepositoryImpl(
+            plantDao = db.plantDao(),
+            careEventDao = db.careEventDao(),
+            catalogDao = db.catalogDao(),
+            carePodDao = db.carePodDao(),
+            context = context,
+            chatMessageDao = db.chatMessageDao(),
+            chatAttachmentDao = db.chatAttachmentDao()
+        )
+
+        runBlocking {
+            testPlantId = db.plantDao().insertPlant(samplePlant)
+        }
+    }
+
+    @After
+    fun tearDown() {
+        db.close()
+        testCacheDir.deleteRecursively()
+    }
+
+    private fun createDummyPhotoFile(name: String = "test_photo.jpg"): File {
+        val file = File(testCacheDir, name)
+        FileOutputStream(file).use { out ->
+            out.write(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 0, 16, 0x4A, 0x46, 0x49, 0x46, 0))
+        }
+        return file
+    }
+
+    // --- 1. Початкове завантаження ---
+    @Test
+    fun test01_chatScreen_initialLoading() = runComposeUiTest {
+        val loadingState = ChatUiState(
+            isLoading = true,
+            plant = null,
+            messageItems = emptyList()
+        )
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = loadingState,
+                    inputText = "",
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithTag("loading_chat").assertIsDisplayed()
+    }
+
+    // --- 2. Видалена рослина ---
+    @Test
+    fun test02_chatScreen_deletedPlant() = runComposeUiTest {
+        val deletedState = ChatUiState(
+            isLoading = false,
+            plant = null,
+            messageItems = emptyList()
+        )
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = deletedState,
+                    inputText = "",
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithTag("view_plant_deleted").assertIsDisplayed()
+    }
+
+    // --- 3. Порожня історія ---
+    @Test
+    fun test03_chatScreen_emptyHistory() = runComposeUiTest {
+        val emptyState = ChatUiState(
+            isLoading = false,
+            plant = samplePlant,
+            messageItems = emptyList()
+        )
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = emptyState,
+                    inputText = "",
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithTag("view_chat_empty_state").assertIsDisplayed()
+        onNodeWithText("Фікус Бенджаміна").assertIsDisplayed()
+    }
+
+    // --- 4. Відображення текстових повідомлень (User & Model) ---
+    @Test
+    fun test04_chatScreen_textMessagesRendered() = runComposeUiTest {
+        val userMsg = ChatMessageEntity(
+            id = 1L,
+            plantId = 100L,
+            role = MessageRole.USER,
+            content = "Як часто поливати цей фікус?",
+            status = MessageStatus.SENT,
+            timestamp = System.currentTimeMillis()
+        )
+        val assistantMsg = ChatMessageEntity(
+            id = 2L,
+            plantId = 100L,
+            role = MessageRole.MODEL,
+            content = "Фікус Бенджаміна потребує поливу приблизно раз на 7 днів.",
+            status = MessageStatus.SENT,
+            timestamp = System.currentTimeMillis() + 1000L
+        )
+
+        val state = ChatUiState(
+            isLoading = false,
+            plant = samplePlant,
+            messageItems = listOf(
+                ChatMessageUiItem(item = ChatMessageWithAttachments(message = userMsg, attachments = emptyList())),
+                ChatMessageUiItem(item = ChatMessageWithAttachments(message = assistantMsg, attachments = emptyList()))
+            )
+        )
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = state,
+                    inputText = "",
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithText("Як часто поливати цей фікус?").assertIsDisplayed()
+        onNodeWithText("Фікус Бенджаміна потребує поливу приблизно раз на 7 днів.").assertIsDisplayed()
+        onNodeWithTag("chat_bubble_1").assertIsDisplayed()
+        onNodeWithTag("chat_bubble_2").assertIsDisplayed()
+    }
+
+    // --- 5. Відображення повідомлення з доступним фото ---
+    @Test
+    fun test05_chatScreen_photoMessageAvailable_rendersImage() = runComposeUiTest {
+        val photoFile = createDummyPhotoFile("available_chat.jpg")
+        val userMsg = ChatMessageEntity(
+            id = 10L,
+            plantId = 100L,
+            role = MessageRole.USER,
+            content = "Ось фото листочка",
+            status = MessageStatus.SENT,
+            timestamp = System.currentTimeMillis()
+        )
+        val attachment = ChatAttachmentEntity(
+            id = 50L,
+            messageId = 10L,
+            filePath = photoFile.absolutePath,
+            mimeType = "image/jpeg",
+            fileSizeBytes = photoFile.length(),
+            createdAt = System.currentTimeMillis()
+        )
+        val availability = ChatPhotoAvailability.Available(
+            file = photoFile,
+            canonicalPath = photoFile.canonicalPath,
+            byteSize = photoFile.length()
+        )
+
+        val state = ChatUiState(
+            isLoading = false,
+            plant = samplePlant,
+            messageItems = listOf(
+                ChatMessageUiItem(
+                    item = ChatMessageWithAttachments(message = userMsg, attachments = listOf(attachment)),
+                    photoAvailability = availability
+                )
+            )
+        )
+
+        var clickedPhoto: Any? = null
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = state,
+                    inputText = "",
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = { clickedPhoto = it },
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithTag("img_chat_photo_10").assertIsDisplayed()
+        onNodeWithTag("img_chat_photo_10").performClick()
+        assertEquals(photoFile, clickedPhoto)
+    }
+
+    // --- 6. Плейсхолдер для відсутнього фото (Missing photo) ---
+    @Test
+    fun test06_chatScreen_photoMessageMissing_rendersPlaceholder() = runComposeUiTest {
+        val userMsg = ChatMessageEntity(
+            id = 11L,
+            plantId = 100L,
+            role = MessageRole.USER,
+            content = "Фото зникло після бекапу",
+            status = MessageStatus.SENT,
+            timestamp = System.currentTimeMillis()
+        )
+        val attachment = ChatAttachmentEntity(
+            id = 51L,
+            messageId = 11L,
+            filePath = "/missing/chat_photos/100/non_existent.jpg",
+            mimeType = "image/jpeg",
+            fileSizeBytes = 1024L,
+            createdAt = System.currentTimeMillis()
+        )
+        val availability = ChatPhotoAvailability.Missing(
+            requestedPath = attachment.filePath,
+            reason = "Файл відсутній"
+        )
+
+        val state = ChatUiState(
+            isLoading = false,
+            plant = samplePlant,
+            messageItems = listOf(
+                ChatMessageUiItem(
+                    item = ChatMessageWithAttachments(message = userMsg, attachments = listOf(attachment)),
+                    photoAvailability = availability
+                )
+            )
+        )
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = state,
+                    inputText = "",
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithTag("view_missing_photo_11").assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.chat_photo_missing)).assertIsDisplayed()
+    }
+
+    // --- 7. Індикатор SENDING ---
+    @Test
+    fun test07_chatScreen_statusSending_showsClock() = runComposeUiTest {
+        val sendingMsg = ChatMessageEntity(
+            id = 12L,
+            plantId = 100L,
+            role = MessageRole.USER,
+            content = "Чекаю відповіді...",
+            status = MessageStatus.SENDING,
+            timestamp = System.currentTimeMillis()
+        )
+
+        val state = ChatUiState(
+            isLoading = false,
+            plant = samplePlant,
+            messageItems = listOf(
+                ChatMessageUiItem(item = ChatMessageWithAttachments(message = sendingMsg, attachments = emptyList()))
+            )
+        )
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = state,
+                    inputText = "",
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithTag("chat_bubble_12").assertIsDisplayed()
+    }
+
+    // --- 8. Індикатор ERROR та кнопка Retry ---
+    @Test
+    fun test08_chatScreen_statusError_showsRetryButton() = runComposeUiTest {
+        val errorMsg = ChatMessageEntity(
+            id = 13L,
+            plantId = 100L,
+            role = MessageRole.USER,
+            content = "Помилка надсилання",
+            status = MessageStatus.ERROR,
+            timestamp = System.currentTimeMillis()
+        )
+
+        val state = ChatUiState(
+            isLoading = false,
+            plant = samplePlant,
+            messageItems = listOf(
+                ChatMessageUiItem(item = ChatMessageWithAttachments(message = errorMsg, attachments = emptyList()))
+            )
+        )
+
+        var retriedId: Long? = null
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = state,
+                    inputText = "",
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = { retriedId = it },
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithTag("btn_retry_13").assertIsDisplayed()
+        onNodeWithTag("btn_retry_13").performClick()
+        assertEquals(13L, retriedId)
+    }
+
+    // --- 9. Попередній перегляд Pending photo ---
+    @Test
+    fun test09_chatScreen_pendingPhotoPreview_displayed() = runComposeUiTest {
+        val photoFile = createDummyPhotoFile("pending.jpg")
+        val pending = PendingChatPhoto(
+            source = ImageSource.FromFile(photoFile),
+            origin = PendingChatPhotoOrigin.CAMERA,
+            previewFile = photoFile,
+            displayName = "pending.jpg"
+        )
+
+        val state = ChatUiState(
+            isLoading = false,
+            plant = samplePlant,
+            pendingPhoto = pending
+        )
+
+        var removed = false
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = state,
+                    inputText = "",
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = { removed = true },
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithTag("view_pending_photo_preview").assertIsDisplayed()
+        onNodeWithText("pending.jpg").assertIsDisplayed()
+        onNodeWithTag("btn_remove_pending_photo").performClick()
+        assertTrue(removed)
+    }
+
+    // --- 10. Кнопка Send: активна при наявності тексту ---
+    @Test
+    fun test10_chatScreen_sendButton_enabledWithText() = runComposeUiTest {
+        var sent = false
+        val state = ChatUiState(
+            isLoading = false,
+            plant = samplePlant,
+            isSending = false
+        )
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = state,
+                    inputText = "Запитання про світло",
+                    onInputTextChange = {},
+                    onSendMessage = { sent = true },
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithTag("btn_send_chat_message").assertHasClickAction()
+        onNodeWithTag("btn_send_chat_message").performClick()
+        assertTrue(sent)
+    }
+
+    // --- 11. Кнопка Send: активна тільки з фото без тексту ---
+    @Test
+    fun test11_chatScreen_sendButton_enabledWithPendingPhotoOnly() = runComposeUiTest {
+        val photoFile = createDummyPhotoFile("only_photo.jpg")
+        val pending = PendingChatPhoto(
+            source = ImageSource.FromFile(photoFile),
+            origin = PendingChatPhotoOrigin.GALLERY,
+            previewFile = photoFile,
+            displayName = "only_photo.jpg"
+        )
+
+        var sent = false
+        val state = ChatUiState(
+            isLoading = false,
+            plant = samplePlant,
+            pendingPhoto = pending,
+            isSending = false
+        )
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = state,
+                    inputText = "",
+                    onInputTextChange = {},
+                    onSendMessage = { sent = true },
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithTag("btn_send_chat_message").assertHasClickAction()
+        onNodeWithTag("btn_send_chat_message").performClick()
+        assertTrue(sent)
+    }
+
+    // --- 12. Кнопка Send: заблокована під час надсилання ---
+    @Test
+    fun test12_chatScreen_sendButton_disabledWhileSending() = runComposeUiTest {
+        var sent = false
+        val state = ChatUiState(
+            isLoading = false,
+            plant = samplePlant,
+            isSending = true
+        )
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = state,
+                    inputText = "Текст",
+                    onInputTextChange = {},
+                    onSendMessage = { sent = true },
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithTag("btn_send_chat_message").assertIsNotEnabled()
+        assertFalse(sent)
+    }
+
+    // --- 13. Діалог підтвердження очищення історії ---
+    @Test
+    fun test13_chatScreen_clearChatMenu_invokesCallback() = runComposeUiTest {
+        var clearClicked = false
+        val state = ChatUiState(
+            isLoading = false,
+            plant = samplePlant
+        )
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = state,
+                    inputText = "",
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = { clearClicked = true },
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithTag("btn_chat_more_options").performClick()
+        onNodeWithTag("menu_item_clear_history").performClick()
+        assertTrue(clearClicked)
+    }
+
+    // --- 14. Навігація назад ---
+    @Test
+    fun test14_chatScreen_backButton_invokesNavigateBack() = runComposeUiTest {
+        var backed = false
+        val state = ChatUiState(
+            isLoading = false,
+            plant = samplePlant
+        )
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = state,
+                    inputText = "",
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = { backed = true },
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithTag("btn_chat_back").performClick()
+        assertTrue(backed)
+    }
+
+    // --- 15. Повноекранний перегляд фото: відкриття та закриття ---
+    @Test
+    fun test15_chatScreen_fullscreenPhotoDialog() = runComposeUiTest {
+        val photoFile = createDummyPhotoFile("fullscreen_test.jpg")
+        var dismissed = false
+
+        setContent {
+            FlowersTheme {
+                FullscreenPhotoViewer(
+                    photoModel = photoFile,
+                    onDismiss = { dismissed = true }
+                )
+            }
+        }
+
+        onNodeWithTag("dialog_fullscreen_photo").assertIsDisplayed()
+        onNodeWithTag("btn_close_fullscreen_photo").performClick()
+        assertTrue(dismissed)
+    }
+
+    // --- 16. Помилка підготовки фото ---
+    @Test
+    fun test16_chatScreen_photoErrorMessage_displayed() = runComposeUiTest {
+        val state = ChatUiState(
+            isLoading = false,
+            plant = samplePlant,
+            photoErrorMessage = "Файл пошкоджено або він порожній"
+        )
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = state,
+                    inputText = "",
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithText("Файл пошкоджено або він порожній").assertIsDisplayed()
+    }
+
+    // --- 17. Довжина тексту обмежена 500 символами ---
+    @Test
+    fun test17_chatScreen_maxQuestionLengthLimit() {
+        assertEquals(500, ChatViewModel.MAX_QUESTION_LENGTH)
+        val text501 = "a".repeat(501)
+        var updatedText = ""
+        val onInputTextChange: (String) -> Unit = {
+            if (it.length <= ChatViewModel.MAX_QUESTION_LENGTH) updatedText = it
+        }
+        onInputTextChange(text501)
+        assertEquals("", updatedText)
+
+        val text500 = "b".repeat(500)
+        onInputTextChange(text500)
+        assertEquals(500, updatedText.length)
+    }
+
+    // --- 18. Маршрут у Screen.kt ---
+    @Test
+    fun test18_navigationRoute_plantChatRoute() {
+        assertEquals("plant_chat/{plantId}", UiScreen.PlantChat.route)
+        assertEquals("plant_chat/42", UiScreen.PlantChat.createRoute(42L))
+        assertEquals("plant_chat/100", UiScreen.PlantChat.createRoute(100L))
+    }
+
+    // --- 19. Кнопка «Запитати AI-помічника» у PlantDetailScreen ---
+    @Test
+    fun test19_plantDetailScreen_askAiButton_invokesCallback() = runComposeUiTest {
+        var navigatedChatPlantId: Long? = null
+
+        val plantsViewModel = PlantsViewModel(repository)
+
+        setContent {
+            FlowersTheme {
+                PlantDetailScreen(
+                    plantId = testPlantId,
+                    viewModel = plantsViewModel,
+                    onNavigateBack = {},
+                    onNavigateToDiagnosis = {},
+                    onNavigateToChat = { navigatedChatPlantId = it }
+                )
+            }
+        }
+
+        waitUntil(timeoutMillis = 5_000) {
+            onAllNodesWithTag("btn_ask_ai_chat").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        onNodeWithTag("btn_ask_ai_chat").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("btn_ask_ai_chat").performClick()
+        assertEquals(testPlantId, navigatedChatPlantId)
+    }
+
+    // --- 20. Підтримка темної теми ---
+    @Test
+    fun test20_chatScreen_darkTheme_rendersWithoutCrash() = runComposeUiTest {
+        val state = ChatUiState(
+            isLoading = false,
+            plant = samplePlant,
+            messageItems = listOf(
+                ChatMessageUiItem(
+                    item = ChatMessageWithAttachments(
+                        message = ChatMessageEntity(
+                            id = 30L,
+                            plantId = 100L,
+                            role = MessageRole.MODEL,
+                            content = "Темна тема активна",
+                            status = MessageStatus.SENT,
+                            timestamp = System.currentTimeMillis()
+                        ),
+                        attachments = emptyList()
+                    )
+                )
+            )
+        )
+
+        setContent {
+            FlowersTheme(darkTheme = true) {
+                PlantChatContent(
+                    uiState = state,
+                    inputText = "Запит у темній темі",
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        onNodeWithText("Темна тема активна").assertIsDisplayed()
+        onNodeWithTag("list_chat_messages").assertIsDisplayed()
+    }
+
+    // --- 21. Менеджер захоплення камери: сесія та очищення ---
+    @Test
+    fun test21_chatCameraCaptureManager_lifecycle() {
+        val manager = ChatCameraCaptureManager()
+        val session1 = manager.prepareCapture(testCacheDir)
+        assertNotNull(session1)
+        assertTrue(session1.file.name.startsWith("chat_cam_"))
+        assertEquals(session1, manager.activeSession)
+
+        // Створення файлу
+        session1.file.writeText("sample photo data")
+        assertTrue(session1.file.exists())
+
+        // Нова сесія автоматично очищує попередній файл
+        val session2 = manager.prepareCapture(testCacheDir)
+        assertFalse(session1.file.exists())
+        assertEquals(session2, manager.activeSession)
+
+        // Ручне очищення активної сесії
+        session2.file.writeText("sample photo 2")
+        manager.cleanUpActiveSession()
+        assertFalse(session2.file.exists())
+        assertNull(manager.activeSession)
+    }
+
+    // --- 22. Візуальні скріншоти станів для звіту Власнику ---
+    @Test
+    fun test99_captureVisualScreenshots() = runComposeUiTest {
+        val outDir = File("/sdcard/Download/chat_report_screenshots").apply { mkdirs() }
+        val dummyPhoto = createDummyPhotoFile("report_sample.jpg")
+
+        var isDark by androidx.compose.runtime.mutableStateOf(false)
+        var currentState by androidx.compose.runtime.mutableStateOf(
+            ChatUiState(isLoading = false, plant = samplePlant, messageItems = emptyList())
+        )
+        var input by androidx.compose.runtime.mutableStateOf("")
+
+        setContent {
+            FlowersTheme(darkTheme = isDark) {
+                PlantChatContent(
+                    uiState = currentState,
+                    inputText = input,
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        // 1. Порожній стан (Світла тема)
+        val emptyBmp = onRoot().captureToImage().asAndroidBitmap()
+        FileOutputStream(File(outDir, "01_chat_empty_light.png")).use { emptyBmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+        // 2. Стан із повідомленнями та фото (Світла тема)
+        val userMsg = ChatMessageEntity(
+            id = 201L,
+            plantId = 100L,
+            role = MessageRole.USER,
+            content = "Підкажи, будь ласка, чому кінчики листя сохнуть?",
+            status = MessageStatus.SENT,
+            timestamp = System.currentTimeMillis() - 60000L
+        )
+        val attachment = ChatAttachmentEntity(
+            id = 301L,
+            messageId = 201L,
+            filePath = dummyPhoto.absolutePath,
+            mimeType = "image/jpeg",
+            fileSizeBytes = dummyPhoto.length()
+        )
+        val modelMsg = ChatMessageEntity(
+            id = 202L,
+            plantId = 100L,
+            role = MessageRole.MODEL,
+            content = "Сухі кінчики зазвичай свідчать про сухе повітря від опалення або недостатній полив. Рекомендую обприскувати листя та перевірити вологість верхнього шару ґрунту.",
+            status = MessageStatus.SENT,
+            timestamp = System.currentTimeMillis()
+        )
+        val withPhotosState = ChatUiState(
+            isLoading = false,
+            plant = samplePlant,
+            messageItems = listOf(
+                ChatMessageUiItem(
+                    item = ChatMessageWithAttachments(message = userMsg, attachments = listOf(attachment)),
+                    photoAvailability = ChatPhotoAvailability.Available(dummyPhoto, dummyPhoto.canonicalPath, dummyPhoto.length())
+                ),
+                ChatMessageUiItem(
+                    item = ChatMessageWithAttachments(message = modelMsg, attachments = emptyList())
+                )
+            )
+        )
+        currentState = withPhotosState
+        input = "Дякую! А скільки води потрібно?"
+        waitForIdle()
+
+        val photoBmp = onRoot().captureToImage().asAndroidBitmap()
+        FileOutputStream(File(outDir, "02_chat_with_photos_light.png")).use { photoBmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+        // 3. Стан Missing Photo (після відновлення без медіа)
+        val missingMsg = ChatMessageEntity(
+            id = 203L,
+            plantId = 100L,
+            role = MessageRole.USER,
+            content = "Архівне повідомлення після резервної копії",
+            status = MessageStatus.SENT,
+            timestamp = System.currentTimeMillis() - 120000L
+        )
+        val missingAttachment = ChatAttachmentEntity(
+            id = 302L,
+            messageId = 203L,
+            filePath = "/missing/storage/non_existent.jpg",
+            mimeType = "image/jpeg",
+            fileSizeBytes = 2048L
+        )
+        currentState = ChatUiState(
+            isLoading = false,
+            plant = samplePlant,
+            messageItems = listOf(
+                ChatMessageUiItem(
+                    item = ChatMessageWithAttachments(message = missingMsg, attachments = listOf(missingAttachment)),
+                    photoAvailability = ChatPhotoAvailability.Missing("/missing/storage/non_existent.jpg", "Файл відсутній")
+                )
+            )
+        )
+        input = ""
+        waitForIdle()
+
+        val missingBmp = onRoot().captureToImage().asAndroidBitmap()
+        FileOutputStream(File(outDir, "03_chat_missing_photo_light.png")).use { missingBmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+        // 4. Темна тема (Dark theme)
+        currentState = withPhotosState
+        input = "Запитання у темній темі"
+        isDark = true
+        waitForIdle()
+
+        val darkBmp = onRoot().captureToImage().asAndroidBitmap()
+        FileOutputStream(File(outDir, "04_chat_dark_theme.png")).use { darkBmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

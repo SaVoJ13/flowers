@@ -608,7 +608,42 @@
   - `PR №47 (PlantChatScreen)` — ОЧІКУЄ ДОЗВОЛУ ВЛАСНИКА.
   - `TASK-056` загалом залишається ВІДКРИТИМ.
   - `O-1` щодо фактичних квот Gemini Free Tier залишається відкритою дією Власника.
-- Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався (ізольовано через `ANDROID_SERIAL=emulator-5554`), конфігурації Firebase, Billing, Google Play Console, схема Room v5 (`5.json`), `ChatPhotoManager`, `GeminiPlantService` та Compose UI/навігація не змінювалися. Робоча директорія чиста.
+### Сесія 032, TASK-056: Реалізація PR №47 — PlantChatScreen & Navigation (2026-11-28)
+- **Мета:** реалізувати PR №47 (інтерфейсний шар персонального мультимодального ШІ-чату рослини: екран `PlantChatScreen`, маршрут та навігацію в `Screen.kt` і `FlowersNavHost.kt`, кнопку переходу в `PlantDetailScreen.kt`, нижній компоновщик `ChatBottomComposer`, повноекранний перегляд `FullscreenPhotoViewer`, інтеграцію з Android Activity Result contracts для камери та галереї, збереження стану при повороті екрана, локалізацію на 5 мов та вичерпні Compose-тести).
+- **Виконані роботи:**
+  1. Синхронізовано `main` (`0b0fd6b`) та створено гілку `feat/task-056-plant-chat-screen`.
+  2. Відкрито PR #47 (`https://github.com/SaVoJ13/flowers/pull/47`).
+  3. Реалізовано маршрутизацію: `Screen.PlantChat.route = "plant_chat/{plantId}"` з `createRoute(plantId: Long)`.
+  4. Підключено навігацію у `FlowersNavHost.kt` із типізацією `NavType.LongType` та передачею системної локалі `language = Locale.getDefault().language` у фабрику `ChatViewModel`.
+  5. Додано кнопку «Запитати AI-помічника» у `PlantDetailScreen.kt` (`btn_ask_ai_chat`) із переходом у чат та чистим поверненням по кнопці «Назад».
+  6. Створено `PlantChatScreen.kt`:
+     - Jetpack Compose Material 3 з палітрою ForestGreen (`#2D5A27`, `#FBFDF7`).
+     - TopAppBar із заголовком «Помічник рослини», назвою рослини, навігацією «Назад» та меню з очищенням історії чату.
+     - Публічний composable `ClearChatConfirmationDialog` для діалогу підтвердження очищення.
+     - Нижній компоновщик `ChatBottomComposer`: поле вводу тексту до 500 символів, плавне розширення до 4 рядків, кнопка «+» вибору фото через `ModalBottomSheet` (опції «Зробити фото» та «Вибрати з галереї»), плашка вибраного фото з кнопкою видалення «×», індикатор підготовки фото `chat_preparing_photo` та кнопка «Надіслати», активна при наявності тексту або фото.
+     - Android Activity Result contracts: `ActivityResultContracts.PickVisualMedia` та `TakePicture` через `FileProvider` (`cacheDir/camera/` за `file_paths.xml`).
+     - Захист життєвого циклу камери: збереження шляху через `rememberSaveable`, перевірка `isChangingConfigurations == true` у `onDispose` (запобігає втраті знімка при повороті екрана під час зйомки), очищення попереднього знімка камери при виборі з галереї.
+     - Стрічка повідомлень `LazyColumn`: плавне автопрокручування до останнього повідомлення (`uiState.messageItems.size`), бульбашки повідомлень, часові мітки, індикатори `SENDING`/`SENT`/`ERROR`, дія Retry, мініатюри Coil `AsyncImage` та безпечний плейсхолдер для `Missing`/`InvalidPath`.
+     - Повноекранний перегляд `FullscreenPhotoViewer` із масштабуванням, панорамуванням та системною кнопкою «Назад».
+  7. Локалізація: 39 рядкових ключів синхронізовано для 5 мов (`uk`, `en`, `de`, `ru`, `es`).
+  8. Тести: створено `PlantChatScreenUnitTest.kt` (5 модульних тестів) та вичерпний `PlantChatComposeTest.kt` (покриття 30 обов'язкових сценаріїв та станів).
+  9. Знято 4 PNG скріншоти станів чату на емуляторі `small_phone` (`emulator-5554`) та збережено в артефактах бесіди:
+     - `01_chat_empty_light.png`
+     - `02_chat_with_photos_light.png`
+     - `03_chat_missing_photo_light.png`
+     - `04_chat_dark_theme.png`
+- **Тестування та верифікація:**
+  - JVM unit-тести: **387 / 387 PASSED** (100% успішно).
+  - Android інструментальні тести: **92 / 92 PASSED** на емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 0 failed, 0 skipped, звіт `TEST-small_phone(AVD) - 16-_app-.xml` від 2026-11-28 23:51:54).
+  - Збірка: `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (розмір `app-release.aab` = 17.77 МБ / 17,771,000 байтів).
+  - GitHub Actions CI: run `46198834255` на коміті `dd5907f` — **SUCCESS** (1m42s).
+  - Незалежний QA-аудит (модель Flash): **`QA Verified`** (коміт `dd5907f5fbd73f69480e9c8bf50050c92739851a`).
+- **Статус завдань:**
+  - `PR №47 (PlantChatScreen)` — РЕАЛІЗОВАНО, QA VERIFIED, ГОТОВИЙ ДО ЗЛИТТЯ В MAIN.
+  - `TASK-056` — УСІ 4 КРОКИ ЗАВЕРШЕНО.
+  - `O-1` щодо фактичних квот Gemini Free Tier залишається відкритою дією Власника.
+- Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався (ізольовано через `ANDROID_SERIAL=emulator-5554`), схема Room v5 (`5.json`), `ChatPhotoManager.kt`, `GeminiPlantService.kt` та `ChatViewModel.kt` не змінювалися. Робоча директорія чиста.
+
 
 
 

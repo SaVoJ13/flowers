@@ -19,9 +19,9 @@ sealed interface ImageSource {
         val uri: Uri,
         private val streamProvider: (Uri) -> InputStream?
     ) : ImageSource {
-        override val displayName: String = uri.toString()
+        override val displayName: String = runCatching { uri.toString() }.getOrNull().orEmpty().ifBlank { "content_uri_photo" }
         override fun openStream(): InputStream =
-            streamProvider(uri) ?: throw ImageProcessingException.IoFailure("Неможливо відкрити URI: $uri")
+            streamProvider(uri) ?: throw ImageProcessingException.IoFailure("Неможливо відкрити URI: $displayName")
     }
 
     /** Локальний файл */

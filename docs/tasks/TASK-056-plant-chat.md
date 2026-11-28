@@ -571,6 +571,45 @@ SQLite виконує REPLACE як DELETE + INSERT; Room вмикає foreign ke
 - **Наступний крок:** старт PR №45 лише після явного погодження Власника.
 - **Увага:** не починати PR №45, PR №46 чи PR №47 без окремого дозволу Власника.
 
+---
+
+## 11. Хід робіт: PR №45 — Gemini Multimodal Service & Repository Integration (2026-11-28)
+
+> ⚠️ **Обмеження:** Реалізація PR №45 обмежена виключно мультимодальним розширенням `GeminiPlantService`, `PlantChatContextBuilder`, `PlantChatResult` / `PlantChatTokenUsage`, інтеграцією з `FlowersRepositoryImpl.sendPlantChatMessage` та автоматичними тестами. До окремих рішень Власника заборонено змінювати схему Room v5, переписувати `ChatPhotoManager`, змінювати `ChatViewModel` (PR №46) чи створювати `PlantChatScreen` / навігацію (PR №47).
+
+- **Гілка:** `feat/task-056-gemini-multimodal`, створена від `main` (`2dbde6b`).
+- **Реалізовані компоненти:**
+  - `PlantChatContextBuilder`:
+    - Підтримка трьох режимів чату: **A (Тільки текст)** без зайвих витрат токенів, **B (Текст + фото)** та **C (Тільки фото)** з автоматичним підставлянням локалізованого запитання за мовою інтерфейсу (`uk`, `en`, `de`, `ru`, `es`).
+    - Попередні фотографії з історії діалогу не передаються повторно до Gemini — для реплік із `photoMessageIds` у `<dialogue_history>` додається лише локалізований текстовий маркер (`[Додано фото]` тощо) без файлових шляхів чи EXIF/GPS.
+    - Оновлено системну інструкцію: прикріплене зображення трактується як ненадійні дані користувача (захист від візуальних ін'єкцій), оцінка за фото подається як попереднє ймовірне припущення, а не підтверджений факт, за неоднозначних симптомів рекомендується уточнити умови догляду або зробити чіткіший знімок.
+  - `PlantChatResult` та `PlantChatTokenUsage` / `PlantChatTokenEstimator`:
+    - Архітектурне вимірювання `promptTokens`, `outputTokens`, `totalTokens`, `precountedPromptTokens` та `approximatePhotoRequestTokens` без логування промптів, зображень або приватних даних рослин.
+    - Чітко розмежовано джерела значень:
+      1. `usageMetadata` — **фактичні серверні значення**, коли вони надійшли у відповіді від Firebase AI Logic SDK (`isEstimatedFallback = false`);
+      2. `countTokens` — **фактичний попередній підрахунок**, коли метод SDK було викликано (`precountedPromptTokens`);
+      3. `PlantChatTokenEstimator` — **приблизна локальна оцінка**, якщо серверних значень немає (`isEstimatedFallback = true`; ніколи не трактується як гарантовано фактична токенізація).
+  - `GeminiPlantService`:
+    - Модель `gemini-3.5-flash-lite` (підтверджена офіційною документацією Gemini API).
+    - У `chatGenerationConfig` прибрано застарілий параметр `temperature = 0.4f` згідно з `gemini-api-guides/whats-new-gemini-3.6.md`, залишено `responseMimeType = "text/plain"` та `maxOutputTokens = 350`. Налаштування `defaultModel` для інших AI-функцій збережено без змін.
+    - Мультимодальний виклик `sendPlantChatMessage(prompt, imageFile, plantId, decoder)`: декодування перевіреного JPEG у `Bitmap` із обов'язковим `bitmap.recycle()` у `finally`, передача `systemInstruction` окремо від `content { image(bitmap); text(userPrompt) }`, контрольована помилка `ServiceError` при відсутньому або пошкодженому JPEG (без тихого фолбеку на текстовий запит), таймаут 20 с, прокидання `CancellationException`, захист через `PlantSafetyGuardrail` та метод `countPlantChatTokens`.
+  - `FlowersRepositoryImpl.sendPlantChatMessage`:
+    - Сувора валідація `currentMessageId` (якщо `currentMessageId != null`) до виклику Gemini: повідомлення має фізично існувати в Room, належати переданому `plantId`, мати роль `MessageRole.USER` та дозволений для надсилання статус `MessageStatus.SENDING` (повтор вже завершеного `SENT` або `ERROR` без процедури `beginChatMessageRetry` відхиляється з `ServiceError` без звернення до Gemini). Збережено сумісність із викликами `currentMessageId == null` для текстових запитів без прив'язки до збереженої репліки.
+    - Визначення вкладення через `currentMessageId` і `ChatAttachmentDao` без приймання довільних зовнішніх файлових шляхів.
+    - Перевірка `ChatPhotoAvailability` (`InvalidPath`, `Missing`, `Available`) та утримання активного замка `chatPhotoManager.withPhotoInUse` на час читання й передавання зображення.
+- **Тестування та верифікація:**
+  - JVM Unit Tests: **370 / 370 PASSED** (100% успішно, включно з 21 тестом у `MultimodalPlantChatIntegrationTest` із усіма 8 детермінованими перевірками `currentMessageId` та новими тестами в `PlantChatContextBuilderTest` і `GeminiPlantServiceChatTest` без випадкових затримок).
+  - Android Instrumented Tests: **66 / 66 PASSED** на ізольованому емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 0 failed, 0 skipped, включно з реальним мультимодальним декодуванням `Bitmap` у `AndroidChatPhotoManagerTest`).
+  - Релізний бандл: `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (~17.7 МБ).
+- **Статус:** PR №45 оновлено з повною валідацією `currentMessageId` та передано на CI і повторний незалежний QA-аудит.
+
+### Запис журналу сесії 030 (за §5.3 Конституції):
+- **Зроблено:** реалізовано мультимодальний чат у `GeminiPlantService`, `PlantChatContextBuilder`, `PlantChatResult` (`PlantChatTokenUsage`) та `FlowersRepositoryImpl.sendPlantChatMessage` із повною валідацією `currentMessageId` (існування в Room, належність `plantId`, роль `USER`, статус `SENDING`), чітким розмежуванням фактичних (`usageMetadata`, `countTokens`) і приблизних (`PlantChatTokenEstimator`) токенів, використанням `ChatAttachmentDao` та `ChatPhotoManager.withPhotoInUse`; створено `MultimodalPlantChatIntegrationTest` (21 тест) і розширено юніт- та інструментальні тести.
+- **Стан:** тести 100% зелені (370 JVM unit, 66 Android instrumented на `small_phone`), `bundleRelease` зібрано успішно.
+- **Зупинився на:** оновлення PR №45, перевірка GitHub Actions CI та повторний незалежний QA-аудит іншою моделлю.
+- **Наступний крок:** проходження CI та отримання вердикту незалежного QA для оновленого PR №45.
+- **Увага:** не зливати PR №45 без `QA Verified` та явного дозволу Власника; наступні етапи (PR №46..47) залишаються заблокованими.
+
 
 
 

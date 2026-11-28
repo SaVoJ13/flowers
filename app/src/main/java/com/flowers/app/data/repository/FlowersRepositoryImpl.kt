@@ -536,15 +536,106 @@ class FlowersRepositoryImpl(
             }
         }
         try {
-            if (userQuestion.isBlank()) {
-                return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError("Запитання не може бути порожнім.")
+            if (deletedPlantIds.contains(plantId)) {
+                return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                    "Рослину з ID $plantId не знайдено."
+                )
+            }
+
+            // 1. Сувора валідація currentMessageId (якщо передано) та визначення вкладення через ChatAttachmentDao:
+            // Якщо currentMessageId != null, до виклику Gemini обов'язково перевіряємо:
+            // - повідомлення фізично існує в Room (не видалене);
+            // - повідомлення належить саме переданому plantId;
+            // - роль повідомлення — MessageRole.USER (не MODEL);
+            // - статус повідомлення — MessageStatus.SENDING (вже надіслані SENT або ERROR без процедури Retry відхиляються).
+            // Якщо currentMessageId == null, зберігається сумісність із текстовими викликами без прив'язки до збереженої репліки.
+            var verifiedAttachment: ChatAttachmentEntity? = null
+            if (currentMessageId != null) {
+                val msgDao = chatMessageDao
+                    ?: return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                        "DAO повідомлень чату не ініціалізовано."
+                    )
+
+                val currentMsg = msgDao.getById(currentMessageId)
+                    ?: return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                        "Повідомлення з ID $currentMessageId не знайдено або його було видалено."
+                    )
+
+                if (currentMsg.plantId != plantId) {
+                    return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                        "Повідомлення не належить обраній рослині."
+                    )
+                }
+
+                if (currentMsg.role != MessageRole.USER) {
+                    return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                        "Надсилати до ШІ дозволено лише повідомлення користувача (USER)."
+                    )
+                }
+
+                if (currentMsg.status != MessageStatus.SENDING) {
+                    return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                        "Повідомлення має неприпустимий для відправки статус (${currentMsg.status}). Повторна відправка можлива лише через процедуру Retry."
+                    )
+                }
+
+                val candidateAttachment = chatAttachmentDao?.getAttachmentForMessage(currentMessageId)
+                if (candidateAttachment != null) {
+                    // Перевіряємо безпеку canonical path, належність папці plant_<plantId> та фізичну наявність JPEG
+                    when (chatPhotoManager.checkPhotoAvailability(candidateAttachment.filePath, expectedPlantId = plantId)) {
+                        is ChatPhotoAvailability.InvalidPath -> {
+                            return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                                "Некоректний або небезпечний шлях до фотографії чату."
+                            )
+                        }
+                        is ChatPhotoAvailability.Missing -> {
+                            return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                                GeminiPlantService.MSG_CHAT_PHOTO_MISSING
+                            )
+                        }
+                        is ChatPhotoAvailability.Available -> {
+                            verifiedAttachment = candidateAttachment
+                        }
+                    }
+                }
+            }
+
+            // 2. Перевірка тексту запитання:
+            // Для режиму "Тільки текст" (без фото) порожній рядок заборонений;
+            // Для режиму "Тільки фото" порожній рядок автоматично замінюється локалізованим запитом у PlantChatContextBuilder.
+            val hasCurrentPhoto = (verifiedAttachment != null)
+            if (!hasCurrentPhoto && userQuestion.isBlank()) {
+                return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                    "Запитання не може бути порожнім."
+                )
             }
 
             val plant = plantDao.getPlantById(plantId)
-                ?: return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError("Рослину з ID $plantId не знайдено.")
+                ?: return@withContext com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                    "Рослину з ID $plantId не знайдено."
+                )
 
-            val careEvents = careEventDao.getRecentEventsForPlant(plantId, limit = com.flowers.app.domain.PlantChatContextBuilder.MAX_CARE_EVENTS)
-            val chatHistory = chatMessageDao?.getLastSentMessages(plantId, limit = com.flowers.app.domain.PlantChatContextBuilder.MAX_CHAT_MESSAGES) ?: emptyList()
+            val careEvents = careEventDao.getRecentEventsForPlant(
+                plantId,
+                limit = com.flowers.app.domain.PlantChatContextBuilder.MAX_CARE_EVENTS
+            )
+            val chatHistory = chatMessageDao?.getLastSentMessages(
+                plantId,
+                limit = com.flowers.app.domain.PlantChatContextBuilder.MAX_CHAT_MESSAGES
+            ) ?: emptyList()
+
+            // 3. Визначаємо, які з попередніх повідомлень історії мали фотографії, щоб додати лише текстовий маркер
+            // без повторного завантаження чи відправки старих фотографій до Gemini.
+            val historyMessageIds = chatHistory.map { it.id }.filter { it > 0L }
+            val historyPhotoMessageIds = if (historyMessageIds.isNotEmpty() && chatAttachmentDao != null) {
+                runCatching {
+                    chatAttachmentDao.getAttachmentsForMessages(historyMessageIds)
+                        .map { it.messageId }
+                        .toSet()
+                }.getOrDefault(emptySet())
+            } else {
+                emptySet()
+            }
 
             val prompt = com.flowers.app.domain.PlantChatContextBuilder.buildPrompt(
                 plant = plant,
@@ -552,10 +643,41 @@ class FlowersRepositoryImpl(
                 chatHistory = chatHistory,
                 userQuestion = userQuestion,
                 language = language,
-                currentMessageId = currentMessageId
+                currentMessageId = currentMessageId,
+                photoMessageIds = historyPhotoMessageIds,
+                hasCurrentPhoto = hasCurrentPhoto
             )
 
-            geminiPlantService.sendPlantChatMessage(prompt, plantId)
+            // 4. Виконання запиту:
+            // - Тільки текст: без файлових операцій та без завантаження зображень.
+            // - З фотографією: через withPhotoInUse (захист активного файла від видалення під час читання/передавання).
+            val activeAttachment = verifiedAttachment
+            if (activeAttachment == null) {
+                geminiPlantService.sendPlantChatMessage(prompt = prompt, plantId = plantId)
+            } else {
+                try {
+                    chatPhotoManager.withPhotoInUse(
+                        filePath = activeAttachment.filePath,
+                        expectedPlantId = plantId
+                    ) { validatedPhotoFile ->
+                        geminiPlantService.sendPlantChatMessage(
+                            prompt = prompt,
+                            imageFile = validatedPhotoFile,
+                            plantId = plantId
+                        )
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: ChatPhotoException.SecurityViolation) {
+                    com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                        "Некоректний або небезпечний шлях до фотографії чату."
+                    )
+                } catch (_: ChatPhotoException.PhotoMissing) {
+                    com.flowers.app.data.remote.PlantChatResult.ServiceError(
+                        GeminiPlantService.MSG_CHAT_PHOTO_MISSING
+                    )
+                }
+            }
         } finally {
             withContext(NonCancellable) {
                 mutex.withLock {

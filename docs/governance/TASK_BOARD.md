@@ -250,6 +250,16 @@
      - **PR №45 (`Gemini Multimodal Service`) — ОЧІКУЄ ДОЗВОЛУ ВЛАСНИКА.**
      - Завдання `TASK-056` загалом залишається відкритим.
 
+## Оновлення сесії 030 (TASK-056: Реалізація PR №45 — Gemini Multimodal Service & Repository Integration) — 2026-11-28 (append-only)
+- `TASK-056 / PHOTO ARCHITECTURE (PR №45 — Gemini Multimodal Service)`:
+  1. Створено гілку `feat/task-056-gemini-multimodal` від `main` (`2dbde6b`).
+  2. Розширено `PlantChatContextBuilder`: три режими чату (Тільки текст, Текст + фото, Тільки фото з локалізованим питанням для 5 мов `uk`/`en`/`de`/`ru`/`es`), текстові маркери попередніх фото в `<dialogue_history>` без повторного надсилання старих зображень і без файлових шляхів, посилена системна інструкція (захист від візуальних ін'єкцій, подання висновку як попередньої ймовірної оцінки).
+  3. Додано `PlantChatTokenUsage` та `PlantChatTokenEstimator` у `PlantChatResult.kt`: чітко розмежовано фактичні серверні значення `usageMetadata` (`isEstimatedFallback = false`), фактичний попередній підрахунок `countTokens` (`precountedPromptTokens`) та приблизну локальну оцінку `PlantChatTokenEstimator` (`isEstimatedFallback = true`, коли серверні значення відсутні; приблизна оцінка не представляється як гарантовано фактична), без логування приватних даних.
+  4. Оновлено `GeminiPlantService`: мультимодальний `sendPlantChatMessage` та `countPlantChatTokens` на моделі `gemini-3.5-flash-lite`, вилучено застарілий `temperature` із `chatGenerationConfig` за офіційною документацією Gemini 3.5 Flash-Lite (інші AI-функції збережені без змін), контрольовані помилки для відсутнього/пошкодженого JPEG без тихого текстового фолбеку, гарантований `Bitmap.recycle()`, збереження `PlantSafetyGuardrail`.
+  5. Інтегровано `FlowersRepositoryImpl.sendPlantChatMessage` із повною валідацією `currentMessageId` (перевірка існування в Room, належності `plantId`, ролі `MessageRole.USER` та дозволеного статусу `MessageStatus.SENDING` із забороною повтору `SENT`/`ERROR` без процедури Retry та збереженням сумісності для `currentMessageId == null`), `ChatAttachmentDao` та `ChatPhotoManager.withPhotoInUse`.
+  6. Тестування: 370/370 JVM unit-тестів (100% pass, включно з 21 тестом у `MultimodalPlantChatIntegrationTest` із 8 детермінованими перевірками `currentMessageId`), 66/66 Android інструментальних тестів на емуляторі `small_phone` (API 36, 100% pass), `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (~17.7 МБ).
+  7. Статус: PR №45 оновлено для проходження CI та повторного незалежний QA-аудиту. Наступні етапи (PR №46..47) заблоковані до окремих рішень Власника.
+
 
 
 

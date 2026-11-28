@@ -269,4 +269,67 @@ class AndroidChatPhotoManagerTest {
         val plantFiles = existingFile.parentFile?.listFiles()?.map { it.canonicalPath } ?: emptyList()
         assertEquals("Failed operation's JPEG must be cleaned up", listOf(existingFile.canonicalPath), plantFiles)
     }
+
+    @Test
+    fun realAndroidBitmap_multimodalSendPlantChatMessageDecodesSavedJpegAndReleasesLock() = runBlocking {
+        val plantId = repository.insertPlant(
+            PlantEntity(customName = "Монстера", roomLocation = "Вітальня", checkIntervalDays = 7)
+        )
+        var capturedBitmapWidth = 0
+        var capturedBitmapHeight = 0
+        var capturedSystemInstruction = ""
+        var capturedUserPrompt = ""
+
+        val multimodalRepo = FlowersRepositoryImpl(
+            plantDao = database.plantDao(),
+            careEventDao = database.careEventDao(),
+            catalogDao = database.catalogDao(),
+            carePodDao = database.carePodDao(),
+            context = context,
+            chatMessageDao = database.chatMessageDao(),
+            geminiPlantService = GeminiPlantService(
+                catalogDao = database.catalogDao(),
+                carePodDao = database.carePodDao(),
+                networkChecker = object : NetworkChecker {
+                    override fun isOnline(): Boolean = true
+                },
+                generateChatMultimodal = { sys, user, bitmap ->
+                    capturedSystemInstruction = sys
+                    capturedUserPrompt = user
+                    capturedBitmapWidth = bitmap?.width ?: 0
+                    capturedBitmapHeight = bitmap?.height ?: 0
+                    com.flowers.app.data.remote.RawChatGenerationResponse(
+                        text = "Попередня оцінка: листок у нормі.",
+                        promptTokenCount = 1390,
+                        outputTokenCount = 30,
+                        totalTokenCount = 1420
+                    )
+                }
+            ),
+            chatAttachmentDao = database.chatAttachmentDao(),
+            chatPhotoManager = photoManager,
+            transactionRunner = { block -> database.withTransaction { block() } }
+        )
+
+        val src = createRealAndroidJpeg("multimodal_real.jpg", width = 2400, height = 1800)
+        val saved = multimodalRepo.saveUserMessageWithPhoto(plantId, "", src).getOrThrow()
+        val storedFile = File(saved.primaryPhoto!!.filePath)
+
+        val chatResult = multimodalRepo.sendPlantChatMessage(
+            plantId = plantId,
+            userQuestion = "",
+            language = "uk",
+            currentMessageId = saved.message.id
+        )
+
+        assertTrue(chatResult is com.flowers.app.data.remote.PlantChatResult.Success)
+        val success = chatResult as com.flowers.app.data.remote.PlantChatResult.Success
+        assertEquals(1536, capturedBitmapWidth)
+        assertEquals(1152, capturedBitmapHeight)
+        assertTrue(capturedSystemInstruction.contains("ПРАВИЛА БЕЗПЕКИ"))
+        assertTrue(capturedUserPrompt.contains("Оціни, будь ласка, стан моєї рослини за цим фото."))
+        assertNotNull(success.tokenUsage)
+        assertEquals(1420, success.tokenUsage?.totalTokens)
+        assertFalse("Photo lock must be released after multimodal call", photoManager.isPhotoInUse(storedFile.canonicalPath))
+    }
 }

@@ -1,6 +1,6 @@
 # TASK-056 — Персональний ШІ-чат для кожної рослини з локальною історією
 
-> **Статус:** В РОБОТІ (Кроки 1, 2, 3 та PR #42–#45 завершено й злито в main; PR №46 Multimodal ChatViewModel реалізовано та передано на незалежний QA-аудит)  
+> **Статус:** В РОБОТІ (Кроки 1, 2, 3 та PR #42–#46 завершено й злито в main; PR №47 PlantChatScreen очікує дозволу Власника)  
 > **Етап:** Flowers 2.0 MVP (ADR-021, `FLOWERS_2_0_MVP_PLAN.md`)  
 > **Відповідальний:** Агент 0 (Архітектор / Керівник)
 
@@ -652,6 +652,21 @@ SQLite виконує REPLACE як DELETE + INSERT; Room вмикає foreign ke
   - JVM Unit Tests: **382 / 382 PASSED** (100% успішно, включно з 37 детермінованими тестами в `ChatViewModelTest` без випадкових затримок, які покривають усі 30 обов'язкових сценаріїв).
   - Android Instrumented Tests: **67 / 67 PASSED** на ізольованому емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, включно з тестом `realAndroid_chatViewModel_attachPhotoUriAndSendAndRetryWithRealRoom`).
   - Релізний бандл: `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (~17.7 МБ).
+  - GitHub Actions CI: run `46188110128` — SUCCESS (1m31s).
+  - Незалежний QA-аудит (модель Flash): **QA Verified**.
+- **Статус:** PR #46 затверджено Власником та успішно злито в `main` (merge-коміт `344c5ea`).
+  - **PR №46 — ЗАВЕРШЕНО.**
+  - **Multimodal ChatViewModel — ІНТЕГРОВАНО.**
+  - **PR №47 (`PlantChatScreen`) — ОЧІКУЄ ДОЗВОЛУ ВЛАСНИКА.**
+  - Завдання `TASK-056` загалом залишається відкритим.
+  - Дія **O-1** щодо фактичних квот Gemini Free Tier залишається відкритою дією Власника.
+
+### Запис журналу сесії 031 (за §5.3 Конституції):
+- **Зроблено:** реалізовано мультимодальний `ChatViewModel` та `ChatUiState` (`PendingChatPhoto`, `PendingChatPhotoOrigin`, `ChatMessageUiItem`, `attachPhoto`, `removeAttachedPhoto`, три режими `sendMessage`, мультимодальний `retryMessage` без створення дублікатів `USER` чи нових копій JPEG, спостереження `getChatMessagesWithAttachments` зі станами `Available`/`Missing` без декодування `Bitmap` при оновленні `Flow`); розширено `ChatViewModelTest` до 37 детермінованих тестів та додано інструментальний тест у `AndroidChatPhotoManagerTest`; пройдено GitHub Actions CI (run `46188110128`), отримано вердикт **QA Verified** від незалежного субагента та за дозволом Власника виконано стандартне злиття PR #46 у `main` (merge-коміт `344c5ea`).
+- **Стан:** `main` синхронізовано (merge-коміт `344c5ea`), тести 100% зелені (382 JVM unit, 67 Android instrumented на `small_phone`), `bundleRelease` зібрано успішно (~17.7 МБ), `Multimodal ChatViewModel` повністю інтегровано.
+- **Зупинився на:** очікування окремого дозволу Власника на початок реалізації фінального етапу — PR №47 (`PlantChatScreen` & Navigation).
+- **Наступний крок:** початок PR №47 лише після явного дозволу Власника.
+- **Увага:** не починати PR №47, не створювати `PlantChatScreen` і не змінювати Compose-навігацію без окремого погодження Власника; відкрита дія O-1 залишається за Власником.
 
 
 

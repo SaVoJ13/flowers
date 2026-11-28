@@ -599,12 +599,16 @@
   - JVM unit-тести: **382 / 382 PASSED** (100% успішно).
   - Android інструментальні тести: **67 / 67 PASSED** на ізольованому емуляторі `small_phone` (`emulator-5554`, Android 16 API 36).
   - Збірка: `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (~17.7 МБ).
-- **Статус завдань:**
-  - `PR №46 (Multimodal ChatViewModel)` — РЕАЛІЗОВАНО, ВІДКРИТО PR №46 (НЕ ЗЛИТО, очікує рішення Власника).
-  - `PR №47 (PlantChatScreen)` — НЕ РОЗПОЧАТО.
+  - GitHub Actions CI: run `46188110128` — SUCCESS (1m31s).
+  - Незалежний QA-аудит (модель Flash): `QA Verified`.
+- **Злиття та статус завдань:**
+  - За дозволом Власника PR #46 злито в `main` стандартним merge комітом `344c5ea`.
+  - `PR №46` — ЗАВЕРШЕНО.
+  - `Multimodal ChatViewModel` — ІНТЕГРОВАНО в `main`.
+  - `PR №47 (PlantChatScreen)` — ОЧІКУЄ ДОЗВОЛУ ВЛАСНИКА.
   - `TASK-056` загалом залишається ВІДКРИТИМ.
-  - `O-1` залишається відкритою дією Власника.
-- Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався (ізольовано через `ANDROID_SERIAL=emulator-5554`), конфігурації Firebase, Billing, Google Play Console, схема Room v5 (`5.json`), `ChatPhotoManager`, `GeminiPlantService` та Compose UI/навігація не змінювалися.
+  - `O-1` щодо фактичних квот Gemini Free Tier залишається відкритою дією Власника.
+- Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався (ізольовано через `ANDROID_SERIAL=emulator-5554`), конфігурації Firebase, Billing, Google Play Console, схема Room v5 (`5.json`), `ChatPhotoManager`, `GeminiPlantService` та Compose UI/навігація не змінювалися. Робоча директорія чиста.
 
 
 

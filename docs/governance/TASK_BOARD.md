@@ -117,7 +117,7 @@
 - [x] `TASK-053` (злито PR #35, 2026-11-24; QA Verified, CI зелений) [А] M Мультимодальне розпізнавання виду за фото та додавання рослини з обов'язковим підтвердженням користувачем
 - [x] `TASK-054` (злито PR #36, 2026-11-26; QA Verified, CI зелений) [А] S Нагадування перевірити ґрунт (адаптовані до виду рослини), реорганізація меню без вкладки Довідника, захист наявних даних
 - [x] `TASK-055` (злито PR #37, 2026-11-26; QA Verified, CI зелений) [А] M Фото-діагностика захворювань за фото листка з відображенням ступеня невизначеності та планом дій
-- [ ] `TASK-056` [А] M Персональний ШІ-чат для рослини (Крок 1: Room v4 завершено, PR #38 злито; Крок 2: ContextBuilder, Gemini-сервіс та репозиторій завершено, PR #40 злито; Крок 3: ChatViewModel, репозиторій та координація життєвого циклу завершено, PR #41 злито; Крок PHOTO ARCHITECTURE: архітектуру v1.2 затверджено, PR #42 злито; PR №43 Room v5 завершено й злито; PR №44 ChatPhotoManager завершено й злито; PR №45 Gemini Multimodal Service завершено й злито; PR №46 Multimodal ChatViewModel реалізовано та передано на перевірку; PR №47 PlantChatScreen не розпочато)
+- [ ] `TASK-056` [А] M Персональний ШІ-чат для рослини (Крок 1: Room v4 завершено, PR #38 злито; Крок 2: ContextBuilder, Gemini-сервіс та репозиторій завершено, PR #40 злито; Крок 3: ChatViewModel, репозиторій та координація життєвого циклу завершено, PR #41 злито; Крок PHOTO ARCHITECTURE: архітектуру v1.2 затверджено, PR #42 злито; PR №43 Room v5 завершено й злито; PR №44 ChatPhotoManager завершено й злито; PR №45 Gemini Multimodal Service завершено й злито; PR №46 Multimodal ChatViewModel завершено й злито в main; PR №47 PlantChatScreen очікує дозволу Власника)
 - [ ] `TASK-057` [А+В] S Наскрізне сімейне тестування на Samsung S24 Ultra та валідація MVP
 
 ### Завдання безпеки даних (Safety Backlog)
@@ -276,7 +276,14 @@
   4. Реалізовано три режими `sendMessage(questionText)`: A («Тільки текст»), B («Текст + фото» через `saveUserMessageWithPhoto` -> очищення `PendingChatPhoto` -> `sendPlantChatMessage` -> `saveAssistantResponse` / `ERROR`) та C («Тільки фото» з порожнім `content = ""` у Room і автоматичним локалізованим питанням із `PlantChatContextBuilder` для `uk`/`en`/`de`/`ru`/`es`).
   5. Реалізовано мультимодальний `retryMessage(messageId)`: перевірка належності рослині, ролі `USER` і статусу `ERROR`, виклик `beginChatMessageRetry`, перевірка фізичної доступності існуючого вкладення (`checkChatPhotoAvailability`) з повторним використанням збереженого JPEG без створення нового запису `USER` чи нової копії файла (або контрольована помилка `MSG_CHAT_PHOTO_MISSING` без виклику Gemini, якщо файл відсутній).
   6. Тестування: 382/382 JVM unit-тестів (100% pass, включно з 37 детермінованими тестами в `ChatViewModelTest` для всіх 30 обов'язкових сценаріїв), 67/67 Android інструментальних тестів на ізольованому емуляторі `small_phone` (`emulator-5554`, API 36), `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (~17.7 МБ).
-  7. Статус: `PR №46` передано на CI та незалежний QA-аудит; `PR №47 (PlantChatScreen)` не розпочато.
+  7. **Злиття PR #46 та інтеграція Multimodal ChatViewModel (2026-11-28):**
+     - PR #46 (HEAD `2806153`) пройшов GitHub Actions CI (run `46188110128`, SUCCESS) та незалежний аудит `QA Verified` (модель Flash).
+     - Затверджено Власником та злито в `main` стандартним merge комітом `344c5ea`.
+     - **PR №46 — ЗАВЕРШЕНО.**
+     - **Multimodal ChatViewModel — ІНТЕГРОВАНО** в `main`.
+     - **PR №47 (`PlantChatScreen`) — ОЧІКУЄ ДОЗВОЛУ ВЛАСНИКА.**
+     - Завдання `TASK-056` загалом залишається відкритим.
+     - Дія **O-1** щодо фактичних квот Gemini Free Tier залишається відкритою дією Власника.
 
 
 

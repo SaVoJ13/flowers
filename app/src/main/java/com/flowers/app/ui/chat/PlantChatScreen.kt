@@ -104,7 +104,6 @@ import coil.compose.AsyncImage
 import com.flowers.app.R
 import com.flowers.app.data.local.entity.MessageRole
 import com.flowers.app.data.local.entity.MessageStatus
-import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -253,44 +252,12 @@ fun PlantChatScreen(
 
     // Діалог підтвердження очищення історії
     if (showClearDialog) {
-        AlertDialog(
-            onDismissRequest = { showClearDialog = false },
-            title = {
-                Text(
-                    text = stringResource(R.string.chat_clear_dialog_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+        ClearChatConfirmationDialog(
+            onConfirm = {
+                showClearDialog = false
+                viewModel.clearChat()
             },
-            text = {
-                Text(
-                    text = stringResource(R.string.chat_clear_dialog_message),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showClearDialog = false
-                        viewModel.clearChat()
-                    },
-                    modifier = Modifier.testTag("btn_confirm_clear_chat")
-                ) {
-                    Text(
-                        text = stringResource(R.string.chat_clear_dialog_confirm),
-                        color = MaterialTheme.colorScheme.error,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showClearDialog = false },
-                    modifier = Modifier.testTag("btn_cancel_clear_chat")
-                ) {
-                    Text(text = stringResource(R.string.chat_dialog_cancel))
-                }
-            }
+            onDismiss = { showClearDialog = false }
         )
     }
 
@@ -403,6 +370,52 @@ fun PlantChatScreen(
             onDismiss = { fullscreenPhotoModel = null }
         )
     }
+}
+
+/**
+ * Діалог підтвердження очищення історії персонального ШІ-чату.
+ */
+@Composable
+fun ClearChatConfirmationDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = stringResource(R.string.chat_clear_dialog_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(R.string.chat_clear_dialog_message),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                modifier = Modifier.testTag("btn_confirm_clear_chat")
+            ) {
+                Text(
+                    text = stringResource(R.string.chat_clear_dialog_confirm),
+                    color = MaterialTheme.colorScheme.error,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag("btn_cancel_clear_chat")
+            ) {
+                Text(text = stringResource(R.string.chat_dialog_cancel))
+            }
+        }
+    )
 }
 
 /**

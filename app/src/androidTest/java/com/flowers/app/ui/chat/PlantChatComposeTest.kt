@@ -753,7 +753,6 @@ class PlantChatComposeTest {
                 photoErrorMessage = null
             )
         }
-        val text501 = "a".repeat(501)
         onNodeWithTag("input_chat_message").performTextInput(text501)
         assertTrue(uiInput.length <= ChatViewModel.MAX_QUESTION_LENGTH)
     }
@@ -1065,29 +1064,12 @@ class PlantChatComposeTest {
         var showDialog by androidx.compose.runtime.mutableStateOf(true)
         setContent {
             if (showDialog) {
-                androidx.compose.material3.AlertDialog(
-                    onDismissRequest = { showDialog = false },
-                    title = { androidx.compose.material3.Text(context.getString(R.string.chat_clear_dialog_title)) },
-                    text = { androidx.compose.material3.Text(context.getString(R.string.chat_clear_dialog_message)) },
-                    confirmButton = {
-                        androidx.compose.material3.TextButton(
-                            onClick = {
-                                showDialog = false
-                                clearConfirmed = true
-                            },
-                            modifier = Modifier.testTag("btn_confirm_clear_chat")
-                        ) {
-                            androidx.compose.material3.Text(context.getString(R.string.chat_clear_dialog_confirm))
-                        }
+                ClearChatConfirmationDialog(
+                    onConfirm = {
+                        showDialog = false
+                        clearConfirmed = true
                     },
-                    dismissButton = {
-                        androidx.compose.material3.TextButton(
-                            onClick = { showDialog = false },
-                            modifier = Modifier.testTag("btn_cancel_clear_chat")
-                        ) {
-                            androidx.compose.material3.Text(context.getString(R.string.chat_dialog_cancel))
-                        }
-                    }
+                    onDismiss = { showDialog = false }
                 )
             }
         }

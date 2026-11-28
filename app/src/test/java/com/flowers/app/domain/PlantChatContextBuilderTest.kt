@@ -418,4 +418,57 @@ class PlantChatContextBuilderTest {
         assertTrue("Корисний текст повідомлення збережено", text.contains("Ось старе фото: [локальний_шлях] все ок"))
         assertTrue("Корисний текст питання збережено", text.contains("Ось нове фото: [локальний_шлях] чи це хлороз?"))
     }
+
+    @Test
+    fun `photoOnlyMode substitutesLocalizedQuestionForAllFiveLanguages`() {
+        val plant = testPlant(id = 1L)
+        val expectedQuestions = mapOf(
+            "uk" to "Оціни, будь ласка, стан моєї рослини за цим фото.",
+            "en" to "Please evaluate the condition of my plant based on this photo.",
+            "de" to "Bitte bewerte den Zustand meiner Pflanze anhand dieses Fotos.",
+            "ru" to "Оцени, пожалуйста, состояние моего растения по этому фото.",
+            "es" to "Por favor, evalúa el estado de mi planta según esta foto."
+        )
+
+        for ((lang, expectedText) in expectedQuestions) {
+            val prompt = PlantChatContextBuilder.buildPrompt(
+                plant = plant,
+                careEvents = emptyList(),
+                chatHistory = emptyList(),
+                userQuestion = "   ",
+                language = lang,
+                hasCurrentPhoto = true
+            )
+            assertTrue("Prompt for $lang must be marked hasPhoto=true", prompt.hasPhoto)
+            val questionBlock = prompt.userPrompt.substringAfter("<user_question>").substringBefore("</user_question>").trim()
+            assertEquals("Default photo question for $lang must match", expectedText, questionBlock)
+        }
+    }
+
+    @Test
+    fun `pastPhotoMessagesInHistory includeLocalizedTextMarkerWithoutFilePaths`() {
+        val plant = testPlant(id = 1L)
+        val messages = listOf(
+            msg(plantId = 1L, id = 10L, content = "Що це за плями?", ts = 100L, role = MessageRole.USER, status = MessageStatus.SENT),
+            msg(plantId = 1L, id = 11L, content = "Це схоже на сонячний опік.", ts = 150L, role = MessageRole.MODEL, status = MessageStatus.SENT),
+            msg(plantId = 1L, id = 12L, content = "", ts = 200L, role = MessageRole.USER, status = MessageStatus.SENT)
+        )
+
+        val prompt = PlantChatContextBuilder.buildPrompt(
+            plant = plant,
+            careEvents = emptyList(),
+            chatHistory = messages,
+            userQuestion = "Листок сьогодні виглядає краще?",
+            language = "uk",
+            currentMessageId = 13L,
+            photoMessageIds = setOf(10L, 12L),
+            hasCurrentPhoto = false
+        )
+
+        val dialogue = prompt.userPrompt.substringAfter("<dialogue_history>").substringBefore("</dialogue_history>")
+        assertTrue(dialogue.contains("Користувач: [Додано фото] Що це за плями?"))
+        assertTrue(dialogue.contains("Користувач: [Додано фото] Оціни, будь ласка, стан моєї рослини за цим фото."))
+        assertTrue(dialogue.contains("Помічник: Це схоже на сонячний опік."))
+        assertFalse(prompt.hasPhoto)
+    }
 }

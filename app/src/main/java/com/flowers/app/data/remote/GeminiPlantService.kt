@@ -143,6 +143,16 @@ sealed class DiagnosePlantHealthResult {
     ) : DiagnosePlantHealthResult()
 }
 
+/**
+ * Сира відповідь генерації чату разом із метаданими використання токенів із Firebase AI Logic SDK (TASK-056 / PR №45).
+ */
+data class RawChatGenerationResponse(
+    val text: String?,
+    val promptTokenCount: Int? = null,
+    val outputTokenCount: Int? = null,
+    val totalTokenCount: Int? = null
+)
+
 class GeminiPlantService(
     private val catalogDao: CatalogDao,
     private val carePodDao: CarePodDao,
@@ -161,19 +171,35 @@ class GeminiPlantService(
     },
     /** Текстовий виклик моделі для персонального ШІ-чату з передачею systemInstruction окремо (TASK-056 / Крок 2). */
     private val generateChatText: suspend (systemInstruction: String, userPrompt: String) -> String? = { sysInstruction, userPrompt ->
-        val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-            modelName = GEMINI_MODEL,
-            generationConfig = chatGenerationConfig,
-            systemInstruction = content { text(sysInstruction) }
-        )
+        val model = createChatGenerativeModel(sysInstruction)
         model.generateContent(userPrompt).text
-    }
+    },
+    /**
+     * Мультимодальний виклик моделі для персонального ШІ-чату з окремою systemInstruction,
+     * опціональним Bitmap та поверненням UsageMetadata (TASK-056 / PR №45).
+     */
+    private val generateChatMultimodal: (suspend (systemInstruction: String, userPrompt: String, bitmap: Bitmap?) -> RawChatGenerationResponse)? = null,
+    /**
+     * Попередній підрахунок токенів через офіційний `GenerativeModel.countTokens` (TASK-056 / PR №45).
+     */
+    private val countChatTokens: (suspend (systemInstruction: String, userPrompt: String, bitmap: Bitmap?) -> Int?)? = null,
+    /**
+     * Декодер локального JPEG-файла у Bitmap (підміняється в JVM unit-тестах, у production — BitmapFactory.decodeFile).
+     */
+    private val chatBitmapDecoder: (File) -> Bitmap? = { file -> BitmapFactory.decodeFile(file.absolutePath) }
 ) {
     private val gson = Gson()
     private val plantChatMutexes = java.util.concurrent.ConcurrentHashMap<Long, kotlinx.coroutines.sync.Mutex>()
 
-    private companion object {
-        val defaultModel by lazy {
+    companion object {
+        const val MSG_CHAT_PHOTO_MISSING =
+            "Прикріплений файл фото не знайдено на пристрої. Будь ласка, зробіть нове фото."
+        const val MSG_CHAT_PHOTO_CORRUPT =
+            "Не вдалося прочитати або декодувати фотографію. Будь ласка, виберіть інше фото."
+        const val MSG_CHAT_PHOTO_OOM =
+            "Недостатньо оперативної пам'яті для обробки фотографії."
+
+        private val defaultModel by lazy {
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
                 modelName = GEMINI_MODEL,
                 generationConfig = generationConfig {
@@ -183,13 +209,24 @@ class GeminiPlantService(
             )
         }
 
+        /**
+         * Конфігурація генерації для персонального чату на `gemini-3.5-flash-lite` (TASK-056 / PR №45).
+         * Застарілі параметри семплювання (`temperature`, `topP`, `topK`) вилучено згідно з офіційною
+         * документацією Gemini 3.5 Flash-Lite (`gemini-api-guides/whats-new-gemini-3.6.md`).
+         */
         val chatGenerationConfig by lazy {
             generationConfig {
                 responseMimeType = "text/plain"
-                temperature = 0.4f
                 maxOutputTokens = 350
             }
         }
+
+        private fun createChatGenerativeModel(sysInstruction: String) =
+            Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+                modelName = GEMINI_MODEL,
+                generationConfig = chatGenerationConfig,
+                systemInstruction = content { text(sysInstruction) }
+            )
     }
 
     suspend fun generatePlantCareCard(
@@ -655,11 +692,57 @@ class GeminiPlantService(
     }
 
     /**
-     * Надсилає репліку користувача з ізольованим контекстом рослини до Gemini (TASK-056 / Крок 2).
+     * Виконує підрахунок токенів запиту чату (текстового або з фотографією) через офіційний
+     * метод `GenerativeModel.countTokens` Firebase AI Logic (або інжектований провайдер у тестах).
+     */
+    suspend fun countPlantChatTokens(
+        prompt: com.flowers.app.domain.PlantChatPrompt,
+        bitmap: Bitmap? = null
+    ): Int? = withContext(Dispatchers.IO) {
+        val customCounter = countChatTokens
+        if (customCounter != null) {
+            return@withContext customCounter(prompt.systemInstruction, prompt.userPrompt, bitmap)
+        }
+        val model = createChatGenerativeModel(prompt.systemInstruction)
+        val countResponse = if (bitmap != null) {
+            val inputContent = content {
+                image(bitmap)
+                text(prompt.userPrompt)
+            }
+            model.countTokens(inputContent)
+        } else {
+            model.countTokens(prompt.userPrompt)
+        }
+        countResponse.totalTokens
+    }
+
+    /**
+     * Надсилає репліку користувача з ізольованим контекстом рослини (та опціональною фотографією)
+     * до Gemini (`gemini-3.5-flash-lite`) через Firebase AI Logic (TASK-056 / Крок 2 та PR №45).
+     *
+     * Режими роботи:
+     * - Mode A (`imageFile == null`): суто текстовий запит без читання зображень та без зайвих токенів.
+     * - Mode B / Mode C (`imageFile != null`): декодує перевірений JPEG у `Bitmap`, передає разом із
+     *   `prompt.userPrompt` та окремою `prompt.systemInstruction`, після чого гарантовано звільняє `Bitmap.recycle()`.
+     *   При відсутньому або пошкодженому фото повертає контрольовану помилку `ServiceError` (без тихого фолбеку на текст).
      */
     suspend fun sendPlantChatMessage(
         prompt: com.flowers.app.domain.PlantChatPrompt,
         plantId: Long = 0L
+    ): PlantChatResult {
+        return sendPlantChatMessage(
+            prompt = prompt,
+            imageFile = null,
+            plantId = plantId,
+            decoder = chatBitmapDecoder
+        )
+    }
+
+    suspend fun sendPlantChatMessage(
+        prompt: com.flowers.app.domain.PlantChatPrompt,
+        imageFile: File?,
+        plantId: Long = 0L,
+        decoder: (File) -> Bitmap? = chatBitmapDecoder
     ): PlantChatResult = withContext(Dispatchers.IO) {
         if (!networkChecker.isOnline()) {
             return@withContext PlantChatResult.Offline()
@@ -671,11 +754,63 @@ class GeminiPlantService(
             return@withContext PlantChatResult.ServiceError("Попередній запит для цієї рослини ще обробляється. Зачекайте відповіді.")
         }
 
+        var decodedBitmap: Bitmap? = null
         try {
-            val rawResponse = kotlinx.coroutines.withTimeout(20_000L) {
-                generateChatText(prompt.systemInstruction, prompt.userPrompt)
+            if (imageFile != null) {
+                if (!imageFile.exists() || !imageFile.isFile || !imageFile.canRead() || imageFile.length() <= 0L) {
+                    return@withContext PlantChatResult.ServiceError(MSG_CHAT_PHOTO_MISSING)
+                }
+
+                decodedBitmap = try {
+                    decoder(imageFile)
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: OutOfMemoryError) {
+                    return@withContext PlantChatResult.ServiceError(MSG_CHAT_PHOTO_OOM)
+                } catch (_: Exception) {
+                    return@withContext PlantChatResult.ServiceError(MSG_CHAT_PHOTO_CORRUPT)
+                }
+
+                if (decodedBitmap == null) {
+                    return@withContext PlantChatResult.ServiceError(MSG_CHAT_PHOTO_CORRUPT)
+                }
             }
 
+            val bitmapForRequest = decodedBitmap
+            val imageWidth = runCatching { bitmapForRequest?.width ?: 0 }.getOrDefault(0)
+                .let { if (it > 0) it else if (imageFile != null) PlantChatTokenEstimator.DEFAULT_PHOTO_DIMENSION_PX else 0 }
+            val imageHeight = runCatching { bitmapForRequest?.height ?: 0 }.getOrDefault(0)
+                .let { if (it > 0) it else if (imageFile != null) PlantChatTokenEstimator.DEFAULT_PHOTO_DIMENSION_PX else 0 }
+
+            val rawGenResponse = kotlinx.coroutines.withTimeout(20_000L) {
+                val multimodalGenerator = generateChatMultimodal
+                when {
+                    multimodalGenerator != null -> {
+                        multimodalGenerator(prompt.systemInstruction, prompt.userPrompt, bitmapForRequest)
+                    }
+                    bitmapForRequest == null -> {
+                        val textReply = generateChatText(prompt.systemInstruction, prompt.userPrompt)
+                        RawChatGenerationResponse(text = textReply)
+                    }
+                    else -> {
+                        val model = createChatGenerativeModel(prompt.systemInstruction)
+                        val inputContent = content {
+                            image(bitmapForRequest)
+                            text(prompt.userPrompt)
+                        }
+                        val response = model.generateContent(inputContent)
+                        val usage = response.usageMetadata
+                        RawChatGenerationResponse(
+                            text = response.text,
+                            promptTokenCount = usage?.promptTokenCount,
+                            outputTokenCount = usage?.candidatesTokenCount,
+                            totalTokenCount = usage?.totalTokenCount
+                        )
+                    }
+                }
+            }
+
+            val rawResponse = rawGenResponse.text
             if (rawResponse.isNullOrBlank()) {
                 return@withContext PlantChatResult.InvalidResponse()
             }
@@ -692,7 +827,27 @@ class GeminiPlantService(
                 Pair(trimmed, false)
             }
 
-            PlantChatResult.Success(sanitizedReply, isSanitized)
+            val precounted = countChatTokens?.let { counter ->
+                runCatching { counter(prompt.systemInstruction, prompt.userPrompt, bitmapForRequest) }.getOrNull()
+            }
+
+            val tokenUsage = PlantChatTokenEstimator.buildUsage(
+                prompt = prompt,
+                replyText = sanitizedReply,
+                hasPhoto = (imageFile != null),
+                imageWidth = imageWidth,
+                imageHeight = imageHeight,
+                sdkPromptTokens = rawGenResponse.promptTokenCount,
+                sdkOutputTokens = rawGenResponse.outputTokenCount,
+                sdkTotalTokens = rawGenResponse.totalTokenCount,
+                precountedTokens = precounted
+            )
+
+            PlantChatResult.Success(
+                reply = sanitizedReply,
+                isSafetySanitized = isSanitized,
+                tokenUsage = tokenUsage
+            )
         } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
             PlantChatResult.Timeout()
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -700,6 +855,10 @@ class GeminiPlantService(
         } catch (e: Exception) {
             mapChatError(e)
         } finally {
+            try {
+                decodedBitmap?.recycle()
+            } catch (_: Throwable) {
+            }
             mutex.unlock()
         }
     }

@@ -240,6 +240,31 @@
     - `TASK-056` загалом залишається ВІДКРИТИМ.
   - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався. Схема Room v5 (`5.json`), `GeminiPlantService`, `ChatViewModel` та Compose UI не змінювалися. Робоча директорія чиста.
 
+- **Сесія 030 (2026-11-28, TASK-056: Реалізація PR №45 — Gemini Multimodal Service & Repository Integration):**
+  - За дозволом Власника створено гілку `feat/task-056-gemini-multimodal` від `main` (`2dbde6b`) та інтегровано фотографії персонального чату з Firebase AI Logic:
+    1. **Три режими контексту (`PlantChatContextBuilder`):**
+       - Режим A (Тільки текст): без завантаження зображень і без додаткових витрат токенів.
+       - Режим B (Текст + фото): поточне фото + питання + паспорт рослини + до 10 подій догляду + до 6 попередніх текстових повідомлень + окрема `systemInstruction`.
+       - Режим C (Тільки фото): автоматичне підставляння локалізованого запитання для 5 мов (`uk`, `en`, `de`, `ru`, `es`).
+       - Попередні фотографії з історії діалогу не передаються повторно — в `<dialogue_history>` зберігається лише локалізований текстовий маркер (`[Додано фото]`). Системна інструкція захищає від ін'єкцій через зображення та вимагає подавати візуальний висновок як попередню ймовірну оцінку, а не підтверджений факт.
+    2. **Мультимодальний сервіс (`GeminiPlantService`) та контроль токенів (`PlantChatTokenUsage`):**
+       - Використовується чинна модель `gemini-3.5-flash-lite` (сумісність підтверджена документацією Gemini API та `firebase-ai:18.2.0`).
+       - У `chatGenerationConfig` прибрано застарілий параметр `temperature = 0.4f` згідно з `gemini-api-guides/whats-new-gemini-3.6.md` (`responseMimeType = "text/plain"`, `maxOutputTokens = 350`). Конфігурація `defaultModel` для інших AI-функцій не змінювалася.
+       - Декодування перевіреного JPEG у `Bitmap` із гарантованим `bitmap.recycle()` у `finally`, контрольована помилка `ServiceError` при відсутньому або пошкодженому фото без тихого фолбеку на текст, таймаут 20 с, прокидання `CancellationException`, санітизація через `PlantSafetyGuardrail`.
+       - Структуроване вимірювання токенів (`promptTokens`, `outputTokens`, `totalTokens`, `precountedPromptTokens`, `approximatePhotoRequestTokens`) через `UsageMetadata` та `countTokens` без логування приватних даних. Відкрита дія O-1 залишається за Власником.
+    3. **Інтеграція з репозиторієм (`FlowersRepositoryImpl.sendPlantChatMessage`):**
+       - Визначення вкладення виключно через `currentMessageId` та `ChatAttachmentDao` (зовнішні файлові шляхи не приймаються як довірені).
+       - Перевірка належності повідомлення й вкладення конкретній рослині, перевірка `ChatPhotoAvailability` та захист активного файла через `chatPhotoManager.withPhotoInUse`.
+  - **Тестування та верифікація:**
+    - 369/369 JVM unit-тестів (100% pass, включно з 20 обов'язковими сценаріями в `MultimodalPlantChatIntegrationTest`).
+    - 66/66 Android інструментальних тестів на ізольованому емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 100% pass).
+    - `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (~17.7 МБ).
+  - **Статус завдань:**
+    - `TASK-056 / PR №45 (Gemini Multimodal Service)` — РЕАЛІЗОВАНО, ПЕРЕДАНО НА CI ТА НЕЗАЛЕЖНИЙ QA-АУДИТ.
+    - `PR №46..47` — ЗАБЛОКОВАНО ДО ОКРЕМОГО ПОГОДЖЕННЯ ВЛАСНИКА.
+    - `TASK-056` загалом залишається ВІДКРИТИМ.
+  - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався. Схема Room v5 (`5.json`), `ChatPhotoManager`, `ChatViewModel` та Compose UI не змінювалися.
+
 
 
 

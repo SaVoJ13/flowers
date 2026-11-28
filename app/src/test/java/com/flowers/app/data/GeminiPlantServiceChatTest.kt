@@ -260,4 +260,17 @@ class GeminiPlantServiceChatTest {
         val offlineDiag = offlineService.diagnosePlantHealth(java.io.File.createTempFile("test", ".jpg"), testPlant())
         assertTrue(offlineDiag is com.flowers.app.data.remote.DiagnosePlantHealthResult.Error)
     }
+
+    @Test
+    fun `chatGenerationConfig removesDeprecatedTemperatureAndLimitsMaxOutputTokens`() {
+        val config = GeminiPlantService.chatGenerationConfig
+        fun readField(name: String): Any? =
+            config.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(config)
+
+        assertEquals("text/plain", readField("responseMimeType"))
+        assertEquals(350, readField("maxOutputTokens"))
+        assertEquals(null, readField("temperature"))
+        assertEquals(null, readField("topP"))
+        assertEquals(null, readField("topK"))
+    }
 }

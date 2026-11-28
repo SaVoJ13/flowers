@@ -1,6 +1,6 @@
 # TASK-056 — Персональний ШІ-чат для кожної рослини з локальною історією
 
-> **Статус:** В РОБОТІ (Кроки 1, 2, 3 та PR #42 завершено й злито в main; PR №43 Room v5 реалізовано й передано на незалежний QA-аудит)  
+> **Статус:** В РОБОТІ (Кроки 1, 2, 3 та PR #42–#45 завершено й злито в main; PR №46 Multimodal ChatViewModel реалізовано та передано на незалежний QA-аудит)  
 > **Етап:** Flowers 2.0 MVP (ADR-021, `FLOWERS_2_0_MVP_PLAN.md`)  
 > **Відповідальний:** Агент 0 (Архітектор / Керівник)
 
@@ -617,6 +617,42 @@ SQLite виконує REPLACE як DELETE + INSERT; Room вмикає foreign ke
 - **Зупинився на:** очікування окремого дозволу Власника на початок реалізації PR №46 (`Multimodal ChatViewModel`).
 - **Наступний крок:** початок PR №46 лише після явного дозволу Власника.
 - **Увага:** не починати PR №46 або PR №47 без окремого погодження Власника; відкрита дія O-1 залишається за Власником.
+
+---
+
+## 12. Хід робіт: PR №46 — Multimodal ChatViewModel (Pending Photo & Retry) (2026-11-28)
+
+> ⚠️ **Обмеження:** Реалізація PR №46 обмежена виключно мультимодальним розширенням `ChatViewModel` та `ChatUiState`, автоматичними тестами ViewModel та інструментальним тестом інтеграції на реальній Room v5. До окремого дозволу Власника суворо заборонено створювати `PlantChatScreen`, змінювати Compose-навігацію або починати PR №47.
+
+- **Гілка:** `feat/task-056-multimodal-chat-viewmodel`, створена від `main` (`9a6bdef`).
+- **Реалізовані компоненти:**
+  - `ChatUiState`, `PendingChatPhoto`, `PendingChatPhotoOrigin` та `ChatMessageUiItem` (`com.flowers.app.ui.chat`):
+    - Підтримка тимчасово вибраного фото до його збереження в Room (`pendingPhoto: PendingChatPhoto?`, `selectedPhotoFile: File?`, `selectedPhotoUri: Uri?`, `hasPendingPhoto`, `isPreparingPhoto`, `photoErrorMessage`).
+    - Жодних великих `Bitmap` або повнорозмірних байтів JPEG у `StateFlow`.
+    - Повна сумісність із наявними текстовими сценаріями (`messages: List<ChatMessageEntity>`), а також поля з вкладеннями для майбутнього Compose UI (`messagesWithAttachments: List<ChatMessageWithAttachments>`, `messageItems: List<ChatMessageUiItem>`, `photoAvailabilityByMessageId: Map<Long, ChatPhotoAvailability>`).
+  - Методи роботи з фотографією в `ChatViewModel`:
+    - `attachPhoto(File)`, `attachPhoto(Uri, Context)`, `attachPhoto(Uri, PendingChatPhotoOrigin, streamProvider)` та `attachPhoto(ImageSource, PendingChatPhotoOrigin)`: підтримують джерела з галереї та камери через `ImageSource`, `File` або `ContentUri`. Вибір фото лише готує вкладення (максимум одне фото на поточне повідомлення, нове замінює попереднє) без запуску Gemini і без повторного стиснення на кожному оновленні стану.
+    - `removeAttachedPhoto()`: очищує поточне `PendingChatPhoto` до надсилання, не зачіпаючи вже збережені вкладення в Room.
+  - Три режими надсилання (`sendMessage(questionText)`):
+    - **A. Тільки текст:** зберігає чинну поведінку без обробки фотографій.
+    - **B. Текст + фото:** синхронний дебаунс -> двофазне збереження `saveUserMessageWithPhoto` -> перевірка валідного `messageId` і `ChatAttachmentEntity` -> очищення `PendingChatPhoto` після фіксації постійного вкладення -> `sendPlantChatMessage(currentMessageId)` -> `saveAssistantResponse` або статус `ERROR`.
+    - **C. Тільки фото:** дозволяє порожній текст при наявності вибраного фото (`content = ""` у Room), локалізоване стандартне запитання для `uk`/`en`/`de`/`ru`/`es` генерується існуючим `PlantChatContextBuilder` без дублювання у ViewModel.
+  - Життєвий цикл вибраного фото та обробка збоїв:
+    - Чітке розмежування `Pending photo` (до збереження в Room) та `Persisted attachment` (прив'язаного до `messageId` у Room і `filesDir/chat_photos/plant_<id>/`).
+    - При помилці стиснення JPEG або збої транзакції Room часткова історія не створюється (попередня історія та старі JPEG зберігаються на 100%), показується контрольована помилка (`errorMessage` / `photoErrorMessage`), а `PendingChatPhoto` залишається доступним для повторної спроби або заміни.
+    - При помилці Gemini після збереження повідомлення репліка отримує статус `ERROR`, постійний JPEG зберігається на диску, а `retryMessage(messageId)` повторно використовує його без нового копіювання і без залежності від тимчасового URI галереї після перезапуску Android.
+  - Повторне надсилання (`retryMessage(messageId)`):
+    - Перевіряє належність повідомлення поточній рослині, роль `MessageRole.USER` і статус `MessageStatus.ERROR`.
+    - Викликає `beginChatMessageRetry(messageId, plantId)`, перевіряє наявність вкладення (`getChatAttachmentForMessage`) та його фізичну доступність (`checkChatPhotoAvailability`).
+    - Якщо фізичний JPEG відсутній (наприклад, після відновлення БД із Google Auto Backup без `chat_photos`) — повертає контрольовану помилку `MSG_CHAT_PHOTO_MISSING` і переводить повідомлення в `ERROR` без виклику Gemini.
+    - Не створює новий запис `USER`, не дублює JPEG і не змінює інші повідомлення.
+  - Спостереження за історією (`getChatMessagesWithAttachments(plantId)`):
+    - Реактивне оновлення стану без читання та декодування всіх JPEG у `Bitmap` при кожному оновленні `Flow` (виконується лише легка перевірка метаданих файла для формування стану `Available` або `Missing` для майбутнього плейсхолдера).
+- **Тестування та верифікація:**
+  - JVM Unit Tests: **382 / 382 PASSED** (100% успішно, включно з 37 детермінованими тестами в `ChatViewModelTest` без випадкових затримок, які покривають усі 30 обов'язкових сценаріїв).
+  - Android Instrumented Tests: **67 / 67 PASSED** на ізольованому емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, включно з тестом `realAndroid_chatViewModel_attachPhotoUriAndSendAndRetryWithRealRoom`).
+  - Релізний бандл: `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (~17.7 МБ).
+
 
 
 

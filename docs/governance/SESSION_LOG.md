@@ -578,6 +578,35 @@
   - `O-1` (фактичні квоти Gemini Free Tier) залишається відкритою дією Власника.
 - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався (ізольовано через `ANDROID_SERIAL=emulator-5554`), конфігурації Firebase, Billing, Google Play Console, схема Room v5 (`5.json`), `ChatPhotoManager`, `ChatViewModel` та Compose UI не змінювалися. Робоча директорія чиста.
 
+### Сесія 031, TASK-056: Реалізація PR №46 — Multimodal ChatViewModel (Pending Photo & Retry) (2026-11-28)
+- **Мета:** реалізувати виключно PR №46 (розширення `ChatViewModel` та `ChatUiState` для персонального ШІ-чату з фотографіями, інтеграція Room v5, `ChatPhotoManager` та Gemini Multimodal, підтримка режимів «Тільки текст», «Текст + фото», «Тільки фото», життєвий цикл `PendingChatPhoto` та `retryMessage` без дублювання JPEG, а також 30+ обов'язкових детермінованих тестів).
+- **Виконані роботи:**
+  1. Синхронізовано `main` (`9a6bdef`) та створено гілку `feat/task-056-multimodal-chat-viewmodel`.
+  2. Розширено `ChatUiState` (додано `PendingChatPhoto`, `PendingChatPhotoOrigin`, `ChatMessageUiItem`):
+     - підтримка вибраної фотографії та метаданих попереднього перегляду (`pendingPhoto`, `selectedPhotoFile`, `selectedPhotoUri`, `hasPendingPhoto`), стану підготовки (`isPreparingPhoto`), стану надсилання (`isSending`), помилки обробки фото (`photoErrorMessage`), списку повідомлень із вкладеннями (`messagesWithAttachments`, `messageItems`) та карти доступності збережених фото (`photoAvailabilityByMessageId`);
+     - відсутність великих `Bitmap` або повнорозмірних байтів JPEG у `StateFlow`;
+     - збереження повної зворотної сумісності з текстовими сценаріями (`messages: List<ChatMessageEntity>`).
+  3. Реалізовано методи `attachPhoto(...)` (для `File`, `Uri` та `ImageSource` з галереї й камери; максимум одне вибране фото на поточне повідомлення; без повторного стиснення чи виклику Gemini під час вибору) та `removeAttachedPhoto()`.
+  4. Реалізовано три режими `sendMessage(questionText)`:
+     - Режим A («Тільки текст»): існуюча поведінка без обробки фотографій.
+     - Режим B («Текст + фото»): синхронне блокування повторного натискання -> `saveUserMessageWithPhoto` -> перевірка валідного `messageId` і вкладення -> очищення `PendingChatPhoto` -> `sendPlantChatMessage` -> `saveAssistantResponse` або перехід у `ERROR`.
+     - Режим C («Тільки фото»): дозволяє порожній текст у Room (`content = ""`), коли вибрана фотографія; локалізоване стандартне запитання для `uk`/`en`/`de`/`ru`/`es` генерується існуючим `PlantChatContextBuilder` без дублювання у ViewModel.
+  5. Реалізовано життєвий цикл вибраного фото та `retryMessage(messageId)`:
+     - якщо збереження JPEG або транзакція Room не вдалися — часткова історія не створюється (стара історія та старі JPEG зберігаються на 100%), показується контрольована помилка, а `PendingChatPhoto` залишається доступним для повторної спроби;
+     - якщо Gemini повернув помилку — повідомлення переходить у `ERROR`, постійний JPEG залишається на диску, а `retryMessage` використовує його повторно без нового копіювання і без створення нового запису `USER` (якщо фізичний файл відсутній після бекапу — повертає контрольовану помилку `MSG_CHAT_PHOTO_MISSING` без виклику Gemini).
+  6. Розширено `ChatViewModelTest.kt` до 37 детермінованих модульних тестів (покрито всі 30 обов'язкових сценаріїв через `CompletableDeferred` та контрольовані диспетчери без випадкових затримок) і додано інструментальний тест `realAndroid_chatViewModel_attachPhotoUriAndSendAndRetryWithRealRoom` у `AndroidChatPhotoManagerTest.kt`.
+- **Тестування та верифікація:**
+  - JVM unit-тести: **382 / 382 PASSED** (100% успішно).
+  - Android інструментальні тести: **67 / 67 PASSED** на ізольованому емуляторі `small_phone` (`emulator-5554`, Android 16 API 36).
+  - Збірка: `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (~17.7 МБ).
+- **Статус завдань:**
+  - `PR №46 (Multimodal ChatViewModel)` — РЕАЛІЗОВАНО, ВІДКРИТО PR №46 (НЕ ЗЛИТО, очікує рішення Власника).
+  - `PR №47 (PlantChatScreen)` — НЕ РОЗПОЧАТО.
+  - `TASK-056` загалом залишається ВІДКРИТИМ.
+  - `O-1` залишається відкритою дією Власника.
+- Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався (ізольовано через `ANDROID_SERIAL=emulator-5554`), конфігурації Firebase, Billing, Google Play Console, схема Room v5 (`5.json`), `ChatPhotoManager`, `GeminiPlantService` та Compose UI/навігація не змінювалися.
+
+
 
 
 

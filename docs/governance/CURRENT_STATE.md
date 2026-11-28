@@ -270,6 +270,32 @@
     - `O-1` (фактичні квоти Gemini Free Tier) залишається відкритою дією Власника.
   - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався. Схема Room v5 (`5.json`), `ChatPhotoManager`, `ChatViewModel` та Compose UI не змінювалися. Робоча директорія чиста.
 
+- **Сесія 031 (2026-11-28, TASK-056: Реалізація PR №46 — Multimodal ChatViewModel (Pending Photo & Retry)):**
+  - За дозволом Власника створено гілку `feat/task-056-multimodal-chat-viewmodel` від `main` (`9a6bdef`) та розширено `ChatViewModel` для персонального мультимодального ШІ-чату з фотографіями:
+    1. **Розширення `ChatUiState` (`PendingChatPhoto`, `ChatMessageUiItem`):**
+       - Додано полегшений стан тимчасово вибраної фотографії (`pendingPhoto`, `selectedPhotoFile`, `selectedPhotoUri`, `hasPendingPhoto`, `isPreparingPhoto`, `photoErrorMessage`) без зберігання великих `Bitmap` чи масивів байтів JPEG у `StateFlow`.
+       - Додано підтримку повідомлень із вкладеннями (`messagesWithAttachments`, `messageItems`, `photoAvailabilityByMessageId`) із легким визначенням фізичної доступності збережених JPEG (`Available` / `Missing` для майбутнього плейсхолдера після відновлення з Google Auto Backup) без декодування зображень при кожному оновленні `Flow`. Збережено 100% сумісність із текстовими сценаріями (`messages: List<ChatMessageEntity>`).
+    2. **Методи роботи з фото та три режими надсилання:**
+       - `attachPhoto` (підтримка `File`, `Uri` + `Context` / `streamProvider`, `ImageSource` для галереї та камери; лише одне вибране фото на поточне повідомлення; без запуску Gemini чи повторного стиснення під час вибору) та `removeAttachedPhoto()`.
+       - Режим A («Тільки текст»): існуюча поведінка без файлових операцій.
+       - Режим B («Текст + фото»): синхронний дебаунс -> `saveUserMessageWithPhoto` -> валідація створеного `messageId` і `ChatAttachmentEntity` -> очищення `PendingChatPhoto` -> `sendPlantChatMessage` -> `saveAssistantResponse` або `ERROR`.
+       - Режим C («Тільки фото»): дозволяє порожній `content = ""` у Room, коли вибрано фото; локалізоване стандартне запитання для `uk`/`en`/`de`/`ru`/`es` генерується існуючим `PlantChatContextBuilder` без дублювання у ViewModel.
+    3. **Відмовостійкість, Retry та конкурентність:**
+       - При збої збереження JPEG або транзакції Room часткова історія не створюється (попередня історія та старі JPEG зберігаються на 100%), показується контрольована помилка, а `PendingChatPhoto` залишається вибраним для повторної спроби.
+       - При помилці Gemini повідомлення отримує статус `ERROR`, постійний JPEG зберігається на диску, а `retryMessage(messageId)` перевіряє належність рослині, роль `USER`, статус `ERROR`, викликає `beginChatMessageRetry`, перевіряє доступність вкладення і повторно надсилає той самий збережений JPEG без створення нового запису `USER` і без нового копіювання файла (а якщо фізичний файл відсутній — повертає контрольовану помилку без виклику Gemini).
+       - Збережено всі гарантії STEP 3 (`withChatSending(plantId)`, синхронний дебаунс, `activeRequestToken`, серіалізація `clearJob` та `recoveryJob`, відновлення завислих `SENDING` після перезапуску процесу).
+  - **Тестування та верифікація:**
+    - 382/382 JVM unit-тестів (100% pass, включно з 37 детермінованими тестами в `ChatViewModelTest`, що покривають усі 30 обов'язкових сценаріїв).
+    - 67/67 Android інструментальних тестів на ізольованому емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 100% pass).
+    - `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (~17.7 МБ).
+  - **Статус завдань:**
+    - `PR №46 (Multimodal ChatViewModel)` — РЕАЛІЗОВАНО, ОЧІКУЄ CI, НЕЗАЛЕЖНОГО QA ТА РІШЕННЯ ВЛАСНИКА.
+    - `PR №47 (PlantChatScreen)` — НЕ РОЗПОЧАТО (заборонено до окремого дозволу Власника).
+    - `TASK-056` загалом залишається ВІДКРИТИМ.
+    - `O-1` залишається відкритою дією Власника.
+  - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався. Схема Room v5 (`5.json`), `ChatPhotoManager`, `GeminiPlantService`, Compose UI та навігація не змінювалися.
+
+
 
 
 

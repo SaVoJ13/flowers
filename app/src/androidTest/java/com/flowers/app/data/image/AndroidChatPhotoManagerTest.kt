@@ -332,4 +332,93 @@ class AndroidChatPhotoManagerTest {
         assertEquals(1420, success.tokenUsage?.totalTokens)
         assertFalse("Photo lock must be released after multimodal call", photoManager.isPhotoInUse(storedFile.canonicalPath))
     }
+
+    @Test
+    fun realAndroid_chatViewModel_attachPhotoUriAndSendAndRetryWithRealRoom() = runBlocking {
+        val plantId = repository.insertPlant(
+            PlantEntity(customName = "Фікус Лірата", roomLocation = "Вітальня", checkIntervalDays = 7)
+        )
+        var shouldFailFirstRequest = true
+
+        val multimodalRepo = FlowersRepositoryImpl(
+            plantDao = database.plantDao(),
+            careEventDao = database.careEventDao(),
+            catalogDao = database.catalogDao(),
+            carePodDao = database.carePodDao(),
+            context = context,
+            chatMessageDao = database.chatMessageDao(),
+            geminiPlantService = GeminiPlantService(
+                catalogDao = database.catalogDao(),
+                carePodDao = database.carePodDao(),
+                networkChecker = object : NetworkChecker {
+                    override fun isOnline(): Boolean = !shouldFailFirstRequest
+                },
+                generateChatMultimodal = { _, _, bitmap ->
+                    assertNotNull("Bitmap must be decoded for multimodal ChatViewModel request", bitmap)
+                    com.flowers.app.data.remote.RawChatGenerationResponse(
+                        text = "Попередня оцінка: листя фікуса в нормі.",
+                        promptTokenCount = 1410,
+                        outputTokenCount = 28,
+                        totalTokenCount = 1438
+                    )
+                }
+            ),
+            chatAttachmentDao = database.chatAttachmentDao(),
+            chatPhotoManager = photoManager,
+            transactionRunner = { block -> database.withTransaction { block() } }
+        )
+
+        val vm = com.flowers.app.ui.chat.ChatViewModel(plantId = plantId, repository = multimodalRepo)
+        val deadlineInit = System.currentTimeMillis() + 5_000L
+        while (vm.uiState.value.plant == null && System.currentTimeMillis() < deadlineInit) {
+            kotlinx.coroutines.delay(25)
+        }
+        assertNotNull(vm.uiState.value.plant)
+
+        val srcFile = createRealAndroidJpeg("vm_uri_photo.jpg", width = 1800, height = 1200)
+        val contentUri = android.net.Uri.fromFile(srcFile)
+        vm.attachPhoto(
+            uri = contentUri,
+            origin = com.flowers.app.ui.chat.PendingChatPhotoOrigin.GALLERY,
+            streamProvider = { srcFile.inputStream() }
+        )
+        assertTrue(vm.uiState.value.hasPendingPhoto)
+        assertEquals(contentUri, vm.uiState.value.selectedPhotoUri)
+
+        // 1. Перша спроба (офлайн) -> повідомлення зберігається зі статусом ERROR, Pending photo очищується
+        vm.sendMessage("")
+        val deadlineSend = System.currentTimeMillis() + 5_000L
+        while ((vm.uiState.value.isSending || vm.uiState.value.messagesWithAttachments.isEmpty() ||
+                vm.uiState.value.messagesWithAttachments.first().message.status == com.flowers.app.data.local.entity.MessageStatus.SENDING) &&
+            System.currentTimeMillis() < deadlineSend
+        ) {
+            kotlinx.coroutines.delay(25)
+        }
+
+        assertFalse(vm.uiState.value.hasPendingPhoto)
+        assertEquals(1, vm.uiState.value.messagesWithAttachments.size)
+        val failedMsg = vm.uiState.value.messagesWithAttachments[0]
+        assertEquals(com.flowers.app.data.local.entity.MessageStatus.ERROR, failedMsg.message.status)
+        assertNotNull(failedMsg.primaryPhoto)
+
+        // 2. Retry після відновлення мережі використовує збережений JPEG і додає відповідь MODEL
+        shouldFailFirstRequest = false
+        vm.retryMessage(failedMsg.message.id)
+        val deadlineRetry = System.currentTimeMillis() + 5_000L
+        while ((vm.uiState.value.isSending || vm.uiState.value.messagesWithAttachments.size < 2) &&
+            System.currentTimeMillis() < deadlineRetry
+        ) {
+            kotlinx.coroutines.delay(25)
+        }
+
+        assertEquals(2, vm.uiState.value.messagesWithAttachments.size)
+        assertEquals(
+            com.flowers.app.data.local.entity.MessageStatus.SENT,
+            vm.uiState.value.messagesWithAttachments[0].message.status
+        )
+        assertEquals(
+            com.flowers.app.data.local.entity.MessageRole.MODEL,
+            vm.uiState.value.messagesWithAttachments[1].message.role
+        )
+    }
 }

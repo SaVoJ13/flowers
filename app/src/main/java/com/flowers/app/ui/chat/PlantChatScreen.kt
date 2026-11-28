@@ -1,6 +1,8 @@
 package com.flowers.app.ui.chat
 
+import android.app.Activity
 import android.content.Context
+import android.content.ContextWrapper
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -77,7 +79,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -109,6 +110,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
 
 /**
  * Сесія захоплення знімка камерою для персонального ШІ-чату.
@@ -180,7 +187,10 @@ fun PlantChatScreen(
 
     DisposableEffect(Unit) {
         onDispose {
-            if (!uiState.hasPendingPhoto) {
+            val activity = context.findActivity()
+            val isChangingConfig = activity?.isChangingConfigurations == true
+            // Не видаляємо тимчасовий знімок камери при повороті екрана чи зміні конфігурації
+            if (!isChangingConfig && !uiState.isSending && !uiState.isPreparingPhoto) {
                 val file = pendingCameraFilePath?.let { File(it) } ?: captureManager.activeSession?.file
                 captureManager.cleanUpFile(file)
             }
@@ -205,6 +215,10 @@ fun PlantChatScreen(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
+            // Очищаємо невикористаний файл камери, якщо користувач вибрав фото з галереї
+            val oldCameraFile = pendingCameraFilePath?.let { File(it) } ?: captureManager.activeSession?.file
+            captureManager.cleanUpFile(oldCameraFile)
+            pendingCameraFilePath = null
             viewModel.attachPhoto(uri, context)
         }
     }

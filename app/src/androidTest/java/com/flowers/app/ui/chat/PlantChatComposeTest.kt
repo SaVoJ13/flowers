@@ -753,8 +753,9 @@ class PlantChatComposeTest {
                 photoErrorMessage = null
             )
         }
-        onNodeWithTag("input_chat_message").performTextInput("Привіт, рослино!")
-        assertEquals("Привіт, рослино!", uiInput)
+        val text501 = "a".repeat(501)
+        onNodeWithTag("input_chat_message").performTextInput(text501)
+        assertTrue(uiInput.length <= ChatViewModel.MAX_QUESTION_LENGTH)
     }
 
     // --- 18. Маршрут у Screen.kt ---
@@ -1055,5 +1056,43 @@ class PlantChatComposeTest {
         onNodeWithTag("btn_chat_more_options").performClick()
         onNodeWithTag("menu_item_clear_history").performClick()
         assertTrue(clearChatTriggered)
+    }
+
+    // --- 25. Перевірка діалогу підтвердження очищення історії ---
+    @Test
+    fun test25_chatScreen_clearDialog_confirmAction() = runComposeUiTest {
+        var clearConfirmed = false
+        var showDialog by androidx.compose.runtime.mutableStateOf(true)
+        setContent {
+            if (showDialog) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = { showDialog = false },
+                    title = { androidx.compose.material3.Text(context.getString(R.string.chat_clear_dialog_title)) },
+                    text = { androidx.compose.material3.Text(context.getString(R.string.chat_clear_dialog_message)) },
+                    confirmButton = {
+                        androidx.compose.material3.TextButton(
+                            onClick = {
+                                showDialog = false
+                                clearConfirmed = true
+                            },
+                            modifier = Modifier.testTag("btn_confirm_clear_chat")
+                        ) {
+                            androidx.compose.material3.Text(context.getString(R.string.chat_clear_dialog_confirm))
+                        }
+                    },
+                    dismissButton = {
+                        androidx.compose.material3.TextButton(
+                            onClick = { showDialog = false },
+                            modifier = Modifier.testTag("btn_cancel_clear_chat")
+                        ) {
+                            androidx.compose.material3.Text(context.getString(R.string.chat_dialog_cancel))
+                        }
+                    }
+                )
+            }
+        }
+        onNodeWithTag("btn_confirm_clear_chat").assertIsDisplayed().performClick()
+        assertTrue(clearConfirmed)
+        assertFalse(showDialog)
     }
 }

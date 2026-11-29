@@ -26,7 +26,7 @@
   - Ризик втрати або пошкодження даних при оновленні **не дорівнює нулю**.
 - 🛑 **Обов'язковий Preflight-крок перевірки резервного копіювання перед встановленням:**
   - Оскільки на телефоні встановлено DEBUG-збірку (`DEBUGGABLE`), файлова система пакета принципово доступна через стандартний інструмент розробника `adb shell run-as com.savoj.flowers`.
-  - Перед майбутнім встановленням обов'язково перевірити доступність `run-as`, розробити та протестувати безпечне копіювання узгодженого стану SQLite (включно з файлами журналу WAL `-wal` та `-shm`, якщо застосовно) та каталогу фотографій (`files/chat_photos`) на робочу станцію, а також перевірити цілісність знятої копії (`PRAGMA integrity_check`).
+  - Перед майбутнім встановленням обов'язково перевірити доступність `run-as`, розробити та протестувати безпечне копіювання узгодженого стану SQLite (файл `databases/flowers_database.db` разом із WAL-файлами `flowers_database.db-wal` та `flowers_database.db-shm`), постійних каталогів фотографій (`files/plants` для карток рослин та `files/chat_photos` для чату) і налаштувань (`shared_prefs/flowers_user_preferences.xml`) на робочу станцію, а також перевірити цілісність знятої копії (`PRAGMA integrity_check`).
   - **Застереження:** Жодних дій на фізичному телефоні зараз не виконувати (лише після отримання відповідного дозволу Власника на старт фази Preflight).
   - Якщо резервне копіювання виявиться неможливим (наприклад, через обмеження One UI на доступ `run-as`) — зафіксувати статус `BLOCKED` та залишити рішення щодо встановлення Власнику.
 - 🛑 **Заборона встановлення без перевірки підпису:** встановлення можливе виключно поверх наявної версії (`adb install -r`) і лише за умови збігу сертифіката підпису.
@@ -52,8 +52,8 @@
 > ℹ️ **Неінвазивна перевірка версії схеми Room без читання приватних даних:**
 > Фактична версія Room на телефоні не стверджується наперед. Для визначення версії без порушення приватності та без читання вмісту таблиць (`plants`, `care_events`) можна використати зчитування PRAGMA-версії або моніторинг логів ініціалізації:
 > ```powershell
-> # Спосіб 1: Перевірка версії через SQLite PRAGMA без читання записів (якщо run-as доступний для debug-пакета)
-> adb -s RZCX326349A shell "run-as com.savoj.flowers sh -c 'sqlite3 databases/flowers_database \"PRAGMA user_version;\"'"
+> # Спосіб 1: Перевірка версії через SQLite PRAGMA без читання записів (із обов'язковою перевіркою наявності файлу, щоб не створити порожню базу):
+> adb -s RZCX326349A shell "run-as com.savoj.flowers sh -c 'if [ -f databases/flowers_database.db ]; then sqlite3 databases/flowers_database.db \"PRAGMA user_version;\"; else echo DB_FILE_NOT_FOUND; fi'"
 > # Спосіб 2: Пасивний моніторинг logcat під час старту (Room виводить повідомлення про міграцію):
 > adb -s RZCX326349A logcat -d -s SQLiteDatabase:V FlowersDatabase:V
 > ```
@@ -66,10 +66,43 @@
 Оновлення має виконуватися виключно за наступним алгоритмом:
 1. Перевірити, що пристрій підключено: `adb -s RZCX326349A get-state` -> `device`.
 2. **Обов'язковий Preflight-крок резервного копіювання:**
-   - Перевірити доступність `run-as`: `adb -s RZCX326349A shell run-as com.savoj.flowers id`.
-   - Зняти узгоджену копію бази даних SQLite (`databases/flowers_database*`, включно з WAL-файлами `-wal` і `-shm`, якщо наявні) та локальних фотографій (`files/chat_photos`) на комп'ютер.
-   - Перевірити цілісність знятої копії SQLite (`sqlite3 flowers_database "PRAGMA integrity_check;"`).
-   - Якщо резервне копіювання неможливе — зафіксувати статус `BLOCKED` та не продовжувати без явного рішення Власника.
+   - **Перевірка доступу:** виконати неінвазивний тест прав `run-as`:
+     ```powershell
+     adb -s RZCX326349A shell "run-as com.savoj.flowers id"
+     ```
+   - **Формування узгодженої копії SQLite у режимі спокою (quiescent state):**
+     - Переконатися, що застосунок не виконує активних фонових транзакцій запису.
+     - Оскільки Room за замовчуванням може використовувати режим SQLite WAL (`Write-Ahead Logging`), для гарантії цілісності копіюються одночасно всі три файли бази: основний файл `databases/flowers_database.db`, файл журналу `databases/flowers_database.db-wal` та індексний файл `databases/flowers_database.db-shm` (або перед копіюванням виконується контрольований чекпоінт `PRAGMA wal_checkpoint(FULL);` для скидання сторінок WAL в основний `.db`).
+   - **Охоплення всіх постійних користувацьких сховищ:**
+     - `databases/flowers_database.db*` — база даних Room v1..v5.
+     - `files/plants/` — фотографії карток рослин (`ImageProcessor.kt`).
+     - `files/chat_photos/` — збережені вкладення чату (`ChatPhotoManager.kt`).
+     - `shared_prefs/flowers_user_preferences.xml` — налаштування користувача (`UserPreferences.kt`).
+     - Зняття архіву на комп'ютер через потоковий архів (наприклад, `adb shell run-as com.savoj.flowers tar -czf - databases files/plants files/chat_photos shared_prefs > backup_s24_flowers.tar.gz`).
+   - **Верифікація цілісності копії на комп'ютері:**
+     - Розархівувати вміст у локальну ізольовану теку `backup_s24_flowers/`.
+     - **Обов'язкова перевірка існування файла перед запуском sqlite3** (щоб утиліта не створила новий порожній файл розміром 0 байтів при помилковому шляху):
+       ```powershell
+       if (Test-Path "backup_s24_flowers/databases/flowers_database.db") {
+           $size = (Get-Item "backup_s24_flowers/databases/flowers_database.db").Length
+           if ($size -le 0) { throw "Файл бази порожній (0 байтів)" }
+       } else {
+           throw "Файл flowers_database.db не знайдено в резервній копії!"
+       }
+       ```
+     - **Перевірка цілісності:** виконати на комп'ютері:
+       ```powershell
+       sqlite3 backup_s24_flowers/databases/flowers_database.db "PRAGMA integrity_check;"
+       ```
+       Очікується строго відповідь `ok`.
+     - **Пробне відкриття копії в ізольованому середовищі:**
+       Виконати неінвазивне пробне відкриття структури бази без запитів до приватних даних користувача:
+       ```powershell
+       sqlite3 backup_s24_flowers/databases/flowers_database.db "SELECT count(*) FROM sqlite_master WHERE type='table';"
+       sqlite3 backup_s24_flowers/databases/flowers_database.db "PRAGMA user_version;"
+       ```
+       Підтвердити, що SQLite читає системні таблиці та версію схеми без помилок пошкодження (disk image is malformed).
+   - **Умова блокування:** Якщо `run-as` заблоковано системою або резервне копіювання/перевірка цілісності зазнала невдачі — зафіксувати статус `BLOCKED` та не переходити до встановлення без окремого прямого рішення Власника.
 3. Перевірити наявність зібраного дебажного APK: `app/build/outputs/apk/debug/app-debug.apk`.
 4. Виконати оновлення поверх без очищення даних:
    ```powershell

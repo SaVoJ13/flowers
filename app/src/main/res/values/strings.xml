@@ -5,4 +5,35 @@
     <string name="nav_plants">Мої рослини</string>
     <string name="nav_catalog">Довідник</string>
     <string name="nav_settings">Опції</string>
+
+    <!-- AI Plant Chat -->
+    <string name="chat_title">Помічник рослини</string>
+    <string name="chat_action_ask_ai">Запитати AI-помічника</string>
+    <string name="chat_input_placeholder">Запитайте про рослину…</string>
+    <string name="chat_send_button">Надіслати</string>
+    <string name="chat_add_photo">Додати фото</string>
+    <string name="chat_take_photo">Зробити фото</string>
+    <string name="chat_choose_gallery">Вибрати з галереї</string>
+    <string name="chat_remove_photo">Видалити фото</string>
+    <string name="chat_empty_history_title">Повідомлень поки немає</string>
+    <string name="chat_empty_history_subtitle">Запитайте про догляд, полив або стан рослини!</string>
+    <string name="chat_clear_history">Очистити історію</string>
+    <string name="chat_clear_dialog_title">Очистити історію чату?</string>
+    <string name="chat_clear_dialog_message">Ви впевнені, що хочете видалити історію чату та фото цієї рослини? Картка рослини залишиться без змін.</string>
+    <string name="chat_clear_dialog_confirm">Очистити</string>
+    <string name="chat_dialog_cancel">Скасувати</string>
+    <string name="chat_retry">Повторити</string>
+    <string name="chat_photo_missing">Фото недоступне (файл не входить до резервної копії)</string>
+    <string name="chat_plant_deleted_title">Рослину видалено</string>
+    <string name="chat_plant_deleted_message">Цю рослину було видалено. Поверніться до списку рослин.</string>
+    <string name="chat_return_to_plants">До списку рослин</string>
+    <string name="chat_status_sending">Надсилається…</string>
+    <string name="chat_status_error">Помилка надсилання</string>
+    <string name="chat_close_fullscreen_photo">Закрити перегляд фото</string>
+    <string name="chat_fullscreen_photo_content_desc">Повноекранне фото рослини</string>
+    <string name="chat_message_photo_content_desc">Фото у повідомленні</string>
+    <string name="chat_navigate_back">Назад</string>
+    <string name="chat_more_options">Додаткові дії</string>
+    <string name="chat_photo_preview_desc">Попередній перегляд вибраного фото</string>
+    <string name="chat_preparing_photo">Підготовка фото…</string>
 </resources>

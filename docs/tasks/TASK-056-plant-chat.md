@@ -1,6 +1,6 @@
 # TASK-056 — Персональний ШІ-чат для кожної рослини з локальною історією
 
-> **Статус:** В РОБОТІ (Кроки 1, 2, 3 та PR #42–#46 завершено й злито в main; PR №47 PlantChatScreen очікує дозволу Власника)  
+> **Статус:** В РОБОТІ (Кроки 1, 2, 3 та PR #42–#46 завершено й злито в main; PR №47 PlantChatScreen реалізовано, на повторному аудиті QA, очікує дозволу Власника на злиття в main)  
 > **Етап:** Flowers 2.0 MVP (ADR-021, `FLOWERS_2_0_MVP_PLAN.md`)  
 > **Відповідальний:** Агент 0 (Архітектор / Керівник)
 
@@ -667,6 +667,46 @@ SQLite виконує REPLACE як DELETE + INSERT; Room вмикає foreign ke
 - **Зупинився на:** очікування окремого дозволу Власника на початок реалізації фінального етапу — PR №47 (`PlantChatScreen` & Navigation).
 - **Наступний крок:** початок PR №47 лише після явного дозволу Власника.
 - **Увага:** не починати PR №47, не створювати `PlantChatScreen` і не змінювати Compose-навігацію без окремого погодження Власника; відкрита дія O-1 залишається за Власником.
+
+---
+
+## 13. Хід робіт: PR №47 — PlantChatScreen & Navigation (2026-11-28)
+
+> ⚠️ **Обмеження:** Реалізація PR №47 охоплює інтерфейсний шар (Jetpack Compose), навігацію, Android Activity Result launchers, UI-тести та документацію. Схема Room v5 (`5.json`), `ChatPhotoManager.kt`, `GeminiPlantService.kt` та `ChatViewModel` залишаються недоторканими. Злиття PR №47 у `main` без окремого схвалення Власника суворо заборонено.
+
+- **Гілка:** `feat/task-056-plant-chat-screen`, створена від `main` (`0b0fd6b`).
+- **PR:** #47 (`https://github.com/SaVoJ13/flowers/pull/47`), відкритий, `MERGEABLE`.
+- **Реалізовані компоненти:**
+  - `Screen.PlantChat`: додано маршрут `"plant_chat/{plantId}"` з безпечною типізованою функцією `createRoute(plantId: Long)`.
+  - `FlowersNavHost.kt`: зареєстровано `composable(route = Screen.PlantChat.route, arguments = listOf(navArgument("plantId") { type = NavType.LongType }))`. Інстанціювання `ChatViewModel` через `viewModel(factory = ChatViewModel.provideFactory(plantId, repository, language = Locale.getDefault().language))`.
+  - `PlantDetailScreen.kt`: додано акцентну дію «Запитати AI-помічника» (`chat_action_ask_ai`) із переходом до персонального чату та чистим поверненням по кнопці «Назад» без втрати стану.
+  - `PlantChatScreen.kt`:
+    - Material 3 дизайн, фірмова палітра ForestGreen (`#2D5A27`, `#FBFDF7`).
+    - TopAppBar із заголовком «Помічник рослини», підзаголовком назви рослини, навігаційною кнопкою «Назад» та меню додаткових дій з очищенням історії чату.
+    - `ClearChatConfirmationDialog`: виділений публічний composable діалогу підтвердження очищення з локалізованими кнопками `chat_clear_dialog_confirm` / `chat_dialog_cancel`.
+    - `ChatBottomComposer`: поле вводу запитання (обмеження до 500 символів), плавне розширення до 4 рядків, плейсхолдер `chat_input_placeholder`, кнопка «+» для вибору джерела фотографії (`ModalBottomSheet` з опціями «Зробити фото» та «Вибрати з галереї»), компактний прев'ю-блок вибраного фото з кнопкою «×» (`chat_remove_photo`), індикатор підготовки фото `chat_preparing_photo` та кнопка «Надіслати», активна при наявності тексту або вибраного фото.
+    - Підтримка Android Activity Result launchers: `ActivityResultContracts.PickVisualMedia` для галереї та `TakePicture` для камери через безпечний `FileProvider` (`cacheDir/camera/`).
+    - Збереження життєвого циклу камери: використання `rememberSaveable` для `pendingCameraFilePath`, усунення ризику видалення знімка при повороті екрана або зміні теми (`isChangingConfigurations == true`), автоматичне очищення попереднього тимчасового знімка при виборі з галереї.
+    - Стрічка повідомлень: `LazyColumn` зі стабільними ключами `key = { it.message.id }`, бульбашки реплік користувача та ШІ, мітки часу, індикатори статусу `SENDING`, `SENT`, `ERROR`, кнопка «Повторити» (Retry), мініатюри Coil `AsyncImage` та безпечний плейсхолдер для `Missing`/`InvalidPath` фотографій. Автоматичне плавне прокручування вниз до останнього повідомлення з урахуванням верхнього відступу-Spacer (`uiState.messageItems.size`).
+    - `FullscreenPhotoViewer`: повноекранний перегляд прикріпленої фотографії у високій якості з підтримкою масштабування (zoom & pan) та системної кнопки «Назад».
+    - Багатомовна локалізація: 39 рядкових ресурсів синхронізовано для 5 мов (`uk`, `en`, `de`, `ru`, `es`).
+- **Тестування та верифікація:**
+  - JVM Unit Tests: **390 / 390 PASSED** (100% успішно, включно з `PlantChatScreenUnitTest` та `ChatViewModelTest`).
+  - Android Instrumented Tests: **95 / 95 PASSED** на ізольованому емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 0 failed, 0 skipped, звіт `TEST-small_phone(AVD) - 16-_app-.xml`).
+  - Релізний бандл: `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (1m 33s).
+  - 4 PNG скріншоти оновлено валідним рендерингом фото в `docs/reports/pr47/`: `01_chat_empty_light.png`, `02_chat_with_photos_light.png`, `03_chat_missing_photo_light.png`, `04_chat_dark_theme.png`.
+- **Виправлення за 4 зауваженнями Власника (Сесія 033):**
+  1. **Збереження поля вводу:** поле `inputText` не очищається до отримання підтвердження локального збереження в Room (callback `onMessageSavedLocally`). Додано детерміновані тести у `ChatViewModelTest` та `PlantChatComposeTest` (test27).
+  2. **Умовне прокручування списку:** історія чату не прокручується автоматично вниз при надходженні/додаванні повідомлень, якщо користувач читає старі повідомлення угорі (`isAtBottom` guard через `layoutInfo.visibleItemsInfo` та `!listState.canScrollForward`). Додано детермінований тест у `PlantChatComposeTest` (test28).
+  3. **Перехід «До списку рослин»:** у стані видаленої рослини кнопка викликає `onNavigateToPlants`, що здійснює перехід до `Screen.Plants` (`navController.navigate(Screen.Plants.route) { popUpTo(Screen.Plants.route) { inclusive = true } }`). Додано тест у `PlantChatComposeTest` (test26).
+  4. **Життєвий цикл фото камери:** розділено `attachedCameraFilePath` та `inFlightCameraFilePath` у `PlantChatScreen` та `ChatCameraCaptureManager`. Скасування повторної зйомки видаляє лише тимчасовий in-flight файл і надійно зберігає вже прикріплене фото. Додано детермінований тест у `PlantChatScreenUnitTest`.
+- **Статус:** PR #47 оновлено всіма виправленнями та тестами, готовий до фінального аудиту QA та схвалення Власником.
+- **Два залишкові виправлення (Сесія 034):**
+  1. **Захист нової чернетки:** у `PlantChatScreen.kt` callback `onMessageSavedLocally` очищає `inputText` лише тоді, коли воно збігається з відправленою чернеткою (`if (inputText == submittedDraft)`). Якщо користувач увів новий текст під час збереження — він надійно залишається в полі вводу. Додано детермінований тест `test29` у `PlantChatComposeTest`.
+  2. **Очищення тимчасових JPEG камери:** розділено фази життєвого циклу. Після успішного збереження в Room видаляється лише тимчасовий JPEG камери з кешу; постійний JPEG у `filesDir/chat_photos` захищений і не видаляється. При виході з чату без відправлення невикористані фото очищуються; при повороті екрана та активному збереженні файли захищені. При Retry використовується постійний JPEG з Room. Додано 4 тести у `PlantChatScreenUnitTest` та тести `test30`, `test31`, `test32` у `PlantChatComposeTest`.
+- **Фінальний статус:** PR #47 повністю оновлено за всіма зауваженнями, 394 JVM-тести (100% pass), 99 Android інструментальних тестів (100% pass), release bundle успішний, готовий до CI, незалежного QA та схвалення Власником.
+
+
 
 
 

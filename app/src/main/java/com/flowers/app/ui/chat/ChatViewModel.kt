@@ -19,7 +19,9 @@ import com.flowers.app.data.remote.GeminiPlantService
 import com.flowers.app.data.remote.PlantChatResult
 import com.flowers.app.data.repository.FlowersRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -419,7 +421,10 @@ class ChatViewModel(
      * - Mode C («Тільки фото»): порожній текст + вибране фото (`pendingPhoto`), у Room зберігається `content = ""`,
      *   а локалізоване стандартне запитання підставляється існуючим `PlantChatContextBuilder`.
      */
-    fun sendMessage(questionText: String = "") {
+    fun sendMessage(
+        questionText: String = "",
+        onMessageSavedLocally: () -> Unit = {}
+    ) {
         val trimmed = questionText.trim()
         val currentState = _uiState.value
         val currentPendingPhoto = currentState.pendingPhoto
@@ -491,6 +496,9 @@ class ChatViewModel(
                         if (createdMessageId <= 0L) {
                             return@withChatSending
                         }
+                        withContext(Dispatchers.Main) {
+                            onMessageSavedLocally()
+                        }
                     } else {
                         // Режим B (Текст + фото) або Режим C (Тільки фото, trimmed == "")
                         val saveResult = repository.saveUserMessageWithPhoto(
@@ -557,6 +565,9 @@ class ChatViewModel(
                                     photoErrorMessage = null
                                 )
                             }
+                        }
+                        withContext(Dispatchers.Main) {
+                            onMessageSavedLocally()
                         }
                     }
 

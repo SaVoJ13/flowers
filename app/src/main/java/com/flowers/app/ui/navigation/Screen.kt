@@ -12,6 +12,9 @@ sealed class Screen(val route: String) {
     object PlantDiagnosis : Screen("plant_diagnosis/{plantId}") {
         fun createRoute(plantId: Long) = "plant_diagnosis/$plantId"
     }
+    object PlantChat : Screen("plant_chat/{plantId}") {
+        fun createRoute(plantId: Long) = "plant_chat/$plantId"
+    }
     object Catalog : Screen("catalog")
     object Settings : Screen("settings")
 }

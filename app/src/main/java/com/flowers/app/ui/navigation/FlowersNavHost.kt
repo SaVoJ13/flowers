@@ -12,9 +12,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import java.util.Locale
 import com.flowers.app.FlowersApplication
 import com.flowers.app.ui.catalog.CatalogScreen
 import com.flowers.app.ui.catalog.CatalogViewModel
+import com.flowers.app.ui.chat.ChatViewModel
+import com.flowers.app.ui.chat.PlantChatScreen
 import com.flowers.app.ui.components.BottomNavBar
 import com.flowers.app.ui.diagnosis.DiagnosisViewModel
 import com.flowers.app.ui.diagnosis.PlantDiagnosisScreen
@@ -116,7 +119,8 @@ fun FlowersApp(application: FlowersApplication) {
                     plantId = plantId,
                     viewModel = plantsViewModel,
                     onNavigateBack = { navController.popBackStack() },
-                    onNavigateToDiagnosis = { id -> navController.navigate(Screen.PlantDiagnosis.createRoute(id)) }
+                    onNavigateToDiagnosis = { id -> navController.navigate(Screen.PlantDiagnosis.createRoute(id)) },
+                    onNavigateToChat = { id -> navController.navigate(Screen.PlantChat.createRoute(id)) }
                 )
             }
 
@@ -134,6 +138,32 @@ fun FlowersApp(application: FlowersApplication) {
                 PlantDiagnosisScreen(
                     viewModel = diagnosisViewModel,
                     onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            // Plant AI Chat Screen
+            composable(
+                route = Screen.PlantChat.route,
+                arguments = listOf(
+                    navArgument("plantId") { type = NavType.LongType }
+                )
+            ) { backStackEntry ->
+                val plantId = backStackEntry.arguments?.getLong("plantId") ?: 0L
+                val chatViewModel: ChatViewModel = viewModel(
+                    factory = ChatViewModel.provideFactory(
+                        plantId = plantId,
+                        repository = repository,
+                        language = Locale.getDefault().language
+                    )
+                )
+                PlantChatScreen(
+                    viewModel = chatViewModel,
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToPlants = {
+                        navController.navigate(Screen.Plants.route) {
+                            popUpTo(Screen.Plants.route) { inclusive = true }
+                        }
+                    }
                 )
             }
 

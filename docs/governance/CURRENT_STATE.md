@@ -358,6 +358,20 @@
     - PR №47 оновлено за всіма зауваженнями, очікує пушу, CI, повторного QA та схвалення Власником. Злиття в `main` суворо заблоковано до команди Власника.
     - `O-1` (фактичні квоти Gemini Free Tier) залишається відкритою дією Власника.
   - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався (ізольовано через `ANDROID_SERIAL=emulator-5554`), схема Room v5 (`5.json`), `ChatPhotoManager`, `GeminiPlantService` та `ChatViewModel` не змінювалися. Робоча директорія чиста.
+- **Злиття PR №47 та завершення TASK-056 (2026-11-29):**
+  - Затверджено Власником (`OWNER APPROVED: MERGE PR №47`) після успішного проходження всіх перевірок та аудиту QA.
+  - Виконано стандартне злиття PR №47 у `main` без переписування історії:
+    - **SHA merge-коміту:** `6e8728a29f745904ddf06a3554c482817cb5778b`.
+    - **Фінальний HEAD main:** `6e8728a29f745904ddf06a3554c482817cb5778b`.
+  - Підтверджено наявність `PlantChatScreen.kt`, маршруту `Screen.PlantChat`, повну стабільність контрактів `ChatViewModel`, `GeminiPlantService`, Room v5 та `ChatPhotoManager`.
+  - Підтверджено 4 скріншоти станів чату у `docs/reports/pr47/`: `01_chat_empty_light.png`, `02_chat_with_photos_light.png`, `03_chat_missing_photo_light.png`, `04_chat_dark_theme.png`.
+  - **Фіксація статусів:**
+    - **PR №43–47 — MERGED.**
+    - **TASK-056 / реалізація персонального фоточату — COMPLETED.**
+    - **Фінальне тестування на фізичному телефоні — PENDING (TASK-057).**
+    - **Перевірка реальних відповідей Gemini — PENDING.**
+    - **Дія O-1 (фактичні квоти Gemini Free Tier) — OPEN.**
+  - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався, конфігурації Firebase, Billing, Google Play Console не змінювалися, робоча директорія чиста.
 
 
 

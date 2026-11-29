@@ -372,6 +372,15 @@
     - **Перевірка реальних відповідей Gemini — PENDING.**
     - **Дія O-1 (фактичні квоти Gemini Free Tier) — OPEN.**
   - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався, конфігурації Firebase, Billing, Google Play Console не змінювалися, робоча директорія чиста.
+- **Підготовка TASK-057: Preflight та план сімейного тестування (2026-11-29):**
+  - Затверджено Власником (`OWNER APPROVED: PREPARE TASK-057`) виключно підготовку та планування (встановлення на пристрій заблоковано).
+  - Проведено аудит сумісності Phase A Preflight:
+    - Package ID: `com.savoj.flowers` (100% збіг із встановленим на телефоні `RZCX326349A`).
+    - versionCode: 1 (немає downgrade).
+    - Підпис: SHA-256 `4170d604...` (сертифікат Android Debug) ідентичний сертифікату на телефоні (`signatures:[d37454d0]`).
+    - Схема Room: міграції v1..v5 перевірені автоматичними тестами без ризику втрати даних.
+  - Складено повну картку `docs/tasks/TASK-057-family-testing-and-mvp-validation.md` (Phase A Preflight, 20 сценаріїв Phase B Offline/UX Pilot, Phase C Gemini, правила захисту пристрою від `uninstall`/`pm clear`, сімейний опитувальник).
+  - Сформовано гілку `docs/task-057-preflight-plan` для документаційного PR. Робоча директорія чиста, фізичний телефон не змінювався.
 
 
 

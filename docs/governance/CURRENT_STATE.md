@@ -290,6 +290,13 @@
     - `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (~17.7 МБ).
     - GitHub Actions CI: run `46188110128` — SUCCESS (1m31s).
     - Незалежний QA-аудит (модель Flash): `QA Verified`.
+  - **Статус завдань:**
+    - `PR №46 (Multimodal ChatViewModel)` — ЗАВЕРШЕНО (злито в `main` стандартним merge комітом `344c5ea`).
+    - `Multimodal ChatViewModel` — ІНТЕГРОВАНО в `main`.
+    - `PR №47 (PlantChatScreen)` — ОЧІКУЄ ДОЗВОЛУ ВЛАСНИКА.
+    - `TASK-056` загалом залишається ВІДКРИТИМ.
+    - `O-1` щодо фактичних квот Gemini Free Tier залишається відкритою дією Власника.
+  - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався. Схема Room v5 (`5.json`), `ChatPhotoManager`, `GeminiPlantService`, Compose UI та навігація не змінювалися. Робоча директорія чиста.
 - **Сесія 032 (2026-11-28, TASK-056: Реалізація PR №47 — PlantChatScreen & Navigation):**
   - За дозволом Власника створено гілку `feat/task-056-plant-chat-screen` від `main` (`0b0fd6b`) та відкрито PR #47 (`https://github.com/SaVoJ13/flowers/pull/47`).
   - Реалізовано інтерфейсний шар персонального мультимодального ШІ-чату рослини:
@@ -317,9 +324,9 @@
     - `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (розмір `app-release.aab` = 17.77 МБ).
     - 4 PNG скріншоти станів чату знято на емуляторі й збережено в артефактах.
     - GitHub Actions CI run `46198834255` — **SUCCESS** (1m42s).
-    - Незалежний QA-аудит (модель Flash): **`QA Verified`** (коміт `dd5907f5fbd73f69480e9c8bf50050c92739851a`).
+    - Незалежний QA-аудит (модель Flash): `QA Verified` (коміт `dd5907f5fbd73f69480e9c8bf50050c92739851a`).
   - **Статус завдань:**
-    - `PR №47 (PlantChatScreen)` — РЕАЛІЗОВАНО, QA VERIFIED, ГОТОВИЙ ДО ЗЛИТТЯ В MAIN.
+    - `PR №47 (PlantChatScreen)` — РЕАЛІЗОВАНО, ОЧІКУЄ ПОВТОРНОГО QA ТА ЗЛИТТЯ В MAIN.
     - `TASK-056` — УСІ 4 КРОКИ ЗАВЕРШЕНО.
     - `O-1` (фактичні квоти Gemini Free Tier) залишається відкритою дією Власника.
   - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався (ізольовано через `ANDROID_SERIAL=emulator-5554`), схема Room v5 (`5.json`), `ChatPhotoManager`, `GeminiPlantService` та `ChatViewModel` не змінювалися. Робоча директорія чиста.

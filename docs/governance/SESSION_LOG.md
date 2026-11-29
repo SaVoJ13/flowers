@@ -608,6 +608,8 @@
   - `PR №47 (PlantChatScreen)` — ОЧІКУЄ ДОЗВОЛУ ВЛАСНИКА.
   - `TASK-056` загалом залишається ВІДКРИТИМ.
   - `O-1` щодо фактичних квот Gemini Free Tier залишається відкритою дією Власника.
+- Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався (ізольовано через `ANDROID_SERIAL=emulator-5554`), конфігурації Firebase, Billing, Google Play Console, схема Room v5 (`5.json`), `ChatPhotoManager`, `GeminiPlantService` та Compose UI/навігація не змінювалися. Робоча директорія чиста.
+
 ### Сесія 032, TASK-056: Реалізація PR №47 — PlantChatScreen & Navigation (2026-11-28)
 - **Мета:** реалізувати PR №47 (інтерфейсний шар персонального мультимодального ШІ-чату рослини: екран `PlantChatScreen`, маршрут та навігацію в `Screen.kt` і `FlowersNavHost.kt`, кнопку переходу в `PlantDetailScreen.kt`, нижній компоновщик `ChatBottomComposer`, повноекранний перегляд `FullscreenPhotoViewer`, інтеграцію з Android Activity Result contracts для камери та галереї, збереження стану при повороті екрана, локалізацію на 5 мов та вичерпні Compose-тести).
 - **Виконані роботи:**
@@ -639,7 +641,7 @@
   - GitHub Actions CI: run `46198834255` на коміті `dd5907f` — **SUCCESS** (1m42s).
   - Незалежний QA-аудит (модель Flash): **`QA Verified`** (коміт `dd5907f5fbd73f69480e9c8bf50050c92739851a`).
 - **Статус завдань:**
-  - `PR №47 (PlantChatScreen)` — РЕАЛІЗОВАНО, QA VERIFIED, ГОТОВИЙ ДО ЗЛИТТЯ В MAIN.
+  - `PR №47 (PlantChatScreen)` — РЕАЛІЗОВАНО, ОЧІКУЄ ПОВТОРНОГО QA ТА ЗЛИТТЯ В MAIN.
   - `TASK-056` — УСІ 4 КРОКИ ЗАВЕРШЕНО.
   - `O-1` щодо фактичних квот Gemini Free Tier залишається відкритою дією Власника.
 - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався (ізольовано через `ANDROID_SERIAL=emulator-5554`), схема Room v5 (`5.json`), `ChatPhotoManager.kt`, `GeminiPlantService.kt` та `ChatViewModel.kt` не змінювалися. Робоча директорія чиста.

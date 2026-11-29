@@ -291,9 +291,9 @@
   2. Реалізовано умовне автопрокручування списку: історія не прокручується вниз при появі нових повідомлень, якщо користувач читає старі повідомлення угорі (`isAtBottom` guard).
   3. Підключено навігацію «До списку рослин»: у стані видаленої рослини кнопка відкриває `Screen.Plants`.
   4. Забезпечено безпечний життєвий цикл тимчасових фото камери: розділено `attachedCameraFilePath` та `inFlightCameraFilePath`, скасування другого знімка не видаляє вже прикріплене фото.
-  5. Додано детерміновані тести для всіх 4 виправлень (`PlantChatScreenUnitTest`, `ChatViewModelTest`, `PlantChatComposeTest`).
-  6. 4 PNG-скріншоти розміщено у `docs/reports/pr47/` гілки PR №47.
-  7. Тестування: 390/390 JVM unit-тестів (100% pass), 94/94 Android інструментальних тестів на емуляторі `small_phone` (`emulator-5554`, 0 failed, 0 skipped), `bundleRelease` на JDK 21 — BUILD SUCCESSFUL.
+  5. Додано детерміновані тести для всіх 4 виправлень (`PlantChatScreenUnitTest`, `ChatViewModelTest`, `PlantChatComposeTest` test26, test27, test28).
+  6. 4 PNG-скріншоти оновлено валідним рендерингом фото в `docs/reports/pr47/` гілки PR №47.
+  7. Тестування: 390/390 JVM unit-тестів (100% pass), 95/95 Android інструментальних тестів на емуляторі `small_phone` (`emulator-5554`, 0 failed, 0 skipped), `bundleRelease` на JDK 21 — BUILD SUCCESSFUL.
   8. Статус: PR №47 оновлено, очікує пушу, CI, повторного QA та схвалення Власником. Злиття без дозволу заборонено.
 
 

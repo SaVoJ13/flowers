@@ -22,6 +22,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.room.Room
@@ -105,9 +106,23 @@ class PlantChatComposeTest {
 
     private fun createDummyPhotoFile(name: String = "test_photo.jpg"): File {
         val file = File(testCacheDir, name)
-        FileOutputStream(file).use { out ->
-            out.write(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0xE0.toByte(), 0, 16, 0x4A, 0x46, 0x49, 0x46, 0))
+        val bmp = Bitmap.createBitmap(400, 300, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bmp)
+        val paint = android.graphics.Paint().apply {
+            color = android.graphics.Color.rgb(45, 90, 39) // ForestGreen
+            style = android.graphics.Paint.Style.FILL
         }
+        canvas.drawRect(0f, 0f, 400f, 300f, paint)
+        val textPaint = android.graphics.Paint().apply {
+            color = android.graphics.Color.WHITE
+            textSize = 28f
+            isAntiAlias = true
+        }
+        canvas.drawText("Ficus Leaf Photo", 50f, 150f, textPaint)
+        FileOutputStream(file).use { out ->
+            bmp.compress(Bitmap.CompressFormat.JPEG, 90, out)
+        }
+        bmp.recycle()
         return file
     }
 
@@ -867,7 +882,7 @@ class PlantChatComposeTest {
     @Test
     fun test99_captureVisualScreenshots() = runComposeUiTest {
         val outDir = File(context.cacheDir, "chat_report_screenshots").apply { mkdirs() }
-        val sdcardDir = File("/sdcard/Download/chat_report_screenshots").apply {
+        val tmpDir = File("/data/local/tmp/chat_report_screenshots").apply {
             try { mkdirs() } catch (_: Throwable) {}
         }
         val dummyPhoto = createDummyPhotoFile("report_sample.jpg")
@@ -899,7 +914,7 @@ class PlantChatComposeTest {
         fun saveBmp(bmp: Bitmap, fileName: String) {
             FileOutputStream(File(outDir, fileName)).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             try {
-                FileOutputStream(File(sdcardDir, fileName)).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                FileOutputStream(File(tmpDir, fileName)).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             } catch (_: Throwable) {}
         }
 
@@ -947,6 +962,8 @@ class PlantChatComposeTest {
         currentState = withPhotosState
         input = "Дякую! А скільки води потрібно?"
         waitForIdle()
+        mainClock.advanceTimeBy(1000)
+        waitForIdle()
 
         val photoBmp = onRoot().captureToImage().asAndroidBitmap()
         saveBmp(photoBmp, "02_chat_with_photos_light.png")
@@ -967,7 +984,7 @@ class PlantChatComposeTest {
             mimeType = "image/jpeg",
             fileSizeBytes = 2048L
         )
-        currentState = ChatUiState(
+        val missingPhotoState = ChatUiState(
             isLoading = false,
             plant = samplePlant,
             messageItems = listOf(
@@ -977,6 +994,7 @@ class PlantChatComposeTest {
                 )
             )
         )
+        currentState = missingPhotoState
         input = ""
         waitForIdle()
 
@@ -987,6 +1005,8 @@ class PlantChatComposeTest {
         currentState = withPhotosState
         input = "Запитання у темній темі"
         isDark = true
+        waitForIdle()
+        mainClock.advanceTimeBy(1000)
         waitForIdle()
 
         val darkBmp = onRoot().captureToImage().asAndroidBitmap()
@@ -1135,5 +1155,81 @@ class PlantChatComposeTest {
 
         onNodeWithTag("btn_send_chat_message").performClick()
         assertEquals("Поле вводу повинно зберігати текст користувача при збої", "Важливе запитання про догляд", textValue)
+    }
+
+    // --- 28. Детермінований тест умовного автопрокручування: не прокручувати вниз, якщо користувач читає старі повідомлення ---
+    @Test
+    fun test28_autoScrollDoesNotTrigger_whenUserScrolledUpReadingOlderMessages() = runComposeUiTest {
+        // 20 повідомлень для гарантованого скролінгу списку
+        val initialMessages = (1..20).map { id ->
+            val role = if (id % 2 == 1) MessageRole.USER else MessageRole.MODEL
+            ChatMessageUiItem(
+                item = ChatMessageWithAttachments(
+                    message = ChatMessageEntity(
+                        id = id.toLong(),
+                        plantId = 100L,
+                        role = role,
+                        content = "Повідомлення #$id: перевірка умовного автопрокручування списку чату",
+                        status = MessageStatus.SENT,
+                        timestamp = 1000L * id
+                    )
+                )
+            )
+        }
+
+        var chatState by androidx.compose.runtime.mutableStateOf(
+            ChatUiState(
+                isLoading = false,
+                plant = samplePlant,
+                messageItems = initialMessages
+            )
+        )
+
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = chatState,
+                    inputText = "",
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {}
+                )
+            }
+        }
+
+        waitForIdle()
+
+        // Користувач прокручує стрічку вгору до самого початку
+        onNodeWithTag("list_chat_messages").performScrollToIndex(0)
+        waitForIdle()
+
+        // Перше повідомлення видно на екрані
+        onNodeWithTag("chat_bubble_1").assertIsDisplayed()
+
+        // Симулюємо додавання нового повідомлення (наприклад, відповідь ШІ чи фонове оновлення)
+        val newMessage = ChatMessageUiItem(
+            item = ChatMessageWithAttachments(
+                message = ChatMessageEntity(
+                    id = 21L,
+                    plantId = 100L,
+                    role = MessageRole.MODEL,
+                    content = "Нова відповідь ШІ #21",
+                    status = MessageStatus.SENT,
+                    timestamp = 21000L
+                )
+            )
+        )
+        chatState = chatState.copy(messageItems = initialMessages + newMessage)
+        waitForIdle()
+
+        // ДЕТЕРМІНОВАНА ПЕРЕВІРКА: перше повідомлення залишається видимим на екрані,
+        // список НЕ прокрутився вниз, бо користувач читає старі повідомлення угорі.
+        onNodeWithTag("chat_bubble_1").assertIsDisplayed()
     }
 }

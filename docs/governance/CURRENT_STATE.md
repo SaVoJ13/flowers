@@ -329,11 +329,11 @@
     2. Історія чату не прокручується автоматично вниз при нових повідомленнях, якщо користувач читає старі повідомлення угорі (`isAtBottom` guard).
     3. Кнопка «До списку рослин» у стані видаленої рослини відкриває `Screen.Plants`.
     4. Забезпечено надійний життєвий цикл файлів камери (`attachedCameraFilePath` vs `inFlightCameraFilePath`), що унеможливлює видалення прикріпленого фото при скасуванні повторного відкриття камери.
-  - Додано детерміновані тести для кожного з 4 виправлень (`PlantChatScreenUnitTest`, `ChatViewModelTest`, `PlantChatComposeTest`).
-  - 4 PNG скріншоти завантажено в `docs/reports/pr47/`: `01_chat_empty_light.png`, `02_chat_with_photos_light.png`, `03_chat_missing_photo_light.png`, `04_chat_dark_theme.png`.
+  - Додано детерміновані тести для кожного з 4 виправлень (`PlantChatScreenUnitTest`, `ChatViewModelTest`, `PlantChatComposeTest` test26, test27, test28).
+  - 4 PNG скріншоти оновлено валідним рендерингом фото в `docs/reports/pr47/`: `01_chat_empty_light.png`, `02_chat_with_photos_light.png`, `03_chat_missing_photo_light.png`, `04_chat_dark_theme.png`.
   - **Тестування та верифікація:**
     - 390/390 JVM unit-тестів (100% pass, 0 failed, 0 errors).
-    - 94/94 Android інструментальних тестів на емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 0 failed, 0 skipped).
+    - 95/95 Android інструментальних тестів на емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 0 failed, 0 skipped).
     - `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (1m 33s).
   - **Статус завдань:**
     - PR №47 оновлено, очікує пушу, CI та повторного аудиту QA. Злиття в `main` суворо заблоковано до дозволу Власника.

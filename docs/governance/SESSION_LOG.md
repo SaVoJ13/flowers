@@ -660,10 +660,10 @@
      - `PlantChatContent`: впроваджено `isAtBottom` перевірку (`!listState.canScrollForward || lastVisibleIndex >= layoutInfo.totalItemsCount - 2`), що унеможливлює автоматичне прокручування вниз, якщо користувач прокрутив історію вгору.
      - `PlantDeletedState`: параметр `onNavigateToPlants` підключено до кнопки повернення «До списку рослин».
   3. `FlowersNavHost.kt`: передано навігаційний перехід `onNavigateToPlants = { navController.navigate(Screen.Plants.route) { popUpTo(Screen.Plants.route) { inclusive = true } } }`.
-  4. 4 PNG-скріншоти завантажено в `docs/reports/pr47/`: `01_chat_empty_light.png`, `02_chat_with_photos_light.png`, `03_chat_missing_photo_light.png`, `04_chat_dark_theme.png`.
+  4. 4 PNG-скріншоти з валідним рендерингом фото оновлено в `docs/reports/pr47/`: `01_chat_empty_light.png`, `02_chat_with_photos_light.png`, `03_chat_missing_photo_light.png`, `04_chat_dark_theme.png`.
 - **Тестування та верифікація:**
   - JVM unit-тести: **390 / 390 PASSED** (100% успішно, включно з новими тестами у `PlantChatScreenUnitTest` та `ChatViewModelTest`).
-  - Android інструментальні тести: **94 / 94 PASSED** на емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 0 failed, 0 skipped, включно з Compose-тестами навігації та збереження тексту).
+  - Android інструментальні тести: **95 / 95 PASSED** на емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 0 failed, 0 skipped, включно з Compose-тестами навігації, збереження тексту та умовного автопрокручування `test28`).
   - Збірка: `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (1m 33s).
 - **Статус завдань:**
   - PR №47 оновлено, очікує коміту, пушу, CI та повторного аудиту QA.

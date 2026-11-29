@@ -644,6 +644,32 @@
   - `O-1` щодо фактичних квот Gemini Free Tier залишається відкритою дією Власника.
 - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався (ізольовано через `ANDROID_SERIAL=emulator-5554`), схема Room v5 (`5.json`), `ChatPhotoManager.kt`, `GeminiPlantService.kt` та `ChatViewModel.kt` не змінювалися. Робоча директорія чиста.
 
+### Сесія 033, TASK-056: Виправлення 4 зауважень Власника для PR №47 (2026-11-29)
+- **Мета:** усунути 4 зауваження Власника перед злиттям PR №47:
+  1. Не очищати текст поля вводу до підтвердження локального збереження в Room.
+  2. Не прокручувати історію чату вниз, якщо користувач читає старі повідомлення угорі.
+  3. Кнопка «До списку рослин» у стані видаленої рослини має відкривати `Screen.Plants`.
+  4. Забезпечити надійний життєвий цикл файлів камери без видалення вже прикріпленого знімка при скасуванні повторного відкриття камери.
+  5. Додати детерміновані тести для кожного виправлення.
+  6. Завантажити 4 PNG-скріншоти до `docs/reports/pr47/` у гілці PR №47.
+- **Виконані роботи:**
+  1. `ChatViewModel.kt`: параметр `onMessageSavedLocally: () -> Unit = {}` у `sendMessage()`. Викликається на `Dispatchers.Main` лише після успішного підтвердження вставки в Room (`insertChatMessage` у режимі A, `saveUserMessageWithPhoto` з валідним ID у режимах B/C).
+  2. `PlantChatScreen.kt`:
+     - Розділено `attachedCameraFilePath` та `inFlightCameraFilePath`. При відкритті камери формується `inFlightCameraFilePath`; при скасуванні видаляється лише `inFlightCameraFilePath`, а `attachedCameraFilePath` та прикріплене фото надійно зберігаються.
+     - `ChatCameraCaptureManager`: методи `prepareCapture` та `cleanUpFile` отримали параметр `attachedFile` для запобігання видаленню активного вкладення.
+     - `PlantChatContent`: впроваджено `isAtBottom` перевірку (`!listState.canScrollForward || lastVisibleIndex >= layoutInfo.totalItemsCount - 2`), що унеможливлює автоматичне прокручування вниз, якщо користувач прокрутив історію вгору.
+     - `PlantDeletedState`: параметр `onNavigateToPlants` підключено до кнопки повернення «До списку рослин».
+  3. `FlowersNavHost.kt`: передано навігаційний перехід `onNavigateToPlants = { navController.navigate(Screen.Plants.route) { popUpTo(Screen.Plants.route) { inclusive = true } } }`.
+  4. 4 PNG-скріншоти завантажено в `docs/reports/pr47/`: `01_chat_empty_light.png`, `02_chat_with_photos_light.png`, `03_chat_missing_photo_light.png`, `04_chat_dark_theme.png`.
+- **Тестування та верифікація:**
+  - JVM unit-тести: **390 / 390 PASSED** (100% успішно, включно з новими тестами у `PlantChatScreenUnitTest` та `ChatViewModelTest`).
+  - Android інструментальні тести: **94 / 94 PASSED** на емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 0 failed, 0 skipped, включно з Compose-тестами навігації та збереження тексту).
+  - Збірка: `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (1m 33s).
+- **Статус завдань:**
+  - PR №47 оновлено, очікує коміту, пушу, CI та повторного аудиту QA.
+  - Злиття PR №47 без явного дозволу Власника заборонено.
+- Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався, конфігурації Firebase, Billing, Google Play Console не змінювалися, робоча директорія чиста.
+
 
 
 

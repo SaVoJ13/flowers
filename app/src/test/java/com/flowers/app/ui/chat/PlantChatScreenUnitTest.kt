@@ -63,6 +63,42 @@ class PlantChatScreenUnitTest {
     }
 
     @Test
+    fun testChatCameraCaptureManager_preservesAttachedFileOnSubsequentCaptureAndCancel() {
+        val manager = ChatCameraCaptureManager()
+        val baseDir = tempFolder.newFolder("camera_attached_test")
+
+        // Перша фотосесія успішна: фото стає attachedFile
+        val session1 = manager.prepareCapture(baseDir)
+        session1.file.writeText("attached photo content")
+        val attachedFile = session1.file
+        assertTrue(attachedFile.exists())
+
+        // Користувач відкриває камеру вдруге: нова сесія in-flight
+        val session2 = manager.prepareCapture(baseDir, attachedFile = attachedFile)
+        assertNotNull(session2)
+        // attachedFile НЕ видаляється при старті другої сесії
+        assertTrue(attachedFile.exists())
+
+        session2.file.writeText("in-flight photo content")
+        val inFlightFile = session2.file
+        assertTrue(inFlightFile.exists())
+
+        // Користувач скасовує зйомку: cleanUpFile(inFlightFile, attachedFile)
+        manager.cleanUpFile(inFlightFile, attachedFile)
+        assertFalse(inFlightFile.exists())
+        // attachedFile надійно збережено
+        assertTrue(attachedFile.exists())
+
+        // Спроба викликати cleanUpFile напряму на attachedFile передаючи його як attachedFile
+        manager.cleanUpFile(attachedFile, attachedFile)
+        assertTrue(attachedFile.exists())
+
+        // Видалення при відкріпленні (без attachedFile guard)
+        manager.cleanUpFile(attachedFile)
+        assertFalse(attachedFile.exists())
+    }
+
+    @Test
     fun testChatMessageUiItem_flags() {
         val file = tempFolder.newFile("test.jpg")
         val msg = ChatMessageEntity(

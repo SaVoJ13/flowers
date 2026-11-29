@@ -691,12 +691,17 @@ SQLite виконує REPLACE як DELETE + INSERT; Room вмикає foreign ke
     - `FullscreenPhotoViewer`: повноекранний перегляд прикріпленої фотографії у високій якості з підтримкою масштабування (zoom & pan) та системної кнопки «Назад».
     - Багатомовна локалізація: 39 рядкових ресурсів синхронізовано для 5 мов (`uk`, `en`, `de`, `ru`, `es`).
 - **Тестування та верифікація:**
-  - JVM Unit Tests: **387 / 387 PASSED** (100% успішно, включно з `PlantChatScreenUnitTest`).
-  - Android Instrumented Tests: **92 / 92 PASSED** на ізольованому емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 0 failed, 0 skipped, звіт `TEST-small_phone(AVD) - 16-_app-.xml` від 2026-11-28 23:51:54).
-  - Релізний бандл: `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (розмір `app-release.aab` = 17.77 МБ / 17,771,000 байтів).
-  - GitHub Actions CI: run `46198834255` на коміті `dd5907f` — **SUCCESS** (1m42s).
-  - Незалежний QA-аудит (модель Flash): **`QA Verified`** (коміт `dd5907f5fbd73f69480e9c8bf50050c92739851a`).
-- **Статус:** PR #47 повністю реалізовано, перевірено та отримано `QA Verified`. Злиття очікує дозволу Власника.
+  - JVM Unit Tests: **390 / 390 PASSED** (100% успішно, включно з `PlantChatScreenUnitTest` та `ChatViewModelTest`).
+  - Android Instrumented Tests: **94 / 94 PASSED** на ізольованому емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 0 failed, 0 skipped, звіт `TEST-small_phone(AVD) - 16-_app-.xml`).
+  - Релізний бандл: `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (1m 33s).
+  - 4 PNG скріншоти завантажено в `docs/reports/pr47/`: `01_chat_empty_light.png`, `02_chat_with_photos_light.png`, `03_chat_missing_photo_light.png`, `04_chat_dark_theme.png`.
+- **Виправлення за 4 зауваженнями Власника (Сесія 033):**
+  1. **Збереження поля вводу:** поле `inputText` не очищається до отримання підтвердження локального збереження в Room (callback `onMessageSavedLocally`). Додано детерміновані тести у `ChatViewModelTest` та `PlantChatComposeTest` (test27).
+  2. **Умовне прокручування списку:** історія чату не прокручується автоматично вниз при надходженні/додаванні повідомлень, якщо користувач читає старі повідомлення угорі (`isAtBottom` guard через `layoutInfo.visibleItemsInfo` та `!listState.canScrollForward`).
+  3. **Перехід «До списку рослин»:** у стані видаленої рослини кнопка викликає `onNavigateToPlants`, що здійснює перехід до `Screen.Plants` (`navController.navigate(Screen.Plants.route) { popUpTo(Screen.Plants.route) { inclusive = true } }`). Додано тест у `PlantChatComposeTest` (test26).
+  4. **Життєвий цикл фото камери:** розділено `attachedCameraFilePath` та `inFlightCameraFilePath` у `PlantChatScreen` та `ChatCameraCaptureManager`. Скасування повторної зйомки видаляє лише тимчасовий in-flight файл і надійно зберігає вже прикріплене фото. Додано детермінований тест у `PlantChatScreenUnitTest`.
+- **Статус:** PR #47 оновлено всіма виправленнями та тестами, готовий до фінального аудиту QA та схвалення Власником.
+
 
 
 

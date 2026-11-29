@@ -43,6 +43,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Info
+import kotlinx.coroutines.launch
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Refresh
@@ -77,8 +78,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -133,9 +136,12 @@ class ChatCameraCaptureManager {
     var activeSession: ChatCameraCaptureSession? = null
         private set
 
-    fun prepareCapture(baseDir: File): ChatCameraCaptureSession {
+    fun prepareCapture(baseDir: File, attachedFile: File? = null): ChatCameraCaptureSession {
         baseDir.mkdirs()
-        cleanUpSession(activeSession)
+        val currentFile = activeSession?.file
+        if (currentFile != null && currentFile != attachedFile) {
+            cleanUpFile(currentFile)
+        }
         val uniqueFileName = "chat_cam_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(8)}.jpg"
         val file = File(baseDir, uniqueFileName)
         val session = ChatCameraCaptureSession(file = file)
@@ -143,8 +149,8 @@ class ChatCameraCaptureManager {
         return session
     }
 
-    fun cleanUpFile(targetFile: File?) {
-        if (targetFile == null) return
+    fun cleanUpFile(targetFile: File?, attachedFile: File? = null) {
+        if (targetFile == null || targetFile == attachedFile) return
         try {
             if (targetFile.exists() && targetFile.isFile) {
                 targetFile.delete()
@@ -155,13 +161,13 @@ class ChatCameraCaptureManager {
         }
     }
 
-    fun cleanUpSession(session: ChatCameraCaptureSession?) {
+    fun cleanUpSession(session: ChatCameraCaptureSession?, attachedFile: File? = null) {
         if (session == null) return
-        cleanUpFile(session.file)
+        cleanUpFile(session.file, attachedFile)
     }
 
-    fun cleanUpActiveSession() {
-        cleanUpSession(activeSession)
+    fun cleanUpActiveSession(attachedFile: File? = null) {
+        cleanUpSession(activeSession, attachedFile)
     }
 }
 
@@ -173,6 +179,7 @@ class ChatCameraCaptureManager {
 fun PlantChatScreen(
     viewModel: ChatViewModel,
     onNavigateBack: () -> Unit,
+    onNavigateToPlants: () -> Unit = onNavigateBack,
     captureManager: ChatCameraCaptureManager = remember { ChatCameraCaptureManager() }
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -182,7 +189,8 @@ fun PlantChatScreen(
     var showClearDialog by rememberSaveable { mutableStateOf(false) }
     var showPhotoSourceSheet by rememberSaveable { mutableStateOf(false) }
     var fullscreenPhotoModel by remember { mutableStateOf<Any?>(null) }
-    var pendingCameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
+    var attachedCameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
+    var inFlightCameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -190,8 +198,13 @@ fun PlantChatScreen(
             val isChangingConfig = activity?.isChangingConfigurations == true
             // Не видаляємо тимчасовий знімок камери при повороті екрана чи зміні конфігурації
             if (!isChangingConfig && !uiState.isSending && !uiState.isPreparingPhoto) {
-                val file = pendingCameraFilePath?.let { File(it) } ?: captureManager.activeSession?.file
-                captureManager.cleanUpFile(file)
+                val inFlightFile = inFlightCameraFilePath?.let { File(it) }
+                captureManager.cleanUpFile(inFlightFile)
+
+                if (!uiState.hasPendingPhoto) {
+                    val attachedFile = attachedCameraFilePath?.let { File(it) }
+                    captureManager.cleanUpFile(attachedFile)
+                }
             }
         }
     }
@@ -200,12 +213,21 @@ fun PlantChatScreen(
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
-        val file = pendingCameraFilePath?.let { File(it) } ?: captureManager.activeSession?.file
-        if (success && file != null && file.exists() && file.length() > 0L) {
-            viewModel.attachPhoto(file)
+        val inFlightFile = inFlightCameraFilePath?.let { File(it) } ?: captureManager.activeSession?.file
+        val attachedFile = attachedCameraFilePath?.let { File(it) }
+
+        if (success && inFlightFile != null && inFlightFile.exists() && inFlightFile.length() > 0L) {
+            // Нове фото успішно зроблено: очищуємо старий файл камери, якщо він відрізняється
+            if (attachedFile != null && attachedFile != inFlightFile) {
+                captureManager.cleanUpFile(attachedFile)
+            }
+            attachedCameraFilePath = inFlightFile.absolutePath
+            inFlightCameraFilePath = null
+            viewModel.attachPhoto(inFlightFile)
         } else {
-            captureManager.cleanUpFile(file)
-            pendingCameraFilePath = null
+            // Зйомку скасовано: видаляємо ТІЛЬКИ in-flight файл, раніше прикріплений attachedFile зберігається
+            captureManager.cleanUpFile(inFlightFile, attachedFile)
+            inFlightCameraFilePath = null
         }
     }
 
@@ -214,10 +236,15 @@ fun PlantChatScreen(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            // Очищаємо невикористаний файл камери, якщо користувач вибрав фото з галереї
-            val oldCameraFile = pendingCameraFilePath?.let { File(it) } ?: captureManager.activeSession?.file
-            captureManager.cleanUpFile(oldCameraFile)
-            pendingCameraFilePath = null
+            // Очищаємо невикористані файли камери, якщо користувач вибрав фото з галереї
+            val attachedFile = attachedCameraFilePath?.let { File(it) }
+            captureManager.cleanUpFile(attachedFile)
+            attachedCameraFilePath = null
+
+            val inFlightFile = inFlightCameraFilePath?.let { File(it) }
+            captureManager.cleanUpFile(inFlightFile)
+            inFlightCameraFilePath = null
+
             viewModel.attachPhoto(uri, context)
         }
     }
@@ -231,21 +258,25 @@ fun PlantChatScreen(
         onSendMessage = {
             val textToSend = inputText.trim()
             if (textToSend.isNotEmpty() || uiState.hasPendingPhoto) {
-                inputText = ""
-                viewModel.sendMessage(textToSend)
-                pendingCameraFilePath = null
+                viewModel.sendMessage(textToSend) {
+                    // Очищаємо поле вводу ТІЛЬКИ після підтвердження локального збереження в Room
+                    inputText = ""
+                    attachedCameraFilePath = null
+                    inFlightCameraFilePath = null
+                }
             }
         },
         onAddPhotoClick = { showPhotoSourceSheet = true },
         onRemovePendingPhoto = {
             viewModel.removeAttachedPhoto()
-            val file = pendingCameraFilePath?.let { File(it) } ?: captureManager.activeSession?.file
-            captureManager.cleanUpFile(file)
-            pendingCameraFilePath = null
+            val attachedFile = attachedCameraFilePath?.let { File(it) }
+            captureManager.cleanUpFile(attachedFile)
+            attachedCameraFilePath = null
         },
         onRetryMessage = { messageId -> viewModel.retryMessage(messageId) },
         onClearChatClick = { showClearDialog = true },
         onNavigateBack = onNavigateBack,
+        onNavigateToPlants = onNavigateToPlants,
         onPhotoClick = { photoModel -> fullscreenPhotoModel = photoModel },
         onDismissError = { viewModel.clearError() }
     )
@@ -286,8 +317,9 @@ fun PlantChatScreen(
                     onClick = {
                         showPhotoSourceSheet = false
                         val cameraDir = File(context.cacheDir, "camera").apply { mkdirs() }
-                        val session = captureManager.prepareCapture(cameraDir)
-                        pendingCameraFilePath = session.file.absolutePath
+                        val attachedFile = attachedCameraFilePath?.let { File(it) }
+                        val session = captureManager.prepareCapture(cameraDir, attachedFile)
+                        inFlightCameraFilePath = session.file.absolutePath
                         val uri = try {
                             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", session.file)
                         } catch (_: Exception) {
@@ -296,8 +328,8 @@ fun PlantChatScreen(
                         if (uri != null) {
                             cameraLauncher.launch(uri)
                         } else {
-                            captureManager.cleanUpSession(session)
-                            pendingCameraFilePath = null
+                            captureManager.cleanUpFile(session.file, attachedFile)
+                            inFlightCameraFilePath = null
                         }
                     },
                     modifier = Modifier
@@ -435,17 +467,33 @@ fun PlantChatContent(
     onNavigateBack: () -> Unit,
     onPhotoClick: (Any) -> Unit,
     onDismissError: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onNavigateToPlants: () -> Unit = onNavigateBack
 ) {
     val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
+    var hasInitialScrolled by remember { mutableStateOf(false) }
+    var previousMessageCount by remember { mutableIntStateOf(uiState.messageItems.size) }
     var showMenu by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Автоматичне прокручування вниз при нових повідомленнях
+    // Автоматичне прокручування вниз при нових повідомленнях (тільки якщо користувач уже внизу)
     LaunchedEffect(uiState.messageItems.size) {
-        if (uiState.messageItems.isNotEmpty()) {
-            listState.animateScrollToItem(uiState.messageItems.size)
+        val currentCount = uiState.messageItems.size
+        if (currentCount > 0) {
+            if (!hasInitialScrolled) {
+                listState.scrollToItem(currentCount)
+                hasInitialScrolled = true
+            } else if (currentCount > previousMessageCount) {
+                val layoutInfo = listState.layoutInfo
+                val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                val isAtBottom = !listState.canScrollForward || lastVisibleIndex >= layoutInfo.totalItemsCount - 2
+                if (isAtBottom) {
+                    listState.animateScrollToItem(currentCount)
+                }
+            }
         }
+        previousMessageCount = currentCount
     }
 
     // Відображення глобальної помилки (наприклад, мережа, тайм-аут, квота)
@@ -533,7 +581,14 @@ fun PlantChatContent(
                 ChatBottomComposer(
                     inputText = inputText,
                     onInputTextChange = onInputTextChange,
-                    onSendMessage = onSendMessage,
+                    onSendMessage = {
+                        coroutineScope.launch {
+                            if (uiState.messageItems.isNotEmpty()) {
+                                listState.animateScrollToItem(uiState.messageItems.size)
+                            }
+                        }
+                        onSendMessage()
+                    },
                     onAddPhotoClick = onAddPhotoClick,
                     onRemovePendingPhoto = onRemovePendingPhoto,
                     pendingPhoto = uiState.pendingPhoto,
@@ -566,7 +621,7 @@ fun PlantChatContent(
                 // Видалена рослина
                 !uiState.isLoading && uiState.plant == null -> {
                     PlantDeletedState(
-                        onReturnToPlants = onNavigateBack,
+                        onReturnToPlants = onNavigateToPlants,
                         modifier = Modifier.testTag("view_plant_deleted")
                     )
                 }
@@ -1083,7 +1138,8 @@ fun PlantDeletedState(
             Spacer(modifier = Modifier.height(24.dp))
             OutlinedButton(
                 onClick = onReturnToPlants,
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.testTag("btn_return_to_plants")
             ) {
                 Text(text = stringResource(R.string.chat_return_to_plants))
             }

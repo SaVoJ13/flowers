@@ -1933,5 +1933,70 @@ class ChatViewModelTest {
             vm.uiState.value.photoAvailabilityByMessageId[saved2.message.id] is ChatPhotoAvailability.Missing
         )
     }
+
+    // Перевірка збереження поля вводу: onMessageSavedLocally викликається тільки після підтвердження збереження в Room
+    @Test
+    fun `sendMessage_textOnly_invokesOnMessageSavedLocally_onlyWhenRoomInsertSucceeds`() = runTest {
+        val repo = FakeChatRepository()
+        repo.setPlant(testPlant)
+        repo.chatResult = PlantChatResult.Success("Відповідь помічника.")
+
+        val vm = ChatViewModel(plantId = 1L, repository = repo)
+        advanceUntilIdle()
+
+        var callbackFired = false
+        vm.sendMessage("Як доглядати за орхідеєю?") {
+            callbackFired = true
+        }
+        advanceUntilIdle()
+
+        assertTrue("Callback повинен викликатися при успішному збереженні в Room", callbackFired)
+        assertEquals(2, vm.uiState.value.messages.size)
+
+        // Симуляція збою вставки в Room: callback НЕ повинен викликатися
+        repo.simulateInsertError = true
+        var failCallbackFired = false
+        vm.sendMessage("Повідомлення зі збоєм Room") {
+            failCallbackFired = true
+        }
+        advanceUntilIdle()
+
+        assertFalse("Callback НЕ повинен викликатися при збої локального збереження", failCallbackFired)
+        assertNotNull(vm.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun `sendMessage_withPhoto_invokesOnMessageSavedLocally_onlyWhenSavePhotoMessageSucceeds`() = kotlinx.coroutines.runBlocking {
+        val harness = IntegratedChatHarness()
+        harness.plantDao.insertPlant(testPlant)
+        val sourceFile = createTempJpeg("callback_test.jpg")
+
+        val vm = ChatViewModel(plantId = 1L, repository = harness.repository)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        // 1. Успішне збереження повідомлення з фото
+        vm.attachPhoto(sourceFile, origin = PendingChatPhotoOrigin.CAMERA)
+        var successCallbackFired = false
+        vm.sendMessage("Текст із фото") {
+            successCallbackFired = true
+        }
+        awaitVmIdle(vm)
+
+        assertTrue("Callback повинен викликатися при успішному локальному збереженні повідомлення з фото", successCallbackFired)
+        assertFalse(vm.uiState.value.hasPendingPhoto)
+
+        // 2. Симуляція збою збереження фото (наприклад, видалений plant)
+        harness.plantDao.deletePlant(testPlant)
+        val sourceFile2 = createTempJpeg("callback_fail_test.jpg")
+        vm.attachPhoto(sourceFile2, origin = PendingChatPhotoOrigin.CAMERA)
+
+        var failureCallbackFired = false
+        vm.sendMessage("Текст із фото для видаленої рослини") {
+            failureCallbackFired = true
+        }
+        awaitVmIdle(vm)
+
+        assertFalse("Callback НЕ повинен викликатися при збої збереження фото в Room", failureCallbackFired)
+    }
 }
 

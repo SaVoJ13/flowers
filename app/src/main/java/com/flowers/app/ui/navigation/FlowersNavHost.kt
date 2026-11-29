@@ -158,7 +158,12 @@ fun FlowersApp(application: FlowersApplication) {
                 )
                 PlantChatScreen(
                     viewModel = chatViewModel,
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToPlants = {
+                        navController.navigate(Screen.Plants.route) {
+                            popUpTo(Screen.Plants.route) { inclusive = true }
+                        }
+                    }
                 )
             }
 

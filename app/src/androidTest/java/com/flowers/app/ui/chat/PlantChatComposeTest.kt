@@ -1077,4 +1077,63 @@ class PlantChatComposeTest {
         assertTrue(clearConfirmed)
         assertFalse(showDialog)
     }
+
+    // --- 26. Перевірка кнопки «До списку рослин» у стані видаленої рослини ---
+    @Test
+    fun test26_plantDeletedState_navigatesToPlantsList() = runComposeUiTest {
+        var returnToPlantsClicked = false
+        val state = ChatUiState(
+            isLoading = false,
+            plant = null,
+            messageItems = emptyList()
+        )
+        setContent {
+            FlowersTheme {
+                PlantChatContent(
+                    uiState = state,
+                    inputText = "",
+                    onInputTextChange = {},
+                    onSendMessage = {},
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    onRetryMessage = {},
+                    onClearChatClick = {},
+                    onNavigateBack = {},
+                    onPhotoClick = {},
+                    onDismissError = {},
+                    onNavigateToPlants = { returnToPlantsClicked = true }
+                )
+            }
+        }
+        onNodeWithTag("btn_return_to_plants").assertIsDisplayed().performClick()
+        assertTrue(returnToPlantsClicked)
+    }
+
+    // --- 27. Поле вводу не очищається, якщо збереження в Room не підтверджено ---
+    @Test
+    fun test27_inputNotClearedIfLocalSaveFails() = runComposeUiTest {
+        var textValue by androidx.compose.runtime.mutableStateOf("Важливе запитання про догляд")
+        val onSendMessageAction: () -> Unit = {
+            // Симуляція відсутності підтвердження локального збереження
+        }
+
+        setContent {
+            FlowersTheme {
+                ChatBottomComposer(
+                    inputText = textValue,
+                    onInputTextChange = { textValue = it },
+                    onSendMessage = onSendMessageAction,
+                    onAddPhotoClick = {},
+                    onRemovePendingPhoto = {},
+                    pendingPhoto = null,
+                    isPreparingPhoto = false,
+                    isSending = false,
+                    photoErrorMessage = null
+                )
+            }
+        }
+
+        onNodeWithTag("btn_send_chat_message").performClick()
+        assertEquals("Поле вводу повинно зберігати текст користувача при збої", "Важливе запитання про догляд", textValue)
+    }
 }

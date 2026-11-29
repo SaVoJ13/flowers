@@ -23,9 +23,11 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.room.Room
+import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.flowers.app.R
@@ -38,11 +40,13 @@ import com.flowers.app.data.local.entity.ChatMessageWithAttachments
 import com.flowers.app.data.local.entity.MessageRole
 import com.flowers.app.data.local.entity.MessageStatus
 import com.flowers.app.data.local.entity.PlantEntity
+import com.flowers.app.data.repository.FlowersRepository
 import com.flowers.app.data.repository.FlowersRepositoryImpl
 import com.flowers.app.ui.navigation.Screen as UiScreen
 import com.flowers.app.ui.plants.PlantDetailScreen
 import com.flowers.app.ui.plants.PlantsViewModel
 import com.flowers.app.ui.theme.FlowersTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -90,7 +94,8 @@ class PlantChatComposeTest {
             carePodDao = db.carePodDao(),
             context = context,
             chatMessageDao = db.chatMessageDao(),
-            chatAttachmentDao = db.chatAttachmentDao()
+            chatAttachmentDao = db.chatAttachmentDao(),
+            transactionRunner = { block -> db.withTransaction { block() } }
         )
 
         runBlocking {
@@ -1231,5 +1236,198 @@ class PlantChatComposeTest {
         // ДЕТЕРМІНОВАНА ПЕРЕВІРКА: перше повідомлення залишається видимим на екрані,
         // список НЕ прокрутився вниз, бо користувач читає старі повідомлення угорі.
         onNodeWithTag("chat_bubble_1").assertIsDisplayed()
+    }
+
+    // --- 29. Захист нової чернетки: поле очищається тільки якщо містить саме ту чернетку, яку відправлено ---
+    @Test
+    fun test29_draftPreservation_whenUserEditsDraftWhileRoomSaveIsDelayed() = runComposeUiTest {
+        val saveBarrier = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val delayedRepo = object : FlowersRepository by repository {
+            override suspend fun insertChatMessage(message: ChatMessageEntity): Long {
+                saveBarrier.await() // Контрольований бар'єр перед записом у Room
+                return repository.insertChatMessage(message)
+            }
+        }
+        val testVm = ChatViewModel(plantId = testPlantId, repository = delayedRepo)
+
+        setContent {
+            FlowersTheme {
+                PlantChatScreen(
+                    viewModel = testVm,
+                    onNavigateBack = {}
+                )
+            }
+        }
+
+        waitForIdle()
+
+        // 1. Користувач вводить повідомлення A
+        onNodeWithTag("input_chat_message").performTextInput("Повідомлення A")
+        onNodeWithTag("input_chat_message").assertTextContains("Повідомлення A")
+
+        // 2. Натискає Send
+        onNodeWithTag("btn_send_chat_message").performClick()
+
+        // 3. Room зберігає A із затримкою на контрольованому бар'єрі (saveBarrier ще не завершено)
+        // 4. Користувач змінює текст на B
+        onNodeWithTag("input_chat_message").performTextClearance()
+        onNodeWithTag("input_chat_message").performTextInput("Повідомлення B")
+        onNodeWithTag("input_chat_message").assertTextContains("Повідомлення B")
+
+        // 5. Room підтверджує збереження A
+        saveBarrier.complete(Unit)
+        waitForIdle()
+
+        // 6. У полі залишається B
+        onNodeWithTag("input_chat_message").assertTextContains("Повідомлення B")
+
+        // 7. У Room існує лише відправлене повідомлення A
+        val messages = kotlinx.coroutines.runBlocking {
+            repository.getChatMessages(testPlantId).first()
+        }
+        assertEquals(1, messages.size)
+        assertEquals("Повідомлення A", messages[0].content)
+    }
+
+    // --- 30. Успішний Send з фотографією камери: тимчасовий JPEG видаляється, постійний JPEG у Room зберігається ---
+    @Test
+    fun test30_cameraPhotoLifecycle_successfulSendCleansTemporaryJpeg_andPersistsInRoom() = runComposeUiTest {
+        val cameraDir = File(context.cacheDir, "camera").apply { mkdirs() }
+        val tempCameraFile = File(cameraDir, "chat_cam_test_${System.currentTimeMillis()}.jpg")
+        val bmp = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+        FileOutputStream(tempCameraFile).use { out -> bmp.compress(Bitmap.CompressFormat.JPEG, 90, out) }
+        bmp.recycle()
+        assertTrue(tempCameraFile.exists())
+
+        val testVm = ChatViewModel(plantId = testPlantId, repository = repository)
+
+        setContent {
+            FlowersTheme {
+                PlantChatScreen(
+                    viewModel = testVm,
+                    onNavigateBack = {}
+                )
+            }
+        }
+        waitForIdle()
+
+        // Прикріплюємо тимчасове фото камери
+        testVm.attachPhoto(tempCameraFile, origin = PendingChatPhotoOrigin.CAMERA)
+        waitForIdle()
+
+        onNodeWithTag("input_chat_message").performTextInput("Запитання з фото")
+        onNodeWithTag("btn_send_chat_message").performClick()
+        waitForIdle()
+
+        // Тимчасовий JPEG камери видалено
+        assertFalse("Успішний Send не повинен залишати тимчасовий JPEG камери", tempCameraFile.exists())
+
+        // Постійний JPEG у Room збережено
+        val messagesWithAtt = kotlinx.coroutines.runBlocking {
+            repository.getChatMessagesWithAttachments(testPlantId).first()
+        }
+        val userMsg = messagesWithAtt.firstOrNull { it.message.role == MessageRole.USER }
+        assertNotNull(userMsg)
+        val attachment = userMsg?.primaryPhoto
+        assertNotNull(attachment)
+        val persistedFile = File(attachment!!.filePath)
+        assertTrue("Постійний JPEG повинен бути збережений на диску", persistedFile.exists())
+        assertTrue("Постійний JPEG повинен бути непорожнім", persistedFile.length() > 0L)
+    }
+
+    // --- 31. Помилка Room при збереженні фото: зберігає фото для повторної спроби ---
+    @Test
+    fun test31_cameraPhotoLifecycle_roomErrorPreservesTemporaryPhotoForRetry() = runComposeUiTest {
+        val cameraDir = File(context.cacheDir, "camera").apply { mkdirs() }
+        val tempCameraFile = File(cameraDir, "chat_cam_err_test_${System.currentTimeMillis()}.jpg")
+        val bmp = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888)
+        FileOutputStream(tempCameraFile).use { out -> bmp.compress(Bitmap.CompressFormat.JPEG, 90, out) }
+        bmp.recycle()
+        assertTrue(tempCameraFile.exists())
+
+        val failingRepo = object : FlowersRepository by repository {
+            override suspend fun saveUserMessageWithPhoto(
+                plantId: Long,
+                content: String,
+                photoSource: ImageSource,
+                timestamp: Long
+            ): Result<ChatMessageWithAttachments> {
+                return Result.failure(Exception("Симульований збій запису Room"))
+            }
+        }
+        val testVm = ChatViewModel(plantId = testPlantId, repository = failingRepo)
+
+        setContent {
+            FlowersTheme {
+                PlantChatScreen(
+                    viewModel = testVm,
+                    onNavigateBack = {}
+                )
+            }
+        }
+        waitForIdle()
+
+        testVm.attachPhoto(tempCameraFile, origin = PendingChatPhotoOrigin.CAMERA)
+        waitForIdle()
+
+        onNodeWithTag("input_chat_message").performTextInput("Спроба з помилкою Room")
+        onNodeWithTag("btn_send_chat_message").performClick()
+        waitForIdle()
+
+        // Тимчасовий файл НЕ видалено при збої Room
+        assertTrue("Помилка Room повинна зберігати фото для повторної спроби", tempCameraFile.exists())
+        assertTrue("Pending photo повинно залишатися в стані UI", testVm.uiState.value.hasPendingPhoto)
+    }
+
+    // --- 32. Retry повідомлення: використовує постійний JPEG з Room без потреби в тимчасовому файлі ---
+    @Test
+    fun test32_retryMessage_usesPersistedJpeg_withoutTemporaryCameraFile() = runComposeUiTest {
+        // Створюємо повідомлення з постійним вкладенням у Room зі статусом ERROR
+        val dummyPhoto = createDummyPhotoFile("persisted_retry_test.jpg")
+        val savedBundle = kotlinx.coroutines.runBlocking {
+            repository.saveUserMessageWithPhoto(
+                plantId = testPlantId,
+                content = "Попереднє повідомлення з помилкою",
+                photoSource = ImageSource.FromFile(dummyPhoto),
+                timestamp = System.currentTimeMillis()
+            ).getOrThrow()
+        }
+        val msgId = savedBundle.message.id
+        kotlinx.coroutines.runBlocking {
+            repository.updateChatMessageStatus(msgId, MessageStatus.ERROR, "Мережевий збій")
+        }
+
+        // Видаляємо вихідний dummy photo файл (симулюємо, що тимчасовий файл уже давно очищено)
+        dummyPhoto.delete()
+        assertFalse(dummyPhoto.exists())
+
+        val testVm = ChatViewModel(plantId = testPlantId, repository = repository)
+
+        setContent {
+            FlowersTheme {
+                PlantChatScreen(
+                    viewModel = testVm,
+                    onNavigateBack = {}
+                )
+            }
+        }
+        waitForIdle()
+
+        // Перевіряємо, що постійне вкладення доступне у списку
+        val state = testVm.uiState.value
+        val uiItem = state.messageItems.firstOrNull { it.item.message.id == msgId }
+        assertNotNull(uiItem)
+        assertTrue("Постійний JPEG повинен бути доступним для Retry", uiItem!!.isPhotoAvailable)
+
+        // Натискаємо кнопку Retry
+        onNodeWithTag("btn_retry_$msgId").performScrollTo().assertIsDisplayed().performClick()
+        waitForIdle()
+
+        // Переконуємося, що статус повідомлення змінився (beginChatMessageRetry спрацював)
+        val updatedMsg = kotlinx.coroutines.runBlocking {
+            repository.getChatMessageById(msgId)
+        }
+        assertNotNull(updatedMsg)
+        assertFalse("Повідомлення не повинно залишатися в ERROR після запуску Retry", updatedMsg?.status == MessageStatus.ERROR && updatedMsg.errorMessage == "Мережевий збій")
     }
 }

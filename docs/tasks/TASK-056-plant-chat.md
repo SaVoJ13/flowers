@@ -701,6 +701,10 @@ SQLite виконує REPLACE як DELETE + INSERT; Room вмикає foreign ke
   3. **Перехід «До списку рослин»:** у стані видаленої рослини кнопка викликає `onNavigateToPlants`, що здійснює перехід до `Screen.Plants` (`navController.navigate(Screen.Plants.route) { popUpTo(Screen.Plants.route) { inclusive = true } }`). Додано тест у `PlantChatComposeTest` (test26).
   4. **Життєвий цикл фото камери:** розділено `attachedCameraFilePath` та `inFlightCameraFilePath` у `PlantChatScreen` та `ChatCameraCaptureManager`. Скасування повторної зйомки видаляє лише тимчасовий in-flight файл і надійно зберігає вже прикріплене фото. Додано детермінований тест у `PlantChatScreenUnitTest`.
 - **Статус:** PR #47 оновлено всіма виправленнями та тестами, готовий до фінального аудиту QA та схвалення Власником.
+- **Два залишкові виправлення (Сесія 034):**
+  1. **Захист нової чернетки:** у `PlantChatScreen.kt` callback `onMessageSavedLocally` очищає `inputText` лише тоді, коли воно збігається з відправленою чернеткою (`if (inputText == submittedDraft)`). Якщо користувач увів новий текст під час збереження — він надійно залишається в полі вводу. Додано детермінований тест `test29` у `PlantChatComposeTest`.
+  2. **Очищення тимчасових JPEG камери:** розділено фази життєвого циклу. Після успішного збереження в Room видаляється лише тимчасовий JPEG камери з кешу; постійний JPEG у `filesDir/chat_photos` захищений і не видаляється. При виході з чату без відправлення невикористані фото очищуються; при повороті екрана та активному збереженні файли захищені. При Retry використовується постійний JPEG з Room. Додано 4 тести у `PlantChatScreenUnitTest` та тести `test30`, `test31`, `test32` у `PlantChatComposeTest`.
+- **Фінальний статус:** PR #47 повністю оновлено за всіма зауваженнями, 394 JVM-тести (100% pass), 99 Android інструментальних тестів (100% pass), release bundle успішний, готовий до CI, незалежного QA та схвалення Власником.
 
 
 

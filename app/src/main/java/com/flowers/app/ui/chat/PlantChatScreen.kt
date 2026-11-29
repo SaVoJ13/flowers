@@ -136,11 +136,15 @@ class ChatCameraCaptureManager {
     var activeSession: ChatCameraCaptureSession? = null
         private set
 
-    fun prepareCapture(baseDir: File, attachedFile: File? = null): ChatCameraCaptureSession {
+    fun prepareCapture(
+        baseDir: File,
+        attachedFile: File? = null,
+        activeSavingFile: File? = null
+    ): ChatCameraCaptureSession {
         baseDir.mkdirs()
         val currentFile = activeSession?.file
-        if (currentFile != null && currentFile != attachedFile) {
-            cleanUpFile(currentFile)
+        if (currentFile != null && currentFile != attachedFile && currentFile != activeSavingFile) {
+            cleanUpFile(currentFile, attachedFile, activeSavingFile)
         }
         val uniqueFileName = "chat_cam_${System.currentTimeMillis()}_${UUID.randomUUID().toString().take(8)}.jpg"
         val file = File(baseDir, uniqueFileName)
@@ -149,8 +153,12 @@ class ChatCameraCaptureManager {
         return session
     }
 
-    fun cleanUpFile(targetFile: File?, attachedFile: File? = null) {
-        if (targetFile == null || targetFile == attachedFile) return
+    fun cleanUpFile(
+        targetFile: File?,
+        attachedFile: File? = null,
+        activeSavingFile: File? = null
+    ) {
+        if (targetFile == null || targetFile == attachedFile || targetFile == activeSavingFile) return
         try {
             if (targetFile.exists() && targetFile.isFile) {
                 targetFile.delete()
@@ -161,13 +169,20 @@ class ChatCameraCaptureManager {
         }
     }
 
-    fun cleanUpSession(session: ChatCameraCaptureSession?, attachedFile: File? = null) {
+    fun cleanUpSession(
+        session: ChatCameraCaptureSession?,
+        attachedFile: File? = null,
+        activeSavingFile: File? = null
+    ) {
         if (session == null) return
-        cleanUpFile(session.file, attachedFile)
+        cleanUpFile(session.file, attachedFile, activeSavingFile)
     }
 
-    fun cleanUpActiveSession(attachedFile: File? = null) {
-        cleanUpSession(activeSession, attachedFile)
+    fun cleanUpActiveSession(
+        attachedFile: File? = null,
+        activeSavingFile: File? = null
+    ) {
+        cleanUpSession(activeSession, attachedFile, activeSavingFile)
     }
 }
 
@@ -191,20 +206,27 @@ fun PlantChatScreen(
     var fullscreenPhotoModel by remember { mutableStateOf<Any?>(null) }
     var attachedCameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
     var inFlightCameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeSavingCameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(uiState.isSending, uiState.isPreparingPhoto) {
+        if (!uiState.isSending && !uiState.isPreparingPhoto) {
+            activeSavingCameraFilePath = null
+        }
+    }
 
     DisposableEffect(Unit) {
         onDispose {
             val activity = context.findActivity()
             val isChangingConfig = activity?.isChangingConfigurations == true
-            // Не видаляємо тимчасовий знімок камери при повороті екрана чи зміні конфігурації
+            // Не видаляємо файл під час повороту екрана чи активного збереження/надсилання
             if (!isChangingConfig && !uiState.isSending && !uiState.isPreparingPhoto) {
                 val inFlightFile = inFlightCameraFilePath?.let { File(it) }
-                captureManager.cleanUpFile(inFlightFile)
+                val savingFile = activeSavingCameraFilePath?.let { File(it) }
+                captureManager.cleanUpFile(inFlightFile, activeSavingFile = savingFile)
 
-                if (!uiState.hasPendingPhoto) {
-                    val attachedFile = attachedCameraFilePath?.let { File(it) }
-                    captureManager.cleanUpFile(attachedFile)
-                }
+                // При виході з чату без відправлення прибираємо невикористані тимчасові фото
+                val attachedFile = attachedCameraFilePath?.let { File(it) }
+                captureManager.cleanUpFile(attachedFile, activeSavingFile = savingFile)
             }
         }
     }
@@ -215,18 +237,19 @@ fun PlantChatScreen(
     ) { success ->
         val inFlightFile = inFlightCameraFilePath?.let { File(it) } ?: captureManager.activeSession?.file
         val attachedFile = attachedCameraFilePath?.let { File(it) }
+        val savingFile = activeSavingCameraFilePath?.let { File(it) }
 
         if (success && inFlightFile != null && inFlightFile.exists() && inFlightFile.length() > 0L) {
-            // Нове фото успішно зроблено: очищуємо старий файл камери, якщо він відрізняється
-            if (attachedFile != null && attachedFile != inFlightFile) {
-                captureManager.cleanUpFile(attachedFile)
+            // Нове фото успішно зроблено: очищуємо старий файл камери, якщо він відрізняється і не є активним файлом збереження
+            if (attachedFile != null && attachedFile != inFlightFile && attachedFile != savingFile) {
+                captureManager.cleanUpFile(attachedFile, attachedFile = null, activeSavingFile = savingFile)
             }
             attachedCameraFilePath = inFlightFile.absolutePath
             inFlightCameraFilePath = null
             viewModel.attachPhoto(inFlightFile)
         } else {
-            // Зйомку скасовано: видаляємо ТІЛЬКИ in-flight файл, раніше прикріплений attachedFile зберігається
-            captureManager.cleanUpFile(inFlightFile, attachedFile)
+            // Зйомку скасовано або вона незавершена: видаляємо ТІЛЬКИ in-flight файл, якщо він не є файлом активного збереження
+            captureManager.cleanUpFile(inFlightFile, attachedFile = attachedFile, activeSavingFile = savingFile)
             inFlightCameraFilePath = null
         }
     }
@@ -236,13 +259,16 @@ fun PlantChatScreen(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            // Очищаємо невикористані файли камери, якщо користувач вибрав фото з галереї
+            val savingFile = activeSavingCameraFilePath?.let { File(it) }
+            // Очищаємо невикористані файли камери, якщо вони не задіяні в активному збереженні
             val attachedFile = attachedCameraFilePath?.let { File(it) }
-            captureManager.cleanUpFile(attachedFile)
-            attachedCameraFilePath = null
+            captureManager.cleanUpFile(attachedFile, activeSavingFile = savingFile)
+            if (attachedFile != savingFile) {
+                attachedCameraFilePath = null
+            }
 
             val inFlightFile = inFlightCameraFilePath?.let { File(it) }
-            captureManager.cleanUpFile(inFlightFile)
+            captureManager.cleanUpFile(inFlightFile, activeSavingFile = savingFile)
             inFlightCameraFilePath = null
 
             viewModel.attachPhoto(uri, context)
@@ -257,12 +283,27 @@ fun PlantChatScreen(
         onInputTextChange = { if (it.length <= ChatViewModel.MAX_QUESTION_LENGTH) inputText = it },
         onSendMessage = {
             val textToSend = inputText.trim()
+            val submittedDraft = inputText
             if (textToSend.isNotEmpty() || uiState.hasPendingPhoto) {
+                val cameraFileToClean = if (uiState.pendingPhoto?.origin == com.flowers.app.ui.chat.PendingChatPhotoOrigin.CAMERA) {
+                    uiState.selectedPhotoFile ?: attachedCameraFilePath?.let { File(it) }
+                } else {
+                    attachedCameraFilePath?.let { File(it) }
+                }
+                activeSavingCameraFilePath = cameraFileToClean?.absolutePath
                 viewModel.sendMessage(textToSend) {
-                    // Очищаємо поле вводу ТІЛЬКИ після підтвердження локального збереження в Room
-                    inputText = ""
-                    attachedCameraFilePath = null
-                    inFlightCameraFilePath = null
+                    // Виправлення 1: Очищаємо поле вводу ТІЛЬКИ якщо воно досі містить саме ту чернетку, яку відправив користувач
+                    if (inputText == submittedDraft) {
+                        inputText = ""
+                    }
+                    // Виправлення 2: Після успішного збереження в Room видаляємо лише відповідний тимчасовий файл камери
+                    if (cameraFileToClean != null) {
+                        captureManager.cleanUpFile(cameraFileToClean)
+                    }
+                    if (attachedCameraFilePath == cameraFileToClean?.absolutePath) {
+                        attachedCameraFilePath = null
+                    }
+                    activeSavingCameraFilePath = null
                 }
             }
         },
@@ -270,8 +311,11 @@ fun PlantChatScreen(
         onRemovePendingPhoto = {
             viewModel.removeAttachedPhoto()
             val attachedFile = attachedCameraFilePath?.let { File(it) }
-            captureManager.cleanUpFile(attachedFile)
-            attachedCameraFilePath = null
+            val savingFile = activeSavingCameraFilePath?.let { File(it) }
+            captureManager.cleanUpFile(attachedFile, activeSavingFile = savingFile)
+            if (attachedFile != savingFile) {
+                attachedCameraFilePath = null
+            }
         },
         onRetryMessage = { messageId -> viewModel.retryMessage(messageId) },
         onClearChatClick = { showClearDialog = true },
@@ -318,7 +362,12 @@ fun PlantChatScreen(
                         showPhotoSourceSheet = false
                         val cameraDir = File(context.cacheDir, "camera").apply { mkdirs() }
                         val attachedFile = attachedCameraFilePath?.let { File(it) }
-                        val session = captureManager.prepareCapture(cameraDir, attachedFile)
+                        val savingFile = activeSavingCameraFilePath?.let { File(it) }
+                        val session = captureManager.prepareCapture(
+                            baseDir = cameraDir,
+                            attachedFile = attachedFile,
+                            activeSavingFile = savingFile
+                        )
                         inFlightCameraFilePath = session.file.absolutePath
                         val uri = try {
                             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", session.file)
@@ -328,7 +377,7 @@ fun PlantChatScreen(
                         if (uri != null) {
                             cameraLauncher.launch(uri)
                         } else {
-                            captureManager.cleanUpFile(session.file, attachedFile)
+                            captureManager.cleanUpFile(session.file, attachedFile = attachedFile, activeSavingFile = savingFile)
                             inFlightCameraFilePath = null
                         }
                     },

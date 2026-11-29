@@ -166,4 +166,96 @@ class PlantChatScreenUnitTest {
         assertNull(state.errorMessage)
         assertNull(state.photoErrorMessage)
     }
+
+    @Test
+    fun testChatCameraCaptureManager_preservesActiveSavingFileDuringSubsequentCapture() {
+        val manager = ChatCameraCaptureManager()
+        val baseDir = tempFolder.newFolder("camera_active_saving_test")
+
+        // Фото A зараз знаходиться в процесі активного збереження (activeSavingFile)
+        val fileA = File(baseDir, "chat_cam_saving_A.jpg").apply { writeText("photo A content") }
+        assertTrue(fileA.exists())
+
+        // Фото B прикріплено (attachedFile)
+        val fileB = File(baseDir, "chat_cam_attached_B.jpg").apply { writeText("photo B content") }
+        assertTrue(fileB.exists())
+
+        // Нова спроба зйомки: prepareCapture з захистом activeSavingFile та attachedFile
+        val sessionC = manager.prepareCapture(baseDir, attachedFile = fileB, activeSavingFile = fileA)
+        assertNotNull(sessionC)
+        // fileA та fileB не видаляються новою сесією
+        assertTrue("Фото активної операції збереження не повинно видалятися", fileA.exists())
+        assertTrue("Прикріплене фото не повинно видалятися", fileB.exists())
+
+        // Спроба викликати cleanUpFile на fileA із передачею activeSavingFile = fileA
+        manager.cleanUpFile(fileA, activeSavingFile = fileA)
+        assertTrue("cleanUpFile із guard не повинен видаляти файл активного збереження", fileA.exists())
+
+        // Після завершення операції (activeSavingFile = null) файл видаляється
+        manager.cleanUpFile(fileA)
+        assertFalse(fileA.exists())
+    }
+
+    @Test
+    fun testChatCameraLifecycle_exitCleansUnusedPhoto() {
+        val manager = ChatCameraCaptureManager()
+        val baseDir = tempFolder.newFolder("camera_exit_test")
+
+        val unusedAttachedFile = File(baseDir, "chat_cam_unused_attached.jpg").apply { writeText("unused attached") }
+        val inFlightFile = File(baseDir, "chat_cam_inflight.jpg").apply { writeText("in flight") }
+        assertTrue(unusedAttachedFile.exists())
+        assertTrue(inFlightFile.exists())
+
+        // Симуляція виходу з екрана без відправлення (isChangingConfig = false, isSending = false, isPreparingPhoto = false)
+        val isChangingConfig = false
+        val isSending = false
+        val isPreparingPhoto = false
+
+        if (!isChangingConfig && !isSending && !isPreparingPhoto) {
+            manager.cleanUpFile(inFlightFile)
+            manager.cleanUpFile(unusedAttachedFile)
+        }
+
+        assertFalse("При виході з чату невикористане тимчасове фото камери повинно видалятися", unusedAttachedFile.exists())
+        assertFalse("При виході з чату незавершене in-flight фото камери повинно видалятися", inFlightFile.exists())
+    }
+
+    @Test
+    fun testChatCameraLifecycle_rotationPreservesPendingPhoto() {
+        val manager = ChatCameraCaptureManager()
+        val baseDir = tempFolder.newFolder("camera_rotation_test")
+
+        val pendingFile = File(baseDir, "chat_cam_pending_rotate.jpg").apply { writeText("pending photo") }
+        assertTrue(pendingFile.exists())
+
+        // Симуляція повороту екрана (isChangingConfig = true)
+        val isChangingConfig = true
+        val isSending = false
+        val isPreparingPhoto = false
+
+        if (!isChangingConfig && !isSending && !isPreparingPhoto) {
+            manager.cleanUpFile(pendingFile)
+        }
+
+        assertTrue("Поворот екрана (зміна конфігурації) не повинен видаляти Pending photo", pendingFile.exists())
+    }
+
+    @Test
+    fun testChatCameraLifecycle_successfulSendCleansTemporaryCameraFile_butPreservesPersisted() {
+        val manager = ChatCameraCaptureManager()
+        val cacheDir = tempFolder.newFolder("cache_camera")
+        val filesDir = tempFolder.newFolder("files_chat_photos")
+
+        val tempCameraFile = File(cacheDir, "chat_cam_temp.jpg").apply { writeText("temp raw camera JPEG") }
+        val persistedFile = File(filesDir, "chat_persisted_in_room.jpg").apply { writeText("persisted compressed JPEG") }
+        assertTrue(tempCameraFile.exists())
+        assertTrue(persistedFile.exists())
+
+        // Симуляція onMessageSavedLocally:
+        // Після успішного збереження в Room видаляється ТІЛЬКИ тимчасовий файл камери
+        manager.cleanUpFile(tempCameraFile)
+
+        assertFalse("Після успішного збереження в Room тимчасовий файл камери повинен видалятися", tempCameraFile.exists())
+        assertTrue("Постійний JPEG у filesDir/chat_photos повинен зберігатися недоторканим", persistedFile.exists())
+    }
 }

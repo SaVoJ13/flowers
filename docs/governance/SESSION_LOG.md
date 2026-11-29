@@ -672,6 +672,31 @@
   - Злиття PR №47 без явного дозволу Власника заборонено.
 - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався, конфігурації Firebase, Billing, Google Play Console не змінювалися, робоча директорія чиста.
 
+### Сесія 034, TASK-056: Два залишкові виправлення для PR №47 — PlantChatScreen (2026-11-29)
+- **Мета:** усунути два залишкові зауваження Власника перед злиттям PR №47:
+  1. Захист нової чернетки: не очищати `inputText`, якщо користувач змінив чернетку під час фонового збереження.
+  2. Життєвий цикл тимчасових JPEG камери: видаляти тимчасовий JPEG після підтвердження збереження в Room, очищати невикористані фото при виході з чату без відправлення, захищати активні файли під час збереження та повороту, забезпечити використання постійного JPEG при Retry.
+  3. Додати детерміновані тести для обох виправлень.
+- **Виконані роботи:**
+  1. `PlantChatScreen.kt`:
+     - Впроваджено перевірку `if (inputText == submittedDraft)` у callback `onMessageSavedLocally`, що гарантує збереження нової чернетки B, якщо користувач ввів її під час збереження повідомлення A.
+     - Додано `activeSavingCameraFilePath` у `PlantChatScreen` та підтримку `activeSavingFile` у `ChatCameraCaptureManager.prepareCapture` і `cleanUpFile`.
+     - Після успішного підтвердження збереження в Room тимчасовий файл камери видаляється, а постійний JPEG у `filesDir/chat_photos` залишається недоторканим.
+     - При виході з чату без відправлення (`onDispose` без зміни конфігурації та не в стані надсилання) невикористані тимчасові файли камери очищуються.
+  2. `PlantChatScreenUnitTest.kt`:
+     - Додано 4 нові модульні тести життєвого циклу тимчасових файлів камери (`testChatCameraCaptureManager_preservesActiveSavingFileDuringSubsequentCapture`, `testChatCameraLifecycle_exitCleansUnusedPhoto`, `testChatCameraLifecycle_rotationPreservesPendingPhoto`, `testChatCameraLifecycle_successfulSendCleansTemporaryCameraFile_butPreservesPersisted`).
+  3. `PlantChatComposeTest.kt`:
+     - Додано детермінований тест захисту чернетки `test29_draftPreservation_whenUserEditsDraftWhileRoomSaveIsDelayed` (повідомлення A, контрольований бар'єр Room, заміна тексту на B, підтвердження Room, перевірка збереження B у полі та збереження лише A в базі).
+     - Додано тести життєвого циклу фото: `test30_cameraPhotoLifecycle_successfulSendCleansTemporaryJpeg_andPersistsInRoom`, `test31_cameraPhotoLifecycle_roomErrorPreservesTemporaryPhotoForRetry`, `test32_retryMessage_usesPersistedJpeg_withoutTemporaryCameraFile`.
+- **Тестування та верифікація:**
+  - JVM unit-тести: **394 / 394 PASSED** (100% успішно).
+  - Android інструментальні тести: **99 / 99 PASSED** на емуляторі `small_phone` (`emulator-5554`, Android 16 API 36, 0 failed, 0 skipped).
+  - Збірка: `bundleRelease` на Adoptium JDK 21 — BUILD SUCCESSFUL (1m 29s, розмір `app-release.aab` = 17.77 МБ).
+- **Статус завдань:**
+  - PR №47 оновлено, очікує коміту, пушу, CI та повторного аудиту QA.
+  - Злиття PR №47 без явного дозволу Власника заборонено.
+- Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався, конфігурації Firebase, Billing, Google Play Console не змінювалися, робоча директорія чиста.
+
 
 
 

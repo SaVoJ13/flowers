@@ -537,23 +537,32 @@ fun PlantChatContent(
     val keyboardController = LocalSoftwareKeyboardController.current
     var hasInitialScrolled by remember { mutableStateOf(false) }
     var previousMessageCount by remember { mutableIntStateOf(uiState.messageItems.size) }
+    var userSentMessage by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Автоматичне прокручування вниз при нових повідомленнях (тільки якщо користувач уже внизу)
+    // Автоматичне позиціонування та прокручування списку:
+    // Відповідь асистента позиціонується на початку видимої зони, щоб бути в центрі уваги користувача
     LaunchedEffect(uiState.messageItems.size) {
         val currentCount = uiState.messageItems.size
         if (currentCount > 0) {
-            val targetIndex = currentCount + 1
             if (!hasInitialScrolled) {
-                listState.scrollToItem(targetIndex)
+                listState.scrollToItem(currentCount)
                 hasInitialScrolled = true
             } else if (currentCount > previousMessageCount) {
                 val layoutInfo = listState.layoutInfo
                 val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                val isAtBottom = !listState.canScrollForward || lastVisibleIndex >= layoutInfo.totalItemsCount - 2
-                if (isAtBottom) {
-                    listState.animateScrollToItem(targetIndex)
+                val isNearBottom = !listState.canScrollForward || lastVisibleIndex >= layoutInfo.totalItemsCount - 3
+                val shouldScroll = userSentMessage || isNearBottom
+
+                if (shouldScroll) {
+                    val lastMessage = uiState.messageItems.lastOrNull()?.message
+                    // Прокручуємо безпосередньо до бульбашки відповіді (currentCount у LazyColumn),
+                    // щоб початок відповіді був у центрі уваги і користувач бачив її одразу без гортання
+                    listState.animateScrollToItem(index = currentCount, scrollOffset = 0)
+                    if (lastMessage?.role == MessageRole.MODEL) {
+                        userSentMessage = false
+                    }
                 }
             }
         }
@@ -646,13 +655,9 @@ fun PlantChatContent(
                     inputText = inputText,
                     onInputTextChange = onInputTextChange,
                     onSendMessage = {
+                        userSentMessage = true
                         focusManager.clearFocus()
                         keyboardController?.hide()
-                        coroutineScope.launch {
-                            if (uiState.messageItems.isNotEmpty()) {
-                                listState.animateScrollToItem(uiState.messageItems.size + 1)
-                            }
-                        }
                         onSendMessage()
                     },
                     onAddPhotoClick = onAddPhotoClick,

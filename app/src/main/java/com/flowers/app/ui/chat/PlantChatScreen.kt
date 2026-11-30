@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +39,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -98,9 +101,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -526,6 +533,8 @@ fun PlantChatContent(
 ) {
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     var hasInitialScrolled by remember { mutableStateOf(false) }
     var previousMessageCount by remember { mutableIntStateOf(uiState.messageItems.size) }
     var showMenu by remember { mutableStateOf(false) }
@@ -535,15 +544,16 @@ fun PlantChatContent(
     LaunchedEffect(uiState.messageItems.size) {
         val currentCount = uiState.messageItems.size
         if (currentCount > 0) {
+            val targetIndex = currentCount + 1
             if (!hasInitialScrolled) {
-                listState.scrollToItem(currentCount)
+                listState.scrollToItem(targetIndex)
                 hasInitialScrolled = true
             } else if (currentCount > previousMessageCount) {
                 val layoutInfo = listState.layoutInfo
                 val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
                 val isAtBottom = !listState.canScrollForward || lastVisibleIndex >= layoutInfo.totalItemsCount - 2
                 if (isAtBottom) {
-                    listState.animateScrollToItem(currentCount)
+                    listState.animateScrollToItem(targetIndex)
                 }
             }
         }
@@ -636,9 +646,11 @@ fun PlantChatContent(
                     inputText = inputText,
                     onInputTextChange = onInputTextChange,
                     onSendMessage = {
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
                         coroutineScope.launch {
                             if (uiState.messageItems.isNotEmpty()) {
-                                listState.animateScrollToItem(uiState.messageItems.size)
+                                listState.animateScrollToItem(uiState.messageItems.size + 1)
                             }
                         }
                         onSendMessage()
@@ -658,6 +670,13 @@ fun PlantChatContent(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .background(MaterialTheme.colorScheme.background)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                }
         ) {
             when {
                 // Початкове завантаження
@@ -1074,7 +1093,18 @@ fun ChatBottomComposer(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                     ),
-                    maxLines = 4
+                    maxLines = 4,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Send
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onSend = {
+                            if (canSend) {
+                                onSendMessage()
+                            }
+                        }
+                    )
                 )
 
                 Spacer(modifier = Modifier.width(4.dp))

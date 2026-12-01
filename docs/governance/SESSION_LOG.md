@@ -769,6 +769,29 @@
   - Перевірка реального перенесення між Android-пристроями (`device-transfer`) залишається **PENDING**.
   - **Крок 2 (ZIP Backup & Restore)** не розпочинався і чекає окремого дозволу Власника. Телефон дружини (S23 Ultra) не використовувався. Дія `O-1` залишається відкритою.
 
+---
+
+### Сесія 037 — AUDIT FIX 02 / Крок 2 / PR-A (PR #52): Архітектура v1.2, реалізація ядра, безпекові виправлення та злиття (2026-12-01)
+- **Мета:** Спроєктувати архітектуру Backup & Restore (v1.0 → v1.1 → v1.2), реалізувати ізольоване ядро архівації та шифрування (PR-A / PR #52), усунути всі зауваження Власника й аудиту та злити PR №52 у `main` після схвалення Власником.
+- **Виконані роботи:**
+  1. Узгоджено та затверджено `Backup & Restore Architecture v1.2` (потоковий ZIP, chunked AES-256-GCM, PBKDF2WithHmacSHA256, захист від усічення/дублювання/підміни блоків, бюджет 0 PLN).
+  2. Реалізовано ізольоване ядро PR-A у гілці `feat/audit-02-backup-archive-core`:
+     - [`BackupManifest.kt`](app/src/main/java/com/flowers/app/data/backup/BackupManifest.kt): маніфест резервної копії, суворе UTF-8 декодування (`CodingErrorAction.REPORT`), обов'язкові записи.
+     - [`BackupChecksum.kt`](app/src/main/java/com/flowers/app/data/backup/BackupChecksum.kt): потоковий SHA-256.
+     - [`BackupCrypto.kt`](app/src/main/java/com/flowers/app/data/backup/BackupCrypto.kt): chunked AES-256-GCM з автентифікацією індексу чанка й прапора `isLastChunk`, перевіркою EOF та безпечною генерацією солі/nonce.
+     - [`BackupArchiveManager.kt`](app/src/main/java/com/flowers/app/data/backup/BackupArchiveManager.kt): потокове створення/розпакування ZIP, обмеження розміру розшифрованого потоку, захист `stagingDir` (`validateAndPrepareStagingDir`, обов'язковий префікс `restore_staging_`, заборона зарезервованих каталогів і перетину з `workDir`, недоторканність існуючих непорожніх каталогів) та координація активних тимчасових файлів (`activeTempFiles`, `cleanupStaleTempFiles` з порогом віку).
+     - [`BackupCryptoTest.kt`](app/src/test/java/com/flowers/app/data/backup/BackupCryptoTest.kt) та [`BackupArchiveManagerTest.kt`](app/src/test/java/com/flowers/app/data/backup/BackupArchiveManagerTest.kt).
+- **Тестування та верифікація:**
+  - JVM unit-тести (`testDebugUnitTest` на JDK 21): **442 / 442 PASSED** (0 failed, 0 skipped).
+  - Збірки `assembleDebugAndroidTest` та `bundleRelease` на JDK 21: **BUILD SUCCESSFUL**.
+  - GitHub Actions CI: run `46729349265` (`Tests and release bundle`) — **pass** (1m 51s).
+  - Незалежний QA-аудит (модель Flash): **`QA Verified`** (коміт `2e79dcd61d86d62f525ec74306d588afcd7d89fe`).
+- **Злиття та статус:**
+  - За резолюцією `OWNER APPROVED — MERGE PR №52 — AUDIT FIX 02 / PR-A` виконано стандартне злиття PR №52 у `main` (merge-коміт `482144c`).
+  - Локальну гілку `main` синхронізовано з `origin/main`; гілку `feat/audit-02-backup-archive-core` видалено.
+  - **Зафіксовано обов'язкові умови для майбутнього PR-B:** ізольований `stagingDir` виключно в контрольованому приватному каталозі застосунку; унікальна директорія для кожної операції без повторного використання чужого staging; єдина координація експорту, імпорту, очищення тимчасових файлів та операцій із фотографіями; інструментальні тести з реальною Room v5 перед допуском до фізичного тестування; жодного видалення даних користувача в разі помилки.
+  - PR-B та PR-C не розпочато (очікують окремого дозволу Власника). APK на телефони не встановлювалися, інтерфейс, AI-функції та платні сервіси не змінювалися. Дія `O-1` та перевірка `device-transfer` залишаються відкритими.
+
 
 
 

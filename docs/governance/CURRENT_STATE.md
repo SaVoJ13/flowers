@@ -383,6 +383,16 @@
     - Фізичне тестування на Samsung Galaxy S24 Ultra (`RZCX326349A`): Власник підтвердив успішну роботу сповіщень, запиту дозволу, збереження налаштувань після перезапуску та відсутність регресій у Gemini AI-чаті й клавіатурі.
     - За резолюцією Власника `OWNER APPROVED — MERGE PR №50` злито в `main` стандартним merge комітом `3d7788b`.
   - **Фіксація статусів:** `PR №49 — MERGED`, `PR №50 (AUDIT FIX 01) — MERGED`, `main` синхронізовано (`3d7788b`). Дія `O-1` залишається відкритою дією Власника.
+- **Сесія 036, продовження — AUDIT FIX 02 / Крок 1 (PR #51): Злиття та завершення (2026-12-01):**
+  - **PR №51 (`fix/audit-02-photo-paths-and-backup`, Крок 1 гібридної архітектури Варіанта C):**
+    - `AppPhotoPathResolver.kt`: єдиний резолвер локальних шляхів (`plants/`, `chat_photos/plant_<id>/`) із підтримкою старих абсолютних шляхів, нових відносних шляхів та переприв'язкою cross-profile / cross-device шляхів (`/data/user/<id>/<pkg>/files/...`, `/data/data/<pkg>/files/...`) до поточного `filesDir`, із суворим захистом від Path Traversal, null-байтів, symlinks та доступу до чужих файлів.
+    - `ChatPhotoManager.kt`: `validateAndResolveFilePath` та `canonicalizePathSet` інтегровані з `AppPhotoPathResolver` (захист відновлених фото від видалення в `cleanupOrphanFiles`).
+    - `TodayScreen.kt` та `PlantDetailScreen.kt`: відображення фото через `AppPhotoPathResolver` і коректні плейсхолдери/примітка «Фото недоступне на цьому пристрої» при відсутності файлів після хмарного відновлення.
+    - `data_extraction_rules.xml` і `backup_rules.xml`: `cloud-backup` і Android 11- містять лише Room БД і `flowers_user_preferences.xml` (у межах 25 МБ); `device-transfer` (Android 12+) включає БД, налаштування, `plants/` і `chat_photos/`.
+    - Тести та верифікація: 414/414 JVM unit-тестів PASSED (0 failed, 0 skipped, включно з 10 тестами `AppPhotoPathResolverTest`), GitHub Actions CI run `46662699592` — `pass`, незалежний аудит (Flash) — `QA Verified`.
+    - Фізичне тестування Власником на Samsung Galaxy S24 Ultra (`RZCX326349A`): підтверджено збереження фотографій рослин, діагностики й старого AI-чату, коректне додавання нової рослини за фото та відсутність регресій.
+    - За резолюцією Власника `OWNER APPROVED — MERGE PR №51` злито в `main` стандартним merge комітом `175e49a`.
+  - **Відкриті пункти:** перевірка реального перенесення між Android-пристроями (`device-transfer`) залишається **PENDING**; **Крок 2 (ZIP Backup & Restore)** не розпочинався й чекає окремого дозволу Власника; дія `O-1` залишається відкритою.
 
 
 

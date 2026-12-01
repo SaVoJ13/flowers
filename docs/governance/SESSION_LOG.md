@@ -748,6 +748,27 @@
   - Локальну гілку `main` синхронізовано з `origin/main` (`3d7788b`).
   - Конфігурації Firebase, Billing, Google Play Console не змінювалися; телефон дружини (S23 Ultra) у цій сесії для QA не використовувався. Дія `O-1` залишається відкритою.
 
+---
+
+### Сесія 036, продовження — AUDIT FIX 02 / Крок 1 (PR #51): Реалізація, тестування та злиття (2026-12-01)
+- **Мета:** Провести аудит резервного копіювання та відновлення (Варіант C), реалізувати виключно Крок 1 (`AppPhotoPathResolver`, `data_extraction_rules.xml`, сумісність із Room v5 та безперебійне відображення фотографій), верифікувати на Samsung Galaxy S24 Ultra та злити PR №51.
+- **Виконані роботи:**
+  1. Проведено повний аудит `data_extraction_rules.xml`, `backup_rules.xml`, шляхів збереження фото у Room v5 та ліміту 25 МБ Google Cloud Auto Backup; Власник затвердив гібридну архітектуру (**Варіант C**) та поетапну реалізацію (спершу Крок 1).
+  2. Створено [`AppPhotoPathResolver.kt`](app/src/main/java/com/flowers/app/data/image/AppPhotoPathResolver.kt): підтримка відносних шляхів (`plants/`, `chat_photos/plant_<id>/`), чинних абсолютних та cross-profile шляхів (`/data/user/<id>/<pkg>/files/...`, `/data/data/<pkg>/files/...`) із переприв'язкою до поточного `filesDir` та захистом від `..`, `.`, `\u0000`, symlinks і чужих каталогів.
+  3. Оновлено `ChatPhotoManager.kt` (`validateAndResolveFilePath` і `canonicalizePathSet` для `cleanupOrphanFiles`), `TodayScreen.kt` та `PlantDetailScreen.kt` (graceful placeholder/примітка при відсутніх фото).
+  4. Оновлено `data_extraction_rules.xml` (`cloud-backup` — лише БД та `flowers_user_preferences.xml`; `device-transfer` — БД, налаштування, `plants/` і `chat_photos/`) зі збереженням сумісності `backup_rules.xml` для Android 11 і нижче.
+  5. Створено `AppPhotoPathResolverTest.kt` (10 модульних тестів).
+- **Тестування та верифікація:**
+  - JVM unit-тести (`testDebugUnitTest` на JDK 21): **414 / 414 PASSED** (0 failed, 0 skipped).
+  - GitHub Actions CI: run `46662699592` (`Tests and release bundle`) — **pass** (1m 42s).
+  - Незалежний QA-аудит (модель Flash): **`QA Verified`** (коміт `8ac999455db509df737486609db303c3e323c045`).
+  - Фізичне тестування Власником на Samsung Galaxy S24 Ultra (`RZCX326349A`): підтверджено збереження існуючих фото, роботу додавання нової рослини за фото, фото-діагностику та AI-чат без регресій.
+- **Злиття та статус:**
+  - За резолюцією `OWNER APPROVED — MERGE PR №51` злито в `main` стандартним merge комітом `175e49a`.
+  - Локальний `main` синхронізовано з `origin/main` (`175e49a`).
+  - Перевірка реального перенесення між Android-пристроями (`device-transfer`) залишається **PENDING**.
+  - **Крок 2 (ZIP Backup & Restore)** не розпочинався і чекає окремого дозволу Власника. Телефон дружини (S23 Ultra) не використовувався. Дія `O-1` залишається відкритою.
+
 
 
 

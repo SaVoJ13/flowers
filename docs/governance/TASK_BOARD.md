@@ -337,6 +337,9 @@
 ## Оновлення сесії 036 (TASK-057 PR #49 та AUDIT FIX 01 PR #50) — 2026-12-01 (append-only)
 - [x] `TASK-057` (`PR №49`, злито `6386e6a`, 2026-12-01): виправлено перекриття поля вводу клавіатурою (`adjustResize`), автоприховування клавіатури та позиціонування відповіді асистента, а також `role = "system"` у `GeminiPlantService`. CI PASS (`46442619637`), `QA Verified`, підтверджено Власником на Samsung S24 Ultra (`RZCX326349A`).
 - [x] `AUDIT-FIX-01` (`PR №50`, злито `3d7788b`, 2026-12-01): виправлено систему щоденних нагадувань (`UserPreferences.notificationsEnabled`, `ReminderScheduler`, `DailyReminderWorker`, `FlowersApplication`, `BootReceiver`, запит `POST_NOTIFICATIONS` для Android 13+ у `SettingsScreen` і чесний текст «Щодня вранці (орієнтовно о 09:00)»). 404/404 JVM unit-тестів PASSED, CI PASS (`46648989115`), `QA Verified` (Flash), фізично підтверджено Власником на Samsung Galaxy S24 Ultra (`RZCX326349A`).
+- [x] `AUDIT-FIX-02 / STEP 1` (`PR №51`, злито `175e49a`, 2026-12-01): реалізовано `AppPhotoPathResolver` (відносні, старі абсолютні та cross-profile шляхи із захистом від Path Traversal/symlinks), інтеграцію в `ChatPhotoManager`, `TodayScreen`, `PlantDetailScreen` та правила `data_extraction_rules.xml` (`device-transfer` з `plants/` і `chat_photos/`). 414/414 JVM unit-тестів PASSED, CI PASS (`46662699592`), `QA Verified` (Flash), фізично підтверджено Власником на Samsung Galaxy S24 Ultra (`RZCX326349A`).
+- [ ] `AUDIT-FIX-02 / DEVICE-TRANSFER-TEST` [В]: перевірка реального перенесення даних між Android-пристроями (`device-transfer`) — **PENDING**.
+- [ ] `AUDIT-FIX-02 / STEP 2` [А+В]: повний ZIP Backup & Restore через Android SAF — **не розпочинати без окремого дозволу Власника**.
 
 
 

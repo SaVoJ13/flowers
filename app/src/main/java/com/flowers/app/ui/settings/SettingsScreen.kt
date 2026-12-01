@@ -1,6 +1,13 @@
 package com.flowers.app.ui.settings
 
-import com.flowers.app.BuildConfig
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,24 +32,76 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.work.ExistingPeriodicWorkPolicy
+import com.flowers.app.BuildConfig
 import com.flowers.app.data.preferences.UserPreferences
+import com.flowers.app.data.worker.NotificationHelper
+import com.flowers.app.data.worker.ReminderScheduler
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     userPreferences: UserPreferences
 ) {
-    var notificationsEnabled by remember { mutableStateOf(true) }
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    var notificationsEnabled by remember { mutableStateOf(userPreferences.notificationsEnabled) }
+    var hasNotificationPermission by remember {
+        mutableStateOf(NotificationHelper.hasNotificationPermission(context))
+    }
+    var permissionDenied by remember { mutableStateOf(false) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        hasNotificationPermission = isGranted
+        if (isGranted) {
+            notificationsEnabled = true
+            userPreferences.notificationsEnabled = true
+            permissionDenied = false
+            ReminderScheduler.scheduleDailyReminder(context, ExistingPeriodicWorkPolicy.UPDATE)
+        } else {
+            notificationsEnabled = false
+            userPreferences.notificationsEnabled = false
+            permissionDenied = true
+            ReminderScheduler.cancelDailyReminder(context)
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val grantedNow = NotificationHelper.hasNotificationPermission(context)
+                hasNotificationPermission = grantedNow
+                if (grantedNow) {
+                    permissionDenied = false
+                    if (notificationsEnabled) {
+                        ReminderScheduler.syncSchedule(context, userPreferences)
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     Scaffold(
         topBar = {
@@ -112,20 +171,61 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text("Ранкові сповіщення", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                Text("Щодня о 09:00", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(
+                                    text = "Щодня вранці (орієнтовно о 09:00)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
                         Switch(
-                            checked = notificationsEnabled,
-                            onCheckedChange = { notificationsEnabled = it }
+                            checked = notificationsEnabled && hasNotificationPermission,
+                            onCheckedChange = { enabled ->
+                                if (enabled) {
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                        !NotificationHelper.hasNotificationPermission(context)
+                                    ) {
+                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        notificationsEnabled = true
+                                        userPreferences.notificationsEnabled = true
+                                        permissionDenied = false
+                                        ReminderScheduler.scheduleDailyReminder(context, ExistingPeriodicWorkPolicy.UPDATE)
+                                    }
+                                } else {
+                                    notificationsEnabled = false
+                                    userPreferences.notificationsEnabled = false
+                                    permissionDenied = false
+                                    ReminderScheduler.cancelDailyReminder(context)
+                                }
+                            },
+                            modifier = Modifier.testTag("switch_notifications_enabled")
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "М'яке нагадування перевірити ґрунт і вологість. Якщо вимкнено — завдання завжди доступні у вкладці «Сьогодні».",
+                        text = "М'яке нагадування перевірити ґрунт і вологість. Android може злегка зміщувати час доставки для економії батареї. Якщо вимкнено — завдання завжди доступні у вкладці «Сьогодні».",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = if (permissionDenied) {
+                                "Дозвіл на сповіщення відхилено. Увімкніть його в налаштуваннях Android, щоб отримувати нагадування."
+                            } else {
+                                "Для показу ранкових нагадувань на Android 13+ потрібен системний дозвіл на сповіщення."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (permissionDenied) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        TextButton(
+                            onClick = { openNotificationSettings(context) },
+                            modifier = Modifier.testTag("btn_open_notification_settings")
+                        ) {
+                            Text("Налаштування сповіщень")
+                        }
+                    }
                 }
             }
 
@@ -170,5 +270,21 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+}
+
+private fun openNotificationSettings(context: Context) {
+    val notificationIntent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    val fallbackIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+        data = Uri.fromParts("package", context.packageName, null)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching {
+        context.startActivity(notificationIntent)
+    }.onFailure {
+        runCatching { context.startActivity(fallbackIntent) }
     }
 }

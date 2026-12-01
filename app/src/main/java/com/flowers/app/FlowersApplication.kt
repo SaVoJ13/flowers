@@ -2,9 +2,6 @@ package com.flowers.app
 
 import android.app.Application
 import androidx.room.withTransaction
-import androidx.work.ExistingPeriodicWorkPolicy
-import androidx.work.PeriodicWorkRequestBuilder
-import androidx.work.WorkManager
 import com.flowers.app.data.image.ChatPhotoManager
 import com.flowers.app.data.local.FlowersDatabase
 import com.flowers.app.data.remote.AndroidNetworkChecker
@@ -12,16 +9,14 @@ import com.flowers.app.data.report.AiReportRepository
 import com.flowers.app.data.report.FirestoreReportSink
 import com.flowers.app.data.repository.FlowersRepositoryImpl
 import com.flowers.app.data.security.AppCheckHelper
-import com.flowers.app.data.worker.DailyReminderWorker
 import com.flowers.app.data.worker.NotificationHelper
+import com.flowers.app.data.worker.ReminderScheduler
 import com.google.firebase.Firebase
 import com.google.firebase.initialize
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import java.util.Calendar
-import java.util.concurrent.TimeUnit
 
 class FlowersApplication : Application() {
 
@@ -51,7 +46,7 @@ class FlowersApplication : Application() {
         Firebase.initialize(this)
         AppCheckHelper.initAppCheck()
         NotificationHelper.createNotificationChannel(this)
-        scheduleDailyReminder()
+        ReminderScheduler.syncSchedule(this, repository.userPreferences)
         scheduleBackgroundOrphanChatPhotoCleanup()
     }
 
@@ -63,29 +58,5 @@ class FlowersApplication : Application() {
                 android.util.Log.w("FlowersApplication", "Orphan chat photo cleanup failed", e)
             }
         }
-    }
-
-    private fun scheduleDailyReminder() {
-        val now = Calendar.getInstance()
-        val target = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 9)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-            if (before(now)) {
-                add(Calendar.DAY_OF_YEAR, 1)
-            }
-        }
-        val initialDelay = target.timeInMillis - now.timeInMillis
-
-        val workRequest = PeriodicWorkRequestBuilder<DailyReminderWorker>(24, TimeUnit.HOURS)
-            .setInitialDelay(initialDelay, TimeUnit.MILLISECONDS)
-            .build()
-
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            DailyReminderWorker.WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
-            workRequest
-        )
     }
 }

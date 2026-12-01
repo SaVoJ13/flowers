@@ -10,7 +10,12 @@ import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.OutputStream
 import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -28,7 +33,7 @@ class BackupArchiveManagerTest {
     fun setUp() {
         workDir = tempFolder.newFolder("work")
         sourceDir = tempFolder.newFolder("source")
-        stagingDir = tempFolder.newFolder("staging")
+        stagingDir = File(tempFolder.root, "${BackupArchiveManager.STAGING_DIR_PREFIX}test")
         manager = BackupArchiveManager(workDir)
     }
 
@@ -295,10 +300,17 @@ class BackupArchiveManagerTest {
 
     @Test
     fun staleTempFilesInWorkDir_areCleanedUpAutomaticallyWithoutTouchingOtherFiles() {
+        val twoHoursAgo = System.currentTimeMillis() - 2L * 60L * 60L * 1000L
         val stalePlain = File(workDir, "${BackupArchiveManager.TEMP_PLAIN_PREFIX}crash1${BackupArchiveManager.TEMP_SUFFIX}")
-            .apply { writeText("stale-plain") }
+            .apply {
+                writeText("stale-plain")
+                setLastModified(twoHoursAgo)
+            }
         val staleDec = File(workDir, "${BackupArchiveManager.TEMP_DECRYPTED_PREFIX}crash2${BackupArchiveManager.TEMP_SUFFIX}")
-            .apply { writeText("stale-dec") }
+            .apply {
+                writeText("stale-dec")
+                setLastModified(twoHoursAgo)
+            }
         val unrelatedFile = File(workDir, "keep_me.txt").apply { writeText("keep") }
 
         val (manifest, files) = createSampleArchiveFiles()
@@ -308,6 +320,141 @@ class BackupArchiveManagerTest {
         assertFalse(stalePlain.exists())
         assertFalse(staleDec.exists())
         assertTrue(unrelatedFile.exists())
+    }
+
+    @Test
+    fun stagingDirProtection_rejectsDisallowedAndNonEmptyDirsWithoutDeletingFiles() {
+        val plantsDir = tempFolder.newFolder("plants")
+        val preciousPhoto = File(plantsDir, "precious_plant.jpg").apply { writeText("keep-me") }
+
+        val (manifest, files) = createSampleArchiveFiles()
+        val archiveOut = ByteArrayOutputStream()
+        assertTrue(manager.writeBackupArchive(manifest, files, archiveOut).isSuccess)
+
+        // 1. Disallowed directory name (e.g. plants/ or filesDir)
+        val resDisallowed = manager.extractAndVerifyArchive(
+            ByteArrayInputStream(archiveOut.toByteArray()),
+            plantsDir
+        )
+        assertTrue(resDisallowed.exceptionOrNull() is BackupArchiveException.SecurityViolation)
+        assertTrue("Existing plant photo must NEVER be deleted", preciousPhoto.exists())
+
+        // 2. Non-empty restore_staging_* directory with unknown content
+        val nonEmptyStaging = File(tempFolder.root, "${BackupArchiveManager.STAGING_DIR_PREFIX}existing").apply {
+            mkdirs()
+        }
+        val unknownFile = File(nonEmptyStaging, "unknown_user_data.txt").apply { writeText("important") }
+        val resNonEmpty = manager.extractAndVerifyArchive(
+            ByteArrayInputStream(archiveOut.toByteArray()),
+            nonEmptyStaging
+        )
+        assertTrue(resNonEmpty.exceptionOrNull() is BackupArchiveException.SecurityViolation)
+        assertTrue("Unknown file inside existing staging must NEVER be deleted", unknownFile.exists())
+
+        // 3. Wrong password on valid staging cleans ONLY own staging, leaving sibling files intact
+        val encOut = ByteArrayOutputStream()
+        assertTrue(
+            manager.writeBackupArchive(
+                manifest.copy(isEncrypted = true),
+                files,
+                encOut,
+                password = "Correct".toCharArray()
+            ).isSuccess
+        )
+        val ownStaging = File(tempFolder.root, "${BackupArchiveManager.STAGING_DIR_PREFIX}wrong_pw")
+        val wrongPwRes = manager.extractAndVerifyArchive(
+            ByteArrayInputStream(encOut.toByteArray()),
+            ownStaging,
+            password = "Wrong".toCharArray()
+        )
+        assertTrue(wrongPwRes.exceptionOrNull() is BackupArchiveException.AuthenticationFailed)
+        assertFalse(ownStaging.exists())
+        assertTrue(preciousPhoto.exists())
+
+        // 4. Symlink stagingDir is rejected without deleting target
+        val symlinkTarget = tempFolder.newFolder("symlink_target_dir")
+        val targetFile = File(symlinkTarget, "do_not_delete.txt").apply { writeText("safe") }
+        val symlinkStaging = File(tempFolder.root, "${BackupArchiveManager.STAGING_DIR_PREFIX}sym")
+        val created = runCatching {
+            Files.createSymbolicLink(symlinkStaging.toPath(), symlinkTarget.toPath())
+            true
+        }.getOrDefault(false)
+        if (created) {
+            val symRes = manager.extractAndVerifyArchive(
+                ByteArrayInputStream(archiveOut.toByteArray()),
+                symlinkStaging
+            )
+            assertTrue(symRes.exceptionOrNull() is BackupArchiveException.SecurityViolation)
+            assertTrue(targetFile.exists())
+            Files.deleteIfExists(symlinkStaging.toPath())
+        }
+    }
+
+    @Test
+    fun parallelOperations_cleanupDoesNotDeleteActiveTempZipFile() {
+        val (manifest, files) = createSampleArchiveFiles()
+        val staleLeftover = File(workDir, "${BackupArchiveManager.TEMP_PLAIN_PREFIX}old_crash${BackupArchiveManager.TEMP_SUFFIX}")
+            .apply { writeText("old-crash") }
+
+        val enteredEncryptOutput = CountDownLatch(1)
+        val allowFinish = CountDownLatch(1)
+        val blockingOutput = object : OutputStream() {
+            private val delegate = ByteArrayOutputStream()
+            private var signaled = false
+            override fun write(b: Int) {
+                signalOnce()
+                delegate.write(b)
+            }
+            override fun write(b: ByteArray, off: Int, len: Int) {
+                signalOnce()
+                delegate.write(b, off, len)
+            }
+            private fun signalOnce() {
+                if (!signaled) {
+                    signaled = true
+                    enteredEncryptOutput.countDown()
+                    assertTrue(allowFinish.await(5, TimeUnit.SECONDS))
+                }
+            }
+            fun bytes(): ByteArray = delegate.toByteArray()
+        }
+
+        val executor = Executors.newSingleThreadExecutor()
+        val futureA = executor.submit<Result<BackupManifest>> {
+            manager.writeBackupArchive(
+                manifest = manifest.copy(isEncrypted = true),
+                archiveFiles = files,
+                output = blockingOutput,
+                password = "Parallel-Password-1".toCharArray()
+            )
+        }
+
+        assertTrue("Operation A must reach active temp-file phase", enteredEncryptOutput.await(5, TimeUnit.SECONDS))
+
+        // While Operation A holds an active temp file, Operation B runs cleanupStaleTempFiles(0L) & another export
+        val deletedByB = manager.cleanupStaleTempFiles(minAgeMs = 0L)
+        assertEquals("Only the genuine stale leftover must be deleted, NOT active file", 1, deletedByB)
+        assertFalse(staleLeftover.exists())
+
+        val activeTempStillPresent = workDir.listFiles().orEmpty().any {
+            it.name.startsWith(BackupArchiveManager.TEMP_PLAIN_PREFIX) && it.name.endsWith(BackupArchiveManager.TEMP_SUFFIX)
+        }
+        assertTrue("Active temp file of Operation A must remain intact", activeTempStillPresent)
+
+        // Concurrent Operation B export succeeds too
+        val resB = manager.writeBackupArchive(
+            manifest = manifest.copy(isEncrypted = true),
+            archiveFiles = files,
+            output = ByteArrayOutputStream(),
+            password = "Parallel-Password-2".toCharArray()
+        )
+        assertTrue(resB.isSuccess)
+
+        allowFinish.countDown()
+        val resA = futureA.get(5, TimeUnit.SECONDS)
+        executor.shutdown()
+        assertTrue("Operation A must complete without losing its temp file", resA.isSuccess)
+        assertTrue(blockingOutput.bytes().isNotEmpty())
     }
 
     @Test

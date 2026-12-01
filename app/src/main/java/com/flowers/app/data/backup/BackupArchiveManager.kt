@@ -10,6 +10,7 @@ import java.io.PushbackInputStream
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -69,16 +70,19 @@ data class VerifiedBackupArchive(
  */
 class BackupArchiveManager(
     private val workDir: File,
-    private val maxDecryptedZipBytes: Long = MAX_TOTAL_UNPACKED_BYTES
+    private val maxDecryptedZipBytes: Long = MAX_TOTAL_UNPACKED_BYTES,
+    private val clock: () -> Long = { System.currentTimeMillis() }
 ) {
 
     /**
-     * Видаляє залишкові тимчасові ZIP-файли у приватному [workDir], що могли залишитись після аварійного завершення процесу.
+     * Безпечно видаляє залишкові тимчасові ZIP-файли у приватному [workDir], що залишились після аварійного завершення процесу.
+     * Ніколи не видаляє файли, які належать активним операціям ([activeTempFiles]) або молодші за [minAgeMs].
      */
-    fun cleanupStaleTempFiles(): Int {
+    fun cleanupStaleTempFiles(minAgeMs: Long = DEFAULT_STALE_TEMP_MIN_AGE_MS): Int {
         if (!workDir.exists() || !workDir.isDirectory || Files.isSymbolicLink(workDir.toPath())) {
             return 0
         }
+        val now = clock()
         var deleted = 0
         val files = workDir.listFiles().orEmpty()
         for (file in files) {
@@ -88,7 +92,12 @@ class BackupArchiveManager(
                 name.endsWith(TEMP_SUFFIX) &&
                 (name.startsWith(TEMP_PLAIN_PREFIX) || name.startsWith(TEMP_DECRYPTED_PREFIX))
             ) {
-                if (runCatching { file.delete() }.getOrDefault(false)) {
+                val canonical = runCatching { file.canonicalPath }.getOrNull() ?: continue
+                if (activeTempFiles.contains(canonical)) {
+                    continue
+                }
+                val ageMs = now - file.lastModified()
+                if (ageMs >= minAgeMs && runCatching { file.delete() }.getOrDefault(false)) {
                     deleted++
                 }
             }
@@ -120,6 +129,7 @@ class BackupArchiveManager(
         onProgress: ((processedEntries: Int, totalEntries: Int) -> Unit)? = null
     ): Result<BackupManifest> {
         var tempZipFile: File? = null
+        var tempCanonicalPath: String? = null
         return try {
             cleanupStaleTempFiles()
             val useEncryption = password != null && password.isNotEmpty()
@@ -162,6 +172,7 @@ class BackupArchiveManager(
             } else {
                 val safeWorkDir = preparePrivateWorkDir()
                 tempZipFile = File(safeWorkDir, "$TEMP_PLAIN_PREFIX${UUID.randomUUID()}$TEMP_SUFFIX")
+                tempCanonicalPath = tempZipFile.canonicalPath.also { activeTempFiles.add(it) }
                 tempZipFile.outputStream().buffered(BUFFER_SIZE).use { zipOut ->
                     writeZipEntries(
                         manifest = finalManifest,
@@ -185,13 +196,76 @@ class BackupArchiveManager(
         } catch (e: Exception) {
             Result.failure(BackupArchiveException.CorruptedArchive("Помилка створення архіву: ${e.message}", e))
         } finally {
-            tempZipFile?.delete()
+            runCatching { tempZipFile?.delete() }
+            tempCanonicalPath?.let { activeTempFiles.remove(it) }
         }
     }
 
     /**
+     * Перевіряє, що [stagingDir] є безпечним ізольованим staging-каталогом (`restore_staging_*`),
+     * не є симлінком, не збігається з робочими каталогами та не містить невідомих файлів.
+     */
+    private fun validateAndPrepareStagingDir(stagingDir: File): Boolean {
+        if (Files.isSymbolicLink(stagingDir.toPath())) {
+            throw BackupArchiveException.SecurityViolation(
+                "Staging-каталог є символічним посиланням: ${stagingDir.name}"
+            )
+        }
+        var ancestor = stagingDir.parentFile
+        while (ancestor != null) {
+            if (Files.isSymbolicLink(ancestor.toPath())) {
+                throw BackupArchiveException.SecurityViolation(
+                    "Батьківський каталог staging є символічним посиланням"
+                )
+            }
+            ancestor = ancestor.parentFile
+        }
+
+        val dirName = stagingDir.name
+        if (!dirName.startsWith(STAGING_DIR_PREFIX) ||
+            dirName.length <= STAGING_DIR_PREFIX.length ||
+            RESERVED_DIR_NAMES.contains(dirName)
+        ) {
+            throw BackupArchiveException.SecurityViolation(
+                "Неприпустимий каталог для staging (очікується $STAGING_DIR_PREFIX*): $dirName"
+            )
+        }
+
+        val workCanonical = runCatching { workDir.canonicalFile.toPath() }.getOrNull()
+        val stagingCanonical = runCatching { stagingDir.canonicalFile.toPath() }.getOrNull()
+            ?: throw BackupArchiveException.SecurityViolation("Неможливо визначити канонічний шлях staging")
+        if (workCanonical != null &&
+            (stagingCanonical == workCanonical || workCanonical.startsWith(stagingCanonical))
+        ) {
+            throw BackupArchiveException.SecurityViolation(
+                "Staging-каталог не може збігатися з workDir або містити його"
+            )
+        }
+
+        if (stagingDir.exists()) {
+            if (!stagingDir.isDirectory) {
+                throw BackupArchiveException.SecurityViolation("Staging-шлях не є каталогом: $dirName")
+            }
+            val existing = stagingDir.listFiles()
+            if (existing == null || existing.isNotEmpty()) {
+                throw BackupArchiveException.SecurityViolation(
+                    "Staging-каталог вже існує та містить сторонні дані; операцію відхилено без видалення"
+                )
+            }
+            return false
+        }
+
+        if (!stagingDir.mkdirs()) {
+            throw BackupArchiveException.CorruptedArchive(
+                "Неможливо створити staging-каталог: ${stagingDir.absolutePath}"
+            )
+        }
+        return true
+    }
+
+    /**
      * Читає, автентифікує, розпаковує в ізольований [stagingDir] і перевіряє цілісність архіву.
-     * При будь-якій помилці очищує [stagingDir].
+     * Ніколи не видаляє невідомі каталоги; при помилці очищує лише власний валідований staging.
      */
     fun extractAndVerifyArchive(
         input: InputStream,
@@ -201,76 +275,96 @@ class BackupArchiveManager(
         onProgress: ((processedEntries: Int) -> Unit)? = null
     ): Result<VerifiedBackupArchive> {
         var tempDecryptedZip: File? = null
+        var tempDecryptedCanonical: String? = null
+        var ownStagingValidated = false
         return try {
             cleanupStaleTempFiles()
-            if (stagingDir.exists()) {
-                stagingDir.deleteRecursively()
-            }
-            if (!stagingDir.mkdirs()) {
-                return Result.failure(
-                    BackupArchiveException.CorruptedArchive("Неможливо створити staging-каталог: ${stagingDir.absolutePath}")
-                )
-            }
+            validateAndPrepareStagingDir(stagingDir)
+            ownStagingValidated = true
 
-            val pushback = PushbackInputStream(BufferedInputStream(input, BUFFER_SIZE), BackupCrypto.MAGIC_BYTES.size)
-            val prefix = ByteArray(BackupCrypto.MAGIC_BYTES.size)
-            val prefixRead = readUpTo(pushback, prefix)
-            if (prefixRead < 4) {
-                stagingDir.deleteRecursively()
-                return Result.failure(
-                    BackupArchiveException.CorruptedArchive("Файл надто малий і не є резервною копією Flowers")
-                )
-            }
-            pushback.unread(prefix, 0, prefixRead)
-
-            val isEncrypted = BackupCrypto.isEncryptedMagic(prefix.copyOf(prefixRead))
-            val zipInputStream: InputStream = if (isEncrypted) {
-                if (password == null || password.isEmpty()) {
-                    stagingDir.deleteRecursively()
-                    return Result.failure(BackupArchiveException.PasswordRequired())
+            val result = extractAndVerifyInternal(
+                input = input,
+                stagingDir = stagingDir,
+                password = password,
+                maxSupportedDbVersion = maxSupportedDbVersion,
+                onProgress = onProgress,
+                onCreateDecryptedTemp = { file ->
+                    tempDecryptedZip = file
+                    tempDecryptedCanonical = file.canonicalPath.also { activeTempFiles.add(it) }
                 }
-                val safeWorkDir = preparePrivateWorkDir()
-                tempDecryptedZip = File(safeWorkDir, "$TEMP_DECRYPTED_PREFIX${UUID.randomUUID()}$TEMP_SUFFIX")
-                tempDecryptedZip.outputStream().buffered(BUFFER_SIZE).use { decOut ->
-                    BackupCrypto.decryptStream(
-                        input = pushback,
-                        output = decOut,
-                        password = password,
-                        maxPlaintextBytes = maxDecryptedZipBytes
-                    )
-                }
-                tempDecryptedZip.inputStream().buffered(BUFFER_SIZE)
-            } else {
-                if (!isZipMagic(prefix)) {
-                    stagingDir.deleteRecursively()
-                    return Result.failure(
-                        BackupArchiveException.CorruptedArchive("Файл не є валідним архівом Flowers (.flowers / .zip)")
-                    )
-                }
-                pushback
-            }
-
-            val result = zipInputStream.use { zStream ->
-                unpackAndVerifyZip(
-                    zipSource = zStream,
-                    stagingDir = stagingDir,
-                    wasEncrypted = isEncrypted,
-                    maxSupportedDbVersion = maxSupportedDbVersion,
-                    onProgress = onProgress
-                )
-            }
-            if (result.isFailure) {
+            )
+            if (result.isFailure && ownStagingValidated) {
                 stagingDir.deleteRecursively()
             }
             result
         } catch (e: BackupArchiveException) {
-            stagingDir.deleteRecursively()
+            if (ownStagingValidated) {
+                stagingDir.deleteRecursively()
+            }
             Result.failure(e)
         } catch (e: Exception) {
-            stagingDir.deleteRecursively()
+            if (ownStagingValidated) {
+                stagingDir.deleteRecursively()
+            }
             Result.failure(BackupArchiveException.CorruptedArchive("Помилка розпакування архіву: ${e.message}", e))
         } finally {
-            tempDecryptedZip?.delete()
+            runCatching { tempDecryptedZip?.delete() }
+            tempDecryptedCanonical?.let { activeTempFiles.remove(it) }
+        }
+    }
+
+    private fun extractAndVerifyInternal(
+        input: InputStream,
+        stagingDir: File,
+        password: CharArray?,
+        maxSupportedDbVersion: Int,
+        onProgress: ((processedEntries: Int) -> Unit)?,
+        onCreateDecryptedTemp: (File) -> Unit
+    ): Result<VerifiedBackupArchive> {
+        val pushback = PushbackInputStream(BufferedInputStream(input, BUFFER_SIZE), BackupCrypto.MAGIC_BYTES.size)
+        val prefix = ByteArray(BackupCrypto.MAGIC_BYTES.size)
+        val prefixRead = readUpTo(pushback, prefix)
+        if (prefixRead < 4) {
+            return Result.failure(
+                BackupArchiveException.CorruptedArchive("Файл надто малий і не є резервною копією Flowers")
+            )
+        }
+        pushback.unread(prefix, 0, prefixRead)
+
+        val isEncrypted = BackupCrypto.isEncryptedMagic(prefix.copyOf(prefixRead))
+        val zipInputStream: InputStream = if (isEncrypted) {
+            if (password == null || password.isEmpty()) {
+                return Result.failure(BackupArchiveException.PasswordRequired())
+            }
+            val safeWorkDir = preparePrivateWorkDir()
+            val tempDecryptedZip = File(safeWorkDir, "$TEMP_DECRYPTED_PREFIX${UUID.randomUUID()}$TEMP_SUFFIX")
+            onCreateDecryptedTemp(tempDecryptedZip)
+            tempDecryptedZip.outputStream().buffered(BUFFER_SIZE).use { decOut ->
+                BackupCrypto.decryptStream(
+                    input = pushback,
+                    output = decOut,
+                    password = password,
+                    maxPlaintextBytes = maxDecryptedZipBytes
+                )
+            }
+            tempDecryptedZip.inputStream().buffered(BUFFER_SIZE)
+        } else {
+            if (!isZipMagic(prefix)) {
+                return Result.failure(
+                    BackupArchiveException.CorruptedArchive("Файл не є валідним архівом Flowers (.flowers / .zip)")
+                )
+            }
+            pushback
+        }
+
+        return zipInputStream.use { zStream ->
+            unpackAndVerifyZip(
+                zipSource = zStream,
+                stagingDir = stagingDir,
+                wasEncrypted = isEncrypted,
+                maxSupportedDbVersion = maxSupportedDbVersion,
+                onProgress = onProgress
+            )
         }
     }
 
@@ -511,6 +605,13 @@ class BackupArchiveManager(
         const val TEMP_PLAIN_PREFIX = "backup_plain_"
         const val TEMP_DECRYPTED_PREFIX = "restore_dec_"
         const val TEMP_SUFFIX = ".zip.tmp"
+        const val STAGING_DIR_PREFIX = "restore_staging_"
+        const val DEFAULT_STALE_TEMP_MIN_AGE_MS = 60L * 60L * 1000L
+
+        private val RESERVED_DIR_NAMES = setOf(
+            "files", "databases", "shared_prefs", "plants", "chat_photos", "cache", "no_backup"
+        )
+        private val activeTempFiles = ConcurrentHashMap.newKeySet<String>()
 
         const val MAX_ENTRIES = 5_000
         const val MAX_MANIFEST_BYTES = 1L * 1024L * 1024L

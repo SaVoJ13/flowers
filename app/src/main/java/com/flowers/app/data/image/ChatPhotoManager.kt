@@ -794,12 +794,21 @@ class ChatPhotoManager(
     }
 
     private fun canonicalizePathSet(rawPaths: Set<String>): Set<String> {
-        val result = HashSet<String>(rawPaths.size)
+        val result = HashSet<String>(rawPaths.size * 2)
         for (raw in rawPaths) {
             val trimmed = raw.trim()
             if (trimmed.isNotEmpty()) {
                 result.add(trimmed)
                 runCatching { File(trimmed).canonicalPath }.getOrNull()?.let { result.add(it) }
+                when (val resolution = pathResolver.resolve(trimmed, PhotoScope.CHAT)) {
+                    is PhotoPathResolution.Resolved -> result.add(resolution.canonicalPath)
+                    is PhotoPathResolution.Missing -> {
+                        runCatching { File(filesDir, resolution.relativePath).canonicalPath }
+                            .getOrNull()
+                            ?.let { result.add(it) }
+                    }
+                    is PhotoPathResolution.Invalid -> Unit
+                }
             }
         }
         return result

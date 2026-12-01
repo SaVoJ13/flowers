@@ -225,7 +225,7 @@ class AppPhotoPathResolver(private val filesDir: File) {
     }
 
     companion object {
-        private val PLANT_DIR_REGEX = Regex("^plant_(\\d+)$")
+        private val PLANT_DIR_REGEX = Regex("^plant_([1-9][0-9]*)$")
         private val ANDROID_FILES_PATH_REGEX =
             Regex("^(?:/data/user/\\d+/[^/]+/files/|/data/user_de/\\d+/[^/]+/files/|/data/data/[^/]+/files/)((?:plants|chat_photos)/.+)$")
     }

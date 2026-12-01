@@ -179,6 +179,43 @@ class AppPhotoPathResolverTest {
     }
 
     @Test
+    fun chatPhotoManager_cleanupOrphanFiles_preservesRestoredCrossProfileAndRelativePhotos() {
+        val now = 2_000_000_000_000L
+        val oldModified = now - ChatPhotoManager.ORPHAN_MIN_AGE_MS - 60_000L
+
+        val crossProfileFile = File(chatPlant1Dir, "chat_cross_old.jpg").apply {
+            writeText("cross-profile-bytes")
+            setLastModified(oldModified)
+        }
+        val relativeFile = File(chatPlant1Dir, "chat_rel_old.jpg").apply {
+            writeText("relative-bytes")
+            setLastModified(oldModified)
+        }
+        val trueOrphanFile = File(chatPlant1Dir, "chat_true_orphan.jpg").apply {
+            writeText("orphan-bytes")
+            setLastModified(oldModified)
+        }
+
+        val manager = ChatPhotoManager(
+            filesDir = filesDir,
+            clock = { now }
+        )
+        val storedPaths = setOf(
+            "/data/user/10/com.savoj.flowers/files/chat_photos/plant_1/chat_cross_old.jpg",
+            "chat_photos/plant_1/chat_rel_old.jpg"
+        )
+
+        val report = kotlinx.coroutines.runBlocking {
+            manager.cleanupOrphanFiles(fetchStoredPaths = { storedPaths })
+        }
+
+        assertEquals(1, report.deletedFilesCount)
+        assertTrue("Cross-profile restored photo must NOT be deleted as orphan", crossProfileFile.exists())
+        assertTrue("Relative-path photo must NOT be deleted as orphan", relativeFile.exists())
+        assertTrue("True orphan older than 24h must be deleted", !trueOrphanFile.exists())
+    }
+
+    @Test
     fun backupRulesXml_enforcesCloudLimitAndDeviceTransferPhotos() {
         val extractionRules = File("src/main/res/xml/data_extraction_rules.xml").let {
             if (it.exists()) it else File("app/src/main/res/xml/data_extraction_rules.xml")

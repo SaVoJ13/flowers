@@ -13,26 +13,34 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -93,9 +101,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -521,12 +533,16 @@ fun PlantChatContent(
 ) {
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     var hasInitialScrolled by remember { mutableStateOf(false) }
     var previousMessageCount by remember { mutableIntStateOf(uiState.messageItems.size) }
+    var userSentMessage by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Автоматичне прокручування вниз при нових повідомленнях (тільки якщо користувач уже внизу)
+    // Автоматичне позиціонування та прокручування списку:
+    // Відповідь асистента позиціонується на початку видимої зони, щоб бути в центрі уваги користувача
     LaunchedEffect(uiState.messageItems.size) {
         val currentCount = uiState.messageItems.size
         if (currentCount > 0) {
@@ -536,9 +552,17 @@ fun PlantChatContent(
             } else if (currentCount > previousMessageCount) {
                 val layoutInfo = listState.layoutInfo
                 val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                val isAtBottom = !listState.canScrollForward || lastVisibleIndex >= layoutInfo.totalItemsCount - 2
-                if (isAtBottom) {
-                    listState.animateScrollToItem(currentCount)
+                val isNearBottom = !listState.canScrollForward || lastVisibleIndex >= layoutInfo.totalItemsCount - 3
+                val shouldScroll = userSentMessage || isNearBottom
+
+                if (shouldScroll) {
+                    val lastMessage = uiState.messageItems.lastOrNull()?.message
+                    // Прокручуємо безпосередньо до бульбашки відповіді (currentCount у LazyColumn),
+                    // щоб початок відповіді був у центрі уваги і користувач бачив її одразу без гортання
+                    listState.animateScrollToItem(index = currentCount, scrollOffset = 0)
+                    if (lastMessage?.role == MessageRole.MODEL) {
+                        userSentMessage = false
+                    }
                 }
             }
         }
@@ -631,11 +655,9 @@ fun PlantChatContent(
                     inputText = inputText,
                     onInputTextChange = onInputTextChange,
                     onSendMessage = {
-                        coroutineScope.launch {
-                            if (uiState.messageItems.isNotEmpty()) {
-                                listState.animateScrollToItem(uiState.messageItems.size)
-                            }
-                        }
+                        userSentMessage = true
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
                         onSendMessage()
                     },
                     onAddPhotoClick = onAddPhotoClick,
@@ -653,6 +675,13 @@ fun PlantChatContent(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .background(MaterialTheme.colorScheme.background)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null
+                ) {
+                    focusManager.clearFocus()
+                    keyboardController?.hide()
+                }
         ) {
             when {
                 // Початкове завантаження
@@ -932,8 +961,9 @@ fun ChatBottomComposer(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .imePadding(),
+            .windowInsetsPadding(
+                WindowInsets.navigationBars.union(WindowInsets.ime)
+            ),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 3.dp
     ) {
@@ -1068,7 +1098,18 @@ fun ChatBottomComposer(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                     ),
-                    maxLines = 4
+                    maxLines = 4,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Send
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onSend = {
+                            if (canSend) {
+                                onSendMessage()
+                            }
+                        }
+                    )
                 )
 
                 Spacer(modifier = Modifier.width(4.dp))

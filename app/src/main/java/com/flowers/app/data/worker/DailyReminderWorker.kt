@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.flowers.app.data.local.FlowersDatabase
+import com.flowers.app.data.preferences.UserPreferences
 import kotlinx.coroutines.flow.first
 import java.util.Calendar
 
@@ -14,6 +15,11 @@ class DailyReminderWorker(
 
     companion object {
         const val WORK_NAME = "DailyPlantReminderWork"
+
+        fun shouldShowReminder(
+            notificationsEnabled: Boolean,
+            hasNotificationPermission: Boolean
+        ): Boolean = notificationsEnabled && hasNotificationPermission
 
         fun formatReminderMessage(plantNames: List<String>): String {
             return when {
@@ -35,6 +41,12 @@ class DailyReminderWorker(
 
     override suspend fun doWork(): Result {
         return try {
+            val userPreferences = UserPreferences(context)
+            val hasPermission = NotificationHelper.hasNotificationPermission(context)
+            if (!shouldShowReminder(userPreferences.notificationsEnabled, hasPermission)) {
+                return Result.success()
+            }
+
             val database = FlowersDatabase.getInstance(context)
             val now = System.currentTimeMillis()
             val endOfDay = Calendar.getInstance().apply {

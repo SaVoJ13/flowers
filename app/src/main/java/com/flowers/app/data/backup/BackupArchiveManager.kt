@@ -2,6 +2,7 @@ package com.flowers.app.data.backup
 
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -67,8 +68,43 @@ data class VerifiedBackupArchive(
  * - перевірку SHA-256 контрольних сум усіх файлів проти `backup_manifest.json`.
  */
 class BackupArchiveManager(
-    private val workDir: File
+    private val workDir: File,
+    private val maxDecryptedZipBytes: Long = MAX_TOTAL_UNPACKED_BYTES
 ) {
+
+    /**
+     * Видаляє залишкові тимчасові ZIP-файли у приватному [workDir], що могли залишитись після аварійного завершення процесу.
+     */
+    fun cleanupStaleTempFiles(): Int {
+        if (!workDir.exists() || !workDir.isDirectory || Files.isSymbolicLink(workDir.toPath())) {
+            return 0
+        }
+        var deleted = 0
+        val files = workDir.listFiles().orEmpty()
+        for (file in files) {
+            val name = file.name
+            if (file.isFile &&
+                !Files.isSymbolicLink(file.toPath()) &&
+                name.endsWith(TEMP_SUFFIX) &&
+                (name.startsWith(TEMP_PLAIN_PREFIX) || name.startsWith(TEMP_DECRYPTED_PREFIX))
+            ) {
+                if (runCatching { file.delete() }.getOrDefault(false)) {
+                    deleted++
+                }
+            }
+        }
+        return deleted
+    }
+
+    private fun preparePrivateWorkDir(): File {
+        if (Files.isSymbolicLink(workDir.toPath())) {
+            throw BackupArchiveException.SecurityViolation("Робочий каталог резервного копіювання є символічним посиланням")
+        }
+        if (!workDir.exists() && !workDir.mkdirs()) {
+            throw BackupArchiveException.CorruptedArchive("Неможливо створити приватний робочий каталог: ${workDir.absolutePath}")
+        }
+        return workDir
+    }
 
     /**
      * Створює потоковий ZIP-архів (звичайний або зашифрований Chunked AES-256-GCM) у [output].
@@ -85,6 +121,7 @@ class BackupArchiveManager(
     ): Result<BackupManifest> {
         var tempZipFile: File? = null
         return try {
+            cleanupStaleTempFiles()
             val useEncryption = password != null && password.isNotEmpty()
             if (manifest.isEncrypted != useEncryption) {
                 return Result.failure(
@@ -123,8 +160,8 @@ class BackupArchiveManager(
                     onProgress = onProgress
                 )
             } else {
-                workDir.mkdirs()
-                tempZipFile = File(workDir, "backup_plain_${UUID.randomUUID()}.zip.tmp")
+                val safeWorkDir = preparePrivateWorkDir()
+                tempZipFile = File(safeWorkDir, "$TEMP_PLAIN_PREFIX${UUID.randomUUID()}$TEMP_SUFFIX")
                 tempZipFile.outputStream().buffered(BUFFER_SIZE).use { zipOut ->
                     writeZipEntries(
                         manifest = finalManifest,
@@ -165,6 +202,7 @@ class BackupArchiveManager(
     ): Result<VerifiedBackupArchive> {
         var tempDecryptedZip: File? = null
         return try {
+            cleanupStaleTempFiles()
             if (stagingDir.exists()) {
                 stagingDir.deleteRecursively()
             }
@@ -191,10 +229,15 @@ class BackupArchiveManager(
                     stagingDir.deleteRecursively()
                     return Result.failure(BackupArchiveException.PasswordRequired())
                 }
-                workDir.mkdirs()
-                tempDecryptedZip = File(workDir, "restore_dec_${UUID.randomUUID()}.zip.tmp")
+                val safeWorkDir = preparePrivateWorkDir()
+                tempDecryptedZip = File(safeWorkDir, "$TEMP_DECRYPTED_PREFIX${UUID.randomUUID()}$TEMP_SUFFIX")
                 tempDecryptedZip.outputStream().buffered(BUFFER_SIZE).use { decOut ->
-                    BackupCrypto.decryptStream(pushback, decOut, password)
+                    BackupCrypto.decryptStream(
+                        input = pushback,
+                        output = decOut,
+                        password = password,
+                        maxPlaintextBytes = maxDecryptedZipBytes
+                    )
                 }
                 tempDecryptedZip.inputStream().buffered(BUFFER_SIZE)
             } else {
@@ -318,7 +361,7 @@ class BackupArchiveManager(
                 var entryBytes = 0L
 
                 if (entryName == BackupManifest.MANIFEST_ENTRY_NAME) {
-                    val sb = StringBuilder()
+                    val manifestOut = ByteArrayOutputStream()
                     while (true) {
                         val read = zis.read(buffer)
                         if (read == -1) break
@@ -327,9 +370,9 @@ class BackupArchiveManager(
                         checkSizeLimits(entryName, entryBytes, maxEntryBytes, totalUnpackedBytes)?.let {
                             return Result.failure(it)
                         }
-                        sb.append(String(buffer, 0, read, StandardCharsets.UTF_8))
+                        manifestOut.write(buffer, 0, read)
                     }
-                    manifestJson = sb.toString()
+                    manifestJson = String(manifestOut.toByteArray(), StandardCharsets.UTF_8)
                 } else {
                     val outFile = File(stagingDir, entryName)
                     val parent = outFile.parentFile
@@ -465,6 +508,9 @@ class BackupArchiveManager(
         const val BUFFER_SIZE = 32 * 1024
         const val ENTRY_DATABASE = "flowers_database.db"
         const val ENTRY_PREFERENCES = "flowers_user_preferences.json"
+        const val TEMP_PLAIN_PREFIX = "backup_plain_"
+        const val TEMP_DECRYPTED_PREFIX = "restore_dec_"
+        const val TEMP_SUFFIX = ".zip.tmp"
 
         const val MAX_ENTRIES = 5_000
         const val MAX_MANIFEST_BYTES = 1L * 1024L * 1024L

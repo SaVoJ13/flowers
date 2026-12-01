@@ -186,6 +186,7 @@ class BackupArchiveManagerTest {
     @Test
     fun olderDbVersionWithinFormatV1_isAcceptedForBackwardCompatibility() {
         val dbFile = File(sourceDir, "flowers_database.db").apply { writeText("sqlite-v3") }
+        val prefsFile = File(sourceDir, "flowers_user_preferences.json").apply { writeText("{\"notificationsEnabled\":true}") }
         val manifestV3 = BackupManifest(
             formatVersion = 1,
             appVersionName = "1.0.0",
@@ -194,12 +195,129 @@ class BackupArchiveManagerTest {
             isEncrypted = false
         )
         val archiveOut = ByteArrayOutputStream()
-        val writeRes = manager.writeBackupArchive(manifestV3, mapOf("flowers_database.db" to dbFile), archiveOut)
+        val writeRes = manager.writeBackupArchive(
+            manifestV3,
+            mapOf(
+                "flowers_database.db" to dbFile,
+                "flowers_user_preferences.json" to prefsFile
+            ),
+            archiveOut
+        )
         assertTrue(writeRes.isSuccess)
 
         val extractRes = manager.extractAndVerifyArchive(ByteArrayInputStream(archiveOut.toByteArray()), stagingDir)
         assertTrue(extractRes.isSuccess)
         assertEquals(3, extractRes.getOrThrow().manifest.dbVersion)
+    }
+
+    @Test
+    fun encryptedArchiveExceedingDecryptedLimit_abortsDuringDecryptionAndCleansUp() {
+        val (manifest, files) = createSampleArchiveFiles()
+        val password = "Limit-Password-123".toCharArray()
+        val archiveOut = ByteArrayOutputStream()
+        val writeRes = manager.writeBackupArchive(
+            manifest = manifest.copy(isEncrypted = true),
+            archiveFiles = files,
+            output = archiveOut,
+            password = password
+        )
+        assertTrue(writeRes.isSuccess)
+
+        val tightManager = BackupArchiveManager(workDir, maxDecryptedZipBytes = 100L)
+        val extractRes = tightManager.extractAndVerifyArchive(
+            input = ByteArrayInputStream(archiveOut.toByteArray()),
+            stagingDir = stagingDir,
+            password = password
+        )
+        assertTrue(extractRes.exceptionOrNull() is BackupArchiveException.ZipBombDetected)
+        assertFalse(stagingDir.exists())
+        assertEquals(0, workDir.listFiles().orEmpty().size)
+    }
+
+    @Test
+    fun incompleteArchiveMissingDatabaseOrPreferences_isRejected() {
+        val prefsFile = File(sourceDir, "flowers_user_preferences.json").apply { writeText("{}") }
+        val manifestNoDb = BackupManifest(
+            formatVersion = 1,
+            appVersionName = "1.0.0",
+            dbVersion = 5,
+            createdAtEpochMs = 1_796_150_000_000L,
+            isEncrypted = false
+        )
+        val noDbRes = manager.writeBackupArchive(
+            manifestNoDb,
+            mapOf("flowers_user_preferences.json" to prefsFile),
+            ByteArrayOutputStream()
+        )
+        assertTrue(noDbRes.exceptionOrNull() is BackupArchiveException.InvalidManifest)
+
+        val dbFile = File(sourceDir, "flowers_database.db").apply { writeText("db") }
+        val noPrefsRes = manager.writeBackupArchive(
+            manifestNoDb,
+            mapOf("flowers_database.db" to dbFile),
+            ByteArrayOutputStream()
+        )
+        assertTrue(noPrefsRes.exceptionOrNull() is BackupArchiveException.InvalidManifest)
+    }
+
+    @Test
+    fun largeManifestWithUkrainianCharsAcross32KiBBoundary_decodesLosslessly() {
+        val dbFile = File(sourceDir, "flowers_database.db").apply { writeText("db-v5") }
+        val prefsFile = File(sourceDir, "flowers_user_preferences.json").apply { writeText("{}") }
+        val files = LinkedHashMap<String, File>().apply {
+            put("flowers_database.db", dbFile)
+            put("flowers_user_preferences.json", prefsFile)
+        }
+        // ~400 entries push backup_manifest.json > 40 KiB, crossing the 32 KiB buffer boundary
+        val sharedPhoto = File(sourceDir, "shared.jpg").apply { writeText("jpg") }
+        for (i in 1..450) {
+            files["plants/plant_$i.jpg"] = sharedPhoto
+        }
+        val ukAppVersion = "1.0.0-Орхідея-Фікус-Монстера-Їжачок-Ґрунт"
+        val manifest = BackupManifest(
+            formatVersion = 1,
+            appVersionName = ukAppVersion,
+            dbVersion = 5,
+            createdAtEpochMs = 1_796_150_000_000L,
+            isEncrypted = false,
+            counts = BackupCounts(photoFiles = 450)
+        )
+
+        val archiveOut = ByteArrayOutputStream()
+        val writeRes = manager.writeBackupArchive(manifest, files, archiveOut)
+        assertTrue(writeRes.isSuccess)
+        assertTrue(writeRes.getOrThrow().toJson().toByteArray(StandardCharsets.UTF_8).size > 32 * 1024)
+
+        val extractRes = manager.extractAndVerifyArchive(ByteArrayInputStream(archiveOut.toByteArray()), stagingDir)
+        assertTrue(extractRes.isSuccess)
+        assertEquals(ukAppVersion, extractRes.getOrThrow().manifest.appVersionName)
+    }
+
+    @Test
+    fun staleTempFilesInWorkDir_areCleanedUpAutomaticallyWithoutTouchingOtherFiles() {
+        val stalePlain = File(workDir, "${BackupArchiveManager.TEMP_PLAIN_PREFIX}crash1${BackupArchiveManager.TEMP_SUFFIX}")
+            .apply { writeText("stale-plain") }
+        val staleDec = File(workDir, "${BackupArchiveManager.TEMP_DECRYPTED_PREFIX}crash2${BackupArchiveManager.TEMP_SUFFIX}")
+            .apply { writeText("stale-dec") }
+        val unrelatedFile = File(workDir, "keep_me.txt").apply { writeText("keep") }
+
+        val (manifest, files) = createSampleArchiveFiles()
+        val res = manager.writeBackupArchive(manifest, files, ByteArrayOutputStream())
+        assertTrue(res.isSuccess)
+
+        assertFalse(stalePlain.exists())
+        assertFalse(staleDec.exists())
+        assertTrue(unrelatedFile.exists())
+    }
+
+    @Test
+    fun corruptedAndIncompleteManifestJson_returnsInvalidManifestWithoutCrashing() {
+        assertTrue(BackupManifest.fromJson("{bad-json").exceptionOrNull() is BackupArchiveException.InvalidManifest)
+        assertTrue(BackupManifest.fromJson("").exceptionOrNull() is BackupArchiveException.InvalidManifest)
+        assertTrue(BackupManifest.fromJson("null").exceptionOrNull() is BackupArchiveException.InvalidManifest)
+
+        val incomplete = BackupManifest.fromJson("""{"formatVersion":1,"dbVersion":5,"createdAtEpochMs":100}""").getOrThrow()
+        assertTrue(incomplete.validate().exceptionOrNull() is BackupArchiveException.InvalidManifest)
     }
 
     @Test

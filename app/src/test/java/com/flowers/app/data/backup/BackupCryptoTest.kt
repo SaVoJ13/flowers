@@ -6,8 +6,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.charset.StandardCharsets
+import javax.crypto.Cipher
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.PBEKeySpec
+import javax.crypto.spec.SecretKeySpec
 
 class BackupCryptoTest {
 
@@ -250,5 +259,156 @@ class BackupCryptoTest {
             BackupCrypto.decryptStream(ByteArrayInputStream(badChunkHeader), ByteArrayOutputStream(), testPassword)
         }.exceptionOrNull()
         assertTrue(ex is BackupArchiveException.CorruptedArchive)
+    }
+
+    @Test
+    fun independentReferenceVector_matchesExpectedCiphertextBytesAndDecrypts() {
+        val plaintext = "Flowers".toByteArray(StandardCharsets.UTF_8)
+        val iterations = 100_000
+        val chunkSize = 65_536
+
+        // Independently construct expected wire bytes using standard JCA primitives
+        val header = ByteBuffer.allocate(38)
+            .order(ByteOrder.BIG_ENDIAN)
+            .put("FLWBAK02".toByteArray(StandardCharsets.US_ASCII))
+            .put(0x02.toByte())
+            .put(0x01.toByte())
+            .putInt(iterations)
+            .put(fixedSalt)
+            .put(fixedNoncePrefix)
+            .putInt(chunkSize)
+            .array()
+
+        val keyBytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+            .generateSecret(PBEKeySpec(testPassword, fixedSalt, iterations, 256))
+            .encoded
+        val nonce = ByteBuffer.allocate(12).order(ByteOrder.BIG_ENDIAN)
+            .put(fixedNoncePrefix).putLong(0L).array()
+        val payloadLen = plaintext.size + 16
+        val aad = ByteBuffer.allocate(38 + 8 + 1 + 4).order(ByteOrder.BIG_ENDIAN)
+            .put(header).putLong(0L).put(0x01.toByte()).putInt(payloadLen).array()
+
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, SecretKeySpec(keyBytes, "AES"), GCMParameterSpec(128, nonce))
+        cipher.updateAAD(aad)
+        val expectedCipherAndTag = cipher.doFinal(plaintext)
+
+        val expectedWire = ByteBuffer.allocate(38 + 1 + 4 + expectedCipherAndTag.size)
+            .order(ByteOrder.BIG_ENDIAN)
+            .put(header)
+            .put(0x01.toByte())
+            .putInt(expectedCipherAndTag.size)
+            .put(expectedCipherAndTag)
+            .array()
+
+        val actualOut = ByteArrayOutputStream()
+        BackupCrypto.encryptStreamWithParams(
+            input = ByteArrayInputStream(plaintext),
+            output = actualOut,
+            password = testPassword,
+            salt = fixedSalt,
+            baseNoncePrefix = fixedNoncePrefix,
+            kdfIterations = iterations,
+            chunkSize = chunkSize
+        )
+        assertArrayEquals(expectedWire, actualOut.toByteArray())
+
+        val decrypted = ByteArrayOutputStream()
+        val res = BackupCrypto.decryptStream(ByteArrayInputStream(expectedWire), decrypted, testPassword)
+        assertEquals(1L, res.chunkCount)
+        assertArrayEquals(plaintext, decrypted.toByteArray())
+    }
+
+    @Test
+    fun maxPlaintextBytes_abortsDuringDecryptionBeforeWritingBeyondLimit() {
+        val plain = ByteArray(20_000) { 0x55 }
+        val encrypted = ByteArrayOutputStream()
+        BackupCrypto.encryptStreamWithParams(
+            input = ByteArrayInputStream(plain),
+            output = encrypted,
+            password = testPassword,
+            salt = fixedSalt,
+            baseNoncePrefix = fixedNoncePrefix,
+            kdfIterations = BackupCrypto.MIN_KDF_ITERATIONS,
+            chunkSize = BackupCrypto.MIN_CHUNK_SIZE
+        )
+
+        val out = ByteArrayOutputStream()
+        val ex = runCatching {
+            BackupCrypto.decryptStream(
+                input = ByteArrayInputStream(encrypted.toByteArray()),
+                output = out,
+                password = testPassword,
+                maxPlaintextBytes = 10_000L
+            )
+        }.exceptionOrNull()
+
+        assertTrue(ex is BackupArchiveException.ZipBombDetected)
+        assertEquals(0, out.size())
+    }
+
+    @Test
+    fun boundaryMaxChunks_allowsExactLimitAndRejectsOneOver() {
+        val chunkSize = BackupCrypto.MIN_CHUNK_SIZE
+        // 1 full chunk + 1 final 1-byte chunk = 2 chunks
+        val plain = ByteArray(chunkSize + 1) { 0x33 }
+        val encrypted = ByteArrayOutputStream()
+        BackupCrypto.encryptStreamWithParams(
+            input = ByteArrayInputStream(plain),
+            output = encrypted,
+            password = testPassword,
+            salt = fixedSalt,
+            baseNoncePrefix = fixedNoncePrefix,
+            kdfIterations = BackupCrypto.MIN_KDF_ITERATIONS,
+            chunkSize = chunkSize
+        )
+        val raw = encrypted.toByteArray()
+
+        val okOut = ByteArrayOutputStream()
+        val okRes = BackupCrypto.decryptStream(ByteArrayInputStream(raw), okOut, testPassword, maxChunks = 2L)
+        assertEquals(2L, okRes.chunkCount)
+
+        val failEx = runCatching {
+            BackupCrypto.decryptStream(ByteArrayInputStream(raw), ByteArrayOutputStream(), testPassword, maxChunks = 1L)
+        }.exceptionOrNull()
+        assertTrue(failEx is BackupArchiveException.CorruptedArchive)
+    }
+
+    @Test
+    fun ioExceptionDuringReadAndWrite_propagatesCleanly() {
+        val failingInput = object : InputStream() {
+            override fun read(): Int = throw IOException("Simulated read error")
+        }
+        val encryptEx = runCatching {
+            BackupCrypto.encryptStreamWithParams(
+                input = failingInput,
+                output = ByteArrayOutputStream(),
+                password = testPassword,
+                salt = fixedSalt,
+                baseNoncePrefix = fixedNoncePrefix,
+                kdfIterations = BackupCrypto.MIN_KDF_ITERATIONS,
+                chunkSize = BackupCrypto.MIN_CHUNK_SIZE
+            )
+        }.exceptionOrNull()
+        assertTrue(encryptEx is IOException)
+
+        val encrypted = ByteArrayOutputStream()
+        BackupCrypto.encryptStreamWithParams(
+            input = ByteArrayInputStream("data".toByteArray()),
+            output = encrypted,
+            password = testPassword,
+            salt = fixedSalt,
+            baseNoncePrefix = fixedNoncePrefix,
+            kdfIterations = BackupCrypto.MIN_KDF_ITERATIONS,
+            chunkSize = BackupCrypto.MIN_CHUNK_SIZE
+        )
+        val failingOutput = object : OutputStream() {
+            override fun write(b: Int): Unit = throw IOException("Simulated ENOSPC write error")
+            override fun write(b: ByteArray, off: Int, len: Int): Unit = throw IOException("Simulated ENOSPC write error")
+        }
+        val decryptEx = runCatching {
+            BackupCrypto.decryptStream(ByteArrayInputStream(encrypted.toByteArray()), failingOutput, testPassword)
+        }.exceptionOrNull()
+        assertTrue(decryptEx is IOException)
     }
 }

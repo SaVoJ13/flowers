@@ -65,6 +65,7 @@ object BackupCrypto {
     const val MAX_CHUNK_SIZE = 1024 * 1024
 
     const val MAX_CHUNKS = 16_384L
+    const val DEFAULT_MAX_DECRYPTED_BYTES = 500L * 1024L * 1024L
 
     const val CHUNK_FLAG_INTERMEDIATE: Byte = 0x00
     const val CHUNK_FLAG_FINAL: Byte = 0x01
@@ -184,11 +185,15 @@ object BackupCrypto {
     fun decryptStream(
         input: InputStream,
         output: OutputStream,
-        password: CharArray
+        password: CharArray,
+        maxPlaintextBytes: Long = DEFAULT_MAX_DECRYPTED_BYTES,
+        maxChunks: Long = MAX_CHUNKS
     ): BackupDecryptResult {
         if (password.isEmpty()) {
             throw BackupArchiveException.AuthenticationFailed("Введіть пароль для розшифрування копії")
         }
+        require(maxPlaintextBytes >= 0L) { "maxPlaintextBytes не може бути від'ємним" }
+        require(maxChunks in 1L..MAX_CHUNKS) { "maxChunks поза межами [1..$MAX_CHUNKS]" }
 
         val header = ByteArray(HEADER_SIZE_BYTES)
         try {
@@ -208,8 +213,8 @@ object BackupCrypto {
             var totalPlaintextBytes = 0L
 
             while (true) {
-                if (chunkIndex >= MAX_CHUNKS) {
-                    throw BackupArchiveException.CorruptedArchive("Перевищено ліміт кількості блоків ($MAX_CHUNKS)")
+                if (chunkIndex >= maxChunks) {
+                    throw BackupArchiveException.CorruptedArchive("Перевищено ліміт кількості блоків ($maxChunks)")
                 }
 
                 val flagInt = input.read()
@@ -271,11 +276,19 @@ object BackupCrypto {
                     )
                 }
 
-                if (decrypted.isNotEmpty()) {
-                    output.write(decrypted)
-                    totalPlaintextBytes += decrypted.size
+                try {
+                    if (decrypted.isNotEmpty()) {
+                        if (totalPlaintextBytes + decrypted.size > maxPlaintextBytes) {
+                            throw BackupArchiveException.ZipBombDetected(
+                                "Розмір розшифрованого архіву перевищує дозволений ліміт ($maxPlaintextBytes байтів)"
+                            )
+                        }
+                        output.write(decrypted)
+                        totalPlaintextBytes += decrypted.size
+                    }
+                } finally {
+                    Arrays.fill(decrypted, 0.toByte())
                 }
-                Arrays.fill(decrypted, 0.toByte())
 
                 chunkIndex++
                 if (chunkFlags == CHUNK_FLAG_FINAL) {

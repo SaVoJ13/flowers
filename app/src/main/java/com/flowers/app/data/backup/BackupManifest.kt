@@ -57,7 +57,8 @@ data class BackupManifest(
                 )
             )
         }
-        if (appVersionName.isBlank()) {
+        val safeAppVersion: String? = appVersionName
+        if (safeAppVersion.isNullOrBlank()) {
             return Result.failure(
                 BackupArchiveException.InvalidManifest("Порожня версія застосунку в маніфесті")
             )
@@ -67,27 +68,53 @@ data class BackupManifest(
                 BackupArchiveException.InvalidManifest("Некоректна мітка часу створення копії")
             )
         }
-        if (counts.catalogPlants < 0 ||
-            counts.carePods < 0 ||
-            counts.plants < 0 ||
-            counts.careEvents < 0 ||
-            counts.chatMessages < 0 ||
-            counts.chatAttachments < 0 ||
-            counts.photoFiles < 0
+        val safeCounts: BackupCounts? = counts
+        if (safeCounts == null ||
+            safeCounts.catalogPlants < 0 ||
+            safeCounts.carePods < 0 ||
+            safeCounts.plants < 0 ||
+            safeCounts.careEvents < 0 ||
+            safeCounts.chatMessages < 0 ||
+            safeCounts.chatAttachments < 0 ||
+            safeCounts.photoFiles < 0
         ) {
             return Result.failure(
-                BackupArchiveException.InvalidManifest("Некоректні від'ємні лічильники в маніфесті")
+                BackupArchiveException.InvalidManifest("Некоректні або відсутні лічильники в маніфесті")
             )
         }
-        for ((path, hash) in checksumsSha256) {
-            if (!BackupArchiveManager.isAllowedArchiveDataEntry(path)) {
+        val safeChecksums: Map<String, String>? = checksumsSha256
+        if (safeChecksums == null) {
+            return Result.failure(
+                BackupArchiveException.InvalidManifest("Відсутній перелік контрольних сум у маніфесті")
+            )
+        }
+        if (!safeChecksums.containsKey(BackupArchiveManager.ENTRY_DATABASE)) {
+            return Result.failure(
+                BackupArchiveException.InvalidManifest(
+                    "У резервній копії відсутня обов'язкова база даних (${BackupArchiveManager.ENTRY_DATABASE})"
+                )
+            )
+        }
+        if (formatVersion == CURRENT_FORMAT_VERSION &&
+            !safeChecksums.containsKey(BackupArchiveManager.ENTRY_PREFERENCES)
+        ) {
+            return Result.failure(
+                BackupArchiveException.InvalidManifest(
+                    "У резервній копії відсутній обов'язковий файл налаштувань (${BackupArchiveManager.ENTRY_PREFERENCES})"
+                )
+            )
+        }
+        for ((path, hash) in safeChecksums) {
+            val safePath: String? = path
+            val safeHash: String? = hash
+            if (safePath.isNullOrBlank() || !BackupArchiveManager.isAllowedArchiveDataEntry(safePath)) {
                 return Result.failure(
-                    BackupArchiveException.SecurityViolation("Неприпустимий шлях у маніфесті: $path")
+                    BackupArchiveException.SecurityViolation("Неприпустимий шлях у маніфесті: $safePath")
                 )
             }
-            if (!SHA256_HEX_REGEX.matches(hash)) {
+            if (safeHash == null || !SHA256_HEX_REGEX.matches(safeHash)) {
                 return Result.failure(
-                    BackupArchiveException.InvalidManifest("Некоректна контрольна сума SHA-256 для $path")
+                    BackupArchiveException.InvalidManifest("Некоректна контрольна сума SHA-256 для $safePath")
                 )
             }
         }

@@ -372,6 +372,17 @@
     - **Перевірка реальних відповідей Gemini — PENDING.**
     - **Дія O-1 (фактичні квоти Gemini Free Tier) — OPEN.**
   - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався, конфігурації Firebase, Billing, Google Play Console не змінювалися, робоча директорія чиста.
+- **Сесія 036, TASK-057 (PR #49) та AUDIT FIX 01 (PR #50) — Злиття та завершення (2026-12-01):**
+  - **PR №49 (`fix/task-057-chat-keyboard-and-gemini`):** виправлено перекриття поля вводу клавіатурою (`adjustResize`, `WindowInsets.navigationBars.union(WindowInsets.ime)`), приховування клавіатури після відправки, позиціонування початку відповіді асистента у видимій зоні та роль `system` у `GeminiPlantService.buildSystemInstructionContent`. Перевірено Власником на Samsung Galaxy S24 Ultra (`RZCX326349A`), CI PASS (`46442619637`), `QA Verified`. Злито в `main` комітом `6386e6a`.
+  - **AUDIT FIX 01 (`fix/audit-01-notifications`, PR #50):**
+    - `UserPreferences.kt`: постійне збереження `notificationsEnabled` (`key_notifications_enabled`, за замовчуванням `true`).
+    - `ReminderScheduler.kt` + `NotificationHelper.kt`: спільне планування/скасування `WorkManager` та перевірка `POST_NOTIFICATIONS` на Android 13+.
+    - `DailyReminderWorker.kt`, `FlowersApplication.kt`, `BootReceiver.kt`: синхронізація `WorkManager` зі збереженим налаштуванням і перевірка дозволу перед показом.
+    - `SettingsScreen.kt`: прив'язка перемикача до `UserPreferences` і запит `POST_NOTIFICATIONS` (з кнопкою переходу в системні налаштування при відмові та оновленням на `ON_RESUME`), чесний текст «Щодня вранці (орієнтовно о 09:00)» без зайвих системних дозволів.
+    - Тести та верифікація: 404/404 JVM unit-тестів (0 failed, 0 skipped), `assembleDebugAndroidTest` та `bundleRelease` на JDK 21 — BUILD SUCCESSFUL; GitHub Actions CI run `46648989115` — `pass`; незалежний аудит (Flash) — `QA Verified`.
+    - Фізичне тестування на Samsung Galaxy S24 Ultra (`RZCX326349A`): Власник підтвердив успішну роботу сповіщень, запиту дозволу, збереження налаштувань після перезапуску та відсутність регресій у Gemini AI-чаті й клавіатурі.
+    - За резолюцією Власника `OWNER APPROVED — MERGE PR №50` злито в `main` стандартним merge комітом `3d7788b`.
+  - **Фіксація статусів:** `PR №49 — MERGED`, `PR №50 (AUDIT FIX 01) — MERGED`, `main` синхронізовано (`3d7788b`). Дія `O-1` залишається відкритою дією Власника.
 
 
 

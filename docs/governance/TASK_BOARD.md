@@ -334,6 +334,10 @@
      - **Перевірка реальних відповідей Gemini — PENDING.**
      - **Дія O-1 (фактичні квоти Gemini Free Tier) — OPEN.**
 
+## Оновлення сесії 036 (TASK-057 PR #49 та AUDIT FIX 01 PR #50) — 2026-12-01 (append-only)
+- [x] `TASK-057` (`PR №49`, злито `6386e6a`, 2026-12-01): виправлено перекриття поля вводу клавіатурою (`adjustResize`), автоприховування клавіатури та позиціонування відповіді асистента, а також `role = "system"` у `GeminiPlantService`. CI PASS (`46442619637`), `QA Verified`, підтверджено Власником на Samsung S24 Ultra (`RZCX326349A`).
+- [x] `AUDIT-FIX-01` (`PR №50`, злито `3d7788b`, 2026-12-01): виправлено систему щоденних нагадувань (`UserPreferences.notificationsEnabled`, `ReminderScheduler`, `DailyReminderWorker`, `FlowersApplication`, `BootReceiver`, запит `POST_NOTIFICATIONS` для Android 13+ у `SettingsScreen` і чесний текст «Щодня вранці (орієнтовно о 09:00)»). 404/404 JVM unit-тестів PASSED, CI PASS (`46648989115`), `QA Verified` (Flash), фізично підтверджено Власником на Samsung Galaxy S24 Ultra (`RZCX326349A`).
+
 
 
 

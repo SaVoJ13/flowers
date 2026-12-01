@@ -724,6 +724,30 @@
   - **Дія O-1 (фактичні квоти Gemini Free Tier) — OPEN.**
 - Фізичний пристрій Samsung Galaxy S24 Ultra (`RZCX326349A`) не використовувався, конфігурації Firebase, Billing, Google Play Console не змінювалися, робоча директорія чиста.
 
+---
+
+### Сесія 036, TASK-057 (PR #49) та AUDIT FIX 01 (PR #50): Завершення та злиття (2026-12-01)
+- **Мета:** Завершити тестування та злиття PR №49 (`fix/task-057-chat-keyboard-and-gemini`), реалізувати та верифікувати AUDIT FIX 01 (`fix/audit-01-notifications`, PR №50) для системи щоденних нагадувань і злити його в `main` після підтвердження Власником на Samsung Galaxy S24 Ultra.
+- **Виконані роботи:**
+  1. **PR №49 (завершення TASK-057):** підтверджено фінальну збірку `dca3b224` на Samsung Galaxy S24 Ultra (`RZCX326349A`), CI PASS (`46442619637`), `QA Verified`. За дозволом Власника PR №49 злито в `main` стандартним merge комітом `6386e6a`.
+  2. **AUDIT FIX 01 (PR №50):**
+     - `UserPreferences.kt`: додано постійне збереження `notificationsEnabled` (`key_notifications_enabled`, за замовчуванням `true`).
+     - `ReminderScheduler.kt` та `NotificationHelper.kt`: винесено єдину логіку обчислення затримки, планування/скасування `WorkManager` (`syncSchedule`) та перевірки дозволу `POST_NOTIFICATIONS` на Android 13+.
+     - `DailyReminderWorker.kt`, `FlowersApplication.kt`, `BootReceiver.kt`: перевірка фактичного налаштування та дозволу перед показом сповіщень; коректна синхронізація при старті, `BOOT_COMPLETED` та `MY_PACKAGE_REPLACED`.
+     - `SettingsScreen.kt`: прив'язка перемикача до `UserPreferences` і дозволу Android 13+, системний запит `POST_NOTIFICATIONS`, пояснення й кнопка переходу в налаштування при відхиленні, оновлення на `ON_RESUME`, чесний підпис «Щодня вранці (орієнтовно о 09:00)» без зайвих системних дозволів.
+     - Додано тести: `UserPreferencesTest.kt`, `ReminderSchedulerTest.kt`, `SettingsScreenComposeTest.kt`.
+  3. **Оновлення PR №50 від `main`:** після злиття PR №49 гілку `fix/audit-01-notifications` оновлено від `origin/main` (HEAD `f9c21ab5b28b377e4d3635a14226b797dbc640a7`).
+- **Тестування та верифікація:**
+  - JVM unit-тести (`testDebugUnitTest` на JDK 21): **404 / 404 PASSED** (0 failed, 0 skipped).
+  - Збірки `assembleDebugAndroidTest` та `bundleRelease` на JDK 21: **BUILD SUCCESSFUL**.
+  - GitHub Actions CI: run `46648989115` (`Tests and release bundle`) — **pass** (1m 56s).
+  - Незалежний QA-аудит (модель Flash): **`QA Verified`**.
+  - Фізичне тестування Власником на Samsung Galaxy S24 Ultra (`RZCX326349A`): Власник підтвердив успішну роботу увімкнення/вимкнення сповіщень, запиту системного дозволу Android, збереження налаштувань після перезапуску та відсутність регресій у Gemini AI-чаті й клавіатурі.
+- **Злиття та статус:**
+  - За резолюцією `OWNER APPROVED — MERGE PR №50` злито в `main` стандартним merge комітом `3d7788b`.
+  - Локальну гілку `main` синхронізовано з `origin/main` (`3d7788b`).
+  - Конфігурації Firebase, Billing, Google Play Console не змінювалися; телефон дружини (S23 Ultra) у цій сесії для QA не використовувався. Дія `O-1` залишається відкритою.
+
 
 
 

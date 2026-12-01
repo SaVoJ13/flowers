@@ -142,6 +142,8 @@ class ChatPhotoManager(
         }
     }
 
+    private val pathResolver = AppPhotoPathResolver(filesDir)
+
     private val imageProcessor = ImageProcessor(
         context = context,
         outputDirectory = File(filesDir, CHAT_PHOTOS_DIR_NAME),
@@ -239,106 +241,11 @@ class ChatPhotoManager(
      * - захист від видалення чи відкриття самого `filesDir`, `chat_photos` або папки рослини замість файла.
      */
     fun validateAndResolveFilePath(rawPath: String, expectedPlantId: Long? = null): File {
-        val trimmed = rawPath.trim()
-        if (trimmed.isEmpty()) {
-            throw ChatPhotoException.SecurityViolation("Шлях до файла фотографії не може бути порожнім")
+        return when (val resolution = pathResolver.resolve(rawPath, PhotoScope.CHAT, expectedPlantId)) {
+            is PhotoPathResolution.Resolved -> resolution.file
+            is PhotoPathResolution.Missing -> File(filesDir, resolution.relativePath)
+            is PhotoPathResolution.Invalid -> throw ChatPhotoException.SecurityViolation(resolution.reason)
         }
-        if (trimmed.contains('\u0000')) {
-            throw ChatPhotoException.SecurityViolation("Шлях до файла містить заборонений нульовий байт")
-        }
-
-        val segments = trimmed.split('/', '\\')
-        if (segments.any { it == ".." || it == "." }) {
-            throw ChatPhotoException.SecurityViolation(
-                "Виявлено спробу Path Traversal у шляху файла: $rawPath"
-            )
-        }
-
-        if (expectedPlantId != null && expectedPlantId <= 0L) {
-            throw ChatPhotoException.SecurityViolation(
-                "Некоректний ідентифікатор рослини при перевірці файла: $expectedPlantId"
-            )
-        }
-
-        val canonicalFiles = getCanonicalFilesDir()
-        val rootFile = getValidatedChatPhotosRootDir(createIfMissing = false)
-        val canonicalRoot = rootFile.canonicalFile.toPath()
-
-        val rawFile = File(trimmed)
-        if (!rawFile.isAbsolute) {
-            throw ChatPhotoException.SecurityViolation(
-                "Шлях до файла з бази даних повинен бути повним шляхом у межах chat_photos: $rawPath"
-            )
-        }
-
-        // Перевірка на символічні посилання для самого файла та його батьківської директорії
-        if (Files.isSymbolicLink(rawFile.toPath())) {
-            throw ChatPhotoException.SecurityViolation(
-                "Безпекова помилка: цільовий файл є символічним посиланням: $rawPath"
-            )
-        }
-        val rawParent = rawFile.parentFile
-        if (rawParent != null && Files.isSymbolicLink(rawParent.toPath())) {
-            throw ChatPhotoException.SecurityViolation(
-                "Безпекова помилка: батьківський каталог файла є символічним посиланням: $rawPath"
-            )
-        }
-
-        val canonicalTarget = try {
-            rawFile.canonicalFile.toPath()
-        } catch (e: Exception) {
-            throw ChatPhotoException.SecurityViolation(
-                "Неможливо визначити канонічний шлях для: $rawPath",
-                e
-            )
-        }
-
-        // Суворий захист кореневих каталогів
-        if (canonicalTarget == canonicalFiles || canonicalTarget == canonicalRoot) {
-            throw ChatPhotoException.SecurityViolation(
-                "Заборонено виконувати файлові операції над кореневим каталогом: $rawPath"
-            )
-        }
-
-        if (!canonicalTarget.startsWith(canonicalRoot)) {
-            throw ChatPhotoException.SecurityViolation(
-                "Безпекова помилка: файл знаходиться за межами дозволеного каталогу chat_photos: $rawPath"
-            )
-        }
-
-        // Перевірка структури: файл повинен лежати безпосередньо в `chat_photos/plant_<id>/<filename>`
-        val parentPath = canonicalTarget.parent
-        if (parentPath == null || parentPath == canonicalRoot || parentPath.parent != canonicalRoot) {
-            throw ChatPhotoException.SecurityViolation(
-                "Безпекова помилка: файл має знаходитися безпосередньо в підкаталозі рослини plant_<id>: $rawPath"
-            )
-        }
-
-        val parentDirName = parentPath.fileName?.toString() ?: ""
-        val match = PLANT_DIR_REGEX.matchEntire(parentDirName)
-            ?: throw ChatPhotoException.SecurityViolation(
-                "Безпекова помилка: некоректна назва каталогу рослини '$parentDirName' для шляху: $rawPath"
-            )
-
-        val actualPlantId = match.groupValues[1].toLongOrNull()
-            ?: throw ChatPhotoException.SecurityViolation(
-                "Безпекова помилка: неможливо визначити ID рослини з каталогу '$parentDirName'"
-            )
-
-        if (expectedPlantId != null) {
-            val expectedPlantDir = getValidatedPlantDirectory(expectedPlantId, createIfMissing = false)
-                .canonicalFile.toPath()
-            if (actualPlantId != expectedPlantId ||
-                !canonicalTarget.startsWith(expectedPlantDir) ||
-                canonicalTarget == expectedPlantDir
-            ) {
-                throw ChatPhotoException.SecurityViolation(
-                    "Безпекова помилка: файл '$rawPath' належить plant_$actualPlantId, а очікувався plant_$expectedPlantId"
-                )
-            }
-        }
-
-        return canonicalTarget.toFile()
     }
 
     /**

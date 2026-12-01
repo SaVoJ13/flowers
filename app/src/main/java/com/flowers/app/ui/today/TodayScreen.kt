@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,10 +60,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.flowers.app.data.image.AppPhotoPathResolver
+import com.flowers.app.data.image.PhotoPathResolution
+import com.flowers.app.data.image.PhotoScope
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.domain.SoilCheckAdvisor
 import com.flowers.app.ui.components.CarePodCard
-import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -261,10 +264,19 @@ fun DuePlantCard(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 // Photo or Park Icon
-                val photoFile = plant.photoUri?.let { File(it) }
-                if (photoFile != null && photoFile.exists() && photoFile.isFile && photoFile.length() > 0) {
+                val context = LocalContext.current
+                val resolver = remember(context) { AppPhotoPathResolver(context.filesDir) }
+                val photoModel: Any? = remember(plant.photoUri, resolver) {
+                    val uri = plant.photoUri
+                    when {
+                        uri.isNullOrBlank() -> null
+                        uri.startsWith("content://") -> uri
+                        else -> (resolver.resolve(uri, PhotoScope.PLANT_OR_DIAGNOSIS) as? PhotoPathResolution.Resolved)?.file
+                    }
+                }
+                if (photoModel != null) {
                     AsyncImage(
-                        model = photoFile,
+                        model = photoModel,
                         contentDescription = plant.customName,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier

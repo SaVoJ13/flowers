@@ -50,13 +50,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
-import java.io.File
 import com.flowers.app.R
+import com.flowers.app.data.image.AppPhotoPathResolver
+import com.flowers.app.data.image.PhotoPathResolution
+import com.flowers.app.data.image.PhotoScope
 import com.flowers.app.data.local.entity.CareEventEntity
 import com.flowers.app.ui.components.AiDisclaimerText
 import com.flowers.app.ui.components.AiReportButton
@@ -341,18 +344,48 @@ fun CareEventItem(
                 )
             }
             if (!event.photoUri.isNullOrBlank()) {
-                val photoFile = remember(event.photoUri) { File(event.photoUri) }
-                if (photoFile.exists()) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    AsyncImage(
-                        model = photoFile,
-                        contentDescription = "Фото ураження",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(140.dp)
-                            .clip(RoundedCornerShape(8.dp)),
-                        contentScale = ContentScale.Crop
-                    )
+                val context = LocalContext.current
+                val resolver = remember(context) { AppPhotoPathResolver(context.filesDir) }
+                val resolution = remember(event.photoUri, resolver) {
+                    if (event.photoUri.startsWith("content://")) {
+                        null
+                    } else {
+                        resolver.resolve(event.photoUri, PhotoScope.PLANT_OR_DIAGNOSIS)
+                    }
+                }
+                when {
+                    event.photoUri.startsWith("content://") -> {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        AsyncImage(
+                            model = event.photoUri,
+                            contentDescription = "Фото ураження",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(140.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                    resolution is PhotoPathResolution.Resolved -> {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        AsyncImage(
+                            model = resolution.file,
+                            contentDescription = "Фото ураження",
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(140.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                    resolution is PhotoPathResolution.Missing -> {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Фото недоступне на цьому пристрої",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
             if (!event.notes.isNullOrBlank()) {

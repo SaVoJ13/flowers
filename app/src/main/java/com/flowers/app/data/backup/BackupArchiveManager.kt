@@ -211,14 +211,11 @@ class BackupArchiveManager(
                 "Staging-каталог є символічним посиланням: ${stagingDir.name}"
             )
         }
-        var ancestor = stagingDir.parentFile
-        while (ancestor != null) {
-            if (Files.isSymbolicLink(ancestor.toPath())) {
-                throw BackupArchiveException.SecurityViolation(
-                    "Батьківський каталог staging є символічним посиланням"
-                )
-            }
-            ancestor = ancestor.parentFile
+        val parentDir = stagingDir.parentFile
+        if (parentDir != null && Files.isSymbolicLink(parentDir.toPath())) {
+            throw BackupArchiveException.SecurityViolation(
+                "Батьківський каталог staging є символічним посиланням"
+            )
         }
 
         val dirName = stagingDir.name

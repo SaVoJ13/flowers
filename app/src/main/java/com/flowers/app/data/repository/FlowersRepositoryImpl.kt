@@ -1,6 +1,7 @@
 package com.flowers.app.data.repository
 
 import android.content.Context
+import com.flowers.app.data.backup.BackupRestoreLock
 import com.flowers.app.data.image.ChatPhotoAvailability
 import com.flowers.app.data.image.ChatPhotoException
 import com.flowers.app.data.image.ChatPhotoManager
@@ -435,14 +436,16 @@ class FlowersRepositoryImpl(
     }
 
     override suspend fun cleanupOrphanChatPhotos(): OrphanCleanupReport = withContext(Dispatchers.IO) {
-        chatPhotoManager.cleanupOrphanFiles(
-            fetchStoredPaths = {
-                chatAttachmentDao?.getAllStoredAttachmentPaths()?.toSet() ?: emptySet()
-            },
-            isPlantActive = { plantId ->
-                isPlantChatSending(plantId)
-            }
-        )
+        BackupRestoreLock.global.withOperationLock {
+            chatPhotoManager.cleanupOrphanFiles(
+                fetchStoredPaths = {
+                    chatAttachmentDao?.getAllStoredAttachmentPaths()?.toSet() ?: emptySet()
+                },
+                isPlantActive = { plantId ->
+                    isPlantChatSending(plantId)
+                }
+            )
+        }
     }
 
     override suspend fun retryPendingChatPhotoDeletions(): Int = withContext(Dispatchers.IO) {

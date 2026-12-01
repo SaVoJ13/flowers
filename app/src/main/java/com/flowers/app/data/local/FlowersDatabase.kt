@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.flowers.app.data.backup.BackupRestoreLock
 import com.flowers.app.data.local.dao.CareEventDao
 import com.flowers.app.data.local.dao.CarePodDao
 import com.flowers.app.data.local.dao.CatalogDao
@@ -87,25 +88,27 @@ abstract class FlowersDatabase : RoomDatabase() {
         private fun populateIfEmpty(context: Context) {
             CoroutineScope(Dispatchers.IO).launch {
                 try {
-                    val database = getInstance(context)
-                    val gson = Gson()
+                    BackupRestoreLock.global.withOperationLock {
+                        val database = getInstance(context)
+                        val gson = Gson()
 
-                    // 1. Prepopulate Catalog Plants if empty
-                    if (database.catalogDao().count() == 0) {
-                        val catalogJson = context.assets.open("content/PLANT_CATALOG.json")
-                            .bufferedReader().use { it.readText() }
-                        val catalogType = object : TypeToken<List<CatalogPlantEntity>>() {}.type
-                        val catalogList: List<CatalogPlantEntity> = gson.fromJson(catalogJson, catalogType)
-                        database.catalogDao().insertAll(catalogList)
-                    }
+                        // 1. Prepopulate Catalog Plants if empty
+                        if (database.catalogDao().count() == 0) {
+                            val catalogJson = context.assets.open("content/PLANT_CATALOG.json")
+                                .bufferedReader().use { it.readText() }
+                            val catalogType = object : TypeToken<List<CatalogPlantEntity>>() {}.type
+                            val catalogList: List<CatalogPlantEntity> = gson.fromJson(catalogJson, catalogType)
+                            database.catalogDao().insertAll(catalogList)
+                        }
 
-                    // 2. Prepopulate Care Pods if empty
-                    if (database.carePodDao().count() == 0) {
-                        val podsJson = context.assets.open("content/CARE_PODS.json")
-                            .bufferedReader().use { it.readText() }
-                        val podsType = object : TypeToken<List<CarePodEntity>>() {}.type
-                        val podsList: List<CarePodEntity> = gson.fromJson(podsJson, podsType)
-                        database.carePodDao().insertAll(podsList)
+                        // 2. Prepopulate Care Pods if empty
+                        if (database.carePodDao().count() == 0) {
+                            val podsJson = context.assets.open("content/CARE_PODS.json")
+                                .bufferedReader().use { it.readText() }
+                            val podsType = object : TypeToken<List<CarePodEntity>>() {}.type
+                            val podsList: List<CarePodEntity> = gson.fromJson(podsJson, podsType)
+                            database.carePodDao().insertAll(podsList)
+                        }
                     }
                 } catch (e: Exception) {
                     android.util.Log.e("FlowersDatabase", "Failed to populate database", e)

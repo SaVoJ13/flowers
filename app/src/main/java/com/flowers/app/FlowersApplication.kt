@@ -2,6 +2,9 @@ package com.flowers.app
 
 import android.app.Application
 import androidx.room.withTransaction
+import com.flowers.app.data.backup.BackupRestoreCoordinator
+import com.flowers.app.data.backup.BackupRestoreLock
+import com.flowers.app.data.backup.RecoveryJournal
 import com.flowers.app.data.image.ChatPhotoManager
 import com.flowers.app.data.local.FlowersDatabase
 import com.flowers.app.data.remote.AndroidNetworkChecker
@@ -17,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 class FlowersApplication : Application() {
 
@@ -41,13 +45,38 @@ class FlowersApplication : Application() {
     /** Скарги на відповіді ШІ (TASK-027); Firestore ініціалізується ліниво, лише при надсиланні. */
     val aiReportRepository by lazy { AiReportRepository(AndroidNetworkChecker(this), FirestoreReportSink()) }
 
+    val backupRestoreCoordinator by lazy {
+        BackupRestoreCoordinator(
+            context = this,
+            liveDbProvider = { database.openHelper.writableDatabase },
+            liveDbFileProvider = { getDatabasePath(BackupRestoreCoordinator.DATABASE_FILE_NAME) },
+            userPreferences = repository.userPreferences,
+            lock = BackupRestoreLock.global
+        )
+    }
+
     override fun onCreate() {
         super.onCreate()
         Firebase.initialize(this)
         AppCheckHelper.initAppCheck()
         NotificationHelper.createNotificationChannel(this)
+        // Обов'язково ДО фонового автозаповнення Room та очищення осиротілих фотографій
+        runCrashRecoveryBeforeBackgroundWork()
         ReminderScheduler.syncSchedule(this, repository.userPreferences)
         scheduleBackgroundOrphanChatPhotoCleanup()
+    }
+
+    private fun runCrashRecoveryBeforeBackgroundWork() {
+        if (!RecoveryJournal(noBackupFilesDir).hasPendingJournal()) {
+            return
+        }
+        runBlocking(Dispatchers.IO) {
+            runCatching {
+                backupRestoreCoordinator.recoverPendingOperationIfNeeded()
+            }.onFailure { e ->
+                android.util.Log.e("FlowersApplication", "Crash recovery failed on startup", e)
+            }
+        }
     }
 
     private fun scheduleBackgroundOrphanChatPhotoCleanup() {

@@ -210,22 +210,34 @@ class GeminiPlantService(
         }
 
         /**
-         * Конфігурація генерації для персонального чату на `gemini-3.5-flash-lite` (TASK-056 / PR №45).
+         * Конфігурація генерації для персонального чату на `gemini-3.5-flash-lite` (TASK-056 / PR №45 / TASK-057).
          * Застарілі параметри семплювання (`temperature`, `topP`, `topK`) вилучено згідно з офіційною
          * документацією Gemini 3.5 Flash-Lite (`gemini-api-guides/whats-new-gemini-3.6.md`).
+         * Збільшено `maxOutputTokens` для безпечного виведення структурованих відповідей українською мовою.
          */
         val chatGenerationConfig by lazy {
             generationConfig {
                 responseMimeType = "text/plain"
-                maxOutputTokens = 350
+                maxOutputTokens = 800
             }
         }
 
-        private fun createChatGenerativeModel(sysInstruction: String) =
+        /**
+         * Створює об'єкт Content для системної інструкції з обов'язковою роллю "system".
+         * Стандартний білдер content {} у Firebase AI SDK за замовчуванням виставляє role = "user",
+         * що призводить до відхилення запиту бекендом Gemini з HTTP 400 Bad Request.
+         */
+        internal fun buildSystemInstructionContent(sysInstruction: String): com.google.firebase.ai.type.Content? {
+            return if (sysInstruction.isNotBlank()) {
+                content(role = "system") { text(sysInstruction) }
+            } else null
+        }
+
+        internal fun createChatGenerativeModel(sysInstruction: String) =
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
                 modelName = GEMINI_MODEL,
                 generationConfig = chatGenerationConfig,
-                systemInstruction = content { text(sysInstruction) }
+                systemInstruction = buildSystemInstructionContent(sysInstruction)
             )
     }
 

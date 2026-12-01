@@ -270,9 +270,24 @@ class GeminiPlantServiceChatTest {
             config.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(config)
 
         assertEquals("text/plain", readField("responseMimeType"))
-        assertEquals(350, readField("maxOutputTokens"))
+        assertEquals(800, readField("maxOutputTokens"))
         assertEquals(null, readField("temperature"))
         assertEquals(null, readField("topP"))
         assertEquals(null, readField("topK"))
+    }
+
+    @Test
+    fun `buildSystemInstructionContent setsSystemRoleForSystemInstruction`() {
+        val sysInstruction = GeminiPlantService.buildSystemInstructionContent("Тестова системна інструкція")
+        org.junit.Assert.assertNotNull("System instruction content must not be null", sysInstruction)
+        assertEquals("System instruction MUST have role 'system' (not 'user')", "system", sysInstruction?.role)
+        val part = sysInstruction?.parts?.firstOrNull() as? com.google.firebase.ai.type.TextPart
+        assertEquals("Тестова системна інструкція", part?.text)
+    }
+
+    @Test
+    fun `buildSystemInstructionContent withBlankInstructionReturnsNull`() {
+        val sysInstruction = GeminiPlantService.buildSystemInstructionContent("   ")
+        org.junit.Assert.assertNull("Blank system instruction must be null to prevent empty system turns", sysInstruction)
     }
 }

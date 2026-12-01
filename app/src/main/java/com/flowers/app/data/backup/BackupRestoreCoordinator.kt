@@ -395,7 +395,7 @@ class BackupRestoreCoordinator(
                 runCatching {
                     val current = recoveryJournal.readEntry()
                     if (current != null && current.state != RecoveryState.DB_COMMITTED) {
-                        lock.withOperationLock {
+                        val outcome = lock.withOperationLock {
                             recoveryJournal.recoverIfNeeded(
                                 liveDb = liveDbProvider(),
                                 sqliteManager = sqliteManager,
@@ -403,12 +403,19 @@ class BackupRestoreCoordinator(
                                 userPreferences = userPreferences
                             )
                         }
+                        if (outcome is RecoveryOutcome.PausedInsufficientSpace ||
+                            outcome is RecoveryOutcome.Failed
+                        ) {
+                            keepStagingForRecovery = true
+                        }
                     } else if (current?.state == RecoveryState.DB_COMMITTED) {
                         keepStagingForRecovery = true
                     }
+                }.onFailure {
+                    keepStagingForRecovery = true
                 }
             }
-            if (!keepStagingForRecovery) {
+            if (!keepStagingForRecovery && !recoveryJournal.hasPendingJournal()) {
                 BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, stagingDir)
             }
             if (RecoveryJournal.isInsufficientSpaceError(t) && t !is InsufficientStorageException) {

@@ -225,7 +225,7 @@ class RecoveryJournal(
 
         if (availableBytes < requiredBytes) {
             val message = buildInsufficientSpaceMessage(requiredBytes)
-            writeEntry(entry.copy(lastError = message))
+            runCatching { writeEntry(entry.copy(lastError = message)) }
             return RecoveryOutcome.PausedInsufficientSpace(
                 requiredBytes = requiredBytes,
                 availableBytes = availableBytes,
@@ -250,7 +250,7 @@ class RecoveryJournal(
         } catch (t: Throwable) {
             if (isInsufficientSpaceError(t)) {
                 val msg = buildInsufficientSpaceMessage(requiredBytes)
-                writeEntry(entry.copy(lastError = msg))
+                runCatching { writeEntry(entry.copy(lastError = msg)) }
                 RecoveryOutcome.PausedInsufficientSpace(
                     requiredBytes = requiredBytes,
                     availableBytes = availableBytesProvider(noBackupFilesDir),

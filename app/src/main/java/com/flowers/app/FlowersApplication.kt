@@ -7,6 +7,7 @@ import com.flowers.app.data.backup.BackupRestoreLock
 import com.flowers.app.data.backup.RecoveryJournal
 import com.flowers.app.data.image.ChatPhotoManager
 import com.flowers.app.data.local.FlowersDatabase
+import com.flowers.app.data.preferences.UserPreferences
 import com.flowers.app.data.remote.AndroidNetworkChecker
 import com.flowers.app.data.report.AiReportRepository
 import com.flowers.app.data.report.FirestoreReportSink
@@ -50,7 +51,7 @@ class FlowersApplication : Application() {
             context = this,
             liveDbProvider = { database.openHelper.writableDatabase },
             liveDbFileProvider = { getDatabasePath(BackupRestoreCoordinator.DATABASE_FILE_NAME) },
-            userPreferences = repository.userPreferences,
+            userPreferences = UserPreferences(this),
             lock = BackupRestoreLock.global
         )
     }

@@ -3,6 +3,11 @@ package com.flowers.app.ui.backup
 import android.content.Context
 import android.content.ContextWrapper
 import android.net.Uri
+import android.os.Looper
+import android.system.Os
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Text
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
@@ -34,7 +39,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -44,7 +51,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class BackupAndSafeModeComposeTest {
@@ -320,6 +332,255 @@ class BackupAndSafeModeComposeTest {
             composeRule.onNodeWithText("READY_NAV_CONTENT").assertDoesNotExist()
         } finally {
             fakeNoBackup.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun recoveryJournalDirectoryAndSymlink_failClosedToSafeMode_blocksBootReceiver_andPreservesData() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val id = UUID.randomUUID().toString()
+        val root = File(context.cacheDir, "journal_fail_closed_android_$id").apply { mkdirs() }
+        val filesDir = File(root, "files").apply { mkdirs() }
+        val plantsDir = File(filesDir, "plants").apply { mkdirs() }
+        val existingPhoto = File(plantsDir, "keep.jpg").apply { writeText("photo_bytes") }
+        val dbFile = File(root, "flowers_database.db")
+        val prefsName = "test_fail_closed_prefs_$id"
+        val userPrefs = UserPreferences.createForTesting(context.getSharedPreferences(prefsName, Context.MODE_PRIVATE))
+        val db = Room.databaseBuilder(context, FlowersDatabase::class.java, dbFile.absolutePath).build()
+
+        try {
+            db.plantDao().insertPlant(PlantEntity(id = 7L, customName = "Недоторкана Орхідея"))
+
+            // Випадок А: замість файлу журналу існує каталог
+            val dirNoBackup = File(root, "no_backup_dir").apply { mkdirs() }
+            val dirJournal = RecoveryJournal(dirNoBackup)
+            assertTrue(dirJournal.journalFile.mkdirs())
+            File(dirJournal.journalFile, "inner.txt").writeText("marker")
+
+            assertTrue(dirJournal.hasPendingJournal())
+            val dirContext = object : ContextWrapper(context) {
+                override fun getNoBackupFilesDir(): File = dirNoBackup
+            }
+            val dirLock = BackupRestoreLock()
+            assertFalse(BootReceiver.shouldSyncScheduleOnBoot(dirContext, dirLock))
+
+            val dirCoordinator = BackupRestoreCoordinator(
+                filesDir = filesDir,
+                noBackupFilesDir = dirNoBackup,
+                liveDbProvider = { db.openHelper.writableDatabase },
+                liveDbFileProvider = { dbFile },
+                userPreferences = userPrefs,
+                lock = dirLock
+            )
+            val dirStartup = StartupRecoveryCoordinator(
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+                lock = dirLock,
+                recoverAction = { dirCoordinator.recoverPendingOperationIfNeeded() }
+            )
+            dirStartup.onApplicationCreate(hasPendingJournal = dirJournal.hasPendingJournal())
+            val deadline = System.currentTimeMillis() + 5_000L
+            while (dirStartup.state.value is StartupRecoveryState.Recovering && System.currentTimeMillis() < deadline) {
+                Thread.sleep(20)
+            }
+            assertTrue(dirStartup.state.value is StartupRecoveryState.SafeMode)
+            assertTrue(dirLock.isRecoveryBlocked())
+            assertFalse(BootReceiver.shouldSyncScheduleOnBoot(dirContext, dirLock))
+            assertTrue(existingPhoto.exists())
+            assertNotNull(db.plantDao().getPlantById(7L))
+
+            // Випадок Б: за шляхом журналу існує зламане символічне посилання
+            val linkNoBackup = File(root, "no_backup_link").apply { mkdirs() }
+            val linkJournal = RecoveryJournal(linkNoBackup)
+            Os.symlink(File(root, "missing_target").absolutePath, linkJournal.journalFile.absolutePath)
+
+            assertTrue(linkJournal.hasPendingJournal())
+            val linkContext = object : ContextWrapper(context) {
+                override fun getNoBackupFilesDir(): File = linkNoBackup
+            }
+            val linkLock = BackupRestoreLock()
+            assertFalse(BootReceiver.shouldSyncScheduleOnBoot(linkContext, linkLock))
+
+            val linkCoordinator = BackupRestoreCoordinator(
+                filesDir = filesDir,
+                noBackupFilesDir = linkNoBackup,
+                liveDbProvider = { db.openHelper.writableDatabase },
+                liveDbFileProvider = { dbFile },
+                userPreferences = userPrefs,
+                lock = linkLock
+            )
+            val linkStartup = StartupRecoveryCoordinator(
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+                lock = linkLock,
+                recoverAction = { linkCoordinator.recoverPendingOperationIfNeeded() }
+            )
+            linkStartup.onApplicationCreate(hasPendingJournal = linkJournal.hasPendingJournal())
+            val linkDeadline = System.currentTimeMillis() + 5_000L
+            while (linkStartup.state.value is StartupRecoveryState.Recovering && System.currentTimeMillis() < linkDeadline) {
+                Thread.sleep(20)
+            }
+            assertTrue(linkStartup.state.value is StartupRecoveryState.SafeMode)
+            assertTrue(linkLock.isRecoveryBlocked())
+            assertTrue(existingPhoto.exists())
+            assertNotNull(db.plantDao().getPlantById(7L))
+        } finally {
+            runCatching { db.close() }
+            context.deleteSharedPreferences(prefsName)
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun inspectSelectedArchive_runsSafOnIoThread_andCancelsSlowProviderCleanly() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val id = UUID.randomUUID().toString()
+        val root = File(context.cacheDir, "slow_saf_test_$id").apply { mkdirs() }
+        val dbFile = File(root, "flowers_database.db")
+        val prefsName = "test_slow_saf_$id"
+        val userPrefs = UserPreferences.createForTesting(context.getSharedPreferences(prefsName, Context.MODE_PRIVATE))
+        val db = Room.databaseBuilder(context, FlowersDatabase::class.java, dbFile.absolutePath).build()
+
+        try {
+            val coordinator = BackupRestoreCoordinator(
+                filesDir = File(root, "files").apply { mkdirs() },
+                noBackupFilesDir = File(root, "no_backup").apply { mkdirs() },
+                liveDbProvider = { db.openHelper.writableDatabase },
+                liveDbFileProvider = { dbFile },
+                userPreferences = userPrefs,
+                lock = BackupRestoreLock()
+            )
+            val enteredOpenStream = CountDownLatch(1)
+            val releaseSlowProvider = CountDownLatch(1)
+            var sizeOnMainThread = true
+            var openOnMainThread = true
+
+            val slowGateway = object : BackupUriGateway {
+                override fun openInputStream(uri: Uri): InputStream? {
+                    openOnMainThread = Looper.getMainLooper().isCurrentThread
+                    enteredOpenStream.countDown()
+                    releaseSlowProvider.await(5, TimeUnit.SECONDS)
+                    return null
+                }
+
+                override fun openOutputStream(uri: Uri): OutputStream? = null
+                override fun deleteDocument(uri: Uri): Boolean = false
+                override fun querySizeBytes(uri: Uri): Long {
+                    sizeOnMainThread = Looper.getMainLooper().isCurrentThread
+                    return 1024L
+                }
+
+                override fun queryDisplayName(uri: Uri): String = "slow.flwbak"
+            }
+
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val startupCoord = StartupRecoveryCoordinator(scope, BackupRestoreLock(), { RecoveryOutcome.NothingToRecover })
+            val sessionManager = BackupSessionManager(slowGateway, scope, { coordinator }, startupCoord)
+            val vm = BackupViewModel(sessionManager, { coordinator })
+
+            composeRule.setContent {
+                val state by vm.uiState.collectAsState()
+                Text("STATE_${state.dialogState::class.simpleName}")
+            }
+
+            val archiveUri = Uri.fromFile(File(root, "dummy.flwbak"))
+            composeRule.runOnUiThread {
+                vm.onRestoreArchivePicked(archiveUri)
+            }
+            assertTrue(enteredOpenStream.await(5, TimeUnit.SECONDS))
+            assertFalse(sizeOnMainThread)
+            assertFalse(openOnMainThread)
+
+            // Користувач скасовує перевірку під час повільного SAF-провайдера
+            composeRule.runOnUiThread {
+                vm.dismissDialog()
+            }
+            releaseSlowProvider.countDown()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                vm.uiState.value.dialogState == BackupDialogState.None
+            }
+            Thread.sleep(150)
+            assertEquals(BackupDialogState.None, vm.uiState.value.dialogState)
+        } finally {
+            runCatching { db.close() }
+            context.deleteSharedPreferences(prefsName)
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun restoreBackup_refreshesRoomInvalidationTracker_flowAndMainScreenUpdateWithoutRestart() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val id = UUID.randomUUID().toString()
+        val root = File(context.cacheDir, "flow_refresh_test_$id").apply { mkdirs() }
+        val filesDir = File(root, "files").apply { mkdirs() }
+        val noBackupDir = File(root, "no_backup").apply { mkdirs() }
+        val dbFile = File(root, "flowers_database.db")
+        val prefsName = "test_flow_refresh_$id"
+        val userPrefs = UserPreferences.createForTesting(context.getSharedPreferences(prefsName, Context.MODE_PRIVATE))
+        val db = Room.databaseBuilder(context, FlowersDatabase::class.java, dbFile.absolutePath).build()
+
+        try {
+            val coordinator = BackupRestoreCoordinator(
+                filesDir = filesDir,
+                noBackupFilesDir = noBackupDir,
+                liveDbProvider = { db.openHelper.writableDatabase },
+                liveDbFileProvider = { dbFile },
+                userPreferences = userPrefs,
+                lock = BackupRestoreLock(),
+                onDatabaseMutated = { db.invalidationTracker.refreshVersionsAsync() }
+            )
+
+            // Готуємо архів з іншою колекцією
+            db.plantDao().insertPlant(PlantEntity(id = 100L, customName = "Нова Орхідея"))
+            val archiveFile = File(root, "new_collection.flwbak")
+            ByteArrayOutputStream().use { out ->
+                coordinator.exportBackup(out, password = null).getOrThrow()
+                archiveFile.writeBytes(out.toByteArray())
+            }
+
+            // Міняємо поточну живу БД до відновлення
+            db.openHelper.writableDatabase.execSQL("DELETE FROM plants")
+            db.invalidationTracker.refreshVersionsAsync()
+            db.plantDao().insertPlant(PlantEntity(id = 1L, customName = "Стара Монстера"))
+
+            val emittedNames = CopyOnWriteArrayList<List<String>>()
+            val flowJob = CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                db.plantDao().getAllActivePlants().collect { list ->
+                    emittedNames.add(list.map { it.customName })
+                }
+            }
+
+            composeRule.setContent {
+                val plants by db.plantDao().getAllActivePlants().collectAsState(initial = emptyList())
+                FlowersTheme {
+                    LazyColumn {
+                        items(plants, key = { it.id }) { plant ->
+                            Text(plant.customName)
+                        }
+                    }
+                }
+            }
+
+            composeRule.onNodeWithText("Стара Монстера").assertIsDisplayed()
+
+            // Відновлюємо архів БЕЗ перезапуску БД або Compose
+            archiveFile.inputStream().use { input ->
+                coordinator.restoreBackup(
+                    inputStream = input,
+                    archiveSizeBytes = archiveFile.length(),
+                    password = null
+                ).getOrThrow()
+            }
+
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                emittedNames.any { it == listOf("Нова Орхідея") }
+            }
+            composeRule.onNodeWithText("Нова Орхідея").assertIsDisplayed()
+            composeRule.onNodeWithText("Стара Монстера").assertDoesNotExist()
+            flowJob.cancel()
+        } finally {
+            runCatching { db.close() }
+            context.deleteSharedPreferences(prefsName)
+            root.deleteRecursively()
         }
     }
 }

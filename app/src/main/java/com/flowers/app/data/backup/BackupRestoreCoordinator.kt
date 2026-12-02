@@ -109,7 +109,8 @@ class BackupRestoreCoordinator(
     private val availableBytesProvider: (File) -> Long = { dir ->
         val target = if (dir.exists()) dir else (dir.parentFile ?: dir)
         runCatching { StatFs(target.absolutePath).availableBytes }.getOrDefault(Long.MAX_VALUE)
-    }
+    },
+    private val onDatabaseMutated: () -> Unit = {}
 ) {
     private val resolvedArchiveManager: BackupArchiveManager by lazy {
         archiveManager ?: BackupArchiveManager(
@@ -123,14 +124,16 @@ class BackupRestoreCoordinator(
         liveDbProvider: () -> SupportSQLiteDatabase,
         liveDbFileProvider: () -> File = { context.applicationContext.getDatabasePath(DATABASE_FILE_NAME) },
         userPreferences: UserPreferences = UserPreferences(context.applicationContext),
-        lock: BackupRestoreLock = BackupRestoreLock.global
+        lock: BackupRestoreLock = BackupRestoreLock.global,
+        onDatabaseMutated: () -> Unit = {}
     ) : this(
         filesDir = context.applicationContext.filesDir,
         noBackupFilesDir = context.applicationContext.noBackupFilesDir,
         liveDbProvider = liveDbProvider,
         liveDbFileProvider = liveDbFileProvider,
         userPreferences = userPreferences,
-        lock = lock
+        lock = lock,
+        onDatabaseMutated = onDatabaseMutated
     )
 
     /**
@@ -590,6 +593,7 @@ class BackupRestoreCoordinator(
                     faultInjector.onBeforeDbCommit()
                 }
             )
+            runCatching { onDatabaseMutated() }
 
             faultInjector.onAfterDbCommitBeforeJournalUpdate()
 
@@ -750,11 +754,14 @@ class BackupRestoreCoordinator(
                 userPreferences = userPreferences
             )
             when (outcome) {
-                is RecoveryOutcome.NothingToRecover,
+                is RecoveryOutcome.NothingToRecover -> lock.clearRecoveryBlockedMode()
                 is RecoveryOutcome.RolledBackCleanly,
-                is RecoveryOutcome.CompletedForwardRecovery -> lock.clearRecoveryBlockedMode()
+                is RecoveryOutcome.CompletedForwardRecovery -> {
+                    lock.clearRecoveryBlockedMode()
+                    runCatching { onDatabaseMutated() }
+                }
                 is RecoveryOutcome.PausedInsufficientSpace -> lock.enterRecoveryBlockedMode(outcome.message)
-                is RecoveryOutcome.Failed -> lock.enterRecoveryBlockedMode(outcome.reason)
+                is RecoveryOutcome.Failed -> lock.enterRecoveryBlockedMode(outcome.reason, isDbReadable = outcome.isDbReadable)
             }
             outcome
         }

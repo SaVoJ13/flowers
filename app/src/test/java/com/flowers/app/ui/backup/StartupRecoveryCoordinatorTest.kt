@@ -1,8 +1,12 @@
 package com.flowers.app.ui.backup
 
 import com.flowers.app.data.backup.BackupRestoreLock
+import com.flowers.app.data.backup.CorruptedRecoveryJournalException
+import com.flowers.app.data.backup.RecoveryJournal
 import com.flowers.app.data.backup.RecoveryOutcome
 import com.flowers.app.data.backup.RecoveryState
+import java.io.File
+import java.nio.file.Files
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -157,5 +161,28 @@ class StartupRecoveryCoordinatorTest {
         val synced = coord.state.value as StartupRecoveryState.SafeMode
         assertTrue(synced.reason is SafeModeReason.CriticalJournalOrDbFailure)
         assertFalse(synced.reason.isDbReadable)
+    }
+
+    @Test
+    fun recoveryJournal_directoryAtJournalPath_isFailClosed() {
+        val tempRoot = Files.createTempDirectory("journal_fail_closed_").toFile()
+        try {
+            val journal = RecoveryJournal(tempRoot)
+            val marker = File(journal.journalFile, "keep.txt")
+            assertTrue(journal.journalFile.mkdirs())
+            marker.writeText("important")
+
+            assertTrue(journal.hasPendingJournal())
+            var threw = false
+            try {
+                journal.readEntry()
+            } catch (_: CorruptedRecoveryJournalException) {
+                threw = true
+            }
+            assertTrue(threw)
+            assertTrue(marker.exists())
+        } finally {
+            tempRoot.deleteRecursively()
+        }
     }
 }

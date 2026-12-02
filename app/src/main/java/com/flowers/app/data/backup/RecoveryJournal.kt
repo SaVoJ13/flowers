@@ -12,6 +12,7 @@ import java.io.FileOutputStream
 import java.nio.charset.StandardCharsets
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.StandardCopyOption
 
 enum class RecoveryState {
@@ -84,16 +85,22 @@ class RecoveryJournal(
     val journalFile: File
         get() = File(noBackupFilesDir, JOURNAL_FILE_NAME)
 
-    fun hasPendingJournal(): Boolean = journalFile.exists() && journalFile.isFile
+    /**
+     * Fail-closed перевірка наявності будь-якого об'єкта за шляхом журналу
+     * (звичайний файл, каталог, символічне або зламане посилання тощо).
+     */
+    fun hasPendingJournal(): Boolean =
+        Files.exists(journalFile.toPath(), LinkOption.NOFOLLOW_LINKS)
 
     fun readEntry(): RecoveryJournalEntry? {
         val file = journalFile
-        if (!file.exists()) return null
-        if (!file.isFile) {
-            throw CorruptedRecoveryJournalException("Шлях журналу відновлення не є файлом")
-        }
-        if (Files.isSymbolicLink(file.toPath())) {
+        val path = file.toPath()
+        if (Files.isSymbolicLink(path)) {
             throw BackupArchiveException.SecurityViolation("Файл журналу відновлення є символічним посиланням")
+        }
+        if (!Files.exists(path, LinkOption.NOFOLLOW_LINKS)) return null
+        if (!Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)) {
+            throw CorruptedRecoveryJournalException("Шлях журналу відновлення не є файлом")
         }
         val json = try {
             file.readText(StandardCharsets.UTF_8)

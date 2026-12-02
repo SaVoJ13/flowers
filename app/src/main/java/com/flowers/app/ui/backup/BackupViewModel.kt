@@ -9,12 +9,18 @@ import com.flowers.app.data.backup.BackupArchiveException
 import com.flowers.app.data.backup.BackupPreviewInfo
 import com.flowers.app.data.backup.BackupRestoreCoordinator
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed class BackupDialogState {
     data object None : BackupDialogState()
@@ -48,14 +54,19 @@ data class BackupScreenUiState(
  */
 class BackupViewModel(
     private val sessionManager: BackupSessionManager,
-    private val coordinatorProvider: () -> BackupRestoreCoordinator
+    private val coordinatorProvider: () -> BackupRestoreCoordinator,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
 
     constructor(
         context: Context,
         sessionManager: BackupSessionManager,
         coordinatorProvider: () -> BackupRestoreCoordinator
-    ) : this(sessionManager = sessionManager, coordinatorProvider = coordinatorProvider)
+    ) : this(
+        sessionManager = sessionManager,
+        coordinatorProvider = coordinatorProvider,
+        ioDispatcher = Dispatchers.IO
+    )
 
     private val _dialogState = MutableStateFlow<BackupDialogState>(BackupDialogState.None)
     val uiState: StateFlow<BackupScreenUiState> = combine(
@@ -76,12 +87,15 @@ class BackupViewModel(
     private var pendingRestoreUri: Uri? = null
     private var pendingRestoreFileName: String = "backup.flwbak"
     private var pendingPreviewInfo: BackupPreviewInfo? = null
+    private var inspectJob: Job? = null
 
     fun openExportDialog() {
         _dialogState.value = BackupDialogState.ExportConfig
     }
 
     fun dismissDialog() {
+        inspectJob?.cancel()
+        inspectJob = null
         clearPendingExportPassword()
         discardPendingPreviewIfAny()
         pendingRestoreUri = null
@@ -138,21 +152,35 @@ class BackupViewModel(
             password?.fill('\u0000')
             return
         }
+        inspectJob?.cancel()
         val fileName = pendingRestoreFileName
         _dialogState.value = BackupDialogState.InspectingArchive(fileName)
 
-        viewModelScope.launch {
+        inspectJob = viewModelScope.launch {
             try {
-                val sizeBytes = sessionManager.queryUriSizeBytes(uri)
-                val stream = sessionManager.uriGateway.openInputStream(uri)
-                    ?: throw IllegalStateException("Не вдалося відкрити вибраний файл")
+                val result = withContext(ioDispatcher) {
+                    ensureActive()
+                    val sizeBytes = sessionManager.queryUriSizeBytes(uri)
+                    ensureActive()
+                    val stream = sessionManager.uriGateway.openInputStream(uri)
+                        ?: throw IllegalStateException("Не вдалося відкрити вибраний файл")
+                    if (!isActive) {
+                        runCatching { stream.close() }
+                        ensureActive()
+                    }
 
-                val result = stream.use { input ->
-                    coordinatorProvider().inspectBackupForPreview(
-                        inputStream = input,
-                        archiveSizeBytes = sizeBytes,
-                        password = password
-                    )
+                    stream.use { input ->
+                        coordinatorProvider().inspectBackupForPreview(
+                            inputStream = input,
+                            archiveSizeBytes = sizeBytes,
+                            password = password
+                        )
+                    }
+                }
+
+                if (!isActive) {
+                    result.getOrNull()?.let { sessionManager.discardPreviewStagingAsync(it) }
+                    return@launch
                 }
 
                 result.fold(
@@ -192,6 +220,7 @@ class BackupViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
+                if (!isActive) return@launch
                 pendingRestoreUri = null
                 _dialogState.value = BackupDialogState.InspectionError(
                     t.message ?: "Помилка читання резервної копії"
@@ -216,6 +245,8 @@ class BackupViewModel(
 
     override fun onCleared() {
         super.onCleared()
+        inspectJob?.cancel()
+        inspectJob = null
         clearPendingExportPassword()
         discardPendingPreviewIfAny()
         pendingRestoreUri = null

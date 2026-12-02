@@ -53,7 +53,8 @@ class FlowersApplication : Application() {
             liveDbProvider = { database.openHelper.writableDatabase },
             liveDbFileProvider = { getDatabasePath(BackupRestoreCoordinator.DATABASE_FILE_NAME) },
             userPreferences = UserPreferences(this),
-            lock = BackupRestoreLock.global
+            lock = BackupRestoreLock.global,
+            onDatabaseMutated = { database.invalidationTracker.refreshVersionsAsync() }
         )
     }
 

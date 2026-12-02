@@ -58,7 +58,8 @@ class FlowersRepositoryImpl(
         filesDir = runCatching { context.applicationContext?.filesDir ?: context.filesDir }.getOrNull()
             ?: File(System.getProperty("java.io.tmpdir"), "flowers_fallback_files")
     ),
-    private val transactionRunner: (suspend (suspend () -> Unit) -> Unit)? = null
+    private val transactionRunner: (suspend (suspend () -> Unit) -> Unit)? = null,
+    private val backupLock: BackupRestoreLock = BackupRestoreLock.global
 ) : FlowersRepository {
 
     override val userPreferences: UserPreferences by lazy { UserPreferences(context) }
@@ -72,7 +73,10 @@ class FlowersRepositoryImpl(
 
     private suspend fun ensurePopulated() {
         try {
-            BackupRestoreLock.global.withOperationLock {
+            backupLock.withOperationLock {
+                if (backupLock.isRecoveryBlocked()) {
+                    return@withOperationLock
+                }
                 if (catalogDao.count() == 0) {
                     val catalogJson = context.assets.open("content/PLANT_CATALOG.json")
                         .bufferedReader().use { it.readText() }
@@ -102,31 +106,35 @@ class FlowersRepositoryImpl(
 
     override fun getPlantFlowById(plantId: Long): Flow<PlantEntity?> = plantDao.getPlantFlowById(plantId)
 
-    override suspend fun insertPlant(plant: PlantEntity): Long {
+    override suspend fun insertPlant(plant: PlantEntity): Long = backupLock.withOperationLock {
         val id = plantDao.insertPlant(plant)
         if (id > 0L) {
             deletedPlantIds.remove(id)
         }
-        return id
+        id
     }
 
-    override suspend fun updatePlant(plant: PlantEntity) = plantDao.updatePlant(plant)
+    override suspend fun updatePlant(plant: PlantEntity) = backupLock.withOperationLock {
+        plantDao.updatePlant(plant)
+    }
 
     override suspend fun deletePlant(plant: PlantEntity) = withContext(Dispatchers.IO) {
-        val plantId = plant.id
-        val mutex = getPlantMutex(plantId)
-        val filePaths = mutex.withLock {
-            deletedPlantIds.add(plantId)
-            val paths = runCatching { chatAttachmentDao?.getAllFilePathsForPlant(plantId) }.getOrNull().orEmpty()
-            chatMessageDao?.deleteAllForPlant(plantId)
-            plantDao.deletePlant(plant)
-            paths
+        backupLock.withOperationLock {
+            val plantId = plant.id
+            val mutex = getPlantMutex(plantId)
+            val filePaths = mutex.withLock {
+                deletedPlantIds.add(plantId)
+                val paths = runCatching { chatAttachmentDao?.getAllFilePathsForPlant(plantId) }.getOrNull().orEmpty()
+                chatMessageDao?.deleteAllForPlant(plantId)
+                plantDao.deletePlant(plant)
+                paths
+            }
+            for (path in filePaths) {
+                chatPhotoManager.deletePhotoForPlant(plantId, path)
+            }
+            chatPhotoManager.deleteAllPhotosForPlant(plantId)
+            Unit
         }
-        for (path in filePaths) {
-            chatPhotoManager.deletePhotoForPlant(plantId, path)
-        }
-        chatPhotoManager.deleteAllPhotosForPlant(plantId)
-        Unit
     }
 
     override fun getEventsForPlant(plantId: Long): Flow<List<CareEventEntity>> =
@@ -135,8 +143,9 @@ class FlowersRepositoryImpl(
     override suspend fun getLastWateringEvent(plantId: Long): CareEventEntity? =
         careEventDao.getLastWateringEvent(plantId)
 
-    override suspend fun logCareEvent(event: CareEventEntity): Long =
+    override suspend fun logCareEvent(event: CareEventEntity): Long = backupLock.withOperationLock {
         careEventDao.insertEvent(event)
+    }
 
     override fun getAllCatalogPlants(): Flow<List<CatalogPlantEntity>> =
         catalogDao.getAllCatalogPlants()
@@ -172,15 +181,21 @@ class FlowersRepositoryImpl(
     }
 
     override suspend fun performWatering(plant: PlantEntity, notes: String?) {
-        plantDao.applyWatering(plant.id, System.currentTimeMillis(), notes ?: "Ґрунт перевірено, полив виконано")
+        backupLock.withOperationLock {
+            plantDao.applyWatering(plant.id, System.currentTimeMillis(), notes ?: "Ґрунт перевірено, полив виконано")
+        }
     }
 
     override suspend fun snoozePlant(plant: PlantEntity, days: Int) {
-        plantDao.applySnooze(plant.id, days, System.currentTimeMillis(), "Відкладено на $days дн. (ґрунт ще вологий)")
+        backupLock.withOperationLock {
+            plantDao.applySnooze(plant.id, days, System.currentTimeMillis(), "Відкладено на $days дн. (ґрунт ще вологий)")
+        }
     }
 
     override suspend fun skipPlant(plant: PlantEntity) {
-        plantDao.applySkip(plant.id, System.currentTimeMillis(), "Пропущено в цьому циклі")
+        backupLock.withOperationLock {
+            plantDao.applySkip(plant.id, System.currentTimeMillis(), "Пропущено в цьому циклі")
+        }
     }
     override suspend fun generatePlantWithAi(plantQuery: String): GeneratePlantResult {
         return geminiPlantService.generatePlantCareCard(
@@ -255,9 +270,9 @@ class FlowersRepositoryImpl(
         return chatAttachmentDao?.getAttachmentForMessage(messageId)
     }
 
-    override suspend fun insertChatMessage(message: ChatMessageEntity): Long {
+    override suspend fun insertChatMessage(message: ChatMessageEntity): Long = backupLock.withOperationLock {
         val mutex = getPlantMutex(message.plantId)
-        return mutex.withLock {
+        mutex.withLock {
             if (deletedPlantIds.contains(message.plantId)) {
                 return@withLock -1L
             }
@@ -281,14 +296,35 @@ class FlowersRepositoryImpl(
         photoSource: ImageSource,
         timestamp: Long
     ): Result<ChatMessageWithAttachments> = withContext(Dispatchers.IO) {
-        if (plantId <= 0L) {
-            return@withContext Result.failure(
+        backupLock.withOperationLock {
+            saveUserMessageWithPhotoLocked(plantId, content, photoSource, timestamp)
+        }
+    }
+
+    private suspend fun saveUserMessageWithPhotoLocked(
+        plantId: Long,
+        content: String,
+        photoSource: ImageSource,
+        timestamp: Long
+    ): Result<ChatMessageWithAttachments> {
+        return if (plantId <= 0L) {
+            Result.failure(
                 ChatPhotoException.SecurityViolation("Некоректний ідентифікатор рослини: $plantId")
             )
+        } else {
+            saveUserMessageWithPhotoValidated(plantId, content, photoSource, timestamp)
         }
+    }
+
+    private suspend fun saveUserMessageWithPhotoValidated(
+        plantId: Long,
+        content: String,
+        photoSource: ImageSource,
+        timestamp: Long
+    ): Result<ChatMessageWithAttachments> {
 
         val runner = transactionRunner
-            ?: return@withContext Result.failure(
+            ?: return Result.failure(
                 ChatPhotoException.DatabaseFailure(
                     "Транзакційний механізм Room недоступний: збереження фото-повідомлення відхилено для захисту історії чату"
                 )
@@ -297,7 +333,7 @@ class FlowersRepositoryImpl(
         val msgDao = chatMessageDao
         val attDao = chatAttachmentDao
         if (msgDao == null || attDao == null) {
-            return@withContext Result.failure(
+            return Result.failure(
                 ChatPhotoException.DatabaseFailure("DAO чату або вкладень не ініціалізовано")
             )
         }
@@ -307,7 +343,7 @@ class FlowersRepositoryImpl(
             !deletedPlantIds.contains(plantId) && plantDao.getPlantById(plantId) != null
         }
         if (!plantExistsInitially) {
-            return@withContext Result.failure(
+            return Result.failure(
                 ChatPhotoException.PlantNotFound("Рослину з ID $plantId не знайдено або вона була видалена")
             )
         }
@@ -318,16 +354,16 @@ class FlowersRepositoryImpl(
             source = photoSource,
             registerInFlight = true
         ).getOrElse { err ->
-            return@withContext Result.failure(err)
+            return Result.failure(err)
         }
 
-        try {
+        return try {
             // Фаза 2: короткочасна критична секція під м'ютексом рослини та транзакція Room
             mutex.withLock {
                 if (deletedPlantIds.contains(plantId) || plantDao.getPlantById(plantId) == null) {
                     chatPhotoManager.markInFlightSaveEnd(savedPhoto.canonicalPath)
                     chatPhotoManager.deletePhotoForPlant(plantId, savedPhoto.canonicalPath)
-                    return@withContext Result.failure(
+                    return@withLock Result.failure(
                         ChatPhotoException.PlantNotFound("Рослину з ID $plantId було видалено під час збереження фото")
                     )
                 }
@@ -335,7 +371,7 @@ class FlowersRepositoryImpl(
                 // Не створюємо запис про вкладення, якщо постійний файл не збережений або недоступний
                 if (!chatPhotoManager.isPhotoAvailable(savedPhoto.canonicalPath, expectedPlantId = plantId)) {
                     chatPhotoManager.markInFlightSaveEnd(savedPhoto.canonicalPath)
-                    return@withContext Result.failure(
+                    return@withLock Result.failure(
                         ChatPhotoException.PhotoMissing("Постійний файл фотографії відсутній на диску перед записом у Room")
                     )
                 }
@@ -438,7 +474,10 @@ class FlowersRepositoryImpl(
     }
 
     override suspend fun cleanupOrphanChatPhotos(): OrphanCleanupReport = withContext(Dispatchers.IO) {
-        BackupRestoreLock.global.withOperationLock {
+        backupLock.withOperationLock {
+            if (backupLock.isRecoveryBlocked()) {
+                return@withOperationLock OrphanCleanupReport()
+            }
             chatPhotoManager.cleanupOrphanFiles(
                 fetchStoredPaths = {
                     chatAttachmentDao?.getAllStoredAttachmentPaths()?.toSet() ?: emptySet()
@@ -451,28 +490,33 @@ class FlowersRepositoryImpl(
     }
 
     override suspend fun retryPendingChatPhotoDeletions(): Int = withContext(Dispatchers.IO) {
-        chatPhotoManager.retryPendingDeletions(
-            fetchStoredPaths = {
-                chatAttachmentDao?.getAllStoredAttachmentPaths()?.toSet() ?: emptySet()
+        backupLock.withOperationLock {
+            if (backupLock.isRecoveryBlocked()) {
+                return@withOperationLock 0
             }
-        )
+            chatPhotoManager.retryPendingDeletions(
+                fetchStoredPaths = {
+                    chatAttachmentDao?.getAllStoredAttachmentPaths()?.toSet() ?: emptySet()
+                }
+            )
+        }
     }
 
     override suspend fun updateChatMessageStatus(
         messageId: Long,
         status: MessageStatus,
         errorMessage: String?
-    ): Boolean {
+    ): Boolean = backupLock.withOperationLock {
         val rows = chatMessageDao?.updateStatus(messageId, status, errorMessage) ?: 0
-        return rows > 0
+        rows > 0
     }
 
     override suspend fun saveAssistantResponse(
         userMessageId: Long,
         modelMessage: ChatMessageEntity
-    ): Long {
+    ): Long = backupLock.withOperationLock {
         val mutex = getPlantMutex(modelMessage.plantId)
-        return mutex.withLock {
+        mutex.withLock {
             if (deletedPlantIds.contains(modelMessage.plantId)) {
                 return@withLock -1L
             }
@@ -480,20 +524,22 @@ class FlowersRepositoryImpl(
         }
     }
 
-    override suspend fun beginChatMessageRetry(messageId: Long, plantId: Long): Boolean {
+    override suspend fun beginChatMessageRetry(messageId: Long, plantId: Long): Boolean = backupLock.withOperationLock {
         val rows = chatMessageDao?.beginRetryForPlant(messageId, plantId) ?: 0
-        return rows > 0
+        rows > 0
     }
 
     override suspend fun clearChatHistory(plantId: Long): Int = withContext(Dispatchers.IO) {
         val mutex = getPlantMutex(plantId)
-        val (deletedRows, filePathsToDelete) = mutex.withLock {
-            val paths = runCatching { chatAttachmentDao?.getAllFilePathsForPlant(plantId) }
-                .getOrNull()
-                .orEmpty()
-                .distinct()
-            val rows = chatMessageDao?.deleteAllForPlant(plantId) ?: 0
-            Pair(rows, paths)
+        val (deletedRows, filePathsToDelete) = backupLock.withOperationLock {
+            mutex.withLock {
+                val paths = runCatching { chatAttachmentDao?.getAllFilePathsForPlant(plantId) }
+                    .getOrNull()
+                    .orEmpty()
+                    .distinct()
+                val rows = chatMessageDao?.deleteAllForPlant(plantId) ?: 0
+                Pair(rows, paths)
+            }
         }
 
         onAfterClearDbBeforeFileDelete?.invoke(plantId)
@@ -502,22 +548,24 @@ class FlowersRepositoryImpl(
         // Безумовний deleteAllPhotosForPlant тут НЕ викликається, щоб не видалити фото нових повідомлень,
         // створених після завершення транзакції очищення Room.
         for (path in filePathsToDelete) {
-            val isReferencedByNewRecord = mutex.withLock {
-                val activePaths = runCatching { chatAttachmentDao?.getAllFilePathsForPlant(plantId) }
-                    .getOrNull()
-                    .orEmpty()
-                activePaths.any { activePath -> pathsReferToSameFile(activePath, path) }
-            }
-            if (!isReferencedByNewRecord) {
-                chatPhotoManager.deletePhotoForPlant(plantId, path)
+            backupLock.withOperationLock {
+                val isReferencedByNewRecord = mutex.withLock {
+                    val activePaths = runCatching { chatAttachmentDao?.getAllFilePathsForPlant(plantId) }
+                        .getOrNull()
+                        .orEmpty()
+                    activePaths.any { activePath -> pathsReferToSameFile(activePath, path) }
+                }
+                if (!isReferencedByNewRecord) {
+                    chatPhotoManager.deletePhotoForPlant(plantId, path)
+                }
             }
         }
         deletedRows
     }
 
-    override suspend fun recoverStaleSendingMessages(plantId: Long): Int {
+    override suspend fun recoverStaleSendingMessages(plantId: Long): Int = backupLock.withOperationLock {
         val mutex = getPlantMutex(plantId)
-        return mutex.withLock {
+        mutex.withLock {
             if (isPlantChatSending(plantId)) {
                 return@withLock 0
             }

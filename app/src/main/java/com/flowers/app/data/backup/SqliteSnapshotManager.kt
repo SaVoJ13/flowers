@@ -493,11 +493,17 @@ class SqliteSnapshotManager(
             val mutable = row.toMutableList()
             val rawPhoto = mutable[8]?.toString()
             if (!rawPhoto.isNullOrBlank()) {
-                val rel = resolver.toRelativePath(rawPhoto, PhotoScope.PLANT_OR_DIAGNOSIS)
-                    ?: throw BackupSnapshotException.SecurityViolation(
-                        "Неприпустимий шлях фото рослини у резервній копії: $rawPhoto"
-                    )
-                mutable[8] = rel
+                if (rawPhoto.trim().startsWith("content://", ignoreCase = true)) {
+                    // Історичні content:// URI не належать до локального сховища й не можуть бути перенесені;
+                    // безпечно очищуємо в null, щоб не блокувати відновлення решти колекції.
+                    mutable[8] = null
+                } else {
+                    val rel = resolver.toRelativePath(rawPhoto, PhotoScope.PLANT_OR_DIAGNOSIS)
+                        ?: throw BackupSnapshotException.SecurityViolation(
+                            "Неприпустимий шлях фото рослини у резервній копії: $rawPhoto"
+                        )
+                    mutable[8] = rel
+                }
             } else {
                 mutable[8] = null
             }
@@ -508,11 +514,15 @@ class SqliteSnapshotManager(
             val mutable = row.toMutableList()
             val rawPhoto = mutable[5]?.toString()
             if (!rawPhoto.isNullOrBlank()) {
-                val rel = resolver.toRelativePath(rawPhoto, PhotoScope.PLANT_OR_DIAGNOSIS)
-                    ?: throw BackupSnapshotException.SecurityViolation(
-                        "Неприпустимий шлях фото події догляду у резервній копії: $rawPhoto"
-                    )
-                mutable[5] = rel
+                if (rawPhoto.trim().startsWith("content://", ignoreCase = true)) {
+                    mutable[5] = null
+                } else {
+                    val rel = resolver.toRelativePath(rawPhoto, PhotoScope.PLANT_OR_DIAGNOSIS)
+                        ?: throw BackupSnapshotException.SecurityViolation(
+                            "Неприпустимий шлях фото події догляду у резервній копії: $rawPhoto"
+                        )
+                    mutable[5] = rel
+                }
             } else {
                 mutable[5] = null
             }

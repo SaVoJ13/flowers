@@ -301,12 +301,16 @@ class BackupRestoreCoordinator(
             )
 
             // Етапи 2-5 під єдиним BackupRestoreLock
+            val expectedPhotoChecksums = verifiedArchive.manifest.checksumsSha256
+                .filterKeys { it.startsWith("plants/") || it.startsWith("chat_photos/") }
+
             val restoreResult = lock.withOperationLock {
                 var journalEntry = RecoveryJournalEntry(
                     operationId = operationId,
                     state = RecoveryState.STAGING_VALIDATED,
                     stagingDirPath = stagingDir.absolutePath,
-                    rollbackDirPath = rollbackDir.absolutePath
+                    rollbackDirPath = rollbackDir.absolutePath,
+                    expectedPhotoChecksums = expectedPhotoChecksums
                 )
                 recoveryJournal.writeEntry(journalEntry)
                 faultInjector.onAfterStagingValidated()
@@ -437,15 +441,24 @@ class BackupRestoreCoordinator(
      */
     suspend fun recoverPendingOperationIfNeeded(): RecoveryOutcome = withContext(ioDispatcher) {
         if (!recoveryJournal.hasPendingJournal()) {
+            lock.clearRecoveryBlockedMode()
             return@withContext RecoveryOutcome.NothingToRecover
         }
         lock.withOperationLock {
-            recoveryJournal.recoverIfNeeded(
+            val outcome = recoveryJournal.recoverIfNeeded(
                 liveDb = liveDbProvider(),
                 sqliteManager = sqliteManager,
                 photoManager = photoManager,
                 userPreferences = userPreferences
             )
+            when (outcome) {
+                is RecoveryOutcome.NothingToRecover,
+                is RecoveryOutcome.RolledBackCleanly,
+                is RecoveryOutcome.CompletedForwardRecovery -> lock.clearRecoveryBlockedMode()
+                is RecoveryOutcome.PausedInsufficientSpace -> lock.enterRecoveryBlockedMode(outcome.message)
+                is RecoveryOutcome.Failed -> lock.enterRecoveryBlockedMode(outcome.reason)
+            }
+            outcome
         }
     }
 

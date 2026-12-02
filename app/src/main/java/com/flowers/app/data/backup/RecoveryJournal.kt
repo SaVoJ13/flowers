@@ -30,6 +30,7 @@ data class RecoveryJournalEntry(
     val rollbackDirPath: String,
     val preRestoreDigestSha256: String? = null,
     val expectedRestoreDigestSha256: String? = null,
+    val expectedPhotoChecksums: Map<String, String> = emptyMap(),
     val updatedAtEpochMs: Long = System.currentTimeMillis(),
     val lastError: String? = null
 )
@@ -176,16 +177,17 @@ class RecoveryJournal(
                     }
 
                     else -> {
-                        // Захисний сценарій: перевіряємо цілісність БД і не видаляємо потенційно цінні резервні файли
-                        val integrityOk = liveDb.query("PRAGMA integrity_check").use { c ->
-                            c.moveToFirst() && c.getString(0) == "ok"
-                        }
-                        if (integrityOk && rollbackDir.exists()) {
-                            photoManager.rollbackPhotosIdempotent(rollbackDir)
-                        }
+                        // Неоднозначний стан БД: суворо заборонено повертати старі фото або видаляти rollback/staging
+                        val integrityOk = runCatching {
+                            liveDb.query("PRAGMA integrity_check").use { c ->
+                                c.moveToFirst() && c.getString(0) == "ok"
+                            }
+                        }.getOrDefault(false)
+                        val reason = "Неоднозначний стан бази даних після збою в DB_COMMITTING (integrityOk=$integrityOk)"
+                        runCatching { writeEntry(entry.copy(lastError = reason)) }
                         RecoveryOutcome.Failed(
                             state = RecoveryState.DB_COMMITTING,
-                            reason = "Неоднозначний стан бази даних після збою в DB_COMMITTING (integrityOk=$integrityOk)"
+                            reason = reason
                         )
                     }
                 }
@@ -219,6 +221,15 @@ class RecoveryJournal(
         photoManager: PhotoSnapshotManager,
         userPreferences: UserPreferences?
     ): RecoveryOutcome {
+        val stagingValidationError = validateStagingBeforeStage4(stagingDir, entry.expectedPhotoChecksums.orEmpty())
+        if (stagingValidationError != null) {
+            runCatching { writeEntry(entry.copy(lastError = stagingValidationError)) }
+            return RecoveryOutcome.Failed(
+                state = fromState,
+                reason = stagingValidationError
+            )
+        }
+
         val stagedPhotosBytes = estimateStagedPhotosSize(stagingDir)
         val requiredBytes = stagedPhotosBytes + STAGE4_SAFETY_MARGIN_BYTES
         val availableBytes = availableBytesProvider(noBackupFilesDir)
@@ -234,12 +245,8 @@ class RecoveryJournal(
         }
 
         return try {
-            val copiedCount = if (stagingDir.exists()) {
-                photoManager.applyRestoredPhotosFromStaging(stagingDir)
-            } else {
-                0
-            }
-            if (userPreferences != null && stagingDir.exists()) {
+            val copiedCount = photoManager.applyRestoredPhotosFromStaging(stagingDir)
+            if (userPreferences != null) {
                 applyPreferencesFromStaging(stagingDir, userPreferences)
             }
             writeEntry(entry.copy(state = RecoveryState.PHOTOS_APPLIED, lastError = null))
@@ -257,9 +264,45 @@ class RecoveryJournal(
                     message = msg
                 )
             } else {
-                throw t
+                val msg = t.message ?: "Помилка завершення Етапу 4"
+                runCatching { writeEntry(entry.copy(lastError = msg)) }
+                RecoveryOutcome.Failed(state = fromState, reason = msg)
             }
         }
+    }
+
+    private fun validateStagingBeforeStage4(
+        stagingDir: File,
+        expectedPhotoChecksums: Map<String, String>
+    ): String? {
+        if (!stagingDir.exists() || !stagingDir.isDirectory || Files.isSymbolicLink(stagingDir.toPath())) {
+            return "Каталог тимчасового відновлення (staging) відсутній або пошкоджений: ${stagingDir.name}"
+        }
+        val dbFile = File(stagingDir, BackupArchiveManager.ENTRY_DATABASE)
+        if (!dbFile.exists() || !dbFile.isFile || dbFile.length() == 0L) {
+            return "У каталозі staging відсутня або пошкоджена база даних (${BackupArchiveManager.ENTRY_DATABASE})"
+        }
+        val canonicalStaging = runCatching { stagingDir.canonicalFile.toPath() }.getOrNull()
+            ?: return "Неможливо перевірити канонічний шлях staging"
+        for ((relPath, expectedSha256) in expectedPhotoChecksums) {
+            if (!BackupArchiveManager.isAllowedArchiveDataEntry(relPath)) {
+                return "Неприпустимий шлях у журналі staging: $relPath"
+            }
+            val file = File(stagingDir, relPath)
+            if (!file.exists() || !file.isFile || Files.isSymbolicLink(file.toPath())) {
+                return "У каталозі staging відсутнє очікуване фото: $relPath"
+            }
+            val canonicalFile = runCatching { file.canonicalFile.toPath() }.getOrNull()
+                ?: return "Неможливо визначити канонічний шлях фото в staging: $relPath"
+            if (!canonicalFile.startsWith(canonicalStaging)) {
+                return "Шлях фото виходить за межі staging: $relPath"
+            }
+            val actualSha256 = runCatching { BackupChecksum.sha256Hex(file) }.getOrNull()
+            if (actualSha256 == null || !actualSha256.equals(expectedSha256, ignoreCase = true)) {
+                return "Контрольна сума фото в staging не збігається: $relPath"
+            }
+        }
+        return null
     }
 
     private fun estimateStagedPhotosSize(stagingDir: File): Long {

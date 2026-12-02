@@ -2,6 +2,7 @@ package com.flowers.app.data.remote
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import com.flowers.app.data.backup.BackupRestoreLock
 import com.flowers.app.data.local.dao.CarePodDao
 import com.flowers.app.data.local.dao.CatalogDao
 import com.flowers.app.data.local.entity.CarePodEntity
@@ -287,8 +288,10 @@ class GeminiPlantService(
                     icon = "psychology"
                 )
 
-                catalogDao.insertAll(listOf(catalogEntity))
-                carePodDao.insertAll(listOf(podEntity))
+                BackupRestoreLock.global.withOperationLock {
+                    catalogDao.insertAll(listOf(catalogEntity))
+                    carePodDao.insertAll(listOf(podEntity))
+                }
 
                 return@withContext GeneratePlantResult.Success(catalogEntity, podEntity)
             } else {

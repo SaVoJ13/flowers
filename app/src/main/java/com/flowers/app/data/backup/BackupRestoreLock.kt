@@ -7,7 +7,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.file.Files
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
@@ -25,6 +27,8 @@ class BackupRestoreLock {
 
     private val mutex = Mutex()
     private val activeOperations = AtomicInteger(0)
+    private val recoveryBlocked = AtomicBoolean(false)
+    private val recoveryBlockReason = AtomicReference<String?>(null)
 
     private class LockContextElement(val owner: BackupRestoreLock) :
         AbstractCoroutineContextElement(Key) {
@@ -33,6 +37,24 @@ class BackupRestoreLock {
 
     /** Повертає `true`, якщо зараз виконується операція під цим блокуванням. */
     fun isOperationInProgress(): Boolean = activeOperations.get() > 0
+
+    /**
+     * Повертає `true`, якщо попереднє аварійне відновлення завершилося з помилкою чи нестачею місця
+     * і застосунок перебуває в безпечному режимі (фонові мутації/автозаповнення/очищення заблоковані).
+     */
+    fun isRecoveryBlocked(): Boolean = recoveryBlocked.get()
+
+    fun getRecoveryBlockReason(): String? = recoveryBlockReason.get()
+
+    fun enterRecoveryBlockedMode(reason: String) {
+        recoveryBlockReason.set(reason)
+        recoveryBlocked.set(true)
+    }
+
+    fun clearRecoveryBlockedMode() {
+        recoveryBlocked.set(false)
+        recoveryBlockReason.set(null)
+    }
 
     /**
      * Виконує [block] під ексклюзивним блокуванням резервного копіювання/відновлення.

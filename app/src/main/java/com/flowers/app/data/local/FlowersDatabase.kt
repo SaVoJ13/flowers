@@ -89,6 +89,9 @@ abstract class FlowersDatabase : RoomDatabase() {
             CoroutineScope(Dispatchers.IO).launch {
                 try {
                     BackupRestoreLock.global.withOperationLock {
+                        if (BackupRestoreLock.global.isRecoveryBlocked()) {
+                            return@withOperationLock
+                        }
                         val database = getInstance(context)
                         val gson = Gson()
 

@@ -6,7 +6,9 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.flowers.app.data.image.AppPhotoPathResolver
+import com.flowers.app.data.image.ChatPhotoManager
 import com.flowers.app.data.local.FlowersDatabase
+import com.flowers.app.data.repository.FlowersRepositoryImpl
 import com.flowers.app.data.local.entity.CareEventEntity
 import com.flowers.app.data.local.entity.CarePodEntity
 import com.flowers.app.data.local.entity.CatalogPlantEntity
@@ -516,5 +518,189 @@ class RoomBackupRestoreInstrumentedTest {
         assertTrue(restoreRes.isFailure)
         assertTrue(restoreRes.exceptionOrNull() is InsufficientStorageException)
         assertNotNull(db.plantDao().getPlantById(3L))
+    }
+
+    @Test
+    fun missingOrCorruptedStagingInDbCommitted_failsSafelyWithoutDeletingRollbackOrJournal() = runBlocking {
+        seedRichCollection(plantId = 22L, plantName = "Нова Алоказія", photoBytes = byteArrayOf(7, 7, 7))
+        val coordinator = createCoordinator()
+        val out = ByteArrayOutputStream()
+        coordinator.exportBackup(out).getOrThrow()
+        val archiveBytes = out.toByteArray()
+
+        clearAllLiveData()
+        seedRichCollection(plantId = 1L, plantName = "Стара Папороть", photoBytes = byteArrayOf(1, 1, 1))
+
+        val crashRes = coordinator.restoreBackup(
+            ByteArrayInputStream(archiveBytes),
+            faultInjector = object : BackupFaultInjector {
+                override fun failAfterRestoredPhotosCount(): Int = 1
+            }
+        )
+        assertTrue(crashRes.getOrNull() is BackupRestoreResult.PausedInsufficientSpace)
+        val journal = RecoveryJournal(noBackupDir)
+        val entry = journal.readEntry()!!
+        assertEquals(RecoveryState.DB_COMMITTED, entry.state)
+        assertTrue(entry.expectedPhotoChecksums.isNotEmpty())
+
+        // 1) Пошкоджуємо одне фото в staging -> Failed, rollback і журнал збережені
+        val stagedPlantPhoto = File(entry.stagingDirPath, "plants/plant_22.jpg")
+        assertTrue(stagedPlantPhoto.exists())
+        stagedPlantPhoto.writeBytes(byteArrayOf(99, 99, 99))
+
+        val corruptedOutcome = coordinator.recoverPendingOperationIfNeeded()
+        assertTrue(corruptedOutcome is RecoveryOutcome.Failed)
+        assertTrue(lock.isRecoveryBlocked())
+        assertTrue(journal.hasPendingJournal())
+        assertTrue(File(entry.rollbackDirPath, "plants/plant_1.jpg").exists())
+
+        // 2) Повністю видаляємо stagingDir -> теж Failed, rollback і журнал збережені, PHOTOS_APPLIED НЕ виставляється
+        File(entry.stagingDirPath).deleteRecursively()
+        val missingOutcome = coordinator.recoverPendingOperationIfNeeded()
+        assertTrue(missingOutcome is RecoveryOutcome.Failed)
+        assertTrue(lock.isRecoveryBlocked())
+        assertEquals(RecoveryState.DB_COMMITTED, journal.readEntry()?.state)
+        assertTrue(File(entry.rollbackDirPath, "plants/plant_1.jpg").exists())
+    }
+
+    @Test
+    fun ambiguousDbCommitting_entersSafeModeAndDoesNotOverwriteDbWithOldPhotos() = runBlocking {
+        seedRichCollection(plantId = 1L, plantName = "Поточна Рослина", photoBytes = byteArrayOf(1, 2, 3))
+        val rollbackDir = BackupRestoreLock.createRollbackPhotosDir(noBackupDir, "ambig-op")
+        val stagingDir = BackupRestoreLock.allocateRestoreStagingDir(noBackupDir, "ambig-op").apply { mkdirs() }
+        File(rollbackDir, "plants").apply { mkdirs() }
+        File(rollbackDir, "plants/old_only.jpg").writeBytes(byteArrayOf(4, 5, 6))
+
+        val journal = RecoveryJournal(noBackupDir)
+        journal.writeEntry(
+            RecoveryJournalEntry(
+                operationId = "ambig-op",
+                state = RecoveryState.DB_COMMITTING,
+                stagingDirPath = stagingDir.absolutePath,
+                rollbackDirPath = rollbackDir.absolutePath,
+                preRestoreDigestSha256 = "0000000000000000000000000000000000000000000000000000000000000000",
+                expectedRestoreDigestSha256 = "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            )
+        )
+
+        val coordinator = createCoordinator()
+        val outcome = coordinator.recoverPendingOperationIfNeeded()
+        assertTrue(outcome is RecoveryOutcome.Failed)
+        assertTrue(lock.isRecoveryBlocked())
+        // Старі фото НЕ повернуто в filesDir, rollbackDir і журнал збережені
+        assertFalse(File(filesDir, "plants/old_only.jpg").exists())
+        assertTrue(File(rollbackDir, "plants/old_only.jpg").exists())
+        assertTrue(journal.hasPendingJournal())
+
+        // У безпечному режимі cleanupOrphanChatPhotos не чіпає файли
+        val repo = FlowersRepositoryImpl(
+            plantDao = db.plantDao(),
+            careEventDao = db.careEventDao(),
+            catalogDao = db.catalogDao(),
+            carePodDao = db.carePodDao(),
+            context = context,
+            chatMessageDao = db.chatMessageDao(),
+            chatAttachmentDao = db.chatAttachmentDao(),
+            chatPhotoManager = ChatPhotoManager(filesDir, context),
+            backupLock = lock
+        )
+        val cleanupReport = repo.cleanupOrphanChatPhotos()
+        assertEquals(0, cleanupReport.deletedFilesCount)
+        assertTrue(File(filesDir, "chat_photos/plant_1/chat_1.jpg").exists())
+    }
+
+    @Test
+    fun realRepositoryConcurrentMutations_respectBackupRestoreLockAndDoNotDeadlock() = runBlocking {
+        seedRichCollection(plantId = 15L, plantName = "Базова Рослина")
+        val repo = FlowersRepositoryImpl(
+            plantDao = db.plantDao(),
+            careEventDao = db.careEventDao(),
+            catalogDao = db.catalogDao(),
+            carePodDao = db.carePodDao(),
+            context = context,
+            chatMessageDao = db.chatMessageDao(),
+            chatAttachmentDao = db.chatAttachmentDao(),
+            chatPhotoManager = ChatPhotoManager(filesDir, context),
+            backupLock = lock
+        )
+
+        val coordinator = createCoordinator()
+        val exportOut = ByteArrayOutputStream()
+        val phaseBMutationDone = AtomicBoolean(false)
+
+        val exportJob = async {
+            coordinator.exportBackup(
+                outputStream = exportOut,
+                faultInjector = object : BackupFaultInjector {
+                    override suspend fun onPhaseBStarted() {
+                        // Реальні операції репозиторію під час Фази B не блокуються й не викликають deadlock
+                        val newId = repo.insertPlant(PlantEntity(customName = "Паралельна з Репозиторію"))
+                        repo.performWatering(db.plantDao().getPlantById(newId)!!, "Паралельний полив")
+                        val userMsgId = repo.insertChatMessage(
+                            ChatMessageEntity(
+                                plantId = 15L,
+                                role = MessageRole.USER,
+                                content = "Запит у Фазі B",
+                                status = MessageStatus.SENDING
+                            )
+                        )
+                        repo.saveAssistantResponse(
+                            userMessageId = userMsgId,
+                            modelMessage = ChatMessageEntity(
+                                plantId = 15L,
+                                role = MessageRole.MODEL,
+                                content = "Порада під час Фази B",
+                                status = MessageStatus.SENT
+                            )
+                        )
+                        phaseBMutationDone.set(true)
+                    }
+                }
+            )
+        }
+
+        val exportResult = exportJob.await().getOrThrow()
+        assertTrue(phaseBMutationDone.get())
+        // Архів містить консистентний знімок Фази А (1 рослина, 1 повідомлення)
+        assertEquals(1, exportResult.manifest.counts.plants)
+        assertEquals(1, exportResult.manifest.counts.chatMessages)
+        // Жива БД містить усі нові паралельні записи репозиторію
+        assertEquals(2, db.plantDao().getAllActivePlants().first().size)
+        assertEquals(3, db.chatMessageDao().getMessages(15L).size)
+    }
+
+    @Test
+    fun legacyContentUris_areSafelyClearedDuringRestoreWithoutRejectingCollection() = runBlocking {
+        seedRichCollection(plantId = 44L, plantName = "Рослина з content URI")
+        db.plantDao().updatePlant(
+            db.plantDao().getPlantById(44L)!!.copy(photoUri = "content://media/external/images/media/999")
+        )
+        db.careEventDao().insertEvent(
+            CareEventEntity(
+                id = 244L,
+                plantId = 44L,
+                eventType = "WATER",
+                photoUri = "content://com.android.providers.media.documents/document/image%3A123"
+            )
+        )
+
+        val coordinator = createCoordinator()
+        val out = ByteArrayOutputStream()
+        coordinator.exportBackup(out).getOrThrow()
+        val archiveBytes = out.toByteArray()
+
+        clearAllLiveData()
+        val restoreResult = coordinator.restoreBackup(
+            ByteArrayInputStream(archiveBytes),
+            archiveSizeBytes = archiveBytes.size.toLong()
+        ).getOrThrow() as BackupRestoreResult.Success
+
+        assertEquals(1, restoreResult.restoredCounts.plants)
+        val restored = db.plantDao().getPlantById(44L)!!
+        assertEquals("Рослина з content URI", restored.customName)
+        assertNull(restored.photoUri)
+        val restoredEvents = db.careEventDao().getEventsForPlant(44L).first()
+        assertNull(restoredEvents.first { it.id == 244L }.photoUri)
+        assertEquals("plants/diag_44.jpg", restoredEvents.first { it.id == 201L }.photoUri)
     }
 }

@@ -1,0 +1,233 @@
+package com.flowers.app.ui.backup
+
+import android.content.Context
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.flowers.app.data.backup.BackupArchiveException
+import com.flowers.app.data.backup.BackupPreviewInfo
+import com.flowers.app.data.backup.BackupRestoreCoordinator
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+sealed class BackupDialogState {
+    data object None : BackupDialogState()
+    data object ExportConfig : BackupDialogState()
+    data class InspectingArchive(val fileName: String) : BackupDialogState()
+    data class PasswordPrompt(
+        val fileName: String,
+        val errorMessage: String? = null
+    ) : BackupDialogState()
+
+    data class PreviewConfirmation(
+        val fileName: String,
+        val previewInfo: BackupPreviewInfo
+    ) : BackupDialogState()
+
+    data class InspectionError(val message: String) : BackupDialogState()
+}
+
+data class BackupScreenUiState(
+    val dialogState: BackupDialogState = BackupDialogState.None,
+    val operationState: BackupOperationState = BackupOperationState.Idle
+)
+
+/**
+ * ViewModel для секції резервного копіювання в Налаштуваннях.
+ *
+ * - Пароль тимчасово зберігається виключно в приватному [CharArray] (не в `UiState`/`SavedStateHandle`)
+ *   та занулюється одразу після передачі в операцію, скасування SAF або в `onCleared()`.
+ * - Попередній перегляд (`inspectBackupForPreview`) виконується в `viewModelScope` без зміни живих даних,
+ *   а фінальний експорт і відновлення передаються в [BackupSessionManager] (`applicationScope`).
+ */
+class BackupViewModel(
+    private val context: Context,
+    private val sessionManager: BackupSessionManager,
+    private val coordinatorProvider: () -> BackupRestoreCoordinator
+) : ViewModel() {
+
+    private val _dialogState = MutableStateFlow<BackupDialogState>(BackupDialogState.None)
+    val uiState: StateFlow<BackupScreenUiState> = combine(
+        _dialogState,
+        sessionManager.operationState
+    ) { dialog, op ->
+        BackupScreenUiState(dialogState = dialog, operationState = op)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = BackupScreenUiState(
+            dialogState = _dialogState.value,
+            operationState = sessionManager.operationState.value
+        )
+    )
+
+    private var pendingExportPassword: CharArray? = null
+    private var pendingRestoreUri: Uri? = null
+    private var pendingRestoreFileName: String = "backup.flwbak"
+    private var pendingPreviewInfo: BackupPreviewInfo? = null
+
+    fun openExportDialog() {
+        _dialogState.value = BackupDialogState.ExportConfig
+    }
+
+    fun dismissDialog() {
+        clearPendingExportPassword()
+        discardPendingPreviewIfAny()
+        pendingRestoreUri = null
+        _dialogState.value = BackupDialogState.None
+        sessionManager.clearOperationState()
+    }
+
+    fun prepareExportPassword(password: CharArray?) {
+        clearPendingExportPassword()
+        pendingExportPassword = password?.copyOf()
+        password?.fill('\u0000')
+    }
+
+    fun onExportDestinationPicked(uri: Uri?) {
+        val pw = pendingExportPassword
+        pendingExportPassword = null
+        if (uri == null) {
+            pw?.fill('\u0000')
+            _dialogState.value = BackupDialogState.None
+            return
+        }
+        _dialogState.value = BackupDialogState.None
+        sessionManager.startExport(uri, pw)
+    }
+
+    fun onRestoreArchivePicked(uri: Uri?) {
+        if (uri == null) return
+        discardPendingPreviewIfAny()
+        pendingRestoreUri = uri
+        pendingRestoreFileName = sessionManager.queryDisplayName(uri)
+        inspectSelectedArchive(password = null)
+    }
+
+    fun submitRestorePassword(password: CharArray) {
+        val copy = password.copyOf()
+        password.fill('\u0000')
+        inspectSelectedArchive(password = copy)
+    }
+
+    fun confirmRestoreFromPreview() {
+        val preview = pendingPreviewInfo ?: return
+        pendingPreviewInfo = null
+        pendingRestoreUri = null
+        _dialogState.value = BackupDialogState.None
+        sessionManager.startRestoreFromValidatedStaging(preview)
+    }
+
+    fun dismissOperationResult() {
+        sessionManager.clearOperationState()
+    }
+
+    private fun inspectSelectedArchive(password: CharArray?) {
+        val uri = pendingRestoreUri ?: run {
+            password?.fill('\u0000')
+            return
+        }
+        val fileName = pendingRestoreFileName
+        _dialogState.value = BackupDialogState.InspectingArchive(fileName)
+
+        viewModelScope.launch {
+            try {
+                val sizeBytes = sessionManager.queryUriSizeBytes(uri)
+                val stream = context.contentResolver.openInputStream(uri)
+                    ?: throw IllegalStateException("Не вдалося відкрити вибраний файл")
+
+                val result = stream.use { input ->
+                    coordinatorProvider().inspectBackupForPreview(
+                        inputStream = input,
+                        archiveSizeBytes = sizeBytes,
+                        password = password
+                    )
+                }
+
+                result.fold(
+                    onSuccess = { preview ->
+                        discardPendingPreviewIfAny()
+                        pendingPreviewInfo = preview
+                        _dialogState.value = BackupDialogState.PreviewConfirmation(
+                            fileName = fileName,
+                            previewInfo = preview
+                        )
+                    },
+                    onFailure = { error ->
+                        when (error) {
+                            is BackupArchiveException.PasswordRequired -> {
+                                _dialogState.value = BackupDialogState.PasswordPrompt(
+                                    fileName = fileName,
+                                    errorMessage = null
+                                )
+                            }
+
+                            is BackupArchiveException.AuthenticationFailed -> {
+                                _dialogState.value = BackupDialogState.PasswordPrompt(
+                                    fileName = fileName,
+                                    errorMessage = "Неправильний пароль або пошкоджений зашифрований файл"
+                                )
+                            }
+
+                            else -> {
+                                pendingRestoreUri = null
+                                _dialogState.value = BackupDialogState.InspectionError(
+                                    error.message ?: "Не вдалося перевірити резервну копію"
+                                )
+                            }
+                        }
+                    }
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                pendingRestoreUri = null
+                _dialogState.value = BackupDialogState.InspectionError(
+                    t.message ?: "Помилка читання резервної копії"
+                )
+            } finally {
+                password?.fill('\u0000')
+            }
+        }
+    }
+
+    private fun clearPendingExportPassword() {
+        pendingExportPassword?.fill('\u0000')
+        pendingExportPassword = null
+    }
+
+    private fun discardPendingPreviewIfAny() {
+        pendingPreviewInfo?.let { preview ->
+            sessionManager.discardPreviewStagingAsync(preview)
+            pendingPreviewInfo = null
+        }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        clearPendingExportPassword()
+        discardPendingPreviewIfAny()
+        pendingRestoreUri = null
+    }
+
+    class Factory(
+        private val context: Context,
+        private val sessionManager: BackupSessionManager,
+        private val coordinatorProvider: () -> BackupRestoreCoordinator
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return BackupViewModel(
+                context = context.applicationContext,
+                sessionManager = sessionManager,
+                coordinatorProvider = coordinatorProvider
+            ) as T
+        }
+    }
+}

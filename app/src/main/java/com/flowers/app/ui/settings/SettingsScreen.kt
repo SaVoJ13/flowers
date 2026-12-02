@@ -21,14 +21,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -36,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,11 +58,23 @@ import com.flowers.app.BuildConfig
 import com.flowers.app.data.preferences.UserPreferences
 import com.flowers.app.data.worker.NotificationHelper
 import com.flowers.app.data.worker.ReminderScheduler
+import com.flowers.app.ui.backup.BackupDialogState
+import com.flowers.app.ui.backup.BackupExportDialog
+import com.flowers.app.ui.backup.BackupOperationState
+import com.flowers.app.ui.backup.BackupPasswordPromptDialog
+import com.flowers.app.ui.backup.BackupPreviewDialog
+import com.flowers.app.ui.backup.BackupProgressDialog
+import com.flowers.app.ui.backup.BackupResultDialog
+import com.flowers.app.ui.backup.BackupViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    userPreferences: UserPreferences
+    userPreferences: UserPreferences,
+    backupViewModel: BackupViewModel? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -251,6 +267,10 @@ fun SettingsScreen(
                 }
             }
 
+            if (backupViewModel != null) {
+                BackupSettingsSection(backupViewModel = backupViewModel)
+            }
+
             // 5. App info
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -286,5 +306,175 @@ private fun openNotificationSettings(context: Context) {
         context.startActivity(notificationIntent)
     }.onFailure {
         runCatching { context.startActivity(fallbackIntent) }
+    }
+}
+
+@Composable
+private fun BackupSettingsSection(
+    backupViewModel: BackupViewModel
+) {
+    val uiState by backupViewModel.uiState.collectAsState()
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        backupViewModel.onExportDestinationPicked(uri)
+    }
+
+    val restoreLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        backupViewModel.onRestoreArchivePicked(uri)
+    }
+
+    val isOperationBusy = uiState.operationState is BackupOperationState.Exporting ||
+        uiState.operationState is BackupOperationState.Restoring
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("card_backup_restore"),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.CloudUpload, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = "Резервна копія",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = "Локально або через Google Drive (Android SAF)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "Збережіть усю колекцію, історію догляду, фотографії та чати в один файл або відновіть їх на новому пристрої.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = { backupViewModel.openExportDialog() },
+                enabled = !isOperationBusy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("btn_create_backup")
+            ) {
+                Text("Створити резервну копію")
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { restoreLauncher.launch(arrayOf("*/*")) },
+                enabled = !isOperationBusy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("btn_restore_backup")
+            ) {
+                Text("Відновити резервну копію")
+            }
+        }
+    }
+
+    when (val dialog = uiState.dialogState) {
+        BackupDialogState.None -> Unit
+        BackupDialogState.ExportConfig -> {
+            BackupExportDialog(
+                onDismiss = { backupViewModel.dismissDialog() },
+                onConfirmAndPickLocation = { password ->
+                    backupViewModel.prepareExportPassword(password)
+                    val dateStamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                    exportLauncher.launch("flowers_backup_$dateStamp.flwbak")
+                }
+            )
+        }
+        is BackupDialogState.InspectingArchive -> {
+            BackupProgressDialog(
+                title = "Перевірка резервної копії",
+                subtitle = "Перевіряємо цілісність файлу ${dialog.fileName}...",
+                indeterminate = true
+            )
+        }
+        is BackupDialogState.PasswordPrompt -> {
+            BackupPasswordPromptDialog(
+                fileName = dialog.fileName,
+                errorMessage = dialog.errorMessage,
+                onDismiss = { backupViewModel.dismissDialog() },
+                onSubmitPassword = { chars -> backupViewModel.submitRestorePassword(chars) }
+            )
+        }
+        is BackupDialogState.PreviewConfirmation -> {
+            BackupPreviewDialog(
+                fileName = dialog.fileName,
+                previewInfo = dialog.previewInfo,
+                onCancel = { backupViewModel.dismissDialog() },
+                onConfirmReplaceAndRestore = { backupViewModel.confirmRestoreFromPreview() }
+            )
+        }
+        is BackupDialogState.InspectionError -> {
+            BackupResultDialog(
+                title = "Неможливо відкрити копію",
+                message = dialog.message,
+                isError = true,
+                onDismiss = { backupViewModel.dismissDialog() }
+            )
+        }
+    }
+
+    when (val op = uiState.operationState) {
+        BackupOperationState.Idle -> Unit
+        is BackupOperationState.Exporting -> {
+            val subtitle = when {
+                op.isEncryptingPhase -> "Шифруємо та записуємо архів..."
+                op.totalEntries > 0 -> "Зберігаємо базу та фотографії... (${op.processedEntries} / ${op.totalEntries})"
+                else -> "Готуємо знімок бази даних і фотографій..."
+            }
+            BackupProgressDialog(
+                title = "Створення резервної копії",
+                subtitle = subtitle,
+                processed = op.processedEntries,
+                total = op.totalEntries,
+                indeterminate = op.isEncryptingPhase || op.totalEntries <= 0
+            )
+        }
+        is BackupOperationState.ExportSuccess -> {
+            BackupResultDialog(
+                title = "Резервну копію створено",
+                message = "Збережено рослин: ${op.manifest.counts.plants}, подій догляду: ${op.manifest.counts.careEvents}, фотографій: ${op.stagedPhotosCount}.",
+                isError = false,
+                onDismiss = { backupViewModel.dismissOperationResult() }
+            )
+        }
+        is BackupOperationState.Restoring -> {
+            BackupProgressDialog(
+                title = "Відновлення даних",
+                subtitle = op.message,
+                indeterminate = true
+            )
+        }
+        is BackupOperationState.RestoreSuccess -> {
+            BackupResultDialog(
+                title = "Дані відновлено",
+                message = "Успішно відновлено рослин: ${op.restoredCounts.plants}, подій догляду: ${op.restoredCounts.careEvents}, фотографій: ${op.restoredPhotosCount}.",
+                isError = false,
+                onDismiss = { backupViewModel.dismissOperationResult() }
+            )
+        }
+        is BackupOperationState.Error -> {
+            BackupResultDialog(
+                title = "Помилка резервного копіювання",
+                message = op.message,
+                isError = true,
+                onDismiss = { backupViewModel.dismissOperationResult() }
+            )
+        }
     }
 }

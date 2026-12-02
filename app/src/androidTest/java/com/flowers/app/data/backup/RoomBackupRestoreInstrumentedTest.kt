@@ -1026,4 +1026,45 @@ class RoomBackupRestoreInstrumentedTest {
         assertTrue(secondAttempt.isFailure)
         assertFalse(secondAttempt.exceptionOrNull() is ConcurrentBackupOperationException)
     }
+
+    @Test
+    fun inspectBackupForPreview_isZeroMutationUntilConfirmed_andDiscardDeletesStaging() = runBlocking {
+        seedRichCollection(plantId = 31L, plantName = "Архівна Фіалка")
+        val coordinator = createCoordinator()
+        val out = ByteArrayOutputStream()
+        coordinator.exportBackup(out, password = "PreviewPass".toCharArray()).getOrThrow()
+        val archiveBytes = out.toByteArray()
+
+        clearAllLiveData()
+        seedRichCollection(plantId = 2L, plantName = "Поточна Бегонія")
+
+        // 1) Попередній перегляд не змінює живу БД/фото і не створює RecoveryJournal
+        val previewInfo = coordinator.inspectBackupForPreview(
+            inputStream = ByteArrayInputStream(archiveBytes),
+            archiveSizeBytes = archiveBytes.size.toLong(),
+            password = "PreviewPass".toCharArray()
+        ).getOrThrow()
+
+        assertTrue(previewInfo.stagingDir.exists())
+        assertFalse(RecoveryJournal(noBackupDir).hasPendingJournal())
+        assertNotNull(db.plantDao().getPlantById(2L))
+        assertNull(db.plantDao().getPlantById(31L))
+
+        // 2) Скасування видаляє тимчасовий staging без змін живої колекції
+        coordinator.discardPreviewStaging(previewInfo)
+        assertFalse(previewInfo.stagingDir.exists())
+        assertNotNull(db.plantDao().getPlantById(2L))
+
+        // 3) Повторний preview + підтвердження виконує повне відновлення
+        val previewConfirmed = coordinator.inspectBackupForPreview(
+            inputStream = ByteArrayInputStream(archiveBytes),
+            archiveSizeBytes = archiveBytes.size.toLong(),
+            password = "PreviewPass".toCharArray()
+        ).getOrThrow()
+        val restoreRes = coordinator.restoreFromValidatedStaging(previewConfirmed).getOrThrow()
+        assertTrue(restoreRes is BackupRestoreResult.Success)
+        assertNotNull(db.plantDao().getPlantById(31L))
+        assertNull(db.plantDao().getPlantById(2L))
+        assertFalse(previewConfirmed.stagingDir.exists())
+    }
 }

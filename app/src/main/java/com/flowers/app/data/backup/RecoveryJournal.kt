@@ -52,7 +52,11 @@ sealed class RecoveryOutcome {
         val message: String
     ) : RecoveryOutcome()
 
-    data class Failed(val state: RecoveryState, val reason: String) : RecoveryOutcome()
+    data class Failed(
+        val state: RecoveryState,
+        val reason: String,
+        val isDbReadable: Boolean = false
+    ) : RecoveryOutcome()
 }
 
 /**
@@ -255,7 +259,8 @@ class RecoveryJournal(
                         runCatching { writeEntry(entry.copy(lastError = reason)) }
                         RecoveryOutcome.Failed(
                             state = RecoveryState.DB_COMMITTING,
-                            reason = reason
+                            reason = reason,
+                            isDbReadable = integrityOk
                         )
                     }
                 }
@@ -294,7 +299,8 @@ class RecoveryJournal(
             runCatching { writeEntry(entry.copy(lastError = stagingValidationError)) }
             return RecoveryOutcome.Failed(
                 state = fromState,
-                reason = stagingValidationError
+                reason = stagingValidationError,
+                isDbReadable = true
             )
         }
 
@@ -334,7 +340,7 @@ class RecoveryJournal(
             } else {
                 val msg = t.message ?: "Помилка завершення Етапу 4"
                 runCatching { writeEntry(entry.copy(lastError = msg)) }
-                RecoveryOutcome.Failed(state = fromState, reason = msg)
+                RecoveryOutcome.Failed(state = fromState, reason = msg, isDbReadable = true)
             }
         }
     }

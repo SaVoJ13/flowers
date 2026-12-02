@@ -1,0 +1,124 @@
+package com.flowers.app.ui.backup
+
+import com.flowers.app.data.backup.BackupRestoreLock
+import com.flowers.app.data.backup.RecoveryOutcome
+import com.flowers.app.data.backup.RecoveryState
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class StartupRecoveryCoordinatorTest {
+
+    @Test
+    fun onApplicationCreate_withoutJournal_startsReadyImmediately() = runTest {
+        val lock = BackupRestoreLock()
+        var bgCalls = 0
+        val coord = StartupRecoveryCoordinator(
+            scope = TestScope(StandardTestDispatcher(testScheduler)),
+            lock = lock,
+            recoverAction = { RecoveryOutcome.NothingToRecover },
+            onReadyBackgroundWork = { bgCalls++ }
+        )
+
+        coord.onApplicationCreate(hasPendingJournal = false)
+
+        assertEquals(StartupRecoveryState.Ready, coord.state.value)
+        assertFalse(lock.isRecoveryBlocked())
+        assertEquals(1, bgCalls)
+    }
+
+    @Test
+    fun onApplicationCreate_withJournal_blocksImmediatelyThenRecoversAsync() = runTest {
+        val lock = BackupRestoreLock()
+        val gate = CompletableDeferred<Unit>()
+        var bgCalls = 0
+
+        val coord = StartupRecoveryCoordinator(
+            scope = this,
+            lock = lock,
+            recoverAction = {
+                gate.await()
+                RecoveryOutcome.CompletedForwardRecovery(RecoveryState.DB_COMMITTED, restoredPhotosCount = 3)
+            },
+            onReadyBackgroundWork = { bgCalls++ }
+        )
+
+        coord.onApplicationCreate(hasPendingJournal = true)
+
+        assertEquals(StartupRecoveryState.Recovering, coord.state.value)
+        assertTrue(lock.isRecoveryBlocked())
+        assertEquals(0, bgCalls)
+
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(StartupRecoveryState.Ready, coord.state.value)
+        assertFalse(lock.isRecoveryBlocked())
+        assertEquals(1, bgCalls)
+    }
+
+    @Test
+    fun liveDbProviderCrash_transitionsToCriticalSafeModeWithoutReading() = runTest {
+        val lock = BackupRestoreLock()
+        var bgCalls = 0
+        val coord = StartupRecoveryCoordinator(
+            scope = this,
+            lock = lock,
+            recoverAction = { throw IllegalStateException("Cannot open corrupted SQLite") },
+            onReadyBackgroundWork = { bgCalls++ }
+        )
+
+        coord.onApplicationCreate(hasPendingJournal = true)
+        advanceUntilIdle()
+
+        val state = coord.state.value as StartupRecoveryState.SafeMode
+        assertTrue(state.reason is SafeModeReason.CriticalJournalOrDbFailure)
+        assertFalse(state.reason.isDbReadable)
+        assertTrue(lock.isRecoveryBlocked())
+        assertEquals(0, bgCalls)
+    }
+
+    @Test
+    fun inSessionSyncWithLockState_andRetry_transitionsToSafeModeThenReady() = runTest {
+        val lock = BackupRestoreLock()
+        var shouldSucceed = false
+        var bgCalls = 0
+        val coord = StartupRecoveryCoordinator(
+            scope = this,
+            lock = lock,
+            recoverAction = {
+                if (shouldSucceed) {
+                    RecoveryOutcome.CompletedForwardRecovery(RecoveryState.DB_COMMITTED)
+                } else {
+                    RecoveryOutcome.PausedInsufficientSpace(100L, 10L, "Мало місця")
+                }
+            },
+            onReadyBackgroundWork = { bgCalls++ }
+        )
+
+        coord.onApplicationCreate(hasPendingJournal = false)
+        assertEquals(1, bgCalls)
+
+        lock.enterRecoveryBlockedMode("Потрібно 50 МБ")
+        coord.syncWithLockState(insufficientSpaceRequiredBytes = 50L * 1024L * 1024L, insufficientSpaceAvailableBytes = 1024L)
+
+        val safeState = coord.state.value as StartupRecoveryState.SafeMode
+        assertTrue(safeState.reason is SafeModeReason.InsufficientSpace)
+
+        shouldSucceed = true
+        coord.retryRecovery()
+        advanceUntilIdle()
+
+        assertEquals(StartupRecoveryState.Ready, coord.state.value)
+        assertFalse(lock.isRecoveryBlocked())
+        assertEquals(1, bgCalls) // onReadyBackgroundWork не дублюється
+    }
+}

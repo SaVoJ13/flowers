@@ -29,6 +29,18 @@ data class BackupExportResult(
 )
 
 /**
+ * Результат попередньої верифікації архіву для показу користувачу перед відновленням (Zero-Mutation).
+ */
+data class BackupPreviewInfo(
+    val operationId: String,
+    val manifest: BackupManifest,
+    val snapshotInfo: SqliteSnapshotInfo,
+    val stagingDir: File,
+    val wasEncrypted: Boolean,
+    val archiveSizeBytes: Long
+)
+
+/**
  * Результат відновлення резервної копії.
  */
 sealed class BackupRestoreResult {
@@ -89,9 +101,7 @@ class BackupRestoreCoordinator(
     private val sqliteManager: SqliteSnapshotManager = SqliteSnapshotManager(),
     private val resolver: AppPhotoPathResolver = AppPhotoPathResolver(filesDir),
     private val photoManager: PhotoSnapshotManager = PhotoSnapshotManager(filesDir, noBackupFilesDir, resolver),
-    private val archiveManager: BackupArchiveManager = BackupArchiveManager(
-        workDir = BackupRestoreLock.resolveBackupWorkDir(noBackupFilesDir)
-    ),
+    archiveManager: BackupArchiveManager? = null,
     private val recoveryJournal: RecoveryJournal = RecoveryJournal(noBackupFilesDir),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val clock: () -> Long = { System.currentTimeMillis() },
@@ -100,6 +110,11 @@ class BackupRestoreCoordinator(
         runCatching { StatFs(target.absolutePath).availableBytes }.getOrDefault(Long.MAX_VALUE)
     }
 ) {
+    private val resolvedArchiveManager: BackupArchiveManager by lazy {
+        archiveManager ?: BackupArchiveManager(
+            workDir = BackupRestoreLock.resolveBackupWorkDir(noBackupFilesDir)
+        )
+    }
     private val restoreInFlight = AtomicBoolean(false)
 
     constructor(
@@ -198,7 +213,7 @@ class BackupRestoreCoordinator(
                 )
             )
 
-            val writtenManifest = archiveManager.writeBackupArchive(
+            val writtenManifest = resolvedArchiveManager.writeBackupArchive(
                 manifest = manifest,
                 archiveFiles = phaseAResult.archiveFiles,
                 output = outputStream,
@@ -242,6 +257,154 @@ class BackupRestoreCoordinator(
     }
 
     /**
+     * Виконує лише Етап 1 (розпакування та повну верифікацію архіву в ізольованому staging)
+     * для попереднього перегляду користувачем (Zero-Mutation: жива БД, фото та журнал не змінюються).
+     */
+    suspend fun inspectBackupForPreview(
+        inputStream: InputStream,
+        archiveSizeBytes: Long = -1L,
+        password: CharArray? = null,
+        onProgress: ((processedEntries: Int) -> Unit)? = null
+    ): Result<BackupPreviewInfo> = withContext(ioDispatcher) {
+        val operationId = BackupRestoreLock.newOperationId()
+        var stagingDirForCleanup: File? = null
+        try {
+            if (recoveryJournal.hasPendingJournal()) {
+                return@withContext Result.failure(
+                    IllegalStateException("Виявлено незавершений журнал відновлення. Спершу завершіть аварійне відновлення.")
+                )
+            }
+            val stagingDir = BackupRestoreLock.allocateRestoreStagingDir(noBackupFilesDir, operationId)
+            stagingDirForCleanup = stagingDir
+
+            val requiredBytes = estimateRestoreNeededBytes(archiveSizeBytes)
+            val available = availableBytesProvider(noBackupFilesDir)
+            if (available < requiredBytes) {
+                return@withContext Result.failure(
+                    InsufficientStorageException(requiredBytes = requiredBytes, availableBytes = available)
+                )
+            }
+
+            val prepared = prepareVerifiedStaging(
+                inputStream = inputStream,
+                stagingDir = stagingDir,
+                requiredBytes = requiredBytes,
+                password = password,
+                onProgress = onProgress
+            )
+            Result.success(
+                BackupPreviewInfo(
+                    operationId = operationId,
+                    manifest = prepared.verifiedArchive.manifest,
+                    snapshotInfo = prepared.snapshotInfo,
+                    stagingDir = stagingDir,
+                    wasEncrypted = prepared.verifiedArchive.wasEncrypted,
+                    archiveSizeBytes = archiveSizeBytes
+                )
+            )
+        } catch (t: Throwable) {
+            stagingDirForCleanup?.let { dir ->
+                BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, dir)
+            }
+            if (RecoveryJournal.isInsufficientSpaceError(t) && t !is InsufficientStorageException) {
+                Result.failure(
+                    InsufficientStorageException(
+                        requiredBytes = estimateRestoreNeededBytes(archiveSizeBytes),
+                        availableBytes = availableBytesProvider(noBackupFilesDir),
+                        cause = t
+                    )
+                )
+            } else {
+                Result.failure(t)
+            }
+        }
+    }
+
+    /**
+     * Безпечно видаляє тимчасовий staging попереднього перегляду при скасуванні або закритті діалогу.
+     */
+    suspend fun discardPreviewStaging(previewInfo: BackupPreviewInfo) = withContext(ioDispatcher) {
+        BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, previewInfo.stagingDir)
+    }
+
+    /**
+     * Виконує відновлення з уже перевіреного [BackupPreviewInfo] після підтвердження користувача.
+     * Повторно перевіряє `restoreInFlight`, `!hasPendingJournal()`, вільне місце та цілісність staging.
+     */
+    suspend fun restoreFromValidatedStaging(
+        previewInfo: BackupPreviewInfo,
+        faultInjector: BackupFaultInjector = BackupFaultInjector.NoOp
+    ): Result<BackupRestoreResult> = withContext(ioDispatcher) {
+        if (!restoreInFlight.compareAndSet(false, true)) {
+            return@withContext Result.failure(
+                ConcurrentBackupOperationException(
+                    "Інша операція відновлення вже виконується. Дочекайтеся її завершення."
+                )
+            )
+        }
+
+        var keepStagingForRecovery = false
+        val stagingDir = previewInfo.stagingDir
+
+        try {
+            if (recoveryJournal.hasPendingJournal()) {
+                return@withContext Result.failure(
+                    IllegalStateException("Виявлено незавершений журнал відновлення. Спершу завершіть аварійне відновлення.")
+                )
+            }
+            if (!BackupRestoreLock.isOwnedOperationDir(noBackupFilesDir, stagingDir) ||
+                !stagingDir.exists() || !stagingDir.isDirectory
+            ) {
+                throw BackupArchiveException.CorruptedArchive("Тимчасові файли попереднього перегляду відсутні або небезпечні")
+            }
+
+            val requiredBytes = estimateRestoreNeededBytes(previewInfo.archiveSizeBytes)
+            val available = availableBytesProvider(noBackupFilesDir)
+            if (available < requiredBytes) {
+                return@withContext Result.failure(
+                    InsufficientStorageException(requiredBytes = requiredBytes, availableBytes = available)
+                )
+            }
+
+            // Повторна верифікація БД та контрольних сум файлів перед входом у STAGING_VALIDATED
+            val stagedDbFile = File(stagingDir, BackupArchiveManager.ENTRY_DATABASE)
+            sqliteManager.verifyAndInspectSnapshot(
+                snapshotFile = stagedDbFile,
+                minSupportedDbVersion = SqliteSnapshotManager.MIN_SUPPORTED_DB_VERSION,
+                maxSupportedDbVersion = SqliteSnapshotManager.SUPPORTED_DB_VERSION
+            )
+            for ((relPath, expectedHash) in previewInfo.manifest.checksumsSha256) {
+                val target = File(stagingDir, relPath)
+                if (!target.exists() || !target.isFile ||
+                    !BackupChecksum.sha256Hex(target).equals(expectedHash, ignoreCase = true)
+                ) {
+                    throw BackupArchiveException.ChecksumMismatch("Пошкоджений файл у staging: $relPath")
+                }
+            }
+
+            val result = executeStagedRestoreLocked(
+                operationId = previewInfo.operationId,
+                manifest = previewInfo.manifest,
+                stagingDir = stagingDir,
+                stagedDbFile = stagedDbFile,
+                requiredBytes = requiredBytes,
+                faultInjector = faultInjector,
+                onKeepStagingForRecovery = { keepStagingForRecovery = true }
+            )
+            Result.success(result)
+        } catch (t: Throwable) {
+            handleRestoreException(
+                t = t,
+                archiveSizeBytes = previewInfo.archiveSizeBytes,
+                stagingDirForCleanup = stagingDir,
+                keepStagingForRecovery = keepStagingForRecovery
+            )
+        } finally {
+            restoreInFlight.set(false)
+        }
+    }
+
+    /**
      * Виконує безпечне транзакційне відновлення з [inputStream].
      *
      * Повністю перевіряє архів (пароль, Chunked AES-256-GCM, ZIP-ліміти, SHA-256, цілісність SQLite)
@@ -269,10 +432,6 @@ class BackupRestoreCoordinator(
             val operationId = BackupRestoreLock.newOperationId()
             val stagingDir = BackupRestoreLock.allocateRestoreStagingDir(noBackupFilesDir, operationId)
             stagingDirForCleanup = stagingDir
-            val rollbackDir = File(
-                noBackupFilesDir,
-                "${BackupRestoreLock.ROLLBACK_PHOTOS_PREFIX}$operationId"
-            )
 
             if (recoveryJournal.hasPendingJournal()) {
                 return@withContext Result.failure(
@@ -288,195 +447,284 @@ class BackupRestoreCoordinator(
                 )
             }
 
-            // Етап 1 (до будь-яких змін живої БД/фото): розпакування і повна верифікація архіву
-            val verifiedArchive = archiveManager.extractAndVerifyArchive(
-                input = inputStream,
+            val prepared = prepareVerifiedStaging(
+                inputStream = inputStream,
                 stagingDir = stagingDir,
+                requiredBytes = requiredBytes,
                 password = password,
-                maxSupportedDbVersion = SqliteSnapshotManager.SUPPORTED_DB_VERSION,
                 onProgress = onProgress
-            ).getOrElse { error ->
-                if (RecoveryJournal.isInsufficientSpaceError(error)) {
-                    throw InsufficientStorageException(
-                        requiredBytes = requiredBytes,
-                        availableBytes = availableBytesProvider(noBackupFilesDir),
-                        cause = error
-                    )
-                }
-                throw error
-            }
-
-            if (verifiedArchive.manifest.dbVersion < SqliteSnapshotManager.MIN_SUPPORTED_DB_VERSION) {
-                throw BackupSnapshotException.UnsupportedSchema(
-                    "Версія бази даних у резервній копії (${verifiedArchive.manifest.dbVersion}) застаріла і не підтримується (потрібна версія ${SqliteSnapshotManager.MIN_SUPPORTED_DB_VERSION})"
-                )
-            }
-
-            val stagedDbFile = verifiedArchive.unpackedFiles[BackupArchiveManager.ENTRY_DATABASE]
-                ?: throw BackupArchiveException.InvalidManifest(
-                    "У розпакованому архіві відсутній ${BackupArchiveManager.ENTRY_DATABASE}"
-                )
-
-            // Перевірка цілісності staging БД до захоплення журналу і до зміни робочих файлів
-            sqliteManager.verifyAndInspectSnapshot(
-                snapshotFile = stagedDbFile,
-                minSupportedDbVersion = SqliteSnapshotManager.MIN_SUPPORTED_DB_VERSION,
-                maxSupportedDbVersion = SqliteSnapshotManager.SUPPORTED_DB_VERSION
             )
 
-            // Етапи 2-5 під єдиним BackupRestoreLock
-            val expectedPhotoChecksums = verifiedArchive.manifest.checksumsSha256
-                .filterKeys { it.startsWith("plants/") || it.startsWith("chat_photos/") }
-
-            val restoreResult = lock.withOperationLock {
-                if (recoveryJournal.hasPendingJournal()) {
-                    throw ConcurrentBackupOperationException(
-                        "Під час підготовки відновлення виявлено інший активний журнал відновлення."
-                    )
-                }
-                var journalEntry = RecoveryJournalEntry(
-                    operationId = operationId,
-                    state = RecoveryState.STAGING_VALIDATED,
-                    stagingDirPath = stagingDir.absolutePath,
-                    rollbackDirPath = rollbackDir.absolutePath,
-                    expectedPhotoChecksums = expectedPhotoChecksums
-                )
-                recoveryJournal.writeEntry(journalEntry)
-                faultInjector.onAfterStagingValidated()
-
-                // Етап 2: переміщення поточних фото в ізольований rollback
-                journalEntry = journalEntry.copy(state = RecoveryState.PHOTOS_BACKING_UP)
-                recoveryJournal.writeEntry(journalEntry)
-
-                val createdRollbackDir = BackupRestoreLock.createRollbackPhotosDir(noBackupFilesDir, operationId)
-                photoManager.moveCurrentPhotosToRollback(
-                    rollbackDir = createdRollbackDir,
-                    simulateCrashAfterPlantsMove = faultInjector.shouldCrashAfterPlantsRollbackMove()
-                )
-
-                journalEntry = journalEntry.copy(state = RecoveryState.PHOTOS_BACKED_UP)
-                recoveryJournal.writeEntry(journalEntry)
-                faultInjector.onAfterPhotosBackedUp()
-
-                // Етап 3: транзакційне відновлення усіх 6 таблиць у Room v5
-                val restoredCounts = sqliteManager.restoreFromStagingDatabase(
-                    liveDb = liveDbProvider(),
-                    stagingDbFile = stagedDbFile,
-                    resolver = resolver,
-                    onBeforeCommit = { preDigest, expectedDigest ->
-                        journalEntry = journalEntry.copy(
-                            state = RecoveryState.DB_COMMITTING,
-                            preRestoreDigestSha256 = preDigest,
-                            expectedRestoreDigestSha256 = expectedDigest
-                        )
-                        recoveryJournal.writeEntry(journalEntry)
-                        faultInjector.onBeforeDbCommit()
-                    }
-                )
-
-                faultInjector.onAfterDbCommitBeforeJournalUpdate()
-
-                journalEntry = journalEntry.copy(state = RecoveryState.DB_COMMITTED)
-                recoveryJournal.writeEntry(journalEntry)
-
-                // Етап 4: відновлення фотографій та налаштувань
-                val restoredPhotosCount = try {
-                    val copied = photoManager.applyRestoredPhotosFromStaging(
-                        stagingDir = stagingDir,
-                        failAfterCopiedFilesCount = faultInjector.failAfterRestoredPhotosCount()
-                    )
-                    RecoveryJournal.applyPreferencesFromStaging(stagingDir, userPreferences)
-                    copied
-                } catch (t: Throwable) {
-                    if (RecoveryJournal.isInsufficientSpaceError(t)) {
-                        keepStagingForRecovery = true
-                        val msg = RecoveryJournal.buildInsufficientSpaceMessage(requiredBytes)
-                        recoveryJournal.writeEntry(journalEntry.copy(lastError = msg))
-                        lock.enterRecoveryBlockedMode(msg)
-                        return@withOperationLock BackupRestoreResult.PausedInsufficientSpace(
-                            requiredBytes = requiredBytes,
-                            availableBytes = availableBytesProvider(noBackupFilesDir),
-                            message = msg
-                        )
-                    }
-                    keepStagingForRecovery = true
-                    throw t
-                }
-
-                journalEntry = journalEntry.copy(state = RecoveryState.PHOTOS_APPLIED)
-                recoveryJournal.writeEntry(journalEntry)
-                faultInjector.onAfterPhotosAppliedBeforeCleanup()
-
-                // Етап 5: фінальне очищення rollback, staging і журналу
-                BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, createdRollbackDir)
-                BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, stagingDir)
-                recoveryJournal.clear()
-
-                BackupRestoreResult.Success(
-                    manifest = verifiedArchive.manifest,
-                    restoredCounts = restoredCounts,
-                    restoredPhotosCount = restoredPhotosCount
-                )
-            }
+            val restoreResult = executeStagedRestoreLocked(
+                operationId = operationId,
+                manifest = prepared.verifiedArchive.manifest,
+                stagingDir = stagingDir,
+                stagedDbFile = prepared.stagedDbFile,
+                requiredBytes = requiredBytes,
+                faultInjector = faultInjector,
+                onKeepStagingForRecovery = { keepStagingForRecovery = true }
+            )
 
             Result.success(restoreResult)
         } catch (t: Throwable) {
-            if (t is SimulatedRecoveryCrashException) {
-                return@withContext Result.failure(t)
-            }
-            if (!keepStagingForRecovery && recoveryJournal.hasPendingJournal()) {
-                // Якщо ми впали до DB_COMMITTED (або під час rollback-фази), одразу пробуємо безпечно відкотити
-                runCatching {
-                    val current = recoveryJournal.readEntry()
-                    if (current != null && current.state != RecoveryState.DB_COMMITTED) {
-                        val outcome = lock.withOperationLock {
-                            recoveryJournal.recoverIfNeeded(
-                                liveDb = liveDbProvider(),
-                                sqliteManager = sqliteManager,
-                                photoManager = photoManager,
-                                userPreferences = userPreferences
-                            )
-                        }
-                        if (outcome is RecoveryOutcome.PausedInsufficientSpace) {
-                            keepStagingForRecovery = true
-                            lock.enterRecoveryBlockedMode(outcome.message)
-                        } else if (outcome is RecoveryOutcome.Failed) {
-                            keepStagingForRecovery = true
-                            lock.enterRecoveryBlockedMode(outcome.reason)
-                        }
-                    } else if (current?.state == RecoveryState.DB_COMMITTED) {
-                        keepStagingForRecovery = true
-                    }
-                }.onFailure { err ->
-                    keepStagingForRecovery = true
-                    lock.enterRecoveryBlockedMode(
-                        err.message ?: "Помилка відновлення журналу: застосунок у безпечному режимі"
-                    )
-                }
-            }
-            if (recoveryJournal.hasPendingJournal()) {
-                lock.enterRecoveryBlockedMode(
-                    t.message ?: "Операція відновлення завершилася з помилкою: запис даних заблоковано"
-                )
-            }
-            if (!keepStagingForRecovery && !recoveryJournal.hasPendingJournal()) {
-                stagingDirForCleanup?.let { dir ->
-                    BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, dir)
-                }
-            }
-            if (RecoveryJournal.isInsufficientSpaceError(t) && t !is InsufficientStorageException) {
-                Result.failure(
-                    InsufficientStorageException(
-                        requiredBytes = estimateRestoreNeededBytes(archiveSizeBytes),
-                        availableBytes = availableBytesProvider(noBackupFilesDir),
-                        cause = t
-                    )
-                )
-            } else {
-                Result.failure(t)
-            }
+            handleRestoreException(
+                t = t,
+                archiveSizeBytes = archiveSizeBytes,
+                stagingDirForCleanup = stagingDirForCleanup,
+                keepStagingForRecovery = keepStagingForRecovery
+            )
         } finally {
             restoreInFlight.set(false)
+        }
+    }
+
+    private fun prepareVerifiedStaging(
+        inputStream: InputStream,
+        stagingDir: File,
+        requiredBytes: Long,
+        password: CharArray?,
+        onProgress: ((processedEntries: Int) -> Unit)?
+    ): PreparedStaging {
+        val verifiedArchive = resolvedArchiveManager.extractAndVerifyArchive(
+            input = inputStream,
+            stagingDir = stagingDir,
+            password = password,
+            maxSupportedDbVersion = SqliteSnapshotManager.SUPPORTED_DB_VERSION,
+            onProgress = onProgress
+        ).getOrElse { error ->
+            if (RecoveryJournal.isInsufficientSpaceError(error)) {
+                throw InsufficientStorageException(
+                    requiredBytes = requiredBytes,
+                    availableBytes = availableBytesProvider(noBackupFilesDir),
+                    cause = error
+                )
+            }
+            throw error
+        }
+
+        if (verifiedArchive.manifest.dbVersion < SqliteSnapshotManager.MIN_SUPPORTED_DB_VERSION) {
+            throw BackupSnapshotException.UnsupportedSchema(
+                "Версія бази даних у резервній копії (${verifiedArchive.manifest.dbVersion}) застаріла і не підтримується (потрібна версія ${SqliteSnapshotManager.MIN_SUPPORTED_DB_VERSION})"
+            )
+        }
+
+        val stagedDbFile = verifiedArchive.unpackedFiles[BackupArchiveManager.ENTRY_DATABASE]
+            ?: throw BackupArchiveException.InvalidManifest(
+                "У розпакованому архіві відсутній ${BackupArchiveManager.ENTRY_DATABASE}"
+            )
+
+        val snapshotInfo = sqliteManager.verifyAndInspectSnapshot(
+            snapshotFile = stagedDbFile,
+            minSupportedDbVersion = SqliteSnapshotManager.MIN_SUPPORTED_DB_VERSION,
+            maxSupportedDbVersion = SqliteSnapshotManager.SUPPORTED_DB_VERSION
+        )
+        return PreparedStaging(
+            verifiedArchive = verifiedArchive,
+            stagedDbFile = stagedDbFile,
+            snapshotInfo = snapshotInfo
+        )
+    }
+
+    private suspend fun executeStagedRestoreLocked(
+        operationId: String,
+        manifest: BackupManifest,
+        stagingDir: File,
+        stagedDbFile: File,
+        requiredBytes: Long,
+        faultInjector: BackupFaultInjector,
+        onKeepStagingForRecovery: () -> Unit
+    ): BackupRestoreResult {
+        val rollbackDir = File(
+            noBackupFilesDir,
+            "${BackupRestoreLock.ROLLBACK_PHOTOS_PREFIX}$operationId"
+        )
+        val expectedPhotoChecksums = manifest.checksumsSha256
+            .filterKeys { it.startsWith("plants/") || it.startsWith("chat_photos/") }
+
+        return lock.withOperationLock {
+            if (recoveryJournal.hasPendingJournal()) {
+                throw ConcurrentBackupOperationException(
+                    "Під час підготовки відновлення виявлено інший активний журнал відновлення."
+                )
+            }
+            var journalEntry = RecoveryJournalEntry(
+                operationId = operationId,
+                state = RecoveryState.STAGING_VALIDATED,
+                stagingDirPath = stagingDir.absolutePath,
+                rollbackDirPath = rollbackDir.absolutePath,
+                expectedPhotoChecksums = expectedPhotoChecksums
+            )
+            recoveryJournal.writeEntry(journalEntry)
+            faultInjector.onAfterStagingValidated()
+
+            // Етап 2: переміщення поточних фото в ізольований rollback
+            journalEntry = journalEntry.copy(state = RecoveryState.PHOTOS_BACKING_UP)
+            recoveryJournal.writeEntry(journalEntry)
+
+            val createdRollbackDir = BackupRestoreLock.createRollbackPhotosDir(noBackupFilesDir, operationId)
+            photoManager.moveCurrentPhotosToRollback(
+                rollbackDir = createdRollbackDir,
+                simulateCrashAfterPlantsMove = faultInjector.shouldCrashAfterPlantsRollbackMove()
+            )
+
+            journalEntry = journalEntry.copy(state = RecoveryState.PHOTOS_BACKED_UP)
+            recoveryJournal.writeEntry(journalEntry)
+            faultInjector.onAfterPhotosBackedUp()
+
+            // Етап 3: транзакційне відновлення усіх 6 таблиць у Room v5
+            val restoredCounts = sqliteManager.restoreFromStagingDatabase(
+                liveDb = liveDbProvider(),
+                stagingDbFile = stagedDbFile,
+                resolver = resolver,
+                onBeforeCommit = { preDigest, expectedDigest ->
+                    journalEntry = journalEntry.copy(
+                        state = RecoveryState.DB_COMMITTING,
+                        preRestoreDigestSha256 = preDigest,
+                        expectedRestoreDigestSha256 = expectedDigest
+                    )
+                    recoveryJournal.writeEntry(journalEntry)
+                    faultInjector.onBeforeDbCommit()
+                }
+            )
+
+            faultInjector.onAfterDbCommitBeforeJournalUpdate()
+
+            journalEntry = journalEntry.copy(state = RecoveryState.DB_COMMITTED)
+            recoveryJournal.writeEntry(journalEntry)
+
+            // Етап 4: відновлення фотографій та налаштувань
+            val restoredPhotosCount = try {
+                val copied = photoManager.applyRestoredPhotosFromStaging(
+                    stagingDir = stagingDir,
+                    failAfterCopiedFilesCount = faultInjector.failAfterRestoredPhotosCount()
+                )
+                RecoveryJournal.applyPreferencesFromStaging(stagingDir, userPreferences)
+                copied
+            } catch (t: Throwable) {
+                onKeepStagingForRecovery()
+                if (RecoveryJournal.isInsufficientSpaceError(t)) {
+                    val msg = RecoveryJournal.buildInsufficientSpaceMessage(requiredBytes)
+                    recoveryJournal.writeEntry(journalEntry.copy(lastError = msg))
+                    lock.enterRecoveryBlockedMode(msg)
+                    return@withOperationLock BackupRestoreResult.PausedInsufficientSpace(
+                        requiredBytes = requiredBytes,
+                        availableBytes = availableBytesProvider(noBackupFilesDir),
+                        message = msg
+                    )
+                }
+                throw t
+            }
+
+            journalEntry = journalEntry.copy(state = RecoveryState.PHOTOS_APPLIED)
+            recoveryJournal.writeEntry(journalEntry)
+            faultInjector.onAfterPhotosAppliedBeforeCleanup()
+
+            // Етап 5: фінальне очищення rollback, staging і журналу
+            BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, createdRollbackDir)
+            BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, stagingDir)
+            recoveryJournal.clear()
+
+            BackupRestoreResult.Success(
+                manifest = manifest,
+                restoredCounts = restoredCounts,
+                restoredPhotosCount = restoredPhotosCount
+            )
+        }
+    }
+
+    private suspend fun handleRestoreException(
+        t: Throwable,
+        archiveSizeBytes: Long,
+        stagingDirForCleanup: File?,
+        keepStagingForRecovery: Boolean
+    ): Result<BackupRestoreResult> {
+        if (t is SimulatedRecoveryCrashException) {
+            return Result.failure(t)
+        }
+        var shouldKeepStaging = keepStagingForRecovery
+        if (!shouldKeepStaging && recoveryJournal.hasPendingJournal()) {
+            runCatching {
+                val current = recoveryJournal.readEntry()
+                if (current != null && current.state != RecoveryState.DB_COMMITTED) {
+                    val outcome = lock.withOperationLock {
+                        recoveryJournal.recoverIfNeeded(
+                            liveDb = liveDbProvider(),
+                            sqliteManager = sqliteManager,
+                            photoManager = photoManager,
+                            userPreferences = userPreferences
+                        )
+                    }
+                    if (outcome is RecoveryOutcome.PausedInsufficientSpace) {
+                        shouldKeepStaging = true
+                        lock.enterRecoveryBlockedMode(outcome.message)
+                    } else if (outcome is RecoveryOutcome.Failed) {
+                        shouldKeepStaging = true
+                        lock.enterRecoveryBlockedMode(outcome.reason)
+                    }
+                } else if (current?.state == RecoveryState.DB_COMMITTED) {
+                    shouldKeepStaging = true
+                }
+            }.onFailure { err ->
+                shouldKeepStaging = true
+                lock.enterRecoveryBlockedMode(
+                    err.message ?: "Помилка відновлення журналу: застосунок у безпечному режимі"
+                )
+            }
+        }
+        if (recoveryJournal.hasPendingJournal()) {
+            lock.enterRecoveryBlockedMode(
+                t.message ?: "Операція відновлення завершилася з помилкою: запис даних заблоковано"
+            )
+        }
+        if (!shouldKeepStaging && !recoveryJournal.hasPendingJournal()) {
+            stagingDirForCleanup?.let { dir ->
+                BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, dir)
+            }
+        }
+        return if (RecoveryJournal.isInsufficientSpaceError(t) && t !is InsufficientStorageException) {
+            Result.failure(
+                InsufficientStorageException(
+                    requiredBytes = estimateRestoreNeededBytes(archiveSizeBytes),
+                    availableBytes = availableBytesProvider(noBackupFilesDir),
+                    cause = t
+                )
+            )
+        } else {
+            Result.failure(t)
+        }
+    }
+
+    /**
+     * Безпечно прибирає осиротілі тимчасові директорії (`restore_staging_*`, `backup_tmp_*`),
+     * лише якщо немає активного журналу відновлення та активних операцій.
+     */
+    suspend fun cleanupOrphanTempDirsWhenIdle(
+        minAgeMs: Long = DEFAULT_ORPHAN_DIR_AGE_MS
+    ): Int = withContext(ioDispatcher) {
+        if (recoveryJournal.hasPendingJournal() || lock.isOperationInProgress() || lock.isRecoveryBlocked()) {
+            return@withContext 0
+        }
+        lock.withOperationLock {
+            if (recoveryJournal.hasPendingJournal() || lock.isRecoveryBlocked()) {
+                return@withOperationLock 0
+            }
+            val now = clock()
+            var deleted = 0
+            val children = noBackupFilesDir.listFiles().orEmpty()
+            for (child in children) {
+                val name = child.name
+                val isOrphanTarget = child.isDirectory &&
+                    (name.startsWith(BackupRestoreLock.RESTORE_STAGING_PREFIX) ||
+                        name.startsWith(BackupRestoreLock.BACKUP_TEMP_PREFIX))
+                if (isOrphanTarget &&
+                    BackupRestoreLock.isOwnedOperationDir(noBackupFilesDir, child) &&
+                    now - child.lastModified() >= minAgeMs &&
+                    BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, child)
+                ) {
+                    deleted++
+                }
+            }
+            deleted
         }
     }
 
@@ -538,9 +786,16 @@ class BackupRestoreCoordinator(
         val archiveFiles: Map<String, File>
     )
 
+    private data class PreparedStaging(
+        val verifiedArchive: VerifiedBackupArchive,
+        val stagedDbFile: File,
+        val snapshotInfo: SqliteSnapshotInfo
+    )
+
     companion object {
         const val DATABASE_FILE_NAME = "flowers_database.db"
         private const val EXPORT_SAFETY_MARGIN_BYTES = 32L * 1024L * 1024L
         private const val MIN_RESTORE_ESTIMATE_BYTES = 64L * 1024L * 1024L
+        private const val DEFAULT_ORPHAN_DIR_AGE_MS = 60L * 60L * 1000L
     }
 }

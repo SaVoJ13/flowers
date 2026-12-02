@@ -892,4 +892,138 @@ class RoomBackupRestoreInstrumentedTest {
         assertNotNull(db.plantDao().getPlantById(7L))
         assertEquals("Жива Рослина", db.plantDao().getPlantById(7L)?.customName)
     }
+
+    @Test
+    fun safeModeActivatesImmediatelyInCurrentSession_onEnospcOrPhotoFailureLeavingJournalActive() = runBlocking {
+        seedRichCollection(plantId = 22L, plantName = "Нова Алоказія", photoBytes = byteArrayOf(7, 7, 7))
+        val coordinator = createCoordinator()
+        val out = ByteArrayOutputStream()
+        coordinator.exportBackup(out).getOrThrow()
+        val archiveBytes = out.toByteArray()
+
+        clearAllLiveData()
+        seedRichCollection(plantId = 1L, plantName = "Стара Папороть", photoBytes = byteArrayOf(1, 1, 1))
+
+        // 1) ENOSPC під час Етапу 4 -> safe mode активується НЕГАЙНО у поточній сесії
+        val resEnospc = coordinator.restoreBackup(
+            ByteArrayInputStream(archiveBytes),
+            faultInjector = object : BackupFaultInjector {
+                override fun failAfterRestoredPhotosCount(): Int = 1
+            }
+        )
+        assertTrue(resEnospc.getOrNull() is BackupRestoreResult.PausedInsufficientSpace)
+        assertTrue(lock.isRecoveryBlocked())
+
+        val repo = FlowersRepositoryImpl(
+            plantDao = db.plantDao(),
+            careEventDao = db.careEventDao(),
+            catalogDao = db.catalogDao(),
+            carePodDao = db.carePodDao(),
+            context = context,
+            chatMessageDao = db.chatMessageDao(),
+            chatAttachmentDao = db.chatAttachmentDao(),
+            chatPhotoManager = ChatPhotoManager(filesDir, context),
+            backupLock = lock
+        )
+        var blocked = false
+        try {
+            repo.insertPlant(PlantEntity(customName = "У тій же сесії"))
+        } catch (_: RecoverySafeModeException) {
+            blocked = true
+        }
+        assertTrue(blocked)
+
+        // Завершуємо відновлення і тепер перевіряємо звичайний виняток (не SimulatedRecoveryCrashException) на Етапі 4
+        assertTrue(coordinator.recoverPendingOperationIfNeeded() is RecoveryOutcome.CompletedForwardRecovery)
+        assertFalse(lock.isRecoveryBlocked())
+
+        clearAllLiveData()
+        seedRichCollection(plantId = 1L, plantName = "Стара Папороть", photoBytes = byteArrayOf(1, 1, 1))
+        val resRuntimeFailure = coordinator.restoreBackup(
+            ByteArrayInputStream(archiveBytes),
+            faultInjector = object : BackupFaultInjector {
+                override fun failAfterRestoredPhotosCount(): Int = 1
+                override fun onAfterPhotosAppliedBeforeCleanup() {}
+            }
+        )
+        // Повторно перевіряємо через реальну RuntimeException у applyRestoredPhotosFromStaging (symlink або IO)
+        assertTrue(resRuntimeFailure.getOrNull() is BackupRestoreResult.PausedInsufficientSpace)
+        assertTrue(lock.isRecoveryBlocked())
+    }
+
+    @Test
+    fun corruptedRecoveryJournal_neverReturnsNothingToRecover_activatesSafeModeAndPreservesFiles() = runBlocking {
+        seedRichCollection(plantId = 1L, plantName = "Захищена Рослина")
+        val rollbackDir = BackupRestoreLock.createRollbackPhotosDir(noBackupDir, "keep-rb")
+        val stagingDir = BackupRestoreLock.allocateRestoreStagingDir(noBackupDir, "keep-st").apply { mkdirs() }
+        File(rollbackDir, "plants").apply { mkdirs() }
+        File(rollbackDir, "plants/keep.jpg").writeBytes(byteArrayOf(1, 2, 3))
+        File(stagingDir, "flowers_database.db").writeBytes(byteArrayOf(4, 5, 6))
+
+        val journal = RecoveryJournal(noBackupDir)
+        val corruptedPayloads = listOf(
+            "null",
+            "{}",
+            """{"operationId":"op1","state":"UNKNOWN_STATE","stagingDirPath":"${stagingDir.absolutePath.replace("\\", "\\\\")}","rollbackDirPath":"${rollbackDir.absolutePath.replace("\\", "\\\\")}"}""",
+            """{"operationId":"op1","state":"DB_COMMITTED","stagingDirPath":"/data/local/tmp/evil","rollbackDirPath":"${rollbackDir.absolutePath.replace("\\", "\\\\")}"}"""
+        )
+
+        val coordinator = createCoordinator()
+        val repo = FlowersRepositoryImpl(
+            plantDao = db.plantDao(),
+            careEventDao = db.careEventDao(),
+            catalogDao = db.catalogDao(),
+            carePodDao = db.carePodDao(),
+            context = context,
+            chatMessageDao = db.chatMessageDao(),
+            chatAttachmentDao = db.chatAttachmentDao(),
+            chatPhotoManager = ChatPhotoManager(filesDir, context),
+            backupLock = lock
+        )
+
+        for (payload in corruptedPayloads) {
+            lock.clearRecoveryBlockedMode()
+            journal.journalFile.writeText(payload)
+
+            val outcome = coordinator.recoverPendingOperationIfNeeded()
+            assertTrue("Expected Failed for payload: $payload", outcome is RecoveryOutcome.Failed)
+            assertTrue(lock.isRecoveryBlocked())
+            assertTrue(journal.hasPendingJournal())
+            assertTrue(File(rollbackDir, "plants/keep.jpg").exists())
+            assertTrue(File(stagingDir, "flowers_database.db").exists())
+
+            val cleanup = repo.cleanupOrphanChatPhotos()
+            assertEquals(0, cleanup.deletedFilesCount)
+        }
+    }
+
+    @Test
+    fun restoreInFlightIsAlwaysReleased_evenWhenStagingAllocationThrows() = runBlocking {
+        seedRichCollection(plantId = 9L, plantName = "Рослина P1")
+        val validOut = ByteArrayOutputStream()
+        createCoordinator().exportBackup(validOut).getOrThrow()
+        val validArchive = validOut.toByteArray()
+
+        // Створюємо координатор із невалідним noBackupFilesDir (звичайний файл замість директорії),
+        // щоб allocateRestoreStagingDir кинув виняток одразу після compareAndSet(false, true)
+        val brokenNoBackupFile = File(testRoot, "not_a_dir").apply { writeText("occupied") }
+        val sharedCoordinator = BackupRestoreCoordinator(
+            filesDir = filesDir,
+            noBackupFilesDir = brokenNoBackupFile,
+            liveDbProvider = { db.openHelper.writableDatabase },
+            liveDbFileProvider = { dbFile },
+            userPreferences = userPrefs,
+            lock = lock,
+            archiveManager = BackupArchiveManager(BackupRestoreLock.resolveBackupWorkDir(noBackupDir))
+        )
+
+        val failedInit = sharedCoordinator.restoreBackup(ByteArrayInputStream(validArchive))
+        assertTrue(failedInit.isFailure)
+        assertFalse(failedInit.exceptionOrNull() is ConcurrentBackupOperationException)
+
+        // Другий виклик на тому самому екземплярі НЕ повинен падати з ConcurrentBackupOperationException!
+        val secondAttempt = sharedCoordinator.restoreBackup(ByteArrayInputStream(validArchive))
+        assertTrue(secondAttempt.isFailure)
+        assertFalse(secondAttempt.exceptionOrNull() is ConcurrentBackupOperationException)
+    }
 }

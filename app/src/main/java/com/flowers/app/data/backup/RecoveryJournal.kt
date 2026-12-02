@@ -56,6 +56,12 @@ sealed class RecoveryOutcome {
 }
 
 /**
+ * Виняток при виявленні пошкодженого або невалідного файлу журналу відновлення.
+ */
+class CorruptedRecoveryJournalException(message: String, cause: Throwable? = null) :
+    IllegalStateException(message, cause)
+
+/**
  * Постійний журнал станів відновлення (`noBackupFilesDir/backup_recovery_journal.json`).
  *
  * Забезпечує:
@@ -78,12 +84,62 @@ class RecoveryJournal(
 
     fun readEntry(): RecoveryJournalEntry? {
         val file = journalFile
-        if (!file.exists() || !file.isFile) return null
+        if (!file.exists()) return null
+        if (!file.isFile) {
+            throw CorruptedRecoveryJournalException("Шлях журналу відновлення не є файлом")
+        }
         if (Files.isSymbolicLink(file.toPath())) {
             throw BackupArchiveException.SecurityViolation("Файл журналу відновлення є символічним посиланням")
         }
-        val json = file.readText(StandardCharsets.UTF_8)
-        return GSON.fromJson(json, RecoveryJournalEntry::class.java)
+        val json = try {
+            file.readText(StandardCharsets.UTF_8)
+        } catch (e: Exception) {
+            throw CorruptedRecoveryJournalException("Неможливо прочитати журнал відновлення: ${e.message}", e)
+        }
+        val parsed: RecoveryJournalEntry = try {
+            GSON.fromJson(json, RecoveryJournalEntry::class.java)
+        } catch (e: Exception) {
+            throw CorruptedRecoveryJournalException("Пошкоджений JSON журналу відновлення: ${e.message}", e)
+        } ?: throw CorruptedRecoveryJournalException("Журнал відновлення порожній або містить null")
+
+        validateEntry(parsed)
+        return parsed
+    }
+
+    private fun validateEntry(entry: RecoveryJournalEntry) {
+        val opId: String? = entry.operationId
+        if (opId.isNullOrBlank()) {
+            throw CorruptedRecoveryJournalException("У журналі відновлення відсутній operationId")
+        }
+        val st: RecoveryState? = entry.state
+        if (st == null) {
+            throw CorruptedRecoveryJournalException("У журналі відновлення невідомий або відсутній state")
+        }
+        val stagingPath: String? = entry.stagingDirPath
+        val rollbackPath: String? = entry.rollbackDirPath
+        if (stagingPath.isNullOrBlank() || rollbackPath.isNullOrBlank()) {
+            throw CorruptedRecoveryJournalException("У журналі відновлення відсутні шляхи staging або rollback")
+        }
+        val stagingDir = File(stagingPath)
+        val rollbackDir = File(rollbackPath)
+        if (!stagingDir.name.startsWith(BackupRestoreLock.RESTORE_STAGING_PREFIX) ||
+            !BackupRestoreLock.isOwnedOperationDir(noBackupFilesDir, stagingDir)
+        ) {
+            throw CorruptedRecoveryJournalException(
+                "Некоректний або небезпечний stagingDirPath у журналі: $stagingPath"
+            )
+        }
+        if (!rollbackDir.name.startsWith(BackupRestoreLock.ROLLBACK_PHOTOS_PREFIX) ||
+            !BackupRestoreLock.isOwnedOperationDir(noBackupFilesDir, rollbackDir)
+        ) {
+            throw CorruptedRecoveryJournalException(
+                "Некоректний або небезпечний rollbackDirPath у журналі: $rollbackPath"
+            )
+        }
+        val checksums: Map<String, String>? = entry.expectedPhotoChecksums
+        if (checksums == null) {
+            throw CorruptedRecoveryJournalException("У журналі відновлення відсутнє поле expectedPhotoChecksums")
+        }
     }
 
     fun writeEntry(entry: RecoveryJournalEntry) {
@@ -130,7 +186,19 @@ class RecoveryJournal(
         photoManager: PhotoSnapshotManager,
         userPreferences: UserPreferences? = null
     ): RecoveryOutcome {
-        val entry = readEntry() ?: return RecoveryOutcome.NothingToRecover
+        if (!hasPendingJournal()) return RecoveryOutcome.NothingToRecover
+        val entry = try {
+            readEntry() ?: return RecoveryOutcome.Failed(
+                RecoveryState.STAGING_VALIDATED,
+                "Журнал відновлення пошкоджений або порожній"
+            )
+        } catch (t: Throwable) {
+            // При пошкодженому журналі суворо заборонено повертати NothingToRecover або видаляти staging/rollback
+            return RecoveryOutcome.Failed(
+                RecoveryState.STAGING_VALIDATED,
+                t.message ?: "Журнал відновлення пошкоджений"
+            )
+        }
         val stagingDir = File(entry.stagingDirPath)
         val rollbackDir = File(entry.rollbackDirPath)
 

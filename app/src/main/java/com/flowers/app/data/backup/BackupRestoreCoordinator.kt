@@ -262,16 +262,18 @@ class BackupRestoreCoordinator(
             )
         }
 
-        val operationId = BackupRestoreLock.newOperationId()
-        val stagingDir = BackupRestoreLock.allocateRestoreStagingDir(noBackupFilesDir, operationId)
-        val rollbackDir = File(
-            noBackupFilesDir,
-            "${BackupRestoreLock.ROLLBACK_PHOTOS_PREFIX}$operationId"
-        )
-
+        var stagingDirForCleanup: File? = null
         var keepStagingForRecovery = false
 
         try {
+            val operationId = BackupRestoreLock.newOperationId()
+            val stagingDir = BackupRestoreLock.allocateRestoreStagingDir(noBackupFilesDir, operationId)
+            stagingDirForCleanup = stagingDir
+            val rollbackDir = File(
+                noBackupFilesDir,
+                "${BackupRestoreLock.ROLLBACK_PHOTOS_PREFIX}$operationId"
+            )
+
             if (recoveryJournal.hasPendingJournal()) {
                 return@withContext Result.failure(
                     IllegalStateException("Виявлено незавершений журнал відновлення. Спершу завершіть аварійне відновлення.")
@@ -390,6 +392,7 @@ class BackupRestoreCoordinator(
                         keepStagingForRecovery = true
                         val msg = RecoveryJournal.buildInsufficientSpaceMessage(requiredBytes)
                         recoveryJournal.writeEntry(journalEntry.copy(lastError = msg))
+                        lock.enterRecoveryBlockedMode(msg)
                         return@withOperationLock BackupRestoreResult.PausedInsufficientSpace(
                             requiredBytes = requiredBytes,
                             availableBytes = availableBytesProvider(noBackupFilesDir),
@@ -434,20 +437,32 @@ class BackupRestoreCoordinator(
                                 userPreferences = userPreferences
                             )
                         }
-                        if (outcome is RecoveryOutcome.PausedInsufficientSpace ||
-                            outcome is RecoveryOutcome.Failed
-                        ) {
+                        if (outcome is RecoveryOutcome.PausedInsufficientSpace) {
                             keepStagingForRecovery = true
+                            lock.enterRecoveryBlockedMode(outcome.message)
+                        } else if (outcome is RecoveryOutcome.Failed) {
+                            keepStagingForRecovery = true
+                            lock.enterRecoveryBlockedMode(outcome.reason)
                         }
                     } else if (current?.state == RecoveryState.DB_COMMITTED) {
                         keepStagingForRecovery = true
                     }
-                }.onFailure {
+                }.onFailure { err ->
                     keepStagingForRecovery = true
+                    lock.enterRecoveryBlockedMode(
+                        err.message ?: "Помилка відновлення журналу: застосунок у безпечному режимі"
+                    )
                 }
             }
+            if (recoveryJournal.hasPendingJournal()) {
+                lock.enterRecoveryBlockedMode(
+                    t.message ?: "Операція відновлення завершилася з помилкою: запис даних заблоковано"
+                )
+            }
             if (!keepStagingForRecovery && !recoveryJournal.hasPendingJournal()) {
-                BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, stagingDir)
+                stagingDirForCleanup?.let { dir ->
+                    BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, dir)
+                }
             }
             if (RecoveryJournal.isInsufficientSpaceError(t) && t !is InsufficientStorageException) {
                 Result.failure(

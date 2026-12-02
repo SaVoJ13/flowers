@@ -15,6 +15,53 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.io.InputStream
+import java.io.OutputStream
+
+interface BackupUriGateway {
+    fun openInputStream(uri: Uri): InputStream?
+    fun openOutputStream(uri: Uri): OutputStream?
+    fun deleteDocument(uri: Uri): Boolean
+    fun querySizeBytes(uri: Uri): Long
+    fun queryDisplayName(uri: Uri): String
+}
+
+class AndroidBackupUriGateway(private val context: Context) : BackupUriGateway {
+    override fun openInputStream(uri: Uri): InputStream? =
+        context.contentResolver.openInputStream(uri)
+
+    override fun openOutputStream(uri: Uri): OutputStream? =
+        context.contentResolver.openOutputStream(uri)
+
+    override fun deleteDocument(uri: Uri): Boolean =
+        runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }.getOrDefault(false)
+
+    override fun querySizeBytes(uri: Uri): Long {
+        return runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (idx >= 0 && !cursor.isNull(idx)) cursor.getLong(idx) else -1L
+                } else {
+                    -1L
+                }
+            } ?: -1L
+        }.getOrDefault(-1L)
+    }
+
+    override fun queryDisplayName(uri: Uri): String {
+        return runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0 && !cursor.isNull(idx)) cursor.getString(idx) else null
+                } else {
+                    null
+                }
+            }
+        }.getOrNull() ?: "backup.flwbak"
+    }
+}
 
 sealed class BackupOperationState {
     data object Idle : BackupOperationState()
@@ -46,11 +93,22 @@ sealed class BackupOperationState {
  * Гарантує, що навігація з екрана Налаштувань не перериває активний запис у SAF чи Stage 4 відновлення.
  */
 class BackupSessionManager(
-    private val context: Context,
+    val uriGateway: BackupUriGateway,
     private val applicationScope: CoroutineScope,
     private val coordinatorProvider: () -> BackupRestoreCoordinator,
     private val startupRecoveryCoordinator: StartupRecoveryCoordinator
 ) {
+    constructor(
+        context: Context,
+        applicationScope: CoroutineScope,
+        coordinatorProvider: () -> BackupRestoreCoordinator,
+        startupRecoveryCoordinator: StartupRecoveryCoordinator
+    ) : this(
+        uriGateway = AndroidBackupUriGateway(context.applicationContext),
+        applicationScope = applicationScope,
+        coordinatorProvider = coordinatorProvider,
+        startupRecoveryCoordinator = startupRecoveryCoordinator
+    )
     private val _operationState = MutableStateFlow<BackupOperationState>(BackupOperationState.Idle)
     val operationState: StateFlow<BackupOperationState> = _operationState.asStateFlow()
 
@@ -74,7 +132,7 @@ class BackupSessionManager(
         applicationScope.launch {
             var exportSucceeded = false
             try {
-                val out = context.contentResolver.openOutputStream(destinationUri)
+                val out = uriGateway.openOutputStream(destinationUri)
                     ?: throw IllegalStateException("Не вдалося відкрити файл для запису резервної копії")
 
                 val result = out.use { stream ->
@@ -101,9 +159,7 @@ class BackupSessionManager(
                     },
                     onFailure = { error ->
                         if (!exportSucceeded) {
-                            runCatching {
-                                DocumentsContract.deleteDocument(context.contentResolver, destinationUri)
-                            }
+                            uriGateway.deleteDocument(destinationUri)
                         }
                         _operationState.value = BackupOperationState.Error(
                             error.message ?: "Не вдалося створити резервну копію"
@@ -114,9 +170,7 @@ class BackupSessionManager(
                 throw e
             } catch (t: Throwable) {
                 if (!exportSucceeded) {
-                    runCatching {
-                        DocumentsContract.deleteDocument(context.contentResolver, destinationUri)
-                    }
+                    uriGateway.deleteDocument(destinationUri)
                 }
                 _operationState.value = BackupOperationState.Error(
                     t.message ?: "Помилка під час створення резервної копії"
@@ -160,19 +214,31 @@ class BackupSessionManager(
                         }
                     },
                     onFailure = { error ->
-                        startupRecoveryCoordinator.syncWithLockState(overrideMessage = error.message)
-                        _operationState.value = BackupOperationState.Error(
-                            error.message ?: "Помилка під час відновлення резервної копії"
+                        val movedToSafeMode = startupRecoveryCoordinator.syncWithLockState(
+                            overrideMessage = error.message
                         )
+                        _operationState.value = if (movedToSafeMode) {
+                            BackupOperationState.Idle
+                        } else {
+                            BackupOperationState.Error(
+                                error.message ?: "Помилка під час відновлення резервної копії"
+                            )
+                        }
                     }
                 )
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                startupRecoveryCoordinator.syncWithLockState(overrideMessage = t.message)
-                _operationState.value = BackupOperationState.Error(
-                    t.message ?: "Несподівана помилка під час відновлення"
+                val movedToSafeMode = startupRecoveryCoordinator.syncWithLockState(
+                    overrideMessage = t.message
                 )
+                _operationState.value = if (movedToSafeMode) {
+                    BackupOperationState.Idle
+                } else {
+                    BackupOperationState.Error(
+                        t.message ?: "Несподівана помилка під час відновлення"
+                    )
+                }
             }
         }
     }
@@ -183,29 +249,7 @@ class BackupSessionManager(
         }
     }
 
-    fun queryUriSizeBytes(uri: Uri): Long {
-        return runCatching {
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val idx = cursor.getColumnIndex(OpenableColumns.SIZE)
-                    if (idx >= 0 && !cursor.isNull(idx)) cursor.getLong(idx) else -1L
-                } else {
-                    -1L
-                }
-            } ?: -1L
-        }.getOrDefault(-1L)
-    }
+    fun queryUriSizeBytes(uri: Uri): Long = uriGateway.querySizeBytes(uri)
 
-    fun queryDisplayName(uri: Uri): String {
-        return runCatching {
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    if (idx >= 0 && !cursor.isNull(idx)) cursor.getString(idx) else null
-                } else {
-                    null
-                }
-            }
-        }.getOrNull() ?: "backup.flwbak"
-    }
+    fun queryDisplayName(uri: Uri): String = uriGateway.queryDisplayName(uri)
 }

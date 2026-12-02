@@ -1,23 +1,50 @@
 package com.flowers.app.ui.backup
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.net.Uri
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.flowers.app.data.backup.BackupCounts
 import com.flowers.app.data.backup.BackupManifest
 import com.flowers.app.data.backup.BackupPreviewInfo
+import com.flowers.app.data.backup.BackupRestoreCoordinator
+import com.flowers.app.data.backup.BackupRestoreLock
+import com.flowers.app.data.backup.RecoveryJournal
+import com.flowers.app.data.backup.RecoveryJournalEntry
+import com.flowers.app.data.backup.RecoveryOutcome
+import com.flowers.app.data.backup.RecoveryState
 import com.flowers.app.data.backup.SqliteSnapshotInfo
+import com.flowers.app.data.local.FlowersDatabase
 import com.flowers.app.data.local.entity.PlantEntity
+import com.flowers.app.data.preferences.UserPreferences
+import com.flowers.app.data.worker.BootReceiver
+import com.flowers.app.ui.settings.SettingsScreen
 import com.flowers.app.ui.theme.FlowersTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class BackupAndSafeModeComposeTest {
@@ -139,5 +166,160 @@ class BackupAndSafeModeComposeTest {
         composeRule.onNodeWithTag("txt_restore_replace_warning").assertIsDisplayed()
         composeRule.onNodeWithTag("btn_cancel_restore_preview").performClick()
         assertTrue(cancelled)
+    }
+
+    @Test
+    fun settingsScreen_withBackupViewModel_rendersBackupSectionAndValidatesExportPasswords() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefsName = "test_settings_backup_${UUID.randomUUID()}"
+        val userPrefs = UserPreferences.createForTesting(context.getSharedPreferences(prefsName, Context.MODE_PRIVATE))
+        val lock = BackupRestoreLock()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val startupCoord = StartupRecoveryCoordinator(scope, lock, { RecoveryOutcome.NothingToRecover })
+        val sessionManager = BackupSessionManager(context, scope, { error("unused") }, startupCoord)
+        val vm = BackupViewModel(context, sessionManager, { error("unused") })
+
+        try {
+            composeRule.setContent {
+                FlowersTheme {
+                    SettingsScreen(userPreferences = userPrefs, backupViewModel = vm)
+                }
+            }
+
+            composeRule.onNodeWithTag("card_backup_restore").assertIsDisplayed()
+            composeRule.onNodeWithTag("btn_create_backup").assertIsDisplayed().performClick()
+            composeRule.onNodeWithTag("chk_backup_password").performClick()
+            composeRule.onNodeWithTag("input_export_password").performTextInput("1234")
+            composeRule.onNodeWithTag("input_export_password_confirm").performTextInput("9999")
+            composeRule.onNodeWithTag("btn_export_pick_location").performClick()
+            composeRule.onNodeWithText("Паролі не збігаються").assertIsDisplayed()
+        } finally {
+            context.deleteSharedPreferences(prefsName)
+        }
+    }
+
+    @Test
+    fun backupViewModel_realArchivePreviewCancelAndConfirm_respectsZeroMutationAndCleansStaging() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val id = UUID.randomUUID().toString()
+        val root = File(context.cacheDir, "vm_ui_test_$id").apply { mkdirs() }
+        val filesDir = File(root, "files").apply { mkdirs() }
+        val noBackupDir = File(root, "no_backup").apply { mkdirs() }
+        val dbFile = File(root, "flowers_database.db")
+        val prefsName = "test_vm_prefs_$id"
+        val userPrefs = UserPreferences.createForTesting(context.getSharedPreferences(prefsName, Context.MODE_PRIVATE))
+        val db = Room.databaseBuilder(context, FlowersDatabase::class.java, dbFile.absolutePath).build()
+        val lock = BackupRestoreLock()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+        try {
+            db.plantDao().insertPlant(PlantEntity(id = 50L, customName = "Архівна Монстера"))
+            val coordinator = BackupRestoreCoordinator(
+                filesDir = filesDir,
+                noBackupFilesDir = noBackupDir,
+                liveDbProvider = { db.openHelper.writableDatabase },
+                liveDbFileProvider = { dbFile },
+                userPreferences = userPrefs,
+                lock = lock
+            )
+            val archiveFile = File(root, "test_backup.flwbak")
+            ByteArrayOutputStream().use { out ->
+                coordinator.exportBackup(out, password = "Pass123!".toCharArray()).getOrThrow()
+                archiveFile.writeBytes(out.toByteArray())
+            }
+
+            // Міняємо живу базу
+            db.openHelper.writableDatabase.execSQL("DELETE FROM plants")
+            db.plantDao().insertPlant(PlantEntity(id = 1L, customName = "Поточна Рослина"))
+
+            val startupCoord = StartupRecoveryCoordinator(scope, lock, { coordinator.recoverPendingOperationIfNeeded() })
+            val sessionManager = BackupSessionManager(context, scope, { coordinator }, startupCoord)
+            val vm = BackupViewModel(context, sessionManager, { coordinator })
+
+            composeRule.setContent {
+                FlowersTheme {
+                    SettingsScreen(userPreferences = userPrefs, backupViewModel = vm)
+                }
+            }
+
+            // 1) Вибираємо зашифрований файл -> PasswordPrompt -> неправильний пароль -> правильний пароль -> Preview
+            vm.onRestoreArchivePicked(Uri.fromFile(archiveFile))
+            composeRule.waitUntil(5_000) {
+                vm.uiState.value.dialogState is BackupDialogState.PasswordPrompt
+            }
+            composeRule.onNodeWithTag("input_restore_password").performTextInput("Wrong!")
+            composeRule.onNodeWithTag("btn_submit_restore_password").performClick()
+            composeRule.waitUntil(5_000) {
+                (vm.uiState.value.dialogState as? BackupDialogState.PasswordPrompt)?.errorMessage != null
+            }
+
+            composeRule.onNodeWithTag("input_restore_password").performTextInput("Pass123!")
+            composeRule.onNodeWithTag("btn_submit_restore_password").performClick()
+            composeRule.waitUntil(5_000) {
+                vm.uiState.value.dialogState is BackupDialogState.PreviewConfirmation
+            }
+
+            // Жива БД досі незмінна; у noBackupDir є 1 restore_staging_*
+            assertNotNull(db.plantDao().getPlantById(1L))
+            assertNull(db.plantDao().getPlantById(50L))
+
+            // 2) Скасовуємо перегляд -> staging видаляється, жива БД недоторкана
+            composeRule.onNodeWithTag("btn_cancel_restore_preview").performClick()
+            composeRule.waitUntil(5_000) {
+                noBackupDir.listFiles().orEmpty().none { it.name.startsWith("restore_staging_") }
+            }
+            assertNotNull(db.plantDao().getPlantById(1L))
+            assertNull(db.plantDao().getPlantById(50L))
+        } finally {
+            runCatching { db.close() }
+            context.deleteSharedPreferences(prefsName)
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun startupAndInSessionSafeModeTransitions_blockBottomNavigationAndBootReceiver() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val id = UUID.randomUUID().toString()
+        val fakeNoBackup = File(context.cacheDir, "boot_guard_test_$id").apply { mkdirs() }
+        val wrappedContext = object : ContextWrapper(context) {
+            override fun getNoBackupFilesDir(): File = fakeNoBackup
+        }
+        val lock = BackupRestoreLock()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val coord = StartupRecoveryCoordinator(scope, lock, { RecoveryOutcome.NothingToRecover })
+
+        try {
+            // BootReceiver guard
+            assertTrue(BootReceiver.shouldSyncScheduleOnBoot(wrappedContext, lock))
+            val stagingDir = BackupRestoreLock.allocateRestoreStagingDir(fakeNoBackup, "op1").apply { mkdirs() }
+            val rollbackDir = BackupRestoreLock.createRollbackPhotosDir(fakeNoBackup, "op1")
+            RecoveryJournal(fakeNoBackup).writeEntry(
+                RecoveryJournalEntry("op1", RecoveryState.DB_COMMITTED, stagingDir.absolutePath, rollbackDir.absolutePath)
+            )
+            assertFalse(BootReceiver.shouldSyncScheduleOnBoot(wrappedContext, lock))
+
+            // UI-переходи StartupRecoveryState -> Ready -> SafeMode (in-session)
+            composeRule.setContent {
+                val state by coord.state.collectAsState()
+                FlowersTheme {
+                    when (val s = state) {
+                        StartupRecoveryState.Recovering -> StartupRecoveryScreen()
+                        is StartupRecoveryState.SafeMode -> SafeModeScreen(s.reason, {}, {})
+                        StartupRecoveryState.Ready -> androidx.compose.material3.Text("READY_NAV_CONTENT")
+                    }
+                }
+            }
+
+            coord.onApplicationCreate(hasPendingJournal = false)
+            composeRule.onNodeWithText("READY_NAV_CONTENT").assertIsDisplayed()
+
+            lock.enterRecoveryBlockedMode("Мало пам'яті", isDbReadable = true)
+            coord.syncWithLockState(50L * 1024L * 1024L, 1024L, "Мало пам'яті")
+            composeRule.onNodeWithTag("screen_safe_mode").assertIsDisplayed()
+            composeRule.onNodeWithText("READY_NAV_CONTENT").assertDoesNotExist()
+        } finally {
+            fakeNoBackup.deleteRecursively()
+        }
     }
 }

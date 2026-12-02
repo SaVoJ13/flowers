@@ -47,10 +47,15 @@ data class BackupScreenUiState(
  *   а фінальний експорт і відновлення передаються в [BackupSessionManager] (`applicationScope`).
  */
 class BackupViewModel(
-    private val context: Context,
     private val sessionManager: BackupSessionManager,
     private val coordinatorProvider: () -> BackupRestoreCoordinator
 ) : ViewModel() {
+
+    constructor(
+        context: Context,
+        sessionManager: BackupSessionManager,
+        coordinatorProvider: () -> BackupRestoreCoordinator
+    ) : this(sessionManager = sessionManager, coordinatorProvider = coordinatorProvider)
 
     private val _dialogState = MutableStateFlow<BackupDialogState>(BackupDialogState.None)
     val uiState: StateFlow<BackupScreenUiState> = combine(
@@ -139,7 +144,7 @@ class BackupViewModel(
         viewModelScope.launch {
             try {
                 val sizeBytes = sessionManager.queryUriSizeBytes(uri)
-                val stream = context.contentResolver.openInputStream(uri)
+                val stream = sessionManager.uriGateway.openInputStream(uri)
                     ?: throw IllegalStateException("Не вдалося відкрити вибраний файл")
 
                 val result = stream.use { input ->

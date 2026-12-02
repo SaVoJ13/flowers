@@ -121,4 +121,41 @@ class StartupRecoveryCoordinatorTest {
         assertFalse(lock.isRecoveryBlocked())
         assertEquals(1, bgCalls) // onReadyBackgroundWork не дублюється
     }
+
+    @Test
+    fun recoveryOutcomeFailed_respectsIsDbReadableFlagOnStartupAndInSession() = runTest {
+        val lock = BackupRestoreLock()
+        var readableFlag = true
+        val coord = StartupRecoveryCoordinator(
+            scope = this,
+            lock = lock,
+            recoverAction = {
+                RecoveryOutcome.Failed(
+                    state = RecoveryState.DB_COMMITTED,
+                    reason = "Помилка staging",
+                    isDbReadable = readableFlag
+                )
+            }
+        )
+
+        coord.onApplicationCreate(hasPendingJournal = true)
+        advanceUntilIdle()
+        val stateReadable = coord.state.value as StartupRecoveryState.SafeMode
+        assertTrue(stateReadable.reason is SafeModeReason.RecoverableFailure)
+        assertTrue(stateReadable.reason.isDbReadable)
+
+        readableFlag = false
+        coord.retryRecovery()
+        advanceUntilIdle()
+        val stateCritical = coord.state.value as StartupRecoveryState.SafeMode
+        assertTrue(stateCritical.reason is SafeModeReason.CriticalJournalOrDbFailure)
+        assertFalse(stateCritical.reason.isDbReadable)
+
+        // syncWithLockState також враховує isDbReadable = false
+        lock.enterRecoveryBlockedMode("Пошкоджений журнал", isDbReadable = false)
+        assertTrue(coord.syncWithLockState())
+        val synced = coord.state.value as StartupRecoveryState.SafeMode
+        assertTrue(synced.reason is SafeModeReason.CriticalJournalOrDbFailure)
+        assertFalse(synced.reason.isDbReadable)
+    }
 }

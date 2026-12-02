@@ -6,6 +6,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.flowers.app.BuildConfig
 import com.flowers.app.data.image.AppPhotoPathResolver
 import com.flowers.app.data.preferences.UserPreferences
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -305,6 +306,9 @@ class BackupRestoreCoordinator(
         } catch (t: Throwable) {
             stagingDirForCleanup?.let { dir ->
                 BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, dir)
+            }
+            if (t is CancellationException) {
+                throw t
             }
             if (RecoveryJournal.isInsufficientSpaceError(t) && t !is InsufficientStorageException) {
                 Result.failure(
@@ -656,10 +660,10 @@ class BackupRestoreCoordinator(
                     }
                     if (outcome is RecoveryOutcome.PausedInsufficientSpace) {
                         shouldKeepStaging = true
-                        lock.enterRecoveryBlockedMode(outcome.message)
+                        lock.enterRecoveryBlockedMode(outcome.message, isDbReadable = true)
                     } else if (outcome is RecoveryOutcome.Failed) {
                         shouldKeepStaging = true
-                        lock.enterRecoveryBlockedMode(outcome.reason)
+                        lock.enterRecoveryBlockedMode(outcome.reason, isDbReadable = outcome.isDbReadable)
                     }
                 } else if (current?.state == RecoveryState.DB_COMMITTED) {
                     shouldKeepStaging = true
@@ -667,13 +671,15 @@ class BackupRestoreCoordinator(
             }.onFailure { err ->
                 shouldKeepStaging = true
                 lock.enterRecoveryBlockedMode(
-                    err.message ?: "Помилка відновлення журналу: застосунок у безпечному режимі"
+                    err.message ?: "Помилка відновлення журналу: застосунок у безпечному режимі",
+                    isDbReadable = false
                 )
             }
         }
-        if (recoveryJournal.hasPendingJournal()) {
+        if (recoveryJournal.hasPendingJournal() && !lock.isRecoveryBlocked()) {
             lock.enterRecoveryBlockedMode(
-                t.message ?: "Операція відновлення завершилася з помилкою: запис даних заблоковано"
+                t.message ?: "Операція відновлення завершилася з помилкою: запис даних заблоковано",
+                isDbReadable = true
             )
         }
         if (!shouldKeepStaging && !recoveryJournal.hasPendingJournal()) {

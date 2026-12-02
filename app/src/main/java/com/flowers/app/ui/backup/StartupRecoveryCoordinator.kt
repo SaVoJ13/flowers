@@ -101,21 +101,28 @@ class StartupRecoveryCoordinator(
         insufficientSpaceRequiredBytes: Long? = null,
         insufficientSpaceAvailableBytes: Long? = null,
         overrideMessage: String? = null
-    ) {
-        if (!lock.isRecoveryBlocked()) return
+    ): Boolean {
+        if (!lock.isRecoveryBlocked()) return false
         val msg = overrideMessage
             ?: lock.getRecoveryBlockReason()
             ?: "Відновлення не завершено: зміни даних тимчасово заблоковано"
-        val reason = if (insufficientSpaceRequiredBytes != null && insufficientSpaceAvailableBytes != null) {
-            SafeModeReason.InsufficientSpace(
-                requiredBytes = insufficientSpaceRequiredBytes,
-                availableBytes = insufficientSpaceAvailableBytes,
-                message = msg
-            )
-        } else {
-            SafeModeReason.RecoverableFailure(message = msg, isDbReadable = true)
+        val reason = when {
+            insufficientSpaceRequiredBytes != null && insufficientSpaceAvailableBytes != null -> {
+                SafeModeReason.InsufficientSpace(
+                    requiredBytes = insufficientSpaceRequiredBytes,
+                    availableBytes = insufficientSpaceAvailableBytes,
+                    message = msg
+                )
+            }
+            !lock.isRecoveryDbReadable() -> {
+                SafeModeReason.CriticalJournalOrDbFailure(message = msg)
+            }
+            else -> {
+                SafeModeReason.RecoverableFailure(message = msg, isDbReadable = true)
+            }
         }
         _state.value = StartupRecoveryState.SafeMode(reason)
+        return true
     }
 
     private fun handleRecoveryOutcome(outcome: RecoveryOutcome) {

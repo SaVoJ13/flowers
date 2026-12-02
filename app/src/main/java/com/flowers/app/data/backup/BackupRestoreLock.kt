@@ -14,6 +14,12 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
 /**
+ * Виняток, який виникає при спробі змінити користувацькі або сервісні дані,
+ * коли застосунок перебуває в безпечному режимі після невдалого або призупиненого відновлення.
+ */
+class RecoverySafeModeException(message: String) : IllegalStateException(message)
+
+/**
  * Єдина координація операцій із Room, фотографіями, AI-чатом, автозаповненням
  * та очищенням тимчасових файлів для запобігання станам гонки.
  *
@@ -54,6 +60,23 @@ class BackupRestoreLock {
     fun clearRecoveryBlockedMode() {
         recoveryBlocked.set(false)
         recoveryBlockReason.set(null)
+    }
+
+    /**
+     * Виконує [block] під ексклюзивним блокуванням запису, попередньо перевіряючи,
+     * що застосунок НЕ перебуває в безпечному режимі ([isRecoveryBlocked]).
+     * Якщо безпечний режим активний — кидає [RecoverySafeModeException] до виконання будь-яких змін.
+     */
+    suspend fun <T> withWriteLock(block: suspend () -> T): T {
+        return withOperationLock {
+            if (isRecoveryBlocked()) {
+                throw RecoverySafeModeException(
+                    getRecoveryBlockReason()
+                        ?: "Застосунок перебуває в безпечному режимі відновлення: зміна даних тимчасово заблокована."
+                )
+            }
+            block()
+        }
     }
 
     /**

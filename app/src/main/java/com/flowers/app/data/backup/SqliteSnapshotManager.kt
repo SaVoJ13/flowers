@@ -202,6 +202,7 @@ class SqliteSnapshotManager(
      */
     fun verifyAndInspectSnapshot(
         snapshotFile: File,
+        minSupportedDbVersion: Int = MIN_SUPPORTED_DB_VERSION,
         maxSupportedDbVersion: Int = SUPPORTED_DB_VERSION
     ): SqliteSnapshotInfo {
         if (!snapshotFile.exists() || !snapshotFile.isFile || snapshotFile.length() == 0L) {
@@ -228,6 +229,11 @@ class SqliteSnapshotManager(
             val dbVersion = (versionRows.firstOrNull()?.firstOrNull() as? Number)?.toInt() ?: 0
             if (dbVersion < 1) {
                 throw BackupSnapshotException.CorruptedDatabase("Некоректна версія бази даних: $dbVersion")
+            }
+            if (dbVersion < minSupportedDbVersion) {
+                throw BackupSnapshotException.UnsupportedSchema(
+                    "Версія бази даних у копії ($dbVersion) застаріла і не підтримується (потрібна версія $minSupportedDbVersion)"
+                )
             }
             if (dbVersion > maxSupportedDbVersion) {
                 throw BackupSnapshotException.UnsupportedSchema(
@@ -789,6 +795,7 @@ class SqliteSnapshotManager(
     )
 
     companion object {
+        const val MIN_SUPPORTED_DB_VERSION = 5
         const val SUPPORTED_DB_VERSION = 5
         private const val COPY_BUFFER_SIZE = 32 * 1024
         private const val MAX_CHECKPOINT_ATTEMPTS = 5

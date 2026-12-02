@@ -12,6 +12,12 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Виняток при спробі запустити другий паралельний імпорт або експорт під час активного відновлення.
+ */
+class ConcurrentBackupOperationException(message: String) : IllegalStateException(message)
 
 /**
  * Результат успішного експорту резервної копії.
@@ -94,6 +100,7 @@ class BackupRestoreCoordinator(
         runCatching { StatFs(target.absolutePath).availableBytes }.getOrDefault(Long.MAX_VALUE)
     }
 ) {
+    private val restoreInFlight = AtomicBoolean(false)
 
     constructor(
         context: Context,
@@ -247,6 +254,14 @@ class BackupRestoreCoordinator(
         onProgress: ((processedEntries: Int) -> Unit)? = null,
         faultInjector: BackupFaultInjector = BackupFaultInjector.NoOp
     ): Result<BackupRestoreResult> = withContext(ioDispatcher) {
+        if (!restoreInFlight.compareAndSet(false, true)) {
+            return@withContext Result.failure(
+                ConcurrentBackupOperationException(
+                    "Інша операція відновлення вже виконується. Дочекайтеся її завершення."
+                )
+            )
+        }
+
         val operationId = BackupRestoreLock.newOperationId()
         val stagingDir = BackupRestoreLock.allocateRestoreStagingDir(noBackupFilesDir, operationId)
         val rollbackDir = File(
@@ -289,6 +304,12 @@ class BackupRestoreCoordinator(
                 throw error
             }
 
+            if (verifiedArchive.manifest.dbVersion < SqliteSnapshotManager.MIN_SUPPORTED_DB_VERSION) {
+                throw BackupSnapshotException.UnsupportedSchema(
+                    "Версія бази даних у резервній копії (${verifiedArchive.manifest.dbVersion}) застаріла і не підтримується (потрібна версія ${SqliteSnapshotManager.MIN_SUPPORTED_DB_VERSION})"
+                )
+            }
+
             val stagedDbFile = verifiedArchive.unpackedFiles[BackupArchiveManager.ENTRY_DATABASE]
                 ?: throw BackupArchiveException.InvalidManifest(
                     "У розпакованому архіві відсутній ${BackupArchiveManager.ENTRY_DATABASE}"
@@ -297,6 +318,7 @@ class BackupRestoreCoordinator(
             // Перевірка цілісності staging БД до захоплення журналу і до зміни робочих файлів
             sqliteManager.verifyAndInspectSnapshot(
                 snapshotFile = stagedDbFile,
+                minSupportedDbVersion = SqliteSnapshotManager.MIN_SUPPORTED_DB_VERSION,
                 maxSupportedDbVersion = SqliteSnapshotManager.SUPPORTED_DB_VERSION
             )
 
@@ -305,6 +327,11 @@ class BackupRestoreCoordinator(
                 .filterKeys { it.startsWith("plants/") || it.startsWith("chat_photos/") }
 
             val restoreResult = lock.withOperationLock {
+                if (recoveryJournal.hasPendingJournal()) {
+                    throw ConcurrentBackupOperationException(
+                        "Під час підготовки відновлення виявлено інший активний журнал відновлення."
+                    )
+                }
                 var journalEntry = RecoveryJournalEntry(
                     operationId = operationId,
                     state = RecoveryState.STAGING_VALIDATED,
@@ -433,6 +460,8 @@ class BackupRestoreCoordinator(
             } else {
                 Result.failure(t)
             }
+        } finally {
+            restoreInFlight.set(false)
         }
     }
 

@@ -3,6 +3,7 @@ package com.flowers.app.data.remote
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.flowers.app.data.backup.BackupRestoreLock
+import com.flowers.app.data.backup.RecoverySafeModeException
 import com.flowers.app.data.local.dao.CarePodDao
 import com.flowers.app.data.local.dao.CatalogDao
 import com.flowers.app.data.local.entity.CarePodEntity
@@ -288,7 +289,7 @@ class GeminiPlantService(
                     icon = "psychology"
                 )
 
-                BackupRestoreLock.global.withOperationLock {
+                BackupRestoreLock.global.withWriteLock {
                     catalogDao.insertAll(listOf(catalogEntity))
                     carePodDao.insertAll(listOf(podEntity))
                 }
@@ -297,6 +298,10 @@ class GeminiPlantService(
             } else {
                 return@withContext GeneratePlantResult.Error("Не вдалося розпізнати відповідь ШІ для цієї рослини. Спробуйте уточнити назву.")
             }
+        } catch (e: RecoverySafeModeException) {
+            return@withContext GeneratePlantResult.Error(
+                e.message ?: "Застосунок у безпечному режимі відновлення: запис даних тимчасово заблоковано."
+            )
         } catch (e: Exception) {
             val errorMsg = AiErrorMapper.map(e)
             return@withContext GeneratePlantResult.Error(errorMsg)

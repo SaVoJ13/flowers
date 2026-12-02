@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.flowers.app.data.image.AppPhotoPathResolver
 import com.flowers.app.data.image.ChatPhotoManager
+import com.flowers.app.data.image.ImageSource
 import com.flowers.app.data.local.FlowersDatabase
 import com.flowers.app.data.repository.FlowersRepositoryImpl
 import com.flowers.app.data.local.entity.CareEventEntity
@@ -18,6 +19,7 @@ import com.flowers.app.data.local.entity.MessageRole
 import com.flowers.app.data.local.entity.MessageStatus
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.data.preferences.UserPreferences
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -702,5 +704,192 @@ class RoomBackupRestoreInstrumentedTest {
         val restoredEvents = db.careEventDao().getEventsForPlant(44L).first()
         assertNull(restoredEvents.first { it.id == 244L }.photoUri)
         assertEquals("plants/diag_44.jpg", restoredEvents.first { it.id == 201L }.photoUri)
+    }
+
+    @Test
+    fun safeMode_blocksAllUserAndAiMutations_allowsReadsAndRecovery_thenUnblocksAfterSuccess() = runBlocking {
+        seedRichCollection(plantId = 22L, plantName = "Нова Алоказія", photoBytes = byteArrayOf(7, 7, 7))
+        val coordinator = createCoordinator()
+        val out = ByteArrayOutputStream()
+        coordinator.exportBackup(out).getOrThrow()
+        val archiveBytes = out.toByteArray()
+
+        clearAllLiveData()
+        seedRichCollection(plantId = 1L, plantName = "Стара Папороть", photoBytes = byteArrayOf(1, 1, 1))
+
+        val simulatedSpace = AtomicLong(100L * 1024L * 1024L)
+        val spaceCoord = createCoordinator(availableBytesProvider = { simulatedSpace.get() })
+        spaceCoord.restoreBackup(
+            ByteArrayInputStream(archiveBytes),
+            faultInjector = object : BackupFaultInjector {
+                override fun failAfterRestoredPhotosCount(): Int = 1
+            }
+        )
+
+        // Викликаємо аварійне відновлення за нестачі місця -> PausedInsufficientSpace і вхід у безпечний режим
+        simulatedSpace.set(1024L)
+        val paused = spaceCoord.recoverPendingOperationIfNeeded()
+        assertTrue(paused is RecoveryOutcome.PausedInsufficientSpace)
+        assertTrue(lock.isRecoveryBlocked())
+
+        val repo = FlowersRepositoryImpl(
+            plantDao = db.plantDao(),
+            careEventDao = db.careEventDao(),
+            catalogDao = db.catalogDao(),
+            carePodDao = db.carePodDao(),
+            context = context,
+            chatMessageDao = db.chatMessageDao(),
+            chatAttachmentDao = db.chatAttachmentDao(),
+            chatPhotoManager = ChatPhotoManager(filesDir, context),
+            transactionRunner = { block -> block() },
+            backupLock = lock
+        )
+
+        // Усі користувацькі та ШІ-мутації відхиляються без змін Room і файлів
+        val plantCountBefore = db.plantDao().getAllActivePlants().first().size
+        val chatCountBefore = db.chatMessageDao().getMessages(22L).size
+        val chatFilesDir = File(filesDir, "chat_photos/plant_22")
+        val chatFilesCountBefore = chatFilesDir.listFiles()?.size ?: 0
+
+        var insertBlocked = false
+        try {
+            repo.insertPlant(PlantEntity(customName = "Заблокована"))
+        } catch (_: RecoverySafeModeException) {
+            insertBlocked = true
+        }
+        assertTrue(insertBlocked)
+
+        var deleteBlocked = false
+        try {
+            repo.deletePlant(db.plantDao().getPlantById(22L)!!)
+        } catch (_: RecoverySafeModeException) {
+            deleteBlocked = true
+        }
+        assertTrue(deleteBlocked)
+
+        var clearBlocked = false
+        try {
+            repo.clearChatHistory(22L)
+        } catch (_: RecoverySafeModeException) {
+            clearBlocked = true
+        }
+        assertTrue(clearBlocked)
+
+        val dummyPhoto = File(testRoot, "new_chat_photo.jpg").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val photoMsgRes = repo.saveUserMessageWithPhoto(
+            plantId = 22L,
+            content = "Не повинно зберегтися",
+            photoSource = ImageSource.FromFile(dummyPhoto)
+        )
+        assertTrue(photoMsgRes.isFailure)
+        assertTrue(photoMsgRes.exceptionOrNull() is RecoverySafeModeException)
+
+        var aiWriteBlocked = false
+        try {
+            lock.withWriteLock {
+                db.catalogDao().insertAll(emptyList())
+            }
+        } catch (_: RecoverySafeModeException) {
+            aiWriteBlocked = true
+        }
+        assertTrue(aiWriteBlocked)
+
+        // Жодна таблиця чи фото не змінилися, читання працює
+        assertEquals(plantCountBefore, db.plantDao().getAllActivePlants().first().size)
+        assertEquals(chatCountBefore, db.chatMessageDao().getMessages(22L).size)
+        assertEquals(chatFilesCountBefore, chatFilesDir.listFiles()?.size ?: 0)
+
+        // Звільняємо місце й завершуємо відновлення в безпечному режимі -> запис знову дозволений без перезапуску!
+        simulatedSpace.set(100L * 1024L * 1024L)
+        val resumed = spaceCoord.recoverPendingOperationIfNeeded()
+        assertTrue(resumed is RecoveryOutcome.CompletedForwardRecovery)
+        assertFalse(lock.isRecoveryBlocked())
+
+        val newId = repo.insertPlant(PlantEntity(customName = "Після відновлення"))
+        assertTrue(newId > 0L)
+    }
+
+    @Test
+    fun concurrentRestoreImports_rejectSecondImportWithoutCorruptingFirst() = runBlocking {
+        seedRichCollection(plantId = 10L, plantName = "Колекція А")
+        val coordinator = createCoordinator()
+        val outA = ByteArrayOutputStream()
+        coordinator.exportBackup(outA).getOrThrow()
+        val archiveA = outA.toByteArray()
+
+        clearAllLiveData()
+        seedRichCollection(plantId = 20L, plantName = "Колекція Б")
+        val outB = ByteArrayOutputStream()
+        coordinator.exportBackup(outB).getOrThrow()
+        val archiveB = outB.toByteArray()
+
+        clearAllLiveData()
+        val firstEnteredStage2 = CompletableDeferred<Unit>()
+        val releaseFirst = CompletableDeferred<Unit>()
+
+        val firstJob = async {
+            coordinator.restoreBackup(
+                inputStream = ByteArrayInputStream(archiveA),
+                faultInjector = object : BackupFaultInjector {
+                    override fun onAfterStagingValidated() {
+                        firstEnteredStage2.complete(Unit)
+                        while (!releaseFirst.isCompleted) {
+                            Thread.sleep(10)
+                        }
+                    }
+                }
+            )
+        }
+
+        firstEnteredStage2.await()
+        val secondResult = coordinator.restoreBackup(ByteArrayInputStream(archiveB))
+        assertTrue(secondResult.isFailure)
+        assertTrue(secondResult.exceptionOrNull() is ConcurrentBackupOperationException)
+
+        releaseFirst.complete(Unit)
+        val firstResult = firstJob.await()
+        assertTrue(firstResult.isSuccess)
+        assertNotNull(db.plantDao().getPlantById(10L))
+        assertNull(db.plantDao().getPlantById(20L))
+    }
+
+    @Test
+    fun legacyDbVersion1To4_isRejectedBeforeModifyingLiveCollection() = runBlocking {
+        seedRichCollection(plantId = 7L, plantName = "Жива Рослина")
+        val coordinator = createCoordinator()
+
+        // Готуємо архів із user_version = 3 у SQLite та dbVersion = 3 у маніфесті
+        val workDir = BackupRestoreLock.resolveBackupWorkDir(noBackupDir)
+        val archiveManager = BackupArchiveManager(workDir)
+        val tmpDb = File(testRoot, "old_v3.db")
+        val sqlite = android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(tmpDb, null)
+        sqlite.use {
+            it.execSQL("PRAGMA user_version = 3")
+            it.execSQL("CREATE TABLE plants (id INTEGER PRIMARY KEY, customName TEXT)")
+        }
+        val tmpPrefs = File(testRoot, "old_prefs.json").apply { writeText("{}") }
+        val manifest = BackupManifest(
+            formatVersion = 1,
+            appVersionName = "1.0.0",
+            dbVersion = 3,
+            createdAtEpochMs = System.currentTimeMillis(),
+            isEncrypted = false
+        )
+        val out = ByteArrayOutputStream()
+        archiveManager.writeBackupArchive(
+            manifest = manifest,
+            archiveFiles = mapOf(
+                BackupArchiveManager.ENTRY_DATABASE to tmpDb,
+                BackupArchiveManager.ENTRY_PREFERENCES to tmpPrefs
+            ),
+            output = out
+        ).getOrThrow()
+
+        val restoreRes = coordinator.restoreBackup(ByteArrayInputStream(out.toByteArray()))
+        assertTrue(restoreRes.isFailure)
+        assertTrue(restoreRes.exceptionOrNull() is BackupSnapshotException.UnsupportedSchema)
+        // Жива колекція на 100% незмінна
+        assertNotNull(db.plantDao().getPlantById(7L))
+        assertEquals("Жива Рослина", db.plantDao().getPlantById(7L)?.customName)
     }
 }

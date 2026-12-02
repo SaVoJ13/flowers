@@ -1,5 +1,6 @@
 package com.flowers.app.ui.backup
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,11 +8,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
@@ -37,16 +42,35 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.flowers.app.R
 import com.flowers.app.data.backup.BackupPreviewInfo
+import com.flowers.app.data.backup.RestoreStage
 import com.flowers.app.ui.theme.AccentAmber
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+@Composable
+fun restoreStageLabel(stage: RestoreStage): String {
+    return when (stage) {
+        RestoreStage.CHECKING_ARCHIVE -> stringResource(R.string.backup_stage_checking_archive)
+        RestoreStage.CHECKING_DATABASE -> stringResource(R.string.backup_stage_checking_database)
+        RestoreStage.PREPARING_RESTORE -> stringResource(R.string.backup_stage_preparing_restore)
+        RestoreStage.RESTORING_COLLECTION -> stringResource(R.string.backup_stage_restoring_collection)
+        RestoreStage.COPYING_PHOTOS -> stringResource(R.string.backup_stage_copying_photos)
+        RestoreStage.FINALIZING -> stringResource(R.string.backup_stage_finalizing)
+    }
+}
 
 @Composable
 fun BackupExportDialog(
@@ -59,14 +83,31 @@ fun BackupExportDialog(
     var showPassword by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf<String?>(null) }
 
+    val errShort = stringResource(R.string.backup_export_err_short)
+    val errMismatch = stringResource(R.string.backup_export_err_mismatch)
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Створити резервну копію", fontWeight = FontWeight.Bold) },
+        title = {
+            Text(
+                text = stringResource(R.string.backup_export_title),
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            usePassword = !usePassword
+                            validationError = null
+                        }
+                        .padding(vertical = 4.dp)
                 ) {
                     Checkbox(
                         checked = usePassword,
@@ -76,11 +117,38 @@ fun BackupExportDialog(
                         },
                         modifier = Modifier.testTag("chk_backup_password")
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "Захистити копію паролем (AES-256)",
-                        style = MaterialTheme.typography.bodyMedium
+                        text = stringResource(R.string.backup_export_protect_password),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
                     )
+                }
+
+                if (!usePassword) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.backup_export_unencrypted_info),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.testTag("txt_unencrypted_backup_info")
+                            )
+                        }
+                    }
                 }
 
                 if (usePassword) {
@@ -90,14 +158,14 @@ fun BackupExportDialog(
                             passwordText = it
                             validationError = null
                         },
-                        label = { Text("Пароль (мін. 4 символи)") },
+                        label = { Text(stringResource(R.string.backup_export_password_label)) },
                         singleLine = true,
                         visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                         trailingIcon = {
                             IconButton(onClick = { showPassword = !showPassword }) {
                                 Icon(
                                     imageVector = if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                    contentDescription = "Показати пароль"
+                                    contentDescription = stringResource(R.string.backup_export_show_password)
                                 )
                             }
                         },
@@ -112,7 +180,7 @@ fun BackupExportDialog(
                             confirmText = it
                             validationError = null
                         },
-                        label = { Text("Підтвердження пароля") },
+                        label = { Text(stringResource(R.string.backup_export_password_confirm_label)) },
                         singleLine = true,
                         visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                         modifier = Modifier
@@ -126,16 +194,17 @@ fun BackupExportDialog(
                     ) {
                         Row(
                             modifier = Modifier.padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalAlignment = Alignment.Top
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Warning,
                                 contentDescription = null,
-                                tint = AccentAmber
+                                tint = AccentAmber,
+                                modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Забутий пароль неможливо відновити. Без нього копію не вдасться відкрити.",
+                                text = stringResource(R.string.backup_export_forgot_password_warning),
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -156,11 +225,11 @@ fun BackupExportDialog(
                 onClick = {
                     if (usePassword) {
                         if (passwordText.length < 4) {
-                            validationError = "Пароль має містити щонайменше 4 символи"
+                            validationError = errShort
                             return@Button
                         }
                         if (passwordText != confirmText) {
-                            validationError = "Паролі не збігаються"
+                            validationError = errMismatch
                             return@Button
                         }
                         val chars = passwordText.toCharArray()
@@ -173,12 +242,12 @@ fun BackupExportDialog(
                 },
                 modifier = Modifier.testTag("btn_export_pick_location")
             ) {
-                Text("Обрати місце")
+                Text(stringResource(R.string.backup_export_btn_pick_location))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Скасувати")
+                Text(stringResource(R.string.backup_cancel))
             }
         }
     )
@@ -188,33 +257,48 @@ fun BackupExportDialog(
 fun BackupPasswordPromptDialog(
     fileName: String,
     errorMessage: String?,
+    isAuthError: Boolean = false,
     onDismiss: () -> Unit,
     onSubmitPassword: (CharArray) -> Unit
 ) {
     var passwordText by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
 
+    val resolvedError = when {
+        !errorMessage.isNullOrBlank() -> errorMessage
+        isAuthError -> stringResource(R.string.backup_pw_prompt_wrong)
+        else -> null
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Введіть пароль копії", fontWeight = FontWeight.Bold) },
+        title = {
+            Text(
+                text = stringResource(R.string.backup_pw_prompt_title),
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
-                    text = "Файл: $fileName",
+                    text = stringResource(R.string.backup_pw_prompt_file, fileName),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 OutlinedTextField(
                     value = passwordText,
                     onValueChange = { passwordText = it },
-                    label = { Text("Пароль") },
+                    label = { Text(stringResource(R.string.backup_pw_prompt_label)) },
                     singleLine = true,
                     visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                     trailingIcon = {
                         IconButton(onClick = { showPassword = !showPassword }) {
                             Icon(
                                 imageVector = if (showPassword) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = "Показати пароль"
+                                contentDescription = stringResource(R.string.backup_export_show_password)
                             )
                         }
                     },
@@ -222,9 +306,9 @@ fun BackupPasswordPromptDialog(
                         .fillMaxWidth()
                         .testTag("input_restore_password")
                 )
-                if (!errorMessage.isNullOrBlank()) {
+                if (!resolvedError.isNullOrBlank()) {
                     Text(
-                        text = errorMessage,
+                        text = resolvedError,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -241,12 +325,12 @@ fun BackupPasswordPromptDialog(
                 enabled = passwordText.isNotEmpty(),
                 modifier = Modifier.testTag("btn_submit_restore_password")
             ) {
-                Text("Відкрити")
+                Text(stringResource(R.string.backup_pw_prompt_open))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Скасувати")
+                Text(stringResource(R.string.backup_cancel))
             }
         }
     )
@@ -268,26 +352,56 @@ fun BackupPreviewDialog(
     AlertDialog(
         onDismissRequest = onCancel,
         modifier = Modifier.testTag("dialog_backup_preview"),
-        title = { Text("Підтвердження відновлення", fontWeight = FontWeight.Bold) },
+        title = {
+            Text(
+                text = stringResource(R.string.backup_preview_title),
+                fontWeight = FontWeight.Bold
+            )
+        },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Файл: $fileName", style = MaterialTheme.typography.bodySmall)
-                Text("Створено: $dateFormatted", style = MaterialTheme.typography.bodySmall)
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Text(
-                    text = if (previewInfo.wasEncrypted) "Захист: Зашифровано паролем" else "Захист: Без пароля",
+                    text = stringResource(R.string.backup_pw_prompt_file, fileName),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    text = stringResource(R.string.backup_preview_created, dateFormatted),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    text = if (previewInfo.wasEncrypted) {
+                        stringResource(R.string.backup_preview_encrypted)
+                    } else {
+                        stringResource(R.string.backup_preview_unencrypted)
+                    },
                     style = MaterialTheme.typography.bodySmall
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Вміст резервної копії:",
+                    text = stringResource(R.string.backup_preview_contents_title),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
-                Text("• Рослин у колекції: ${counts.plants}", style = MaterialTheme.typography.bodySmall)
-                Text("• Подій догляду: ${counts.careEvents}", style = MaterialTheme.typography.bodySmall)
-                Text("• Повідомлень AI-чату: ${counts.chatMessages}", style = MaterialTheme.typography.bodySmall)
-                Text("• Фотографій: ${previewInfo.manifest.counts.photoFiles}", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    text = stringResource(R.string.backup_preview_plants, counts.plants),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    text = stringResource(R.string.backup_preview_care, counts.careEvents),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    text = stringResource(R.string.backup_preview_chat, counts.chatMessages),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    text = stringResource(R.string.backup_preview_photos, previewInfo.manifest.counts.photoFiles),
+                    style = MaterialTheme.typography.bodySmall
+                )
 
                 Spacer(modifier = Modifier.height(4.dp))
                 Surface(
@@ -295,17 +409,18 @@ fun BackupPreviewDialog(
                     color = MaterialTheme.colorScheme.errorContainer
                 ) {
                     Row(
-                        modifier = Modifier.padding(10.dp),
+                        modifier = Modifier.padding(12.dp),
                         verticalAlignment = Alignment.Top
                     ) {
                         Icon(
                             imageVector = Icons.Default.Warning,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "УВАГА: Поточна колекція рослин, історія догляду, фото та чати на цьому пристрої будуть ПОВНІСТЮ ЗАМІНЕНІ даними з цієї копії.",
+                            text = stringResource(R.string.backup_preview_replace_warning),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.testTag("txt_restore_replace_warning")
@@ -318,17 +433,21 @@ fun BackupPreviewDialog(
             Button(
                 onClick = onConfirmReplaceAndRestore,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                modifier = Modifier.testTag("btn_confirm_replace_restore")
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("btn_confirm_replace_restore")
             ) {
-                Text("Замінити та відновити")
+                Text(stringResource(R.string.backup_preview_btn_replace))
             }
         },
         dismissButton = {
             OutlinedButton(
                 onClick = onCancel,
-                modifier = Modifier.testTag("btn_cancel_restore_preview")
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("btn_cancel_restore_preview")
             ) {
-                Text("Скасувати")
+                Text(stringResource(R.string.backup_cancel))
             }
         }
     )
@@ -342,27 +461,50 @@ fun BackupProgressDialog(
     total: Int = 0,
     indeterminate: Boolean = true
 ) {
+    val progressA11y = stringResource(R.string.backup_progress_a11y)
     AlertDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-        title = { Text(title, fontWeight = FontWeight.Bold) },
+        title = {
+            Text(
+                text = title,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
         text = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp)
             ) {
                 if (indeterminate || total <= 0) {
-                    CircularProgressIndicator(modifier = Modifier.padding(vertical = 8.dp))
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                        strokeWidth = 4.dp,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .semantics { contentDescription = progressA11y }
+                    )
                 } else {
                     LinearProgressIndicator(
                         progress = { (processed.toFloat() / total.toFloat()).coerceIn(0f, 1f) },
+                        color = MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 8.dp)
+                            .semantics { contentDescription = progressA11y }
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = TextAlign.Center
+                )
             }
         },
         confirmButton = {}
@@ -386,13 +528,14 @@ fun BackupResultDialog(
             )
         },
         title = { Text(title, fontWeight = FontWeight.Bold) },
-        text = { Text(message, style = MaterialTheme.typography.bodyMedium) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(message, style = MaterialTheme.typography.bodyMedium)
+            }
+        },
         confirmButton = {
-            Button(
-                onClick = onDismiss,
-                modifier = Modifier.testTag("btn_backup_result_ok")
-            ) {
-                Text("Гаразд")
+            Button(onClick = onDismiss) {
+                Text(stringResource(R.string.backup_result_ok))
             }
         }
     )

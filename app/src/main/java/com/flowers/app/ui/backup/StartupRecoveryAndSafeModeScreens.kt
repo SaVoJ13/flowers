@@ -6,11 +6,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,9 +45,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.flowers.app.R
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.ui.theme.AccentAmber
 import kotlinx.coroutines.flow.Flow
@@ -53,6 +61,8 @@ fun StartupRecoveryScreen() {
     BackHandler(enabled = true) {
         // Забороняємо вихід або обхід під час перевірки журналу відновлення
     }
+    val recoveryA11y = stringResource(R.string.startup_recovery_a11y)
+
     Surface(
         modifier = Modifier
             .fillMaxSize()
@@ -62,24 +72,31 @@ fun StartupRecoveryScreen() {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(32.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             CircularProgressIndicator(
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(48.dp)
+                trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+                strokeWidth = 4.dp,
+                modifier = Modifier
+                    .size(48.dp)
+                    .semantics { contentDescription = recoveryA11y }
             )
             Spacer(modifier = Modifier.height(24.dp))
             Text(
-                text = "Завершуємо відновлення даних...",
+                text = stringResource(R.string.startup_recovery_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "Попередня операція відновлення була перервана. Застосунок перевіряє цілісність бази даних та фотографій. Будь ласка, не закривайте застосунок.",
+                text = stringResource(R.string.startup_recovery_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -101,6 +118,7 @@ fun SafeModeScreen(
 
     Scaffold(
         modifier = Modifier.testTag("screen_safe_mode"),
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
                 title = {
@@ -113,12 +131,12 @@ fun SafeModeScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "Безпечний режим відновлення",
+                                text = stringResource(R.string.safe_mode_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Зміни колекції тимчасово заблоковані",
+                                text = stringResource(R.string.safe_mode_subtitle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -165,22 +183,34 @@ fun SafeModeScreen(
                         Text(
                             text = when (reason) {
                                 is SafeModeReason.InsufficientSpace ->
-                                    "Недостатньо вільної пам'яті для завершення відновлення фотографій."
+                                    stringResource(R.string.safe_mode_reason_insufficient_space)
                                 is SafeModeReason.RecoverableFailure ->
-                                    "Відновлення не вдалося завершити."
+                                    stringResource(R.string.safe_mode_reason_recoverable)
                                 is SafeModeReason.CriticalJournalOrDbFailure ->
-                                    "Потрібна перевірка цілісності журналу відновлення."
+                                    stringResource(R.string.safe_mode_reason_critical)
                             },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
+                        if (reason is SafeModeReason.InsufficientSpace) {
+                            if (reason.requiredBytes > 0L && reason.availableBytes >= 0L) {
+                                val neededMb = ((reason.requiredBytes + (1024L * 1024L - 1L)) / (1024L * 1024L)).coerceAtLeast(1L)
+                                val availableMb = (reason.availableBytes / (1024L * 1024L)).coerceAtLeast(0L)
+                                Text(
+                                    text = stringResource(R.string.safe_mode_space_details, neededMb, availableMb),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.testTag("txt_safe_mode_reason")
+                                )
+                            }
+                        } else if (reason.message.isNotBlank()) {
+                            Text(
+                                text = reason.message,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.testTag("txt_safe_mode_reason")
+                            )
+                        }
                         Text(
-                            text = reason.message,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.testTag("txt_safe_mode_reason")
-                        )
-                        Text(
-                            text = "Ваші резервні файли збережені та не видалялися.",
+                            text = stringResource(R.string.safe_mode_files_preserved),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -201,12 +231,12 @@ fun SafeModeScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Як виправити:",
+                            text = stringResource(R.string.safe_mode_how_to_fix_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "1. Звільніть щонайменше $neededMb МБ на пристрої (фото, відео або кеш інших програм).\n2. Поверніться у Flowers і натисніть «Спробувати завершити відновлення».",
+                            text = stringResource(R.string.safe_mode_how_to_fix_body, neededMb),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -220,7 +250,7 @@ fun SafeModeScreen(
                     .fillMaxWidth()
                     .testTag("btn_safe_mode_retry")
             ) {
-                Text("Спробувати завершити відновлення")
+                Text(stringResource(R.string.safe_mode_btn_retry))
             }
 
             if (reason.isDbReadable) {
@@ -230,7 +260,7 @@ fun SafeModeScreen(
                         .fillMaxWidth()
                         .testTag("btn_safe_mode_read_only")
                 ) {
-                    Text("Переглянути рослини (лише читання)")
+                    Text(stringResource(R.string.safe_mode_btn_read_only))
                 }
             }
         }
@@ -251,12 +281,21 @@ fun ReadOnlyPlantsPreview(
 
     Scaffold(
         modifier = Modifier.testTag("screen_read_only_plants"),
+        contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
             TopAppBar(
                 title = {
                     Column {
-                        Text("Мої рослини (лише читання)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text("Режим перегляду без змін", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            text = stringResource(R.string.read_only_plants_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = stringResource(R.string.read_only_plants_banner),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 },
                 navigationIcon = {
@@ -264,7 +303,10 @@ fun ReadOnlyPlantsPreview(
                         onClick = onNavigateBack,
                         modifier = Modifier.testTag("btn_read_only_back")
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.chat_navigate_back)
+                        )
                     }
                 }
             )
@@ -278,7 +320,7 @@ fun ReadOnlyPlantsPreview(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Список рослин порожній",
+                    text = stringResource(R.string.read_only_plants_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -320,7 +362,7 @@ fun ReadOnlyPlantsPreview(
                                 )
                                 if (!plant.photoUri.isNullOrBlank()) {
                                     Text(
-                                        text = "Фото буде доступне після завершення відновлення",
+                                        text = stringResource(R.string.read_only_photo_placeholder),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )

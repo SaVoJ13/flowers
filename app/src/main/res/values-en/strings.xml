@@ -36,4 +36,84 @@
     <string name="chat_more_options">More options</string>
     <string name="chat_photo_preview_desc">Selected photo preview</string>
     <string name="chat_preparing_photo">Preparing photo…</string>
+
+    <!-- Backup & Restore / Startup Recovery / Safe Mode (PR-C) -->
+    <string name="backup_card_title">Backup</string>
+    <string name="backup_card_subtitle">Locally or via Google Drive (Android SAF)</string>
+    <string name="backup_card_description">Save your entire collection, care history, photos, and chats into one file or restore them on a new device.</string>
+    <string name="backup_btn_create">Create backup</string>
+    <string name="backup_btn_restore">Restore backup</string>
+
+    <string name="backup_export_title">Create backup</string>
+    <string name="backup_export_protect_password">Protect backup with a password (AES-256)</string>
+    <string name="backup_export_unencrypted_info">Without a password, the backup will not be encrypted. Anyone who obtains the file will be able to view its contents.</string>
+    <string name="backup_export_password_label">Password (min. 4 characters)</string>
+    <string name="backup_export_password_confirm_label">Confirm password</string>
+    <string name="backup_export_show_password">Show password</string>
+    <string name="backup_export_forgot_password_warning">A forgotten password cannot be recovered. Without it, the backup cannot be opened.</string>
+    <string name="backup_export_err_short">Password must be at least 4 characters</string>
+    <string name="backup_export_err_mismatch">Passwords do not match</string>
+    <string name="backup_export_btn_pick_location">Choose location</string>
+
+    <string name="backup_pw_prompt_title">Enter backup password</string>
+    <string name="backup_pw_prompt_file">File: %1$s</string>
+    <string name="backup_pw_prompt_label">Password</string>
+    <string name="backup_pw_prompt_open">Open</string>
+    <string name="backup_pw_prompt_wrong">Incorrect password or corrupted encrypted file</string>
+
+    <string name="backup_preview_title">Confirm restore</string>
+    <string name="backup_preview_created">Created: %1$s</string>
+    <string name="backup_preview_encrypted">Protection: Password encrypted</string>
+    <string name="backup_preview_unencrypted">Protection: No password</string>
+    <string name="backup_preview_contents_title">Backup contents:</string>
+    <string name="backup_preview_plants">• Plants in collection: %1$d</string>
+    <string name="backup_preview_care">• Care events: %1$d</string>
+    <string name="backup_preview_chat">• AI chat messages: %1$d</string>
+    <string name="backup_preview_photos">• Photos: %1$d</string>
+    <string name="backup_preview_replace_warning">WARNING: Your current plant collection, care history, photos, and chats on this device will be COMPLETELY REPLACED with data from this backup.</string>
+    <string name="backup_preview_btn_replace">Replace and restore</string>
+
+    <string name="backup_progress_a11y">Backup or restore progress indicator</string>
+    <string name="backup_inspecting_title">Checking archive</string>
+    <string name="backup_exporting_title">Creating backup</string>
+    <string name="backup_restoring_title">Restoring collection</string>
+    <string name="backup_stage_checking_archive">Checking archive…</string>
+    <string name="backup_stage_checking_database">Checking database…</string>
+    <string name="backup_stage_preparing_restore">Preparing restore…</string>
+    <string name="backup_stage_restoring_collection">Restoring collection…</string>
+    <string name="backup_stage_copying_photos">Copying photos…</string>
+    <string name="backup_stage_finalizing">Finalizing operation…</string>
+    <string name="backup_stage_export_preparing">Preparing database and photos snapshot…</string>
+    <string name="backup_stage_export_packing">Saving database and photos… (%1$d / %2$d)</string>
+    <string name="backup_stage_export_encrypting">Encrypting and writing archive…</string>
+
+    <string name="backup_result_export_success_title">Backup created</string>
+    <string name="backup_result_export_success_msg">Backup saved successfully.\n\n• Plants: %1$d\n• Care events: %2$d\n• Photos: %3$d\n• AI chat messages: %4$d</string>
+    <string name="backup_result_restore_success_title">Collection replaced and restored</string>
+    <string name="backup_result_restore_success_msg">Your previous collection has been successfully replaced with data from the backup.\n\n• Restored plants: %1$d\n• Care events: %2$d\n• Photos: %3$d\n• AI chat messages: %4$d</string>
+    <string name="backup_result_inspect_error_title">Cannot open backup</string>
+    <string name="backup_result_error_title">Backup error</string>
+    <string name="backup_result_ok">OK</string>
+    <string name="backup_cancel">Cancel</string>
+
+    <string name="startup_recovery_a11y">Data integrity recovery indicator</string>
+    <string name="startup_recovery_title">Finishing data recovery…</string>
+    <string name="startup_recovery_subtitle">The previous restore operation was interrupted. The app is verifying database and photo integrity. Please do not close the app.</string>
+
+    <string name="safe_mode_title">Recovery safe mode</string>
+    <string name="safe_mode_subtitle">Editing plants and chat is temporarily blocked</string>
+    <string name="safe_mode_reason_insufficient_space">Not enough free storage space to finish restoring photos.</string>
+    <string name="safe_mode_reason_recoverable">Restore could not be completed.</string>
+    <string name="safe_mode_reason_critical">Recovery journal or database integrity check required.</string>
+    <string name="safe_mode_space_details">Approximately %1$d MB required, %2$d MB available.</string>
+    <string name="safe_mode_files_preserved">Your backup files are preserved and were not deleted. Editing plants and chat is temporarily blocked to prevent data loss.</string>
+    <string name="safe_mode_how_to_fix_title">How to fix:</string>
+    <string name="safe_mode_how_to_fix_body">1. Free up at least %1$d MB of storage space on your device (photos, videos, or app cache).\n2. Return to Flowers and tap “Try to finish recovery”.</string>
+    <string name="safe_mode_btn_retry">Try to finish recovery</string>
+    <string name="safe_mode_btn_read_only">View plants (read-only)</string>
+
+    <string name="read_only_plants_title">My plants (read-only)</string>
+    <string name="read_only_plants_banner">The app is in safe mode. Editing plants and chat is temporarily blocked.</string>
+    <string name="read_only_plants_empty">There are no plants in the database yet.</string>
+    <string name="read_only_photo_placeholder">Photo will be available after recovery completes</string>
 </resources>

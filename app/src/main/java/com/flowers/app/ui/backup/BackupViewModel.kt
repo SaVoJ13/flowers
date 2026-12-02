@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.flowers.app.data.backup.BackupArchiveException
 import com.flowers.app.data.backup.BackupPreviewInfo
 import com.flowers.app.data.backup.BackupRestoreCoordinator
+import com.flowers.app.data.backup.RestoreStage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -25,10 +26,14 @@ import kotlinx.coroutines.withContext
 sealed class BackupDialogState {
     data object None : BackupDialogState()
     data object ExportConfig : BackupDialogState()
-    data class InspectingArchive(val fileName: String) : BackupDialogState()
+    data class InspectingArchive(
+        val fileName: String,
+        val stage: RestoreStage = RestoreStage.CHECKING_ARCHIVE
+    ) : BackupDialogState()
     data class PasswordPrompt(
         val fileName: String,
-        val errorMessage: String? = null
+        val errorMessage: String? = null,
+        val isAuthError: Boolean = false
     ) : BackupDialogState()
 
     data class PreviewConfirmation(
@@ -125,7 +130,7 @@ class BackupViewModel(
         if (uri == null) return
         discardPendingPreviewIfAny()
         pendingRestoreUri = uri
-        pendingRestoreFileName = sessionManager.queryDisplayName(uri)
+        pendingRestoreFileName = "backup.flwbak"
         inspectSelectedArchive(password = null)
     }
 
@@ -153,12 +158,24 @@ class BackupViewModel(
             return
         }
         inspectJob?.cancel()
-        val fileName = pendingRestoreFileName
-        _dialogState.value = BackupDialogState.InspectingArchive(fileName)
+        _dialogState.value = BackupDialogState.InspectingArchive(
+            fileName = pendingRestoreFileName,
+            stage = RestoreStage.CHECKING_ARCHIVE
+        )
 
         inspectJob = viewModelScope.launch {
+            var resolvedFileName = pendingRestoreFileName
             try {
                 val result = withContext(ioDispatcher) {
+                    ensureActive()
+                    resolvedFileName = sessionManager.queryDisplayName(uri)
+                    pendingRestoreFileName = resolvedFileName
+                    if (isActive) {
+                        _dialogState.value = BackupDialogState.InspectingArchive(
+                            fileName = resolvedFileName,
+                            stage = RestoreStage.CHECKING_ARCHIVE
+                        )
+                    }
                     ensureActive()
                     val sizeBytes = sessionManager.queryUriSizeBytes(uri)
                     ensureActive()
@@ -173,7 +190,15 @@ class BackupViewModel(
                         coordinatorProvider().inspectBackupForPreview(
                             inputStream = input,
                             archiveSizeBytes = sizeBytes,
-                            password = password
+                            password = password,
+                            onStageChanged = { stage ->
+                                if (isActive) {
+                                    _dialogState.value = BackupDialogState.InspectingArchive(
+                                        fileName = resolvedFileName,
+                                        stage = stage
+                                    )
+                                }
+                            }
                         )
                     }
                 }
@@ -188,7 +213,7 @@ class BackupViewModel(
                         discardPendingPreviewIfAny()
                         pendingPreviewInfo = preview
                         _dialogState.value = BackupDialogState.PreviewConfirmation(
-                            fileName = fileName,
+                            fileName = resolvedFileName,
                             previewInfo = preview
                         )
                     },
@@ -196,15 +221,17 @@ class BackupViewModel(
                         when (error) {
                             is BackupArchiveException.PasswordRequired -> {
                                 _dialogState.value = BackupDialogState.PasswordPrompt(
-                                    fileName = fileName,
-                                    errorMessage = null
+                                    fileName = resolvedFileName,
+                                    errorMessage = null,
+                                    isAuthError = false
                                 )
                             }
 
                             is BackupArchiveException.AuthenticationFailed -> {
                                 _dialogState.value = BackupDialogState.PasswordPrompt(
-                                    fileName = fileName,
-                                    errorMessage = "Неправильний пароль або пошкоджений зашифрований файл"
+                                    fileName = resolvedFileName,
+                                    errorMessage = null,
+                                    isAuthError = true
                                 )
                             }
 

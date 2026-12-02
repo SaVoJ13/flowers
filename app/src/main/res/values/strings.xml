@@ -36,4 +36,84 @@
     <string name="chat_more_options">Додаткові дії</string>
     <string name="chat_photo_preview_desc">Попередній перегляд вибраного фото</string>
     <string name="chat_preparing_photo">Підготовка фото…</string>
+
+    <!-- Backup & Restore / Startup Recovery / Safe Mode (PR-C) -->
+    <string name="backup_card_title">Резервна копія</string>
+    <string name="backup_card_subtitle">Локально або через Google Drive (Android SAF)</string>
+    <string name="backup_card_description">Збережіть усю колекцію, історію догляду, фотографії та чати в один файл або відновіть їх на новому пристрої.</string>
+    <string name="backup_btn_create">Створити резервну копію</string>
+    <string name="backup_btn_restore">Відновити резервну копію</string>
+
+    <string name="backup_export_title">Створити резервну копію</string>
+    <string name="backup_export_protect_password">Захистити копію паролем (AES-256)</string>
+    <string name="backup_export_unencrypted_info">Без пароля резервна копія не буде зашифрована. Якщо файл потрапить до сторонніх осіб, вони зможуть переглянути його вміст.</string>
+    <string name="backup_export_password_label">Пароль (мін. 4 символи)</string>
+    <string name="backup_export_password_confirm_label">Підтвердження пароля</string>
+    <string name="backup_export_show_password">Показати пароль</string>
+    <string name="backup_export_forgot_password_warning">Забутий пароль неможливо відновити. Без нього копію не вдасться відкрити.</string>
+    <string name="backup_export_err_short">Пароль має містити щонайменше 4 символи</string>
+    <string name="backup_export_err_mismatch">Паролі не збігаються</string>
+    <string name="backup_export_btn_pick_location">Обрати місце</string>
+
+    <string name="backup_pw_prompt_title">Введіть пароль копії</string>
+    <string name="backup_pw_prompt_file">Файл: %1$s</string>
+    <string name="backup_pw_prompt_label">Пароль</string>
+    <string name="backup_pw_prompt_open">Відкрити</string>
+    <string name="backup_pw_prompt_wrong">Неправильний пароль або пошкоджений зашифрований файл</string>
+
+    <string name="backup_preview_title">Підтвердження відновлення</string>
+    <string name="backup_preview_created">Створено: %1$s</string>
+    <string name="backup_preview_encrypted">Захист: Зашифровано паролем</string>
+    <string name="backup_preview_unencrypted">Захист: Без пароля</string>
+    <string name="backup_preview_contents_title">Вміст резервної копії:</string>
+    <string name="backup_preview_plants">• Рослин у колекції: %1$d</string>
+    <string name="backup_preview_care">• Подій догляду: %1$d</string>
+    <string name="backup_preview_chat">• Повідомлень AI-чату: %1$d</string>
+    <string name="backup_preview_photos">• Фотографій: %1$d</string>
+    <string name="backup_preview_replace_warning">УВАГА: Поточна колекція рослин, історія догляду, фото та чати на цьому пристрої будуть ПОВНІСТЮ ЗАМІНЕНІ даними з цієї копії.</string>
+    <string name="backup_preview_btn_replace">Замінити та відновити</string>
+
+    <string name="backup_progress_a11y">Індикатор виконання операції резервного копіювання</string>
+    <string name="backup_inspecting_title">Перевірка архіву</string>
+    <string name="backup_exporting_title">Створення резервної копії</string>
+    <string name="backup_restoring_title">Відновлення колекції</string>
+    <string name="backup_stage_checking_archive">Перевіряємо архів…</string>
+    <string name="backup_stage_checking_database">Перевіряємо базу даних…</string>
+    <string name="backup_stage_preparing_restore">Готуємо відновлення…</string>
+    <string name="backup_stage_restoring_collection">Відновлюємо колекцію…</string>
+    <string name="backup_stage_copying_photos">Копіюємо фотографії…</string>
+    <string name="backup_stage_finalizing">Завершуємо операцію…</string>
+    <string name="backup_stage_export_preparing">Готуємо знімок бази даних і фотографій…</string>
+    <string name="backup_stage_export_packing">Зберігаємо базу та фотографії… (%1$d / %2$d)</string>
+    <string name="backup_stage_export_encrypting">Шифруємо та записуємо архів…</string>
+
+    <string name="backup_result_export_success_title">Резервну копію створено</string>
+    <string name="backup_result_export_success_msg">Копію успішно збережено.\n\n• Рослин: %1$d\n• Подій догляду: %2$d\n• Фотографій: %3$d\n• Повідомлень AI-чату: %4$d</string>
+    <string name="backup_result_restore_success_title">Колекцію замінено та відновлено</string>
+    <string name="backup_result_restore_success_msg">Попередню колекцію успішно замінено даними з резервної копії.\n\n• Відновлено рослин: %1$d\n• Подій догляду: %2$d\n• Фотографій: %3$d\n• Повідомлень AI-чату: %4$d</string>
+    <string name="backup_result_inspect_error_title">Неможливо відкрити копію</string>
+    <string name="backup_result_error_title">Помилка резервного копіювання</string>
+    <string name="backup_result_ok">Гаразд</string>
+    <string name="backup_cancel">Скасувати</string>
+
+    <string name="startup_recovery_a11y">Індикатор перевірки цілісності даних</string>
+    <string name="startup_recovery_title">Завершуємо відновлення даних…</string>
+    <string name="startup_recovery_subtitle">Попередня операція відновлення була перервана. Застосунок перевіряє цілісність бази даних та фотографій. Будь ласка, не закривайте застосунок.</string>
+
+    <string name="safe_mode_title">Безпечний режим відновлення</string>
+    <string name="safe_mode_subtitle">Редагування рослин і чату тимчасово заблоковане</string>
+    <string name="safe_mode_reason_insufficient_space">Недостатньо вільного місця для завершення відновлення фотографій.</string>
+    <string name="safe_mode_reason_recoverable">Відновлення не вдалося завершити.</string>
+    <string name="safe_mode_reason_critical">Потрібна перевірка цілісності журналу відновлення або бази даних.</string>
+    <string name="safe_mode_space_details">Потрібно приблизно %1$d МБ, доступно %2$d МБ.</string>
+    <string name="safe_mode_files_preserved">Ваші резервні файли збережені та не видалялися. Редагування рослин і чату тимчасово заблоковане, щоб уникнути втрати даних.</string>
+    <string name="safe_mode_how_to_fix_title">Як виправити:</string>
+    <string name="safe_mode_how_to_fix_body">1. Звільніть щонайменше %1$d МБ вільного місця на пристрої (фото, відео або кеш інших програм).\n2. Поверніться у Flowers і натисніть «Спробувати завершити відновлення».</string>
+    <string name="safe_mode_btn_retry">Спробувати завершити відновлення</string>
+    <string name="safe_mode_btn_read_only">Переглянути рослини (лише читання)</string>
+
+    <string name="read_only_plants_title">Мої рослини (лише читання)</string>
+    <string name="read_only_plants_banner">Застосунок у безпечному режимі. Редагування рослин і чату тимчасово заблоковане.</string>
+    <string name="read_only_plants_empty">У базі даних наразі немає рослин.</string>
+    <string name="read_only_photo_placeholder">Фото буде доступне після завершення відновлення</string>
 </resources>

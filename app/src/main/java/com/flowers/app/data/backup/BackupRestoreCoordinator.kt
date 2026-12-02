@@ -86,6 +86,18 @@ interface BackupFaultInjector {
 }
 
 /**
+ * Фактично підтверджені етапи перевірки та відновлення резервної копії.
+ */
+enum class RestoreStage {
+    CHECKING_ARCHIVE,
+    CHECKING_DATABASE,
+    PREPARING_RESTORE,
+    RESTORING_COLLECTION,
+    COPYING_PHOTOS,
+    FINALIZING
+}
+
+/**
  * Головний координатор резервного копіювання та відновлення Flowers 2.0 (PR-B).
  *
  * Поєднує [BackupRestoreLock], [SqliteSnapshotManager], [PhotoSnapshotManager],
@@ -268,7 +280,8 @@ class BackupRestoreCoordinator(
         inputStream: InputStream,
         archiveSizeBytes: Long = -1L,
         password: CharArray? = null,
-        onProgress: ((processedEntries: Int) -> Unit)? = null
+        onProgress: ((processedEntries: Int) -> Unit)? = null,
+        onStageChanged: ((RestoreStage) -> Unit)? = null
     ): Result<BackupPreviewInfo> = withContext(ioDispatcher) {
         val operationId = BackupRestoreLock.newOperationId()
         var stagingDirForCleanup: File? = null
@@ -294,7 +307,8 @@ class BackupRestoreCoordinator(
                 stagingDir = stagingDir,
                 requiredBytes = requiredBytes,
                 password = password,
-                onProgress = onProgress
+                onProgress = onProgress,
+                onStageChanged = onStageChanged
             )
             Result.success(
                 BackupPreviewInfo(
@@ -340,7 +354,8 @@ class BackupRestoreCoordinator(
      */
     suspend fun restoreFromValidatedStaging(
         previewInfo: BackupPreviewInfo,
-        faultInjector: BackupFaultInjector = BackupFaultInjector.NoOp
+        faultInjector: BackupFaultInjector = BackupFaultInjector.NoOp,
+        onStageChanged: ((RestoreStage) -> Unit)? = null
     ): Result<BackupRestoreResult> = withContext(ioDispatcher) {
         if (!restoreInFlight.compareAndSet(false, true)) {
             return@withContext Result.failure(
@@ -374,6 +389,7 @@ class BackupRestoreCoordinator(
             }
 
             // Повторна верифікація БД та контрольних сум файлів перед входом у STAGING_VALIDATED
+            onStageChanged?.invoke(RestoreStage.CHECKING_DATABASE)
             val stagedDbFile = File(stagingDir, BackupArchiveManager.ENTRY_DATABASE)
             sqliteManager.verifyAndInspectSnapshot(
                 snapshotFile = stagedDbFile,
@@ -396,6 +412,7 @@ class BackupRestoreCoordinator(
                 stagedDbFile = stagedDbFile,
                 requiredBytes = requiredBytes,
                 faultInjector = faultInjector,
+                onStageChanged = onStageChanged,
                 onKeepStagingForRecovery = { keepStagingForRecovery = true }
             )
             Result.success(result)
@@ -422,7 +439,8 @@ class BackupRestoreCoordinator(
         archiveSizeBytes: Long = -1L,
         password: CharArray? = null,
         onProgress: ((processedEntries: Int) -> Unit)? = null,
-        faultInjector: BackupFaultInjector = BackupFaultInjector.NoOp
+        faultInjector: BackupFaultInjector = BackupFaultInjector.NoOp,
+        onStageChanged: ((RestoreStage) -> Unit)? = null
     ): Result<BackupRestoreResult> = withContext(ioDispatcher) {
         if (!restoreInFlight.compareAndSet(false, true)) {
             return@withContext Result.failure(
@@ -459,7 +477,8 @@ class BackupRestoreCoordinator(
                 stagingDir = stagingDir,
                 requiredBytes = requiredBytes,
                 password = password,
-                onProgress = onProgress
+                onProgress = onProgress,
+                onStageChanged = onStageChanged
             )
 
             val restoreResult = executeStagedRestoreLocked(
@@ -469,6 +488,7 @@ class BackupRestoreCoordinator(
                 stagedDbFile = prepared.stagedDbFile,
                 requiredBytes = requiredBytes,
                 faultInjector = faultInjector,
+                onStageChanged = onStageChanged,
                 onKeepStagingForRecovery = { keepStagingForRecovery = true }
             )
 
@@ -490,8 +510,10 @@ class BackupRestoreCoordinator(
         stagingDir: File,
         requiredBytes: Long,
         password: CharArray?,
-        onProgress: ((processedEntries: Int) -> Unit)?
+        onProgress: ((processedEntries: Int) -> Unit)?,
+        onStageChanged: ((RestoreStage) -> Unit)? = null
     ): PreparedStaging {
+        onStageChanged?.invoke(RestoreStage.CHECKING_ARCHIVE)
         val verifiedArchive = resolvedArchiveManager.extractAndVerifyArchive(
             input = inputStream,
             stagingDir = stagingDir,
@@ -520,6 +542,7 @@ class BackupRestoreCoordinator(
                 "У розпакованому архіві відсутній ${BackupArchiveManager.ENTRY_DATABASE}"
             )
 
+        onStageChanged?.invoke(RestoreStage.CHECKING_DATABASE)
         val snapshotInfo = sqliteManager.verifyAndInspectSnapshot(
             snapshotFile = stagedDbFile,
             minSupportedDbVersion = SqliteSnapshotManager.MIN_SUPPORTED_DB_VERSION,
@@ -539,6 +562,7 @@ class BackupRestoreCoordinator(
         stagedDbFile: File,
         requiredBytes: Long,
         faultInjector: BackupFaultInjector,
+        onStageChanged: ((RestoreStage) -> Unit)? = null,
         onKeepStagingForRecovery: () -> Unit
     ): BackupRestoreResult {
         val rollbackDir = File(
@@ -565,6 +589,7 @@ class BackupRestoreCoordinator(
             faultInjector.onAfterStagingValidated()
 
             // Етап 2: переміщення поточних фото в ізольований rollback
+            onStageChanged?.invoke(RestoreStage.PREPARING_RESTORE)
             journalEntry = journalEntry.copy(state = RecoveryState.PHOTOS_BACKING_UP)
             recoveryJournal.writeEntry(journalEntry)
 
@@ -579,6 +604,7 @@ class BackupRestoreCoordinator(
             faultInjector.onAfterPhotosBackedUp()
 
             // Етап 3: транзакційне відновлення усіх 6 таблиць у Room v5
+            onStageChanged?.invoke(RestoreStage.RESTORING_COLLECTION)
             val restoredCounts = sqliteManager.restoreFromStagingDatabase(
                 liveDb = liveDbProvider(),
                 stagingDbFile = stagedDbFile,
@@ -601,6 +627,7 @@ class BackupRestoreCoordinator(
             recoveryJournal.writeEntry(journalEntry)
 
             // Етап 4: відновлення фотографій та налаштувань
+            onStageChanged?.invoke(RestoreStage.COPYING_PHOTOS)
             val restoredPhotosCount = try {
                 val copied = photoManager.applyRestoredPhotosFromStaging(
                     stagingDir = stagingDir,
@@ -628,6 +655,7 @@ class BackupRestoreCoordinator(
             faultInjector.onAfterPhotosAppliedBeforeCleanup()
 
             // Етап 5: фінальне очищення rollback, staging і журналу
+            onStageChanged?.invoke(RestoreStage.FINALIZING)
             BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, createdRollbackDir)
             BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, stagingDir)
             recoveryJournal.clear()

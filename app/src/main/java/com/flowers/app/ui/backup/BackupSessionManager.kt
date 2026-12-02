@@ -9,6 +9,7 @@ import com.flowers.app.data.backup.BackupManifest
 import com.flowers.app.data.backup.BackupPreviewInfo
 import com.flowers.app.data.backup.BackupRestoreCoordinator
 import com.flowers.app.data.backup.BackupRestoreResult
+import com.flowers.app.data.backup.RestoreStage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -76,7 +77,7 @@ sealed class BackupOperationState {
         val stagedPhotosCount: Int
     ) : BackupOperationState()
 
-    data class Restoring(val message: String = "Відновлюємо базу даних та фотографії...") :
+    data class Restoring(val stage: RestoreStage = RestoreStage.PREPARING_RESTORE) :
         BackupOperationState()
 
     data class RestoreSuccess(
@@ -188,10 +189,15 @@ class BackupSessionManager(
             return
         }
 
-        _operationState.value = BackupOperationState.Restoring()
+        _operationState.value = BackupOperationState.Restoring(RestoreStage.PREPARING_RESTORE)
         applicationScope.launch {
             try {
-                val result = coordinatorProvider().restoreFromValidatedStaging(previewInfo)
+                val result = coordinatorProvider().restoreFromValidatedStaging(
+                    previewInfo = previewInfo,
+                    onStageChanged = { stage ->
+                        _operationState.value = BackupOperationState.Restoring(stage)
+                    }
+                )
                 result.fold(
                     onSuccess = { restoreResult ->
                         when (restoreResult) {

@@ -5,20 +5,30 @@ import android.content.ContextWrapper
 import android.net.Uri
 import android.os.Looper
 import android.system.Os
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.flowers.app.R
 import com.flowers.app.data.backup.BackupCounts
 import com.flowers.app.data.backup.BackupManifest
 import com.flowers.app.data.backup.BackupPreviewInfo
@@ -71,8 +81,10 @@ class BackupAndSafeModeComposeTest {
                 StartupRecoveryScreen()
             }
         }
+        val context = ApplicationProvider.getApplicationContext<Context>()
         composeRule.onNodeWithTag("screen_startup_recovery").assertIsDisplayed()
-        composeRule.onNodeWithText("Завершуємо відновлення даних...").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.startup_recovery_title)).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.startup_recovery_a11y)).assertIsDisplayed()
         composeRule.onNodeWithText("Сьогодні").assertDoesNotExist()
     }
 
@@ -134,9 +146,10 @@ class BackupAndSafeModeComposeTest {
             }
         }
 
+        val context = ApplicationProvider.getApplicationContext<Context>()
         composeRule.onNodeWithTag("screen_read_only_plants").assertIsDisplayed()
         composeRule.onNodeWithText("Монстера").assertIsDisplayed()
-        composeRule.onNodeWithText("Фото буде доступне після завершення відновлення").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.read_only_photo_placeholder)).assertIsDisplayed()
     }
 
     @Test
@@ -204,7 +217,7 @@ class BackupAndSafeModeComposeTest {
             composeRule.onNodeWithTag("input_export_password").performTextInput("1234")
             composeRule.onNodeWithTag("input_export_password_confirm").performTextInput("9999")
             composeRule.onNodeWithTag("btn_export_pick_location").performClick()
-            composeRule.onNodeWithText("Паролі не збігаються").assertIsDisplayed()
+            composeRule.onNodeWithText(context.getString(R.string.backup_export_err_mismatch)).assertIsDisplayed()
         } finally {
             context.deleteSharedPreferences(prefsName)
         }
@@ -262,7 +275,8 @@ class BackupAndSafeModeComposeTest {
             composeRule.onNodeWithTag("input_restore_password").performTextInput("Wrong!")
             composeRule.onNodeWithTag("btn_submit_restore_password").performClick()
             composeRule.waitUntil(5_000) {
-                (vm.uiState.value.dialogState as? BackupDialogState.PasswordPrompt)?.errorMessage != null
+                val pwState = vm.uiState.value.dialogState as? BackupDialogState.PasswordPrompt
+                pwState != null && (pwState.isAuthError || pwState.errorMessage != null)
             }
 
             composeRule.onNodeWithTag("input_restore_password").performTextInput("Pass123!")
@@ -582,5 +596,33 @@ class BackupAndSafeModeComposeTest {
             context.deleteSharedPreferences(prefsName)
             root.deleteRecursively()
         }
+    }
+
+    @Test
+    fun largeFontAndNarrowWidth_safeModeAndDialogs_remainScrollableAndAccessible() {
+        composeRule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = baseDensity.density, fontScale = 1.6f)
+            ) {
+                FlowersTheme {
+                    Box(modifier = Modifier.width(320.dp)) {
+                        SafeModeScreen(
+                            reason = SafeModeReason.InsufficientSpace(
+                                requiredBytes = 64L * 1024L * 1024L,
+                                availableBytes = 12L * 1024L * 1024L,
+                                message = "ignored"
+                            ),
+                            onRetryRecovery = {},
+                            onOpenReadOnlyPlants = {}
+                        )
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("screen_safe_mode").assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_safe_mode_retry").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_safe_mode_read_only").performScrollTo().assertIsDisplayed()
     }
 }

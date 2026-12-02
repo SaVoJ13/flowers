@@ -48,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -55,6 +56,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.work.ExistingPeriodicWorkPolicy
 import com.flowers.app.BuildConfig
+import com.flowers.app.R
 import com.flowers.app.data.preferences.UserPreferences
 import com.flowers.app.data.worker.NotificationHelper
 import com.flowers.app.data.worker.ReminderScheduler
@@ -66,6 +68,7 @@ import com.flowers.app.ui.backup.BackupPreviewDialog
 import com.flowers.app.ui.backup.BackupProgressDialog
 import com.flowers.app.ui.backup.BackupResultDialog
 import com.flowers.app.ui.backup.BackupViewModel
+import com.flowers.app.ui.backup.restoreStageLabel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -344,12 +347,12 @@ private fun BackupSettingsSection(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "Резервна копія",
+                        text = stringResource(R.string.backup_card_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "Локально або через Google Drive (Android SAF)",
+                        text = stringResource(R.string.backup_card_subtitle),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -357,7 +360,7 @@ private fun BackupSettingsSection(
             }
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "Збережіть усю колекцію, історію догляду, фотографії та чати в один файл або відновіть їх на новому пристрої.",
+                text = stringResource(R.string.backup_card_description),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -369,7 +372,7 @@ private fun BackupSettingsSection(
                     .fillMaxWidth()
                     .testTag("btn_create_backup")
             ) {
-                Text("Створити резервну копію")
+                Text(stringResource(R.string.backup_btn_create))
             }
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedButton(
@@ -379,7 +382,7 @@ private fun BackupSettingsSection(
                     .fillMaxWidth()
                     .testTag("btn_restore_backup")
             ) {
-                Text("Відновити резервну копію")
+                Text(stringResource(R.string.backup_btn_restore))
             }
         }
     }
@@ -398,8 +401,8 @@ private fun BackupSettingsSection(
         }
         is BackupDialogState.InspectingArchive -> {
             BackupProgressDialog(
-                title = "Перевірка резервної копії",
-                subtitle = "Перевіряємо цілісність файлу ${dialog.fileName}...",
+                title = stringResource(R.string.backup_inspecting_title),
+                subtitle = restoreStageLabel(dialog.stage),
                 indeterminate = true
             )
         }
@@ -407,6 +410,7 @@ private fun BackupSettingsSection(
             BackupPasswordPromptDialog(
                 fileName = dialog.fileName,
                 errorMessage = dialog.errorMessage,
+                isAuthError = dialog.isAuthError,
                 onDismiss = { backupViewModel.dismissDialog() },
                 onSubmitPassword = { chars -> backupViewModel.submitRestorePassword(chars) }
             )
@@ -421,7 +425,7 @@ private fun BackupSettingsSection(
         }
         is BackupDialogState.InspectionError -> {
             BackupResultDialog(
-                title = "Неможливо відкрити копію",
+                title = stringResource(R.string.backup_result_inspect_error_title),
                 message = dialog.message,
                 isError = true,
                 onDismiss = { backupViewModel.dismissDialog() }
@@ -433,12 +437,16 @@ private fun BackupSettingsSection(
         BackupOperationState.Idle -> Unit
         is BackupOperationState.Exporting -> {
             val subtitle = when {
-                op.isEncryptingPhase -> "Шифруємо та записуємо архів..."
-                op.totalEntries > 0 -> "Зберігаємо базу та фотографії... (${op.processedEntries} / ${op.totalEntries})"
-                else -> "Готуємо знімок бази даних і фотографій..."
+                op.isEncryptingPhase -> stringResource(R.string.backup_stage_export_encrypting)
+                op.totalEntries > 0 -> stringResource(
+                    R.string.backup_stage_export_packing,
+                    op.processedEntries,
+                    op.totalEntries
+                )
+                else -> stringResource(R.string.backup_stage_export_preparing)
             }
             BackupProgressDialog(
-                title = "Створення резервної копії",
+                title = stringResource(R.string.backup_exporting_title),
                 subtitle = subtitle,
                 processed = op.processedEntries,
                 total = op.totalEntries,
@@ -447,30 +455,42 @@ private fun BackupSettingsSection(
         }
         is BackupOperationState.ExportSuccess -> {
             BackupResultDialog(
-                title = "Резервну копію створено",
-                message = "Збережено рослин: ${op.manifest.counts.plants}, подій догляду: ${op.manifest.counts.careEvents}, фотографій: ${op.stagedPhotosCount}.",
+                title = stringResource(R.string.backup_result_export_success_title),
+                message = stringResource(
+                    R.string.backup_result_export_success_msg,
+                    op.manifest.counts.plants,
+                    op.manifest.counts.careEvents,
+                    op.stagedPhotosCount,
+                    op.manifest.counts.chatMessages
+                ),
                 isError = false,
                 onDismiss = { backupViewModel.dismissOperationResult() }
             )
         }
         is BackupOperationState.Restoring -> {
             BackupProgressDialog(
-                title = "Відновлення даних",
-                subtitle = op.message,
+                title = stringResource(R.string.backup_restoring_title),
+                subtitle = restoreStageLabel(op.stage),
                 indeterminate = true
             )
         }
         is BackupOperationState.RestoreSuccess -> {
             BackupResultDialog(
-                title = "Дані відновлено",
-                message = "Успішно відновлено рослин: ${op.restoredCounts.plants}, подій догляду: ${op.restoredCounts.careEvents}, фотографій: ${op.restoredPhotosCount}.",
+                title = stringResource(R.string.backup_result_restore_success_title),
+                message = stringResource(
+                    R.string.backup_result_restore_success_msg,
+                    op.restoredCounts.plants,
+                    op.restoredCounts.careEvents,
+                    op.restoredPhotosCount,
+                    op.restoredCounts.chatMessages
+                ),
                 isError = false,
                 onDismiss = { backupViewModel.dismissOperationResult() }
             )
         }
         is BackupOperationState.Error -> {
             BackupResultDialog(
-                title = "Помилка резервного копіювання",
+                title = stringResource(R.string.backup_result_error_title),
                 message = op.message,
                 isError = true,
                 onDismiss = { backupViewModel.dismissOperationResult() }

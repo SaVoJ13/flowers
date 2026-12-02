@@ -3,6 +3,7 @@ package com.flowers.app.data.worker
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.flowers.app.data.backup.BackupRestoreLock
 import com.flowers.app.data.local.FlowersDatabase
 import com.flowers.app.data.preferences.UserPreferences
 import kotlinx.coroutines.flow.first
@@ -41,6 +42,9 @@ class DailyReminderWorker(
 
     override suspend fun doWork(): Result {
         return try {
+            if (BackupRestoreLock.global.isRecoveryBlocked()) {
+                return Result.success()
+            }
             val userPreferences = UserPreferences(context)
             val hasPermission = NotificationHelper.hasNotificationPermission(context)
             if (!shouldShowReminder(userPreferences.notificationsEnabled, hasPermission)) {
@@ -57,7 +61,13 @@ class DailyReminderWorker(
                 set(Calendar.MILLISECOND, 999)
             }.timeInMillis
 
-            val duePlants = database.plantDao().getPlantsDueForCheck(endOfDay).first()
+            val duePlants = BackupRestoreLock.global.withOperationLock {
+                if (BackupRestoreLock.global.isRecoveryBlocked()) {
+                    emptyList()
+                } else {
+                    database.plantDao().getPlantsDueForCheck(endOfDay).first()
+                }
+            }
 
             if (duePlants.isNotEmpty()) {
                 val title = "Час перевірити ґрунт"

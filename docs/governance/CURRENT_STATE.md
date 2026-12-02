@@ -413,6 +413,27 @@
     4. Інструментальні тести з реальною Room v5 перед допуском до фізичного тестування.
     5. Жодного видалення даних користувача в разі помилки.
   - **Відкриті пункти:** PR-B та PR-C не розпочинаються без окремого дозволу Власника; фізичне тестування реального перенесення (`device-transfer`) — **PENDING**; дія `O-1` залишається відкритою.
+- **Сесія 038 — AUDIT FIX 02 / Крок 2 / PR-B (PR #53): Інтеграція Backup & Restore з Room v5, безпечний режим і злиття (2026-12-02):**
+  - **PR №53 (`feat/audit-02-backup-restore-integration`, PR-B за Architecture v1.2):**
+    - `BackupRestoreLock.kt`: реентрантний `withOperationLock`, контрольований `withWriteLock` із винятком `RecoverySafeModeException` у безпечному режимі, ізольовані директорії в `noBackupFilesDir` (`backup_tmp_*`, `restore_staging_*`, `rollback_photos_*`), захист `deleteOwnedOperationDir`.
+    - `SqliteSnapshotManager.kt`: API-адаптивний знімок Room v5 (`VACUUM INTO` для API 30+, `PRAGMA wal_checkpoint(TRUNCATE)` + `BEGIN EXCLUSIVE` + порожній `-wal` для API 26–29), пост-перевірка `PRAGMA integrity_check == "ok"`, політика `MIN_SUPPORTED_DB_VERSION = 5` (відхилення v1–v4), канонічний SHA-256 зріз усіх 6 таблиць (`CanonicalDbDigest`), транзакційне відновлення зі збереженням ID, `sqlite_sequence` та `PRAGMA foreign_key_check`, безпечне очищення застарілих `content://` URI в `null`.
+    - `PhotoSnapshotManager.kt`: узгоджене копіювання фото рослин, діагностики та AI-чату через `AppPhotoPathResolver`, ідемпотентний відкат `rollbackPhotosIdempotent`, атомарне застосування `.restore.tmp` + `fsync`.
+    - `RecoveryJournal.kt`: постійний журнал `backup_recovery_journal.json`, сувора валідація пошкодженого журналу (`CorruptedRecoveryJournalException`), перевірка цілісності й SHA-256 staging перед Етапом 4, заборона відкату фото в неоднозначному `DB_COMMITTING`, ідемпотентне відновлення на всіх 7 межах станів і при `ENOSPC`.
+    - `BackupRestoreCoordinator.kt`: двофазний експорт (Фаза A під `BackupRestoreLock`, Фаза B без блокування), захист від паралельних імпортів (`restoreInFlight` у `try/finally`, `ConcurrentBackupOperationException`), миттєва активація safe mode у поточній сесії при активному журналі після помилки або `ENOSPC`.
+    - Повна синхронізація операцій: `FlowersApplication.onCreate()` (аварійне відновлення до `ReminderScheduler` / `cleanupOrphanChatPhotos` + вхід у safe mode при `Failed` / `PausedInsufficientSpace`), `FlowersDatabase.PrepopulateCallback`, `FlowersRepositoryImpl` (усі користувацькі та сервісні мутації через `withWriteLock`), `GeminiPlantService` (запис AI-карток через `withWriteLock`), `DailyReminderWorker`.
+    - Тести: `BackupRestoreLockAndPhotoSnapshotTest.kt`, `SqliteCanonicalDigestTest.kt`, `RoomBackupRestoreInstrumentedTest.kt` (15 тестів).
+  - **Тестування та верифікація (коміт `5f3760c`):**
+    - JVM unit-тести (`testDebugUnitTest` на JDK 21): **448 / 448 PASSED** (0 failed, 0 skipped).
+    - Android instrumented tests (`com.flowers.app.data`, емулятор `small_phone` API 36): **63 / 63 PASSED** (включно з 15/15 `RoomBackupRestoreInstrumentedTest`).
+    - Збірка `bundleRelease` на JDK 21: **BUILD SUCCESSFUL**.
+    - GitHub Actions CI: run `46879176377` (`Tests and release bundle`) — **pass** (1m 31s).
+    - Незалежний QA-аудит (модель Flash): **`QA Verified`** (коміт `5f3760ce243eeaaba5b6c5105b6ddde44aadf07a`).
+  - **Злиття:** за резолюцією Власника `OWNER APPROVED — AUDIT FIX 02 / PR-B — MERGE PR №53` виконано стандартне злиття PR №53 у `main` (merge-коміт `a8347f0f3e8ff7ac9b03046d456088fa7e52fde8`), локальний `main` синхронізовано з `origin/main`, гілку `feat/audit-02-backup-restore-integration` видалено.
+  - **Невирішені питання та відкриті ризики перед PR-C:**
+    1. **Android API 28 (API 26–29):** на машині доступні лише образи API 36–37, тому гілка pre-API 30 не перевірена на реальному пристрої/емуляторі Android 9.
+    2. **Ризик ANR під час startup recovery:** у `FlowersApplication.onCreate()` `runBlocking` може спричинити ANR при великому обсязі фото в `DB_COMMITTED` (потрібне перенесення у UI/екран завантаження в PR-C).
+    3. **Користувацький Safe Mode UI:** потрібен екран/банер безпечного режиму з поясненням та дією «Завершити відновлення» / звільнення місця (у PR-C).
+    4. **Інші відкриті пункти:** PR-C не розпочинати без дозволу Власника; перевірка `device-transfer` — **PENDING**; 8 тестів `PlantChatComposeTest` падають на базовому `main` (`d2966a5`) після змін інсетів у PR #49; дія `O-1` залишається відкритою.
 
 
 

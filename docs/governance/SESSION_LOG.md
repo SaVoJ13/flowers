@@ -792,6 +792,31 @@
   - **Зафіксовано обов'язкові умови для майбутнього PR-B:** ізольований `stagingDir` виключно в контрольованому приватному каталозі застосунку; унікальна директорія для кожної операції без повторного використання чужого staging; єдина координація експорту, імпорту, очищення тимчасових файлів та операцій із фотографіями; інструментальні тести з реальною Room v5 перед допуском до фізичного тестування; жодного видалення даних користувача в разі помилки.
   - PR-B та PR-C не розпочато (очікують окремого дозволу Власника). APK на телефони не встановлювалися, інтерфейс, AI-функції та платні сервіси не змінювалися. Дія `O-1` та перевірка `device-transfer` залишаються відкритими.
 
+---
+
+### Сесія 038 — AUDIT FIX 02 / Крок 2 / PR-B (PR #53): Інтеграція Backup & Restore з Room v5, безпечний режим та злиття (2026-12-02)
+- **Мета:** Реалізувати інтеграцію Backup & Restore (PR-B) за Architecture v1.2, забезпечити повну синхронізацію операцій, read-only safe mode, валідацію пошкодженого журналу та `stagingDir`, перевірити на емуляторі, в CI та незалежним QA, і злити PR №53 у `main` після схвалення Власником.
+- **Виконані роботи:**
+  1. Реалізовано компоненти PR-B у гілці `feat/audit-02-backup-restore-integration`:
+     - [`BackupRestoreLock.kt`](app/src/main/java/com/flowers/app/data/backup/BackupRestoreLock.kt): реентрантне блокування, `withWriteLock` із `RecoverySafeModeException`, ізольовані директорії в `noBackupFilesDir`, захист `deleteOwnedOperationDir`.
+     - [`SqliteSnapshotManager.kt`](app/src/main/java/com/flowers/app/data/backup/SqliteSnapshotManager.kt): API-адаптивний snapshot Room v5 (`VACUUM INTO` для API 30+, `PRAGMA wal_checkpoint(TRUNCATE)` + `BEGIN EXCLUSIVE` для API 26–29), `MIN_SUPPORTED_DB_VERSION = 5`, `CanonicalDbDigest` 6 таблиць, транзакційне відновлення зі збереженням ID і безпечним очищенням старих `content://` URI в `null`.
+     - [`PhotoSnapshotManager.kt`](app/src/main/java/com/flowers/app/data/backup/PhotoSnapshotManager.kt): узгоджене копіювання фото через `AppPhotoPathResolver`, ідемпотентний відкат і атомарне переміщення.
+     - [`RecoveryJournal.kt`](app/src/main/java/com/flowers/app/data/backup/RecoveryJournal.kt): атомарний журнал, `CorruptedRecoveryJournalException` та сувора валідація структури/шляхів, перевірка цілісності й SHA-256 `stagingDir` перед Етапом 4, заборона відкату фото при неоднозначному `DB_COMMITTING`, відновлення на 7 межах станів і при `ENOSPC`.
+     - [`BackupRestoreCoordinator.kt`](app/src/main/java/com/flowers/app/data/backup/BackupRestoreCoordinator.kt): двофазний експорт, захист `restoreInFlight` у `try/finally`, миттєва активація safe mode у поточній сесії при помилці або `ENOSPC`.
+     - Інтеграція в [`FlowersApplication.kt`](app/src/main/java/com/flowers/app/FlowersApplication.kt), [`FlowersDatabase.kt`](app/src/main/java/com/flowers/app/data/local/FlowersDatabase.kt), [`FlowersRepositoryImpl.kt`](app/src/main/java/com/flowers/app/data/repository/FlowersRepositoryImpl.kt), [`GeminiPlantService.kt`](app/src/main/java/com/flowers/app/data/remote/GeminiPlantService.kt), [`DailyReminderWorker.kt`](app/src/main/java/com/flowers/app/data/worker/DailyReminderWorker.kt).
+     - Додано тести: [`BackupRestoreLockAndPhotoSnapshotTest.kt`](app/src/test/java/com/flowers/app/data/backup/BackupRestoreLockAndPhotoSnapshotTest.kt), [`SqliteCanonicalDigestTest.kt`](app/src/test/java/com/flowers/app/data/backup/SqliteCanonicalDigestTest.kt), [`RoomBackupRestoreInstrumentedTest.kt`](app/src/androidTest/java/com/flowers/app/data/backup/RoomBackupRestoreInstrumentedTest.kt).
+- **Тестування та верифікація (коміт `5f3760c`):**
+  - JVM unit-тести (`testDebugUnitTest` на JDK 21): **448 / 448 PASSED** (0 failed, 0 skipped).
+  - Android instrumented tests (`com.flowers.app.data`, емулятор `small_phone` API 36): **63 / 63 PASSED** (включно з 15/15 `RoomBackupRestoreInstrumentedTest`).
+  - Підтверджено на чистому worktree `main` (`d2966a5`), що 8 падінь `PlantChatComposeTest` існують у незміненому `main` після змін інсетів у PR #49.
+  - Збірка `bundleRelease` на JDK 21: **BUILD SUCCESSFUL**.
+  - GitHub Actions CI: run `46879176377` (`Tests and release bundle`) — **pass** (1m 31s).
+  - Незалежний QA-аудит (модель Flash): **`QA Verified`** (коміт `5f3760ce243eeaaba5b6c5105b6ddde44aadf07a`).
+- **Злиття та невирішені питання:**
+  - За резолюцією `OWNER APPROVED — AUDIT FIX 02 / PR-B — MERGE PR №53` виконано стандартне злиття PR №53 у `main` (merge-коміт `a8347f0f3e8ff7ac9b03046d456088fa7e52fde8`), локальний `main` синхронізовано, гілку `feat/audit-02-backup-restore-integration` видалено.
+  - Зафіксовано відкриті питання: відсутність тесту на реальному Android API 28 (доступні лише образи API 36–37), ризик ANR через `runBlocking` у `FlowersApplication.onCreate()` під час тривалого startup recovery, необхідність користувацького Safe Mode UI у PR-C, а також `device-transfer`, 8 `PlantChatComposeTest` на `main` і дія `O-1`.
+  - PR-C не розпочинався. APK на телефони не встановлювалися, реальні дані користувача не змінювалися.
+
 
 
 

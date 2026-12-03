@@ -343,6 +343,11 @@
 - [x] `AUDIT-FIX-02 / STEP 2 / PR-B` (`PR №53`, злито `a8347f0`, 2026-12-02): реалізовано та верифіковано інтеграцію Backup & Restore із Room v5 (`BackupRestoreLock` з `withWriteLock` та safe mode, `SqliteSnapshotManager` 6 таблиць + `MIN_SUPPORTED_DB_VERSION = 5` + очищення `content://`, `PhotoSnapshotManager`, `RecoveryJournal` з валідацією пошкодженого журналу та `stagingDir`, `BackupRestoreCoordinator` з двофазним експортом і захистом від конкурентних імпортів), інтеграцію у `FlowersApplication`, `FlowersDatabase`, `FlowersRepositoryImpl`, `GeminiPlantService`, `DailyReminderWorker`. 448/448 JVM unit-тестів PASSED, 63/63 data Android instrumented tests (`small_phone` API 36, включно з 15/15 `RoomBackupRestoreInstrumentedTest`) PASSED, `bundleRelease` BUILD SUCCESSFUL, CI PASS (`46879176377`), `QA Verified` (Flash, коміт `5f3760c`).
 - [ ] `AUDIT-FIX-02 / STEP 2 / PR-C` [А+В]: UI резервного копіювання/відновлення, користувацький Safe Mode UI, усунення ризику ANR при startup recovery та фізична перевірка (включно з API 28 за наявності пристрою) — **не розпочинати без окремого дозволу Власника**.
 
+## Оновлення сесії 039 (AUDIT FIX 02 / PR-C PR #54 злито) — 2026-12-03 (append-only)
+- [x] `AUDIT-FIX-02 / STEP 2 / PR-C` (`PR №54`, злито `cfc6cbbf`, 2026-12-03): реалізовано та верифіковано Backup & Restore UI, неблокуюче стартове відновлення, `SafeModeScreen`, `ReadOnlyPlantsPreview`, 5-мовну локалізацію (UK/EN/DE/RU/ES), fail-closed `RecoveryJournal`, SAF на `Dispatchers.IO`, `InvalidationTracker.refreshVersionsAsync()`. Перевірено на Android 9 / API 28 (`api28_flowers`: 64/64 data, 14/14 UI, 20-plant E2E 1/1, чистий запуск), Android 16 / API 36 (`small_phone`: 32/32 backup data+UI, 19/19 UI-регресія, 24/32 `PlantChatComposeTest`), JVM 455/455, `bundleRelease` BUILD SUCCESSFUL, CI PASS (`47123566188`), `QA Verified` (HEAD `fe21a34`). Звіти й скриншоти: `docs/release/PR54_FINAL_RELEASE_GATE.md`, `docs/qa/pr54-design-gate/`.
+- [x] **`AUDIT-FIX-02` (PR-A №52, PR-B №53, PR-C №54) — COMPLETED.** Залишкові ризики: 8 базових падінь `PlantChatComposeTest` з PR #49; 1 падіння `SoilCheckAndNavigationComposeTest` у спільному процесі (19/19 окремо); фізичне міжпристрійне перенесення (`device-transfer`) — **PENDING**.
+
+
 
 
 

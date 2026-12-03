@@ -823,6 +823,8 @@
     - **Phase B–D (E2E, 5 мов, UX стрес-тести):** перевірено 20+ рослин (усі 6 таблиць, фото, вкладення, prefs, SAF fail cleanup, empty & populated restore, повторне відкриття БД), 5 локалізацій (UK/EN/DE/RU/ES), шрифт 1.6×/2.0×, ширину 320 dp, захист від подвійного тапу Restore. Згенеровано 16 фінальних PNG у `docs/qa/pr54-design-gate/`.
     - **Phase E (Регресія):** UI-регресія на API 36 (**19/19 PASSED**), `RoomBackupRestoreInstrumentedTest` + Backup/Settings UI (**32/32 PASSED**), `PlantChatComposeTest` (**24/32 PASSED**, ті самі 8 базових падінь з `main`), JVM (**455/455 PASSED**), `bundleRelease` (**BUILD SUCCESSFUL**).
   - Оформлено `docs/release/PR54_FINAL_RELEASE_GATE.md` (`MERGE READY`). PR №54 не злито; фізичні телефони не чіпали; очікується рішення Власника.
+  - **Злиття PR №54 (2026-12-03):** за резолюцією `PR №54 — MERGE APPROVED` перевірено HEAD `fe21a3482af2a0d6fbd6bb7633a65337b7163e96` та зелений CI (`47123566188`), виконано стандартне злиття PR №54 у `main` (merge-коміт `cfc6cbbfba14d818246bf26c9df0892653ff0820`), локальний `main` синхронізовано з `origin/main`, гілку `feat/audit-02-backup-restore-ui` видалено. **AUDIT FIX 02 (PR-A, PR-B, PR-C) завершено.** Збережено `docs/release/PR54_FINAL_RELEASE_GATE.md`, `docs/qa/pr54-design-gate/` та перелік залишкових ризиків.
+
 
 
 

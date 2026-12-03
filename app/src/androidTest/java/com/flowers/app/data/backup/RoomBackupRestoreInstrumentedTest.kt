@@ -1,6 +1,7 @@
 package com.flowers.app.data.backup
 
 import android.content.Context
+import android.net.Uri
 import android.os.Build
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -19,7 +20,14 @@ import com.flowers.app.data.local.entity.MessageRole
 import com.flowers.app.data.local.entity.MessageStatus
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.data.preferences.UserPreferences
+import com.flowers.app.ui.backup.BackupOperationState
+import com.flowers.app.ui.backup.BackupSessionManager
+import com.flowers.app.ui.backup.BackupUriGateway
+import com.flowers.app.ui.backup.StartupRecoveryCoordinator
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -103,7 +111,8 @@ class RoomBackupRestoreInstrumentedTest {
         plantId: Long = 11L,
         plantName: String = "Монстера Альба",
         photoBytes: ByteArray = byteArrayOf(1, 2, 3, 4, 5, 6),
-        chatPhotoBytes: ByteArray = byteArrayOf(11, 22, 33, 44, 55)
+        chatPhotoBytes: ByteArray = byteArrayOf(11, 22, 33, 44, 55),
+        idOffset: Long = 0L
     ) {
         val plantsDir = File(filesDir, "plants").apply { mkdirs() }
         val plantPhotoFile = File(plantsDir, "plant_${plantId}.jpg").apply { writeBytes(photoBytes) }
@@ -181,7 +190,7 @@ class RoomBackupRestoreInstrumentedTest {
 
         db.careEventDao().insertEvent(
             CareEventEntity(
-                id = 201L,
+                id = 201L + idOffset,
                 plantId = plantId,
                 eventType = "HEALTH_CHECK",
                 timestamp = 1_700_100_000_000L,
@@ -192,7 +201,7 @@ class RoomBackupRestoreInstrumentedTest {
 
         db.chatMessageDao().insertMessage(
             ChatMessageEntity(
-                id = 301L,
+                id = 301L + idOffset,
                 plantId = plantId,
                 role = MessageRole.USER,
                 content = "Перевір листок",
@@ -203,8 +212,8 @@ class RoomBackupRestoreInstrumentedTest {
 
         db.chatAttachmentDao().insertAttachment(
             ChatAttachmentEntity(
-                id = 401L,
-                messageId = 301L,
+                id = 401L + idOffset,
+                messageId = 301L + idOffset,
                 filePath = chatPhotoFile.absolutePath,
                 mimeType = "image/jpeg",
                 fileSizeBytes = chatPhotoBytes.size.toLong(),
@@ -1066,5 +1075,105 @@ class RoomBackupRestoreInstrumentedTest {
         assertNotNull(db.plantDao().getPlantById(31L))
         assertNull(db.plantDao().getPlantById(2L))
         assertFalse(previewConfirmed.stagingDir.exists())
+    }
+
+    @Test
+    fun twentyPlantsCollection_fullEndToEndSafExportPreviewRestoreAndReopen() = runBlocking {
+        for (i in 1..20) {
+            seedRichCollection(
+                plantId = 100L + i,
+                plantName = "Колекційна Рослина #$i",
+                photoBytes = byteArrayOf(i.toByte(), 2, 3, 4, 5),
+                chatPhotoBytes = byteArrayOf(9, i.toByte(), 7, 6),
+                idOffset = i.toLong()
+            )
+        }
+        userPrefs.isPremium = false
+        userPrefs.notificationsEnabled = false
+
+        val coordinator = createCoordinator()
+        val unencryptedFile = File(testRoot, "e2e_20_plain.flwbak")
+        val encryptedFile = File(testRoot, "e2e_20_enc.flwbak")
+
+        unencryptedFile.outputStream().use { out ->
+            val exp = coordinator.exportBackup(out, password = null).getOrThrow()
+            assertEquals(20, exp.manifest.counts.plants)
+            assertFalse(exp.manifest.isEncrypted)
+        }
+        encryptedFile.outputStream().use { out ->
+            val exp = coordinator.exportBackup(out, password = "PhaseB#2026".toCharArray()).getOrThrow()
+            assertEquals(20, exp.manifest.counts.plants)
+            assertTrue(exp.manifest.isEncrypted)
+        }
+        assertTrue(unencryptedFile.length() > 0L)
+        assertTrue(encryptedFile.length() > 0L)
+
+        // Симулюємо збій SAF-провайдера під час запису -> має видалити документ і показати Error (не ExportSuccess)
+        var deletedSafDoc = false
+        val failingSafGateway = object : BackupUriGateway {
+            override fun openInputStream(uri: Uri) = null
+            override fun openOutputStream(uri: Uri) = object : java.io.OutputStream() {
+                override fun write(b: Int) {
+                    throw java.io.IOException("SAF provider disconnected")
+                }
+            }
+            override fun deleteDocument(uri: Uri): Boolean {
+                deletedSafDoc = true
+                return true
+            }
+            override fun querySizeBytes(uri: Uri): Long = -1L
+            override fun queryDisplayName(uri: Uri): String = "fail.flwbak"
+        }
+        val sessionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val startupCoord = StartupRecoveryCoordinator(sessionScope, lock, { RecoveryOutcome.NothingToRecover })
+        val sessionManager = BackupSessionManager(failingSafGateway, sessionScope, { coordinator }, startupCoord)
+        sessionManager.startExport(Uri.fromFile(File(testRoot, "saf_fail.flwbak")), password = null)
+        val failDeadline = System.currentTimeMillis() + 10_000L
+        while (sessionManager.operationState.value is BackupOperationState.Exporting && System.currentTimeMillis() < failDeadline) {
+            Thread.sleep(25)
+        }
+        assertTrue(deletedSafDoc)
+        assertTrue(sessionManager.operationState.value is BackupOperationState.Error)
+
+        // Відновлення на порожню базу (незашифрований архів)
+        clearAllLiveData()
+        userPrefs.isPremium = true
+        userPrefs.notificationsEnabled = true
+        unencryptedFile.inputStream().use { input ->
+            val res = coordinator.restoreBackup(input, unencryptedFile.length(), password = null).getOrThrow()
+            assertTrue(res is BackupRestoreResult.Success)
+            assertEquals(20, (res as BackupRestoreResult.Success).restoredCounts.plants)
+        }
+        assertNotNull(db.plantDao().getPlantById(101L))
+        assertNotNull(db.plantDao().getPlantById(120L))
+        assertFalse(userPrefs.isPremium)
+        assertFalse(userPrefs.notificationsEnabled)
+
+        // Відновлення на заповнену базу (зашифрований архів) + видалення зайвої рослини 999
+        db.plantDao().insertPlant(PlantEntity(id = 999L, customName = "Тимчасова Зайва"))
+        userPrefs.isPremium = true
+        val preview = encryptedFile.inputStream().use { input ->
+            coordinator.inspectBackupForPreview(input, encryptedFile.length(), "PhaseB#2026".toCharArray()).getOrThrow()
+        }
+        assertEquals(20, preview.snapshotInfo.counts.plants)
+        val encRes = coordinator.restoreFromValidatedStaging(preview).getOrThrow()
+        assertTrue(encRes is BackupRestoreResult.Success)
+        assertNull(db.plantDao().getPlantById(999L))
+        assertNotNull(db.plantDao().getPlantById(101L))
+        assertNotNull(db.plantDao().getPlantById(120L))
+        assertTrue(File(filesDir, "plants/plant_120.jpg").exists())
+        assertTrue(File(filesDir, "chat_photos/plant_120/chat_1.jpg").exists())
+        assertFalse(userPrefs.isPremium)
+
+        // Повторне відкриття БД після успішного Restore
+        db.close()
+        val reopenedDb = Room.databaseBuilder(context, FlowersDatabase::class.java, dbFile.absolutePath).build()
+        try {
+            assertNotNull(reopenedDb.plantDao().getPlantById(101L))
+            assertNotNull(reopenedDb.plantDao().getPlantById(120L))
+            assertEquals(20, reopenedDb.plantDao().getAllActivePlants().first().size)
+        } finally {
+            reopenedDb.close()
+        }
     }
 }

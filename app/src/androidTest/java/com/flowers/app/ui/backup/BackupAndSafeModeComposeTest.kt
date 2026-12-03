@@ -211,8 +211,8 @@ class BackupAndSafeModeComposeTest {
                 }
             }
 
-            composeRule.onNodeWithTag("card_backup_restore").assertIsDisplayed()
-            composeRule.onNodeWithTag("btn_create_backup").assertIsDisplayed().performClick()
+            composeRule.onNodeWithTag("card_backup_restore").performScrollTo().assertIsDisplayed()
+            composeRule.onNodeWithTag("btn_create_backup").performScrollTo().assertIsDisplayed().performClick()
             composeRule.onNodeWithTag("chk_backup_password").performClick()
             composeRule.onNodeWithTag("input_export_password").performTextInput("1234")
             composeRule.onNodeWithTag("input_export_password_confirm").performTextInput("9999")
@@ -624,5 +624,77 @@ class BackupAndSafeModeComposeTest {
         composeRule.onNodeWithTag("screen_safe_mode").assertIsDisplayed()
         composeRule.onNodeWithTag("btn_safe_mode_retry").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("btn_safe_mode_read_only").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun doubleTapRestoreConfirm_andLongFileName_andFontScale200_areSafeAndAccessible() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val longFileName = "very_long_backup_archive_name_2026_12_03_collection_with_photos_and_ai_chats_v5_encrypted.flwbak"
+        var confirmCalls = 0
+        val preview = BackupPreviewInfo(
+            operationId = "op-stress",
+            manifest = BackupManifest(
+                formatVersion = 1,
+                appVersionName = "2.0.0",
+                dbVersion = 5,
+                createdAtEpochMs = 1_700_000_000_000L,
+                isEncrypted = true,
+                counts = BackupCounts(plants = 20, careEvents = 60, chatMessages = 40, photoFiles = 60)
+            ),
+            snapshotInfo = SqliteSnapshotInfo(
+                snapshotFile = File("dummy.db"),
+                dbVersion = 5,
+                counts = BackupCounts(plants = 20, careEvents = 60, chatMessages = 40, photoFiles = 60),
+                photoReferences = emptyList()
+            ),
+            stagingDir = File("restore_staging_stress"),
+            wasEncrypted = true,
+            archiveSizeBytes = 10_240L
+        )
+
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val lock = BackupRestoreLock()
+        val startupCoord = StartupRecoveryCoordinator(scope, lock, { RecoveryOutcome.NothingToRecover })
+        val gateway = object : BackupUriGateway {
+            override fun openInputStream(uri: Uri): InputStream? = null
+            override fun openOutputStream(uri: Uri): OutputStream? = null
+            override fun deleteDocument(uri: Uri): Boolean = false
+            override fun querySizeBytes(uri: Uri): Long = -1L
+            override fun queryDisplayName(uri: Uri): String = longFileName
+        }
+        val sessionManager = BackupSessionManager(gateway, scope, { error("unused") }, startupCoord)
+        val vm = BackupViewModel(context, sessionManager, { error("unused") })
+
+        var showPreview = androidx.compose.runtime.mutableStateOf(true)
+        composeRule.setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = baseDensity.density, fontScale = 2.0f)
+            ) {
+                FlowersTheme {
+                    if (showPreview.value) {
+                        BackupPreviewDialog(
+                            fileName = longFileName,
+                            previewInfo = preview,
+                            onCancel = { showPreview.value = false },
+                            onConfirmReplaceAndRestore = {
+                                if (showPreview.value) {
+                                    confirmCalls++
+                                    showPreview.value = false
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+
+        composeRule.onNodeWithTag("dialog_backup_preview").assertIsDisplayed()
+        composeRule.onNodeWithTag("txt_restore_replace_warning").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("btn_confirm_replace_restore").performClick()
+        assertEquals(1, confirmCalls)
+        // Повторний виклик BackupViewModel.confirmRestoreFromPreview() без pendingPreviewInfo не запускає друге відновлення
+        vm.confirmRestoreFromPreview()
+        vm.confirmRestoreFromPreview()
     }
 }

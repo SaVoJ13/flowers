@@ -21,14 +21,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -36,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -51,14 +56,28 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.work.ExistingPeriodicWorkPolicy
 import com.flowers.app.BuildConfig
+import com.flowers.app.R
 import com.flowers.app.data.preferences.UserPreferences
 import com.flowers.app.data.worker.NotificationHelper
 import com.flowers.app.data.worker.ReminderScheduler
+import com.flowers.app.ui.backup.BackupDialogState
+import com.flowers.app.ui.backup.BackupExportDialog
+import com.flowers.app.ui.backup.BackupOperationState
+import com.flowers.app.ui.backup.BackupPasswordPromptDialog
+import com.flowers.app.ui.backup.BackupPreviewDialog
+import com.flowers.app.ui.backup.BackupProgressDialog
+import com.flowers.app.ui.backup.BackupResultDialog
+import com.flowers.app.ui.backup.BackupViewModel
+import com.flowers.app.ui.backup.restoreStageLabel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    userPreferences: UserPreferences
+    userPreferences: UserPreferences,
+    backupViewModel: BackupViewModel? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -251,6 +270,10 @@ fun SettingsScreen(
                 }
             }
 
+            if (backupViewModel != null) {
+                BackupSettingsSection(backupViewModel = backupViewModel)
+            }
+
             // 5. App info
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -286,5 +309,192 @@ private fun openNotificationSettings(context: Context) {
         context.startActivity(notificationIntent)
     }.onFailure {
         runCatching { context.startActivity(fallbackIntent) }
+    }
+}
+
+@Composable
+private fun BackupSettingsSection(
+    backupViewModel: BackupViewModel
+) {
+    val uiState by backupViewModel.uiState.collectAsState()
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri ->
+        backupViewModel.onExportDestinationPicked(uri)
+    }
+
+    val restoreLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        backupViewModel.onRestoreArchivePicked(uri)
+    }
+
+    val isOperationBusy = uiState.operationState is BackupOperationState.Exporting ||
+        uiState.operationState is BackupOperationState.Restoring
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("card_backup_restore"),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.CloudUpload, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = stringResource(R.string.backup_card_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = stringResource(R.string.backup_card_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.backup_card_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = { backupViewModel.openExportDialog() },
+                enabled = !isOperationBusy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("btn_create_backup")
+            ) {
+                Text(stringResource(R.string.backup_btn_create))
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = { restoreLauncher.launch(arrayOf("*/*")) },
+                enabled = !isOperationBusy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("btn_restore_backup")
+            ) {
+                Text(stringResource(R.string.backup_btn_restore))
+            }
+        }
+    }
+
+    when (val dialog = uiState.dialogState) {
+        BackupDialogState.None -> Unit
+        BackupDialogState.ExportConfig -> {
+            BackupExportDialog(
+                onDismiss = { backupViewModel.dismissDialog() },
+                onConfirmAndPickLocation = { password ->
+                    backupViewModel.prepareExportPassword(password)
+                    val dateStamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                    exportLauncher.launch("flowers_backup_$dateStamp.flwbak")
+                }
+            )
+        }
+        is BackupDialogState.InspectingArchive -> {
+            BackupProgressDialog(
+                title = stringResource(R.string.backup_inspecting_title),
+                subtitle = restoreStageLabel(dialog.stage),
+                indeterminate = true
+            )
+        }
+        is BackupDialogState.PasswordPrompt -> {
+            BackupPasswordPromptDialog(
+                fileName = dialog.fileName,
+                errorMessage = dialog.errorMessage,
+                isAuthError = dialog.isAuthError,
+                onDismiss = { backupViewModel.dismissDialog() },
+                onSubmitPassword = { chars -> backupViewModel.submitRestorePassword(chars) }
+            )
+        }
+        is BackupDialogState.PreviewConfirmation -> {
+            BackupPreviewDialog(
+                fileName = dialog.fileName,
+                previewInfo = dialog.previewInfo,
+                onCancel = { backupViewModel.dismissDialog() },
+                onConfirmReplaceAndRestore = { backupViewModel.confirmRestoreFromPreview() }
+            )
+        }
+        is BackupDialogState.InspectionError -> {
+            BackupResultDialog(
+                title = stringResource(R.string.backup_result_inspect_error_title),
+                message = dialog.message,
+                isError = true,
+                onDismiss = { backupViewModel.dismissDialog() }
+            )
+        }
+    }
+
+    when (val op = uiState.operationState) {
+        BackupOperationState.Idle -> Unit
+        is BackupOperationState.Exporting -> {
+            val subtitle = when {
+                op.isEncryptingPhase -> stringResource(R.string.backup_stage_export_encrypting)
+                op.totalEntries > 0 -> stringResource(
+                    R.string.backup_stage_export_packing,
+                    op.processedEntries,
+                    op.totalEntries
+                )
+                else -> stringResource(R.string.backup_stage_export_preparing)
+            }
+            BackupProgressDialog(
+                title = stringResource(R.string.backup_exporting_title),
+                subtitle = subtitle,
+                processed = op.processedEntries,
+                total = op.totalEntries,
+                indeterminate = op.isEncryptingPhase || op.totalEntries <= 0
+            )
+        }
+        is BackupOperationState.ExportSuccess -> {
+            BackupResultDialog(
+                title = stringResource(R.string.backup_result_export_success_title),
+                message = stringResource(
+                    R.string.backup_result_export_success_msg,
+                    op.manifest.counts.plants,
+                    op.manifest.counts.careEvents,
+                    op.stagedPhotosCount,
+                    op.manifest.counts.chatMessages
+                ),
+                isError = false,
+                onDismiss = { backupViewModel.dismissOperationResult() }
+            )
+        }
+        is BackupOperationState.Restoring -> {
+            BackupProgressDialog(
+                title = stringResource(R.string.backup_restoring_title),
+                subtitle = restoreStageLabel(op.stage),
+                indeterminate = true
+            )
+        }
+        is BackupOperationState.RestoreSuccess -> {
+            BackupResultDialog(
+                title = stringResource(R.string.backup_result_restore_success_title),
+                message = stringResource(
+                    R.string.backup_result_restore_success_msg,
+                    op.restoredCounts.plants,
+                    op.restoredCounts.careEvents,
+                    op.restoredPhotosCount,
+                    op.restoredCounts.chatMessages
+                ),
+                isError = false,
+                onDismiss = { backupViewModel.dismissOperationResult() }
+            )
+        }
+        is BackupOperationState.Error -> {
+            BackupResultDialog(
+                title = stringResource(R.string.backup_result_error_title),
+                message = op.message,
+                isError = true,
+                onDismiss = { backupViewModel.dismissOperationResult() }
+            )
+        }
     }
 }

@@ -817,6 +817,14 @@
   - Зафіксовано відкриті питання: відсутність тесту на реальному Android API 28 (доступні лише образи API 36–37), ризик ANR через `runBlocking` у `FlowersApplication.onCreate()` під час тривалого startup recovery, необхідність користувацького Safe Mode UI у PR-C, а також `device-transfer`, 8 `PlantChatComposeTest` на `main` і дія `O-1`.
   - PR-C не розпочинався. APK на телефони не встановлювалися, реальні дані користувача не змінювалися.
 
+- **Сесія 039 (2026-12-03, Antigravity / Lead Engineer): PR #54 (PR-C) — Final Pre-Merge Quality & Compatibility Gate**
+  - Проведено повний цикл PR-C (`feat/audit-02-backup-restore-ui`) та розширений Final Pre-Merge Quality & Compatibility Gate (Фази A–G):
+    - **Phase A (API 28):** на реальному емуляторі `api28_flowers` (Android 9 / API 28) пройдено `com.flowers.app.data` (**64/64**), UI Backup/Settings (**14/14**), 20-plant E2E (**1/1**) та чистий запуск `com.savoj.flowers/.MainActivity`.
+    - **Phase B–D (E2E, 5 мов, UX стрес-тести):** перевірено 20+ рослин (усі 6 таблиць, фото, вкладення, prefs, SAF fail cleanup, empty & populated restore, повторне відкриття БД), 5 локалізацій (UK/EN/DE/RU/ES), шрифт 1.6×/2.0×, ширину 320 dp, захист від подвійного тапу Restore. Згенеровано 16 фінальних PNG у `docs/qa/pr54-design-gate/`.
+    - **Phase E (Регресія):** UI-регресія на API 36 (**19/19 PASSED**), `RoomBackupRestoreInstrumentedTest` + Backup/Settings UI (**32/32 PASSED**), `PlantChatComposeTest` (**24/32 PASSED**, ті самі 8 базових падінь з `main`), JVM (**455/455 PASSED**), `bundleRelease` (**BUILD SUCCESSFUL**).
+  - Оформлено `docs/release/PR54_FINAL_RELEASE_GATE.md` (`MERGE READY`). PR №54 не злито; фізичні телефони не чіпали; очікується рішення Власника.
+
+
 
 
 

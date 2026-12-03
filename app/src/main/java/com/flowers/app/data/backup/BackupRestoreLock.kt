@@ -35,6 +35,7 @@ class BackupRestoreLock {
     private val activeOperations = AtomicInteger(0)
     private val recoveryBlocked = AtomicBoolean(false)
     private val recoveryBlockReason = AtomicReference<String?>(null)
+    private val recoveryDbReadable = AtomicBoolean(true)
 
     private class LockContextElement(val owner: BackupRestoreLock) :
         AbstractCoroutineContextElement(Key) {
@@ -52,13 +53,17 @@ class BackupRestoreLock {
 
     fun getRecoveryBlockReason(): String? = recoveryBlockReason.get()
 
-    fun enterRecoveryBlockedMode(reason: String) {
+    fun isRecoveryDbReadable(): Boolean = recoveryDbReadable.get()
+
+    fun enterRecoveryBlockedMode(reason: String, isDbReadable: Boolean = true) {
         recoveryBlockReason.set(reason)
+        recoveryDbReadable.set(isDbReadable)
         recoveryBlocked.set(true)
     }
 
     fun clearRecoveryBlockedMode() {
         recoveryBlocked.set(false)
+        recoveryDbReadable.set(true)
         recoveryBlockReason.set(null)
     }
 

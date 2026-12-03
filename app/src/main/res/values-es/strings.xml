@@ -36,4 +36,84 @@
     <string name="chat_more_options">Más opciones</string>
     <string name="chat_photo_preview_desc">Vista previa de la foto seleccionada</string>
     <string name="chat_preparing_photo">Preparando foto…</string>
+
+    <!-- Backup & Restore / Startup Recovery / Safe Mode (PR-C) -->
+    <string name="backup_card_title">Copia de seguridad</string>
+    <string name="backup_card_subtitle">Localmente o mediante Google Drive (Android SAF)</string>
+    <string name="backup_card_description">Guarda toda tu colección, historial de cuidados, fotos y chats en un archivo o restáuralos en un dispositivo nuevo.</string>
+    <string name="backup_btn_create">Crear copia de seguridad</string>
+    <string name="backup_btn_restore">Restaurar copia de seguridad</string>
+
+    <string name="backup_export_title">Crear copia de seguridad</string>
+    <string name="backup_export_protect_password">Proteger la copia con contraseña (AES-256)</string>
+    <string name="backup_export_unencrypted_info">Sin contraseña, la copia de seguridad no estará cifrada. Si el archivo cae en manos de terceros, podrán ver su contenido.</string>
+    <string name="backup_export_password_label">Contraseña (mín. 4 caracteres)</string>
+    <string name="backup_export_password_confirm_label">Confirmar contraseña</string>
+    <string name="backup_export_show_password">Mostrar contraseña</string>
+    <string name="backup_export_forgot_password_warning">Una contraseña olvidada no se puede recuperar. Sin ella no se podrá abrir la copia.</string>
+    <string name="backup_export_err_short">La contraseña debe tener al menos 4 caracteres</string>
+    <string name="backup_export_err_mismatch">Las contraseñas no coinciden</string>
+    <string name="backup_export_btn_pick_location">Elegir ubicación</string>
+
+    <string name="backup_pw_prompt_title">Introduce la contraseña</string>
+    <string name="backup_pw_prompt_file">Archivo: %1$s</string>
+    <string name="backup_pw_prompt_label">Contraseña</string>
+    <string name="backup_pw_prompt_open">Abrir</string>
+    <string name="backup_pw_prompt_wrong">Contraseña incorrecta o archivo cifrado dañado</string>
+
+    <string name="backup_preview_title">Confirmar restauración</string>
+    <string name="backup_preview_created">Creada: %1$s</string>
+    <string name="backup_preview_encrypted">Protección: Cifrada con contraseña</string>
+    <string name="backup_preview_unencrypted">Protección: Sin contraseña</string>
+    <string name="backup_preview_contents_title">Contenido de la copia:</string>
+    <string name="backup_preview_plants">• Plantas en la colección: %1$d</string>
+    <string name="backup_preview_care">• Eventos de cuidado: %1$d</string>
+    <string name="backup_preview_chat">• Mensajes del chat IA: %1$d</string>
+    <string name="backup_preview_photos">• Fotos: %1$d</string>
+    <string name="backup_preview_replace_warning">ATENCIÓN: Tu colección actual de plantas, historial de cuidados, fotos y chats en este dispositivo serán REEMPLAZADOS POR COMPLETO por los datos de esta copia.</string>
+    <string name="backup_preview_btn_replace">Reemplazar y restaurar</string>
+
+    <string name="backup_progress_a11y">Indicador de progreso de copia o restauración</string>
+    <string name="backup_inspecting_title">Comprobando archivo</string>
+    <string name="backup_exporting_title">Creando copia de seguridad</string>
+    <string name="backup_restoring_title">Restaurando colección</string>
+    <string name="backup_stage_checking_archive">Comprobando archivo…</string>
+    <string name="backup_stage_checking_database">Comprobando base de datos…</string>
+    <string name="backup_stage_preparing_restore">Preparando restauración…</string>
+    <string name="backup_stage_restoring_collection">Restaurando colección…</string>
+    <string name="backup_stage_copying_photos">Copiando fotos…</string>
+    <string name="backup_stage_finalizing">Finalizando operación…</string>
+    <string name="backup_stage_export_preparing">Preparando instantánea de base de datos y fotos…</string>
+    <string name="backup_stage_export_packing">Guardando base de datos y fotos… (%1$d / %2$d)</string>
+    <string name="backup_stage_export_encrypting">Cifrando y escribiendo archivo…</string>
+
+    <string name="backup_result_export_success_title">Copia de seguridad creada</string>
+    <string name="backup_result_export_success_msg">Copia guardada correctamente.\n\n• Plantas: %1$d\n• Eventos de cuidado: %2$d\n• Fotos: %3$d\n• Mensajes del chat IA: %4$d</string>
+    <string name="backup_result_restore_success_title">Colección reemplazada y restaurada</string>
+    <string name="backup_result_restore_success_msg">Tu colección anterior se ha reemplazado correctamente con los datos de la copia.\n\n• Plantas restauradas: %1$d\n• Eventos de cuidado: %2$d\n• Fotos: %3$d\n• Mensajes del chat IA: %4$d</string>
+    <string name="backup_result_inspect_error_title">No se puede abrir la copia</string>
+    <string name="backup_result_error_title">Error de copia de seguridad</string>
+    <string name="backup_result_ok">Aceptar</string>
+    <string name="backup_cancel">Cancelar</string>
+
+    <string name="startup_recovery_a11y">Indicador de comprobación de integridad de datos</string>
+    <string name="startup_recovery_title">Finalizando recuperación de datos…</string>
+    <string name="startup_recovery_subtitle">La operación de restauración anterior fue interrumpida. La aplicación está verificando la integridad de la base de datos y las fotos. Por favor, no cierres la aplicación.</string>
+
+    <string name="safe_mode_title">Modo seguro de recuperación</string>
+    <string name="safe_mode_subtitle">La edición de plantas y chat está temporalmente bloqueada</string>
+    <string name="safe_mode_reason_insufficient_space">No hay suficiente espacio libre para finalizar la restauración de las fotos.</string>
+    <string name="safe_mode_reason_recoverable">No se pudo completar la restauración.</string>
+    <string name="safe_mode_reason_critical">Se requiere comprobar la integridad del registro de recuperación o de la base de datos.</string>
+    <string name="safe_mode_space_details">Se necesitan aproximadamente %1$d MB, disponibles %2$d MB.</string>
+    <string name="safe_mode_files_preserved">Tus archivos de copia de seguridad se han conservado y no se eliminaron. La edición de plantas y chat está temporalmente bloqueada para evitar pérdida de datos.</string>
+    <string name="safe_mode_how_to_fix_title">Cómo solucionarlo:</string>
+    <string name="safe_mode_how_to_fix_body">1. Libera al menos %1$d MB de espacio libre en tu dispositivo (fotos, vídeos o caché de otras aplicaciones).\n2. Vuelve a Flowers y pulsa «Reintentar recuperación».</string>
+    <string name="safe_mode_btn_retry">Reintentar recuperación</string>
+    <string name="safe_mode_btn_read_only">Ver plantas (solo lectura)</string>
+
+    <string name="read_only_plants_title">Mis plantas (solo lectura)</string>
+    <string name="read_only_plants_banner">La aplicación está en modo seguro. La edición de plantas y chat está temporalmente bloqueada.</string>
+    <string name="read_only_plants_empty">Aún no hay plantas en la base de datos.</string>
+    <string name="read_only_photo_placeholder">La foto estará disponible cuando finalice la recuperación</string>
 </resources>

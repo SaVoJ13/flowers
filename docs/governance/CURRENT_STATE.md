@@ -434,6 +434,15 @@
     2. **Ризик ANR під час startup recovery:** у `FlowersApplication.onCreate()` `runBlocking` може спричинити ANR при великому обсязі фото в `DB_COMMITTED` (потрібне перенесення у UI/екран завантаження в PR-C).
     3. **Користувацький Safe Mode UI:** потрібен екран/банер безпечного режиму з поясненням та дією «Завершити відновлення» / звільнення місця (у PR-C).
     4. **Інші відкриті пункти:** PR-C не розпочинати без дозволу Власника; перевірка `device-transfer` — **PENDING**; 8 тестів `PlantChatComposeTest` падають на базовому `main` (`d2966a5`) після змін інсетів у PR #49; дія `O-1` залишається відкритою.
+- **Сесія 039 — AUDIT FIX 02 / PR-C (PR #54, `feat/audit-02-backup-restore-ui`): Backup & Restore UI, Safe Mode та Final Pre-Merge Gate (2026-12-03):**
+  - **PR №54 (без злиття в `main`):**
+    - Реалізовано неблокуюче стартове відновлення (`StartupRecoveryCoordinator`), `SafeModeScreen`, `ReadOnlyPlantsPreview`, UI резервного копіювання у `SettingsScreen` та діалоги (`BackupExportDialog`, `BackupPasswordPromptDialog`, `BackupPreviewDialog`, `BackupProgressDialog`, `BackupResultDialog`), `BackupSessionManager`, `BackupViewModel`.
+    - Усунено всі зауваження оглядів та Design Gate: fail-closed `RecoveryJournal.hasPendingJournal()` (`LinkOption.NOFOLLOW_LINKS`), повний перенос SAF на `Dispatchers.IO`, оновлення `InvalidationTracker.refreshVersionsAsync()` після restore, фактичні `RestoreStage`, контрастні індикатори з TalkBack `contentDescription`, 5-мовна локалізація (UK/EN/DE/RU/ES, 105 ключів), темні іконки статус-бару та `safeDrawing` інсети.
+    - **Android 9 (API 28) перевірено реально** на `api28_flowers`: `com.flowers.app.data` **64/64 PASSED**, `BackupAndSafeModeComposeTest` + `SettingsScreenComposeTest` **14/14 PASSED**, 20-plant E2E **PASSED**, чистий запуск застосунку **OK**.
+    - **Android 16 (API 36)** на `small_phone`: `RoomBackupRestoreInstrumentedTest` + Backup/Settings UI **32/32 PASSED**, UI-регресія **19/19 PASSED**, `PlantChatComposeTest` **24/32 PASSED** (без нових регресій до `main`), JVM **455/455 PASSED**, `bundleRelease` **BUILD SUCCESSFUL**.
+    - Візуальні матеріали (8 UK PNG, 4 контактні аркуші EN/DE/RU/ES, стрес `1.6×` і `320 dp`) збережені в `docs/qa/pr54-design-gate/`, фінальний звіт — `docs/release/PR54_FINAL_RELEASE_GATE.md`.
+    - **Статус:** **`MERGE READY`**, очікує окремого дозволу Власника на злиття PR №54 у `main`.
+
 
 
 

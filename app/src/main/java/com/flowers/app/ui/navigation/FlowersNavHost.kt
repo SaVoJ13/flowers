@@ -3,7 +3,11 @@ package com.flowers.app.ui.navigation
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -14,6 +18,11 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import java.util.Locale
 import com.flowers.app.FlowersApplication
+import com.flowers.app.ui.backup.BackupViewModel
+import com.flowers.app.ui.backup.ReadOnlyPlantsPreview
+import com.flowers.app.ui.backup.SafeModeScreen
+import com.flowers.app.ui.backup.StartupRecoveryScreen
+import com.flowers.app.ui.backup.StartupRecoveryState
 import com.flowers.app.ui.catalog.CatalogScreen
 import com.flowers.app.ui.catalog.CatalogViewModel
 import com.flowers.app.ui.chat.ChatViewModel
@@ -31,6 +40,34 @@ import com.flowers.app.ui.today.TodayViewModel
 
 @Composable
 fun FlowersApp(application: FlowersApplication) {
+    val recoveryState by application.startupRecoveryCoordinator.state.collectAsState()
+    var showReadOnlyPlants by remember(recoveryState) { mutableStateOf(false) }
+
+    when (val state = recoveryState) {
+        StartupRecoveryState.Recovering -> {
+            StartupRecoveryScreen()
+            return
+        }
+
+        is StartupRecoveryState.SafeMode -> {
+            if (showReadOnlyPlants && state.reason.isDbReadable) {
+                ReadOnlyPlantsPreview(
+                    plantsFlow = application.database.plantDao().getAllActivePlants(),
+                    onNavigateBack = { showReadOnlyPlants = false }
+                )
+            } else {
+                SafeModeScreen(
+                    reason = state.reason,
+                    onRetryRecovery = { application.startupRecoveryCoordinator.retryRecovery() },
+                    onOpenReadOnlyPlants = { showReadOnlyPlants = true }
+                )
+            }
+            return
+        }
+
+        StartupRecoveryState.Ready -> Unit
+    }
+
     val navController = rememberNavController()
     val repository = application.repository
 
@@ -177,7 +214,17 @@ fun FlowersApp(application: FlowersApplication) {
 
             // Settings Screen
             composable(Screen.Settings.route) {
-                SettingsScreen(userPreferences = repository.userPreferences)
+                val backupViewModel: BackupViewModel = viewModel(
+                    factory = BackupViewModel.Factory(
+                        context = application,
+                        sessionManager = application.backupSessionManager,
+                        coordinatorProvider = { application.backupRestoreCoordinator }
+                    )
+                )
+                SettingsScreen(
+                    userPreferences = repository.userPreferences,
+                    backupViewModel = backupViewModel
+                )
             }
         }
     }

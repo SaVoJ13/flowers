@@ -5,7 +5,6 @@ import androidx.room.withTransaction
 import com.flowers.app.data.backup.BackupRestoreCoordinator
 import com.flowers.app.data.backup.BackupRestoreLock
 import com.flowers.app.data.backup.RecoveryJournal
-import com.flowers.app.data.backup.RecoveryOutcome
 import com.flowers.app.data.image.ChatPhotoManager
 import com.flowers.app.data.local.FlowersDatabase
 import com.flowers.app.data.preferences.UserPreferences
@@ -16,13 +15,14 @@ import com.flowers.app.data.repository.FlowersRepositoryImpl
 import com.flowers.app.data.security.AppCheckHelper
 import com.flowers.app.data.worker.NotificationHelper
 import com.flowers.app.data.worker.ReminderScheduler
+import com.flowers.app.ui.backup.BackupSessionManager
+import com.flowers.app.ui.backup.StartupRecoveryCoordinator
 import com.google.firebase.Firebase
 import com.google.firebase.initialize
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
 class FlowersApplication : Application() {
 
@@ -53,7 +53,26 @@ class FlowersApplication : Application() {
             liveDbProvider = { database.openHelper.writableDatabase },
             liveDbFileProvider = { getDatabasePath(BackupRestoreCoordinator.DATABASE_FILE_NAME) },
             userPreferences = UserPreferences(this),
-            lock = BackupRestoreLock.global
+            lock = BackupRestoreLock.global,
+            onDatabaseMutated = { database.invalidationTracker.refreshVersionsAsync() }
+        )
+    }
+
+    val startupRecoveryCoordinator by lazy {
+        StartupRecoveryCoordinator(
+            scope = applicationScope,
+            lock = BackupRestoreLock.global,
+            recoverAction = { backupRestoreCoordinator.recoverPendingOperationIfNeeded() },
+            onReadyBackgroundWork = { startReadyBackgroundWork() }
+        )
+    }
+
+    val backupSessionManager by lazy {
+        BackupSessionManager(
+            context = this,
+            applicationScope = applicationScope,
+            coordinatorProvider = { backupRestoreCoordinator },
+            startupRecoveryCoordinator = startupRecoveryCoordinator
         )
     }
 
@@ -62,46 +81,24 @@ class FlowersApplication : Application() {
         Firebase.initialize(this)
         AppCheckHelper.initAppCheck()
         NotificationHelper.createNotificationChannel(this)
-        // Обов'язково ДО фонового автозаповнення Room та очищення осиротілих фотографій
-        val isSafeToRunBackgroundWork = runCrashRecoveryBeforeBackgroundWork()
-        if (isSafeToRunBackgroundWork) {
-            ReminderScheduler.syncSchedule(this, repository.userPreferences)
-            scheduleBackgroundOrphanChatPhotoCleanup()
-        } else {
-            android.util.Log.e(
-                "FlowersApplication",
-                "Safe mode active due to unfinished/failed recovery: ${BackupRestoreLock.global.getRecoveryBlockReason()}"
-            )
-        }
+        // Без ANR: лише швидкий File.exists() на головному потоці; за наявності журналу
+        // відновлення стартує асинхронно до автозаповнення Room та очищення фотографій.
+        val hasPendingJournal = RecoveryJournal(noBackupFilesDir).hasPendingJournal()
+        startupRecoveryCoordinator.onApplicationCreate(hasPendingJournal)
     }
 
-    private fun runCrashRecoveryBeforeBackgroundWork(): Boolean {
-        if (!RecoveryJournal(noBackupFilesDir).hasPendingJournal()) {
-            return true
-        }
-        return runBlocking(Dispatchers.IO) {
+    private fun startReadyBackgroundWork() {
+        ReminderScheduler.syncSchedule(this, UserPreferences(this))
+        scheduleBackgroundOrphanChatPhotoCleanup()
+        scheduleOrphanBackupDirCleanup()
+    }
+
+    private fun scheduleOrphanBackupDirCleanup() {
+        applicationScope.launch {
             runCatching {
-                when (val outcome = backupRestoreCoordinator.recoverPendingOperationIfNeeded()) {
-                    is RecoveryOutcome.NothingToRecover,
-                    is RecoveryOutcome.RolledBackCleanly,
-                    is RecoveryOutcome.CompletedForwardRecovery -> true
-
-                    is RecoveryOutcome.PausedInsufficientSpace -> {
-                        BackupRestoreLock.global.enterRecoveryBlockedMode(outcome.message)
-                        false
-                    }
-
-                    is RecoveryOutcome.Failed -> {
-                        BackupRestoreLock.global.enterRecoveryBlockedMode(outcome.reason)
-                        false
-                    }
-                }
-            }.getOrElse { e ->
-                android.util.Log.e("FlowersApplication", "Crash recovery failed on startup", e)
-                BackupRestoreLock.global.enterRecoveryBlockedMode(
-                    e.message ?: "Помилка аварійного відновлення при старті"
-                )
-                false
+                backupRestoreCoordinator.cleanupOrphanTempDirsWhenIdle()
+            }.onFailure { e ->
+                android.util.Log.w("FlowersApplication", "Orphan backup temp dir cleanup failed", e)
             }
         }
     }

@@ -294,3 +294,14 @@
 - **Обмеження та застереження:** відповідно до `REFERENCE_IMPORT_INSTRUCTIONS.txt`, ця дошка є **лише візуальним ART DIRECTION**, а не фінальним затвердженим Design Freeze для реалізації (незважаючи на напис усередині самої картинки); UI-код не розпочато, D0 не розпочато.
 - **Стан кроку:** REFERENCE ADDED TO PR #56 / WAIT OWNER MERGE; D0 NOT STARTED.
 - **Наступний ОДИН крок:** рішення Власника щодо злиття PR №56 у `main`.
+
+
+### 2026-12-04 — SESSION START / END — Independent Premium Asset Validation (ChatGPT)
+- **Owner gate:** перевірити результат завантаження затвердженого преміального референсу до PR №56 і контроль суворого плану; без дозволу на merge/D0/D6.
+- **Branch/starting HEAD:** `docs/flowers-hybrid-ac-uiux-roadmap-v1-20261204`; перед перевіркою `1d20dc07ed2caf1bba89c92e9d6f0a5e6f65b2d9`.
+- **Фактично виконано:** незалежно звірено PNG із GitHub: `docs/design/hybrid_ac/reference/Flowers_Hybrid_AC_Premium_Visual_Reference.png`, PNG 1536×1024, 2 097 111 байтів; оригінал SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c` і Git blob SHA-1 `963a6a60db94f11d51fa2a65811ccf575ef74d45` точно збігаються із завантаженим об'єктом GitHub.
+- **Виправлені документи:** `PREMIUM_VISUAL_DIRECTION_V2.md` та `reference/README.md` помилково вказували `NOT YET COMMITTED` / `NOT IN REPOSITORY`; актуалізовано до `PRESENT IN PR #56`, не `main`. Історичні записи залишено append-only.
+- **Докази:** GitHub metadata (PR #56, sha, blob), локальна SHA-256/порівняння git hash-object; CI `47353177806` PASS до документаційних правок. Після змін потрібен новий зелений CI.
+- **Обмеження:** код, пристрій і фінальні дизайни не змінено; схвалено лише напрямок; D0/D6 NOT STARTED; AUDIT-FIX-04 лишається релізним блокером.
+- **Статус:** DOCUMENTATION CORRECTED / WAIT CI & OWNER MERGE PR #56.
+- **Наступний ОДИН крок:** перевірити новий HEAD і GitHub Actions CI, після чого отримати рішення Власника щодо злиття документаційного PR №56.

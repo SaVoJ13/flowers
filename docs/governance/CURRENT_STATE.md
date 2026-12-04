@@ -447,6 +447,11 @@
   - **AUDIT FIX 02 (PR-A №52, PR-B №53, PR-C №54) — COMPLETED.**
   - **Збережені звіти та скриншоти:** `docs/release/PR54_FINAL_RELEASE_GATE.md`, `docs/qa/pr54-design-gate/` (16 PNG + `README.md`).
   - **Залишкові ризики:** 8 базових падінь `PlantChatComposeTest` на `main` з PR #49 (без нових регресій); 1 падіння `SoilCheckAndNavigationComposeTest` при спільному запуску 99 тестів в одному процесі (19/19 PASS окремо); фізичне міжпристрійне перенесення (`device-transfer`) і дія `O-1` залишаються відкритими.
+- **Сесія 040 (2026-12-04) — `AUDIT-FIX-03` (PR №55, гілка `fix/audit-03-backup-integrity`, не злито в `main`):**
+  - Реалізовано передачу лічильників `missingPhotosSkipped` та `invalidPhotosSkipped` у UI (`BackupResultDialog`) із попередженням про неповний експорт, дедуплікацією шляхів і локалізацією п'ятьма мовами.
+  - Виконано фінальні QA-коригування на SHA `dcf42d4fd0c78096762691d10a191879ca4784e9`: виправлено контраст іконки `Warning` у світлій (`Color(0xFF9E5200)`, >= 4.67:1) і темній (`AccentAmber`, > 6:1) темах, розширено Compose-тест на перевірку відображення обох лічильників і повний ізольований Restore неповного `.flwbak` без втрати текстових записів.
+  - Перевірки на `dcf42d4fd0c78096762691d10a191879ca4784e9`: `testDebugUnitTest` **456/456 PASS**, `bundleRelease` **PASS**, `connectedDebugAndroidTest` (backup/settings на API 36) **33/33 PASS**. Звіт збережено в `docs/qa/AUDIT_FIX_03_QA_REPORT.md`.
+  - Залишковий ризик: `SqliteSnapshotManager` очищує `content://` у `plants`/`care_events`, але відхиляє `content://` у `chat_attachments` (`SecurityViolation`) — зафіксовано без зміни коду Restore. Дані S24 Ultra не змінювались.
 
 
 

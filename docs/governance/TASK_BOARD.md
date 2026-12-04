@@ -373,4 +373,19 @@
 - [x] За прямою вказівкою Власника доповнено `CONSTITUTION.uk.md` §5.2.1 та англійський `CONSTITUTION.en.md` §5.2.1 у PR №56: обов'язкове читання кожним агентом, журнал SESSION START/END та OWNER gate.
 - [ ] Незалежна QA і злиття документаційного PR №56 після рішення Власника; D0 не починати раніше.
 - [x] **PR №56 SYNC (2026-12-04):** гілку `docs/flowers-hybrid-ac-uiux-roadmap-v1-20261204` синхронізовано з `origin/main` (`db5d30c41d376a0cfd5e7bef03a7894b9afcfd13`) звичайним merge без втрати записів, узгоджено `docs/governance/CONSTITUTION.{uk,en}.md` (§5.2.1). Очікує незалежної QA та дозволу Власника на злиття.
-- [x] **PR №56 VISUAL REFERENCE (2026-12-04):** додано `docs/design/hybrid_ac/reference/Flowers_Hybrid_AC_Premium_Visual_Reference.png` (SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`, art direction only). Очікує дозволу Власника на злиття PR №56.
+### 2026-12-04 — DESIGN SCREEN FREEZE CANDIDATE v1.0 (append-only)
+- [x] Підготовлено 20 окремих відтворюваних SVG S01–S20, [галерею](../design/hybrid_ac/screens/README.md) та [контракт екранних переходів/UX/стилю](../design/hybrid_ac/HYBRID_AC_SCREEN_CONTRACT_V1.md).
+- [x] У Master Plan закріплено `NO DESIGN DRIFT`, окремий D5 Design Freeze та Change Control тільки через Owner.
+- [ ] **SCREEN-REVIEW-01** — Власник окремо переглядає екрани S01–S20 і дає `OWNER APPROVED — HYBRID AC SCREENS v1.0 — VISUAL FREEZE` або список ID відхилених екранів. **Поки що NOT APPROVED.**
+- [ ] **DESIGN-D0** — не починати без окремого дозволу після merge PR №56.
+- [ ] **AUDIT-FIX-04** — релізний блокер, не вирішений дизайном, чинний.
+
+
+### 2026-12-04 — PREMIUM-VISUAL-V2 / Owner Directive (append-only)
+- [x] Схвалено артнапрямок premium Hybrid A+C: фотореалістичні рослини, дорогий Material 3 UI, інтуїтивний догляд, жодних дешевих flat SVG visuals.
+- [x] Додано `PREMIUM_VISUAL_DIRECTION_V2.md`, виправлено Master Plan, Screen Contract і Gallery: старі SVG **VISUAL REJECTED / STRUCTURE ONLY**.
+- [x] **PREMIUM-ASSET-01 (RESOLVED у PR №56, 2026-12-04 15:20):** завантажено в PR №56 `docs/design/hybrid_ac/reference/Flowers_Hybrid_AC_Premium_Visual_Reference.png` і перевірено SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c` (art direction only).
+- [ ] **DESIGN-D0** — тільки після окремого Owner Approved і merge плану.
+- [ ] **DESIGN-D2-CORE** — high-fi S02 → Owner Quality Gate → high-fi S01 → Owner Gate → high-fi S06 → Owner Gate; 20 SVG не затверджувати.
+- [ ] **DESIGN-D3/D4/D5** — система токенів з accepted core, 17 решти high-fi PNG, 20/20 Owner approval, freeze точних SHA, лише тоді дозвіл на D6 code.
+- [ ] **AUDIT-FIX-04** — релізний блокер, залишається чинним.

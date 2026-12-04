@@ -920,3 +920,11 @@
   - Актуалізовано `PRIVACY_POLICY.md`, `PRIVACY_POLICY.en.md`, `DATA_SAFETY.md` (фото, `ImageProcessor`, `device-transfer` у `data_extraction_rules.xml`, `.flwbak` SAF-бекап, Gemini `Unpaid Services` + `RISK-02`).
   - Актуалізовано `PROJECT_PROFILE.md` (`RISK-06`), `PREMIUM_VISUAL_DIRECTION_V2.md` §6 (`RISK-11`), додано `ADR-022` у `DECISIONS.md` (мандат Власника в межах Конституції §3.1/§3.2).
 - **Статус:** документаційний PR очікує незалежної QA та `Android CI`; `D0` не розпочато; `0 PLN`.
+
+### Сесія 2026-12-04 19:35 — `D0 — Baseline Audit` (Hybrid A+C) та закриття PR №60
+- **Гілка:** `docs/d0-baseline-audit` від `main` (`a0d7f64a5cb3553873fda1c216509b6ba08ab164`).
+- **Зміни:**
+  - Зафіксовано закриття `RISK-03`, `RISK-04`, `RISK-06`, `RISK-11`, `RISK-13` (PR №60 злито `a0d7f64a5cb3553873fda1c216509b6ba08ab164`).
+  - Створено `docs/design/D0_BASELINE_AUDIT.md` (інвентаризація всіх екранів Compose, маршрутів, UX-прогалин, залежностей PR №55/№58 та матриці крайових станів).
+  - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
+- **Статус:** `D0` очікує незалежної QA та `Android CI`; код `app/` не змінювався; `0 PLN`.

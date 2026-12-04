@@ -557,3 +557,8 @@
   - Оновлено `docs/privacy/PRIVACY_POLICY.md`, `docs/privacy/PRIVACY_POLICY.en.md` (`RISK-03`, `RISK-13`) та `docs/privacy/DATA_SAFETY.md` (`RISK-04`, `RISK-13`) під фактичний код (фото, `ImageProcessor` без EXIF/GPS, `device-transfer` у `data_extraction_rules.xml`, `.flwbak` SAF-бекап, Gemini `Unpaid Services`).
   - Оновлено `docs/governance/PROJECT_PROFILE.md` (`RISK-06`), `PREMIUM_VISUAL_DIRECTION_V2.md` §6 (`RISK-11`), додано `ADR-022` у `DECISIONS.md` (мандат Власника в межах Конституції §3.1/§3.2).
 - **Статус ризиків:** `RISK-01`, `RISK-07` — **CLOSED**; `RISK-03`, `RISK-04`, `RISK-06`, `RISK-11`, `RISK-13` — **очікують незалежної QA, CI та злиття PR**; `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` — **OPEN**. `0 PLN`; `D0` ще не розпочато.
+
+### 2026-12-04 19:35 — `D0 — Baseline Audit` (Hybrid A+C) та фіксація закриття PR №60 (append-only)
+- **Факт PR №60:** злито в `main` (`a0d7f64a5cb3553873fda1c216509b6ba08ab164`, `QA Verified`, CI `47397983138` PASS). **`RISK-03`, `RISK-04`, `RISK-06`, `RISK-11`, `RISK-13` — CLOSED.**
+- **Виконано `D0` (`docs/d0-baseline-audit`):** створено `docs/design/D0_BASELINE_AUDIT.md` (повна інвентаризація екранів, маршрутів, UX-прогалин, залежностей PR №55/№58 та матриці крайових станів без змін коду, `0 PLN`).
+- **Статус ризиків:** `RISK-01`, `RISK-03`, `RISK-04`, `RISK-06`, `RISK-07`, `RISK-11`, `RISK-13` — **CLOSED**; `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` залишаються **OPEN**. `D0` очікує QA/CI та злиття перед `D1`.

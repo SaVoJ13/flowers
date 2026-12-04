@@ -483,3 +483,4 @@
 ### 2026-12-04 — Синхронізація PR №56 з `origin/main` (append-only)
 - **Виконано:** гілку `docs/flowers-hybrid-ac-uiux-roadmap-v1-20261204` синхронізовано з `origin/main` (`db5d30c41d376a0cfd5e7bef03a7894b9afcfd13`) звичайним merge зі збереженням усіх записів `AUDIT-FIX-03` (`COMPLETED`), `AUDIT-FIX-04` (блокер публічного релізу) та записів PR №56. Також синхронізовано `docs/governance/CONSTITUTION.uk.md` і `docs/governance/CONSTITUTION.en.md` (§5.2.1).
 - **Статус:** PR №56 готовий до незалежної QA та рішення Власника на злиття; D0 і `AUDIT-FIX-04` не розпочато.
+- **2026-12-04 15:20 — Додавання референсу до PR №56 (append-only):** за командою Власника додано `docs/design/hybrid_ac/reference/Flowers_Hybrid_AC_Premium_Visual_Reference.png` (SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`). Це **лише візуальний art direction**, не фінальний Design Freeze; UI-код та D0 не розпочато.

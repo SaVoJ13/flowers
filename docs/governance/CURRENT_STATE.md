@@ -567,3 +567,8 @@
 - **Факт `D0` (PR №61):** злито в `main` (`4a239678bf3a5a5a518194d79b4ab5701fe7e608`, `QA Verified`, CI `47402298781` PASS). **`DESIGN-D0` — COMPLETED.**
 - **Виконано `D1` (`docs/d1-user-flows`):** створено `docs/design/D1_USER_FLOWS.md` (карта навігації, правила Back, 5 сценаріїв A–E включно з фото без AI та `S07 → S08`, матриця 0/1/5/20+, метрики кліків, out-of-scope; `Code: NO`, `0 PLN`).
 - **Статус ризиків:** `RISK-01`, `RISK-03`, `RISK-04`, `RISK-06`, `RISK-07`, `RISK-11`, `RISK-13` — **CLOSED**; `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` — **OPEN**. `D1` очікує QA/CI та злиття перед `D2`.
+
+### 2026-12-04 20:15 — `D2 — Premium Core Screen Gate` (S02 → S01 → S06) та фіксація злиття `D1` (PR №62, append-only)
+- **Факт `D1` (PR №62):** злито в `main` (`ec91d84b0e1909a59c2d1b0fb4334ee7d951da9c`, `QA Verified`, CI `47403386428` PASS). **`DESIGN-D1` — COMPLETED.**
+- **Виконано `D2` (`docs/d2-premium-core-screens`):** створено 3 повнорозмірні (`1179×2556`) high-fi PNG `S02_MyPlants_highfi.png`, `S01_Today_highfi.png`, `S06_PlantDetail_highfi.png` та `docs/design/D2_PREMIUM_CORE/README.md` (`Code: NO`, `0 PLN`).
+- **Статус ризиків:** `RISK-01`, `RISK-03`, `RISK-04`, `RISK-06`, `RISK-07`, `RISK-11`, `RISK-13` — **CLOSED**; `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` — **OPEN**. `D2` має статус **`WAIT OWNER`** (`OWNER VISUAL APPROVAL — PREMIUM CORE S02/S01/S06`); перехід до `D3` заборонений без візуального схвалення Власником.

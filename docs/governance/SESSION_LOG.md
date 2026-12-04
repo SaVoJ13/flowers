@@ -896,4 +896,4 @@
 ### Сесія 2026-12-04 18:03 — Фіксація дослідження `RISK-02` (`[INBOX-016]`)
 - **Гілка:** `docs/risk-02-gemini-privacy-research` від `main` (`434045f30ac1608a143dd757246b39d5b07ff2ca`).
 - **Дії:** прочитано обов'язкові документи за §5.2/§5.2.1; додано `[INBOX-016]` у `OWNER_INBOX.md` (Gemini API Additional Terms of Service, `Unpaid Services` на Spark vs `Paid Services`/`Blaze`, ЄЕЗ/Швейцарія/Велика Британія, 18+, варіанти А/Б); оновлено `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md` і §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`; усі 14 ризиків (`RISK-01`..`RISK-14`) збережено в статусі `OPEN`.
-- **Обмеження:** Android-код, ресурси, Gradle, маніфести, `D0`, `AUDIT-FIX-04` і тарифи (`0 PLN`) не змінювались; PR не злито.
+- **Обмеження:** Android-код, ресурси, Gradle, маніфести, `D0`, `AUDIT-FIX-04` і тарифи (`0 PLN`) не змінювались; **PR №57** (`https://github.com/SaVoJ13/flowers/pull/57`) не злито.

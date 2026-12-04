@@ -562,3 +562,8 @@
 - **Факт PR №60:** злито в `main` (`a0d7f64a5cb3553873fda1c216509b6ba08ab164`, `QA Verified`, CI `47397983138` PASS). **`RISK-03`, `RISK-04`, `RISK-06`, `RISK-11`, `RISK-13` — CLOSED.**
 - **Виконано `D0` (`docs/d0-baseline-audit`):** створено `docs/design/D0_BASELINE_AUDIT.md` (повна інвентаризація екранів, маршрутів, UX-прогалин, залежностей PR №55/№58 та матриці крайових станів без змін коду, `0 PLN`).
 - **Статус ризиків:** `RISK-01`, `RISK-03`, `RISK-04`, `RISK-06`, `RISK-07`, `RISK-11`, `RISK-13` — **CLOSED**; `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` залишаються **OPEN**. `D0` очікує QA/CI та злиття перед `D1`.
+
+### 2026-12-04 20:02 — `D1 — UX сценарії` (Hybrid A+C) та фіксація злиття `D0` (PR №61, append-only)
+- **Факт `D0` (PR №61):** злито в `main` (`4a239678bf3a5a5a518194d79b4ab5701fe7e608`, `QA Verified`, CI `47402298781` PASS). **`DESIGN-D0` — COMPLETED.**
+- **Виконано `D1` (`docs/d1-user-flows`):** створено `docs/design/D1_USER_FLOWS.md` (карта навігації, правила Back, 5 сценаріїв A–E включно з фото без AI та `S07 → S08`, матриця 0/1/5/20+, метрики кліків, out-of-scope; `Code: NO`, `0 PLN`).
+- **Статус ризиків:** `RISK-01`, `RISK-03`, `RISK-04`, `RISK-06`, `RISK-07`, `RISK-11`, `RISK-13` — **CLOSED**; `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` — **OPEN**. `D1` очікує QA/CI та злиття перед `D2`.

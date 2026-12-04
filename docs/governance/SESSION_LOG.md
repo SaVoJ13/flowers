@@ -928,3 +928,11 @@
   - Створено `docs/design/D0_BASELINE_AUDIT.md` (інвентаризація всіх екранів Compose, маршрутів, UX-прогалин, залежностей PR №55/№58 та матриці крайових станів).
   - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
 - **Статус:** `D0` очікує незалежної QA та `Android CI`; код `app/` не змінювався; `0 PLN`.
+
+### Сесія 2026-12-04 20:02 — `D1 — UX сценарії` (Hybrid A+C) та фіксація злиття `D0`
+- **Гілка:** `docs/d1-user-flows` від `main` (`4a239678bf3a5a5a518194d79b4ab5701fe7e608`).
+- **Зміни:**
+  - Зафіксовано завершення `D0` (PR №61 злито `4a239678bf3a5a5a518194d79b4ab5701fe7e608`, CI `47402298781` PASS).
+  - Створено `docs/design/D1_USER_FLOWS.md` (карта навігації, правила Back, 5 сценаріїв A–E, 0/1/5/20+ рослин, метрики кліків, out-of-scope).
+  - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
+- **Статус:** `D1` очікує незалежної QA та `Android CI`; код `app/` не змінювався; `0 PLN`.

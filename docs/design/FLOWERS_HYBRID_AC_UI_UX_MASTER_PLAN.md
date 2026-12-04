@@ -372,3 +372,14 @@
 - **Виявлені ризики / конфлікти:** на поточному baseline у `PlantDetailScreen` відсутній показ `plant.photoUri` та кнопка `"Полив"` мутує БД без підтвердження; у `AddEditPlantScreen` вибір фото безумовно запускає ШІ без шляху «фото без AI»; у `TodayScreen`/`PlantDetailScreen`/`AddEditPlantScreen`/`PlantDiagnosisScreen`/`BottomNavBar` захардкоджені UK-рядки та декоративні емодзі. Відкриті ризики `RISK-02` (`[INBOX-016]`), `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` залишаються `OPEN`.
 - **Стан кроку:** `D0` COMPLETE / PENDING INDEPENDENT QA & CI; `D1` NOT STARTED.
 - **Наступний ОДИН крок:** незалежна QA PR `D0`, зелений `Android CI`, злиття в `main` і перехід до **`D1 — UX сценарії`**.
+
+### 2026-12-04 20:02 — SESSION START / END — Agent 0 (Antigravity) — D1 (UX Scenarios & Navigation Map)
+- **Owner gate:** Автономний мандат Власника (`ADR-022`, 2026-12-04) + доручення «продовжуй» після злиття `D0` (`PR №61`, `4a239678bf3a5a5a518194d79b4ab5701fe7e608`).
+- **Branch/base SHA:** `docs/d1-user-flows` від `main` (`4a239678bf3a5a5a518194d79b4ab5701fe7e608`).
+- **Мета / фактично виконано:**
+  - Створено `docs/design/D1_USER_FLOWS.md`: карта навігації (`S01`–`S20`, `SafeMode`, правила Back для форм і модалок), 5 головних UX-сценаріїв A–E (уключно з новим локальним збереженням фото без виклику AI та 3-кроковим захищеним потоком `S07 → S08` замість прямого поливу на `PlantDetailScreen`), схеми 0/1/5/20+ рослин, метрики кліків та список out-of-scope.
+- **Змінені файли / PR:** `docs/design/D1_USER_FLOWS.md`, `docs/design/FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (§10), `docs/governance/CURRENT_STATE.md`, `docs/governance/TASK_BOARD.md`, `docs/governance/SESSION_LOG.md` у гілці `docs/d1-user-flows` (**PR №62**).
+- **Докази:** звірка з `HYBRID_AC_SCREEN_CONTRACT_V1.md`, `PREMIUM_VISUAL_DIRECTION_V2.md`, `D0_BASELINE_AUDIT.md`. Змін коду `app/` немає (`Code: NO`, `0 PLN`).
+- **Виявлені ризики / конфлікти:** відкриті ризики `RISK-02` (`[INBOX-016]`), `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` залишаються `OPEN`; сценарії (B) та (E) враховують `O-1` / `RISK-02` без живих викликів AI.
+- **Стан кроку:** `D1` COMPLETE / PENDING INDEPENDENT QA & CI; `D2` NOT STARTED.
+- **Наступний ОДИН крок:** незалежна QA PR `D1`, зелений `Android CI`, злиття в `main` і перехід до **`D2 — Premium Core Screen Gate`** (high-fi S02 → S01 → S06).

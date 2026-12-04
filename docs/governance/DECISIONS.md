@@ -231,3 +231,12 @@
 - **Реалізація доручення:** створено `docs/design/hybrid_ac/HYBRID_AC_SCREEN_CONTRACT_V1.md` та 20 окремих SVG-посилань `docs/design/hybrid_ac/screens/S01.svg`–`S20.svg`; Master Plan D2–D5 прив'язано до конкретних екранів. Дозволено лише вузьку підготовку документації в PR №56, жодних змін коду.
 - **Статус дозволу:** Hybrid A+C як напрямок погоджено раніше; **письмового затвердження вмісту 20 конкретних нових екранів ще немає**. Після перегляду Власником оформити `OWNER APPROVED — HYBRID AC SCREENS v1.0 — VISUAL FREEZE` із SHA. Не виконувати D0/D6 самостійно.
 - **Ніяких відхилень:** `STOP → Change Request → Owner Approved → версійний контракт і SVG`; у разі обмежень Android/доступності потрібні докази і рішення.
+
+
+## [OWNER-DIRECTIVE-2026-12-04-PREMIUM-V2] — Схвалення преміального стилю; відхилення дешевого SVG
+- **Рішення Власника:** макети S01–S20.svg «виглядають дуже дешево»; орієнтир — останній high-fidelity premium photo-first колаж Hybrid A+C, треба закласти саме **такий інтерфейс** у Master Plan.
+- **Схвалено:** Botanical Calm + Smart Care із природними фотографіями, преміальними Material 3 поверхнями, продуманою ієрархією, виразною типографікою, чіткою UX-навігацією та бюджетом 0 PLN.
+- **Відхилено:** старі 20 простих векторних SVG як *візуальний* еталон; вони залишаються функціональними ID/flow-схемами. Не переплутати схвалення напряму з Visual Freeze.
+- **Зберігання:** створено `docs/design/hybrid_ac/PREMIUM_VISUAL_DIRECTION_V2.md`, Master Plan/Screen Contract/Gallery позначено `PREMIUM V2 / SVG VISUAL REJECTED`. Зображення-референс має SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c` і його фактичне завантаження в Git ще чекає виконання.
+- **Строгий Gate:** D0 → D1 → D2(S02, потім S01, S06; окреме Owner Approval) → D3 Tokens → D4 решта 17 → D5 Owner Freeze 20 PNG/sha → D6 code із per-PR approval.
+- **Статус:** ПРЕМІАЛЬНИЙ АРТНАПРЯМОК APPROVED; 20 індивідуальних premium екранів не затверджені й ще не готові. PR №56 не зливати без QA; D0/D6 не починати без окремого Owner gate.

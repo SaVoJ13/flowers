@@ -500,3 +500,9 @@
 - **Один наступний крок:** завантажити точний преміальний PNG у `docs/design/hybrid_ac/reference/` і перевірити SHA.
 
 - **2026-12-04 15:20 — Додавання референсу до PR №56 (append-only):** за командою Власника додано `docs/design/hybrid_ac/reference/Flowers_Hybrid_AC_Premium_Visual_Reference.png` (SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`). Це **лише візуальний art direction**, не фінальний Design Freeze; UI-код та D0 не розпочато.
+
+
+### 2026-12-04 — Premium image: independent repository verification (append-only)
+- **Підтверджено:** exact PNG преміального напряму наявний у PR №56: `docs/design/hybrid_ac/reference/Flowers_Hybrid_AC_Premium_Visual_Reference.png`, 1536×1024, 2 097 111 байтів, SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`, Git blob `963a6a60db94f11d51fa2a65811ccf575ef74d45`.
+- **Дія:** виправлено неправдивий `NOT YET COMMITTED` у `PREMIUM_VISUAL_DIRECTION_V2.md` і `reference/README.md`; `main` ще без PR №56.
+- **Статус:** art direction approved; 20 full-size screens WAIT OWNER VISUAL APPROVAL; Android code unchanged; D0/D6 NOT STARTED; PR №56 pending CI/Owner merge.

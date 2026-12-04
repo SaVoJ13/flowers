@@ -348,3 +348,15 @@
 - **Докази:** `com.flowers.app.ui` (`emulator-5554`, API 36) **67/67 PASS**; `testDebugUnitTest` **456/456 PASS**; `bundleRelease` **BUILD SUCCESSFUL**.
 - **Стан кроку:** PR PENDING INDEPENDENT QA & CI; `D0` NOT STARTED; UI під Hybrid A+C не змінювався.
 - **Наступний ОДИН крок:** запушити гілку, відкрити PR, провести незалежну QA субагентом та дочекатися зеленого `Android CI` перед злиттям у `main`.
+
+### 2026-12-04 19:26 — SESSION START / END — Agent 0 (Antigravity) — PRIVACY & GOVERNANCE SYNC (`RISK-03/04/06/11/13`)
+- **Owner gate:** Автономний мандат Власника (2026-12-04, `ADR-022`): усі рішення в межах `CONSTITUTION.uk.md` §3.1 без порушення §3.2 (`0 PLN`, без змін продуктового UI до D5).
+- **Branch/base SHA:** `docs/privacy-and-governance-sync` від `main` (`bad97c6a580714d8938fa5ff9e7a7d42b3fbbb12`, після злиття `PR №59` `RISK-07`).
+- **Мета / фактично виконано:**
+  - Актуалізовано `docs/privacy/PRIVACY_POLICY.md`, `docs/privacy/PRIVACY_POLICY.en.md` (`RISK-03`, `RISK-13`) та `docs/privacy/DATA_SAFETY.md` (`RISK-04`, `RISK-13`) відповідно до фактичного коду (`ImageProcessor`, фото у `plants/` і `chat_photos/`, `device-transfer` у `data_extraction_rules.xml`, `.flwbak` SAF-бекап, Gemini `Unpaid Services` + застереження `RISK-02`).
+  - Оновлено `docs/governance/PROJECT_PROFILE.md` (`RISK-06`) під фактичний стек (`compileSdk/targetSdk 35`, `Room v5`, 5 мов, JDK 21, CI).
+  - Усунуто редакційні розбіжності в `PREMIUM_VISUAL_DIRECTION_V2.md` §6 (`RISK-11`) і зафіксовано `ADR-022` у `DECISIONS.md` (append-only).
+  - Зафіксовано фактичне закриття `RISK-07` після злиття PR №59 (`bad97c6a580714d8938fa5ff9e7a7d42b3fbbb12`).
+- **Докази:** перевірка diff документації, звірка з `AndroidManifest.xml`, `build.gradle.kts`, `data_extraction_rules.xml`, `backup_rules.xml`; очікується незалежна QA та `Android CI`.
+- **Стан кроку:** DOCUMENTATION PR PENDING INDEPENDENT QA & CI; `D0` NOT STARTED.
+- **Наступний ОДИН крок:** провести незалежну QA PR, дочекатися зеленого `Android CI`, злити в `main` та перейти до **`D0 — Baseline audit`** для Hybrid A+C.

@@ -137,4 +137,27 @@ class BackupRestoreLockAndPhotoSnapshotTest {
         assertTrue(File(chatDir, "b.jpg").exists())
         assertFalse(rollbackDir.exists())
     }
+
+    @Test
+    fun photoSnapshotManager_deduplicatesMissingAndInvalidReferences() {
+        val filesDir = tempFolder.newFolder("files")
+        val noBackupDir = tempFolder.newFolder("no_backup")
+        val backupTempDir = BackupRestoreLock.createBackupTempDir(noBackupDir, "dedup-op")
+        val manager = PhotoSnapshotManager(filesDir, noBackupDir)
+
+        val refs = listOf(
+            DbPhotoReference("plants/missing_1.jpg", PhotoScope.PLANT_OR_DIAGNOSIS, 1L),
+            DbPhotoReference("/data/user/0/com.savoj.flowers/files/plants/missing_1.jpg", PhotoScope.PLANT_OR_DIAGNOSIS, 1L),
+            DbPhotoReference("plants/missing_2.jpg", PhotoScope.PLANT_OR_DIAGNOSIS, 2L),
+            DbPhotoReference("content://media/external/images/1", PhotoScope.CHAT, 1L),
+            DbPhotoReference("content://media/external/images/1", PhotoScope.CHAT, 2L),
+            DbPhotoReference("../escape.jpg", PhotoScope.PLANT_OR_DIAGNOSIS, 3L)
+        )
+
+        val result = manager.stagePhotosForBackup(refs, backupTempDir)
+
+        assertEquals(0, result.archiveFiles.size)
+        assertEquals(2, result.missingCount)
+        assertEquals(2, result.invalidSkippedCount)
+    }
 }

@@ -74,7 +74,9 @@ sealed class BackupOperationState {
 
     data class ExportSuccess(
         val manifest: BackupManifest,
-        val stagedPhotosCount: Int
+        val stagedPhotosCount: Int,
+        val missingPhotosSkipped: Int,
+        val invalidPhotosSkipped: Int
     ) : BackupOperationState()
 
     data class Restoring(val stage: RestoreStage = RestoreStage.PREPARING_RESTORE) :
@@ -155,7 +157,9 @@ class BackupSessionManager(
                         exportSucceeded = true
                         _operationState.value = BackupOperationState.ExportSuccess(
                             manifest = exportRes.manifest,
-                            stagedPhotosCount = exportRes.stagedPhotosCount
+                            stagedPhotosCount = exportRes.stagedPhotosCount,
+                            missingPhotosSkipped = exportRes.missingPhotosSkipped,
+                            invalidPhotosSkipped = exportRes.invalidPhotosSkipped
                         )
                     },
                     onFailure = { error ->

@@ -89,6 +89,8 @@
 
     <string name="backup_result_export_success_title">Backup created</string>
     <string name="backup_result_export_success_msg">Backup saved successfully.\n\n• Plants: %1$d\n• Care events: %2$d\n• Photos: %3$d\n• AI chat messages: %4$d</string>
+    <string name="backup_result_export_partial_title">Backup created partially</string>
+    <string name="backup_result_export_partial_msg">Plant and chat data were saved, but some photo files were unavailable on this device.\n\n• Plants: %1$d\n• Care events: %2$d\n• Photos included: %3$d\n• AI chat messages: %4$d\n• Missing photos skipped: %5$d\n• Invalid paths skipped: %6$d</string>
     <string name="backup_result_restore_success_title">Collection replaced and restored</string>
     <string name="backup_result_restore_success_msg">Your previous collection has been successfully replaced with data from the backup.\n\n• Restored plants: %1$d\n• Care events: %2$d\n• Photos: %3$d\n• AI chat messages: %4$d</string>
     <string name="backup_result_inspect_error_title">Cannot open backup</string>

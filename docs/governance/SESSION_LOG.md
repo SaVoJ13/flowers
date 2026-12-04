@@ -951,4 +951,4 @@
   - Зафіксовано завершення `D2` (`PR №63` злито `020efc2c0f8129ee29dd2f1a07ca1f943f500454`) та `ADR-023` (`OWNER VISUAL APPROVAL — PREMIUM CORE S02/S01/S06`).
   - Створено `docs/design/D3_DESIGN_SYSTEM.md` (Light/Dark токени, WCAG AA, захист контрасту поверх фото, типографіка, сітка, компоненти, 5 мов, `320dp`).
   - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
-- **Статус:** `D3` очікує незалежної QA та `Android CI`; код `app/` не змінювався; `0 PLN`.
+- **Статус:** `D3` (`WAIT OWNER` для переходу до `D4`) очікує незалежної QA та `Android CI` PR №64; код `app/` не змінювався; `0 PLN`.

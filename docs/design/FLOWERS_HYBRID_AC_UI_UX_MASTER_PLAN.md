@@ -406,10 +406,10 @@
 - **Branch/base SHA:** `docs/d3-design-system` від `main` (`020efc2c0f8129ee29dd2f1a07ca1f943f500454`).
 - **Мета / фактично виконано:**
   - Зафіксовано `ADR-023` у `DECISIONS.md` (`OWNER VISUAL APPROVAL — PREMIUM CORE S02/S01/S06`).
-  - Створено `docs/design/D3_DESIGN_SYSTEM.md`: повна система токенів Light та Dark теми з перевіреними контрастами WCAG AA (`≥4.5:1` / `≥3:1`), захисний градієнт/скрім для кнопок поверх фото на `S01`/`S06`, типографіка, сітка `16dp`/`12dp`, радіуси `20dp`/pill, специфікації спільних компонентів та вимоги 5-мовної локалізації / TalkBack / `320dp` / `fontScale 2.0×`.
+  - Створено та оновлено за QA-аудитом `docs/design/D3_DESIGN_SYSTEM.md`: повні набори токенів Light/Dark (`outline` `≥3:1` окремо від `outlineVariant`, `errorContainer`/`onErrorContainer`, `secondary` Dark, точні коефіцієнти контрасту WCAG AA), захисний скрім `alpha ≥ 0.78` та `minHeight` на `S01`, типографіка з `BotanicalSpeciesItalic` і `BodySmall`, `StatusDot` (WCAG 1.4.1), повні специфікації компонентів `S06`/`S15`/`S16` та адаптація `320dp` / `fontScale 1.6×–2.0×`.
 - **Змінені файли / PR:** `docs/design/D3_DESIGN_SYSTEM.md`, `docs/governance/DECISIONS.md`, `docs/design/FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (§10), `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md` у гілці `docs/d3-design-system` (**PR №64**).
-- **Докази:** звірка токенів із затвердженими `S02/S01/S06` (`D2_PREMIUM_CORE/`), `PREMIUM_VISUAL_DIRECTION_V2.md`, `HYBRID_AC_SCREEN_CONTRACT_V1.md` та `AUDIT-FIX-03` кольорами попереджень. Змін коду `app/` немає (`Code: NO`, `0 PLN`).
-- **Виявлені ризики / конфлікти:** відкриті ризики `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` залишаються `OPEN`.
-- **Стан кроку:** `D3` COMPLETE / PENDING INDEPENDENT QA & CI; `D4` NOT STARTED.
-- **Наступний ОДИН крок:** незалежна QA PR №64, зелений `Android CI`, злиття в `main` і перехід до **`D4 — 20 High-fi Screen Acceptance`** (генерація решти 17 екранів + dark-theme перевірка).
-- **Потребує рішення Власника:** після завершення `D4` (20/20 high-fi екранів) знадобиться `OWNER VISUAL APPROVAL` перед `D5 Design Freeze`.
+- **Докази:** математична звірка контрастів WCAG 2.1, звірка токенів із затвердженими `S02/S01/S06` (`D2_PREMIUM_CORE/`), `PREMIUM_VISUAL_DIRECTION_V2.md` та `BackupDialogs.kt`. Змін коду `app/` немає (`Code: NO`, `0 PLN`).
+- **Виявлені ризики / конфлікти:** відкриті ризики `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` залишаються `OPEN`; візуальна перевірка Dark Theme PNG для `S02/S01/S06` запланована в `D4` разом із `S13/S19`.
+- **Стан кроку:** `WAIT OWNER` (`OWNER APPROVED — D3 DESIGN SYSTEM` перед `D4`).
+- **Наступний ОДИН крок:** незалежна QA PR №64, зелений `Android CI`, злиття документаційного PR №64 у `main`, після чого — підтвердження Власника на старт **`D4 — 20 High-fi Screen Acceptance`**.
+- **Потребує рішення Власника:** `OWNER APPROVED — D3 DESIGN SYSTEM` (дозвіл на перехід `D3 → D4` згідно з §3 та `CONSTITUTION.uk.md` §5.2.1).

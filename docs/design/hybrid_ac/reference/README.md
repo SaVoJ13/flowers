@@ -10,7 +10,7 @@ Expected **SHA-256** (lowercase):
 
 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`
 
-**Current status: NOT IN REPOSITORY.** Do not fabricate an image, download a similar web image, replace it with a lower-quality export, or claim it was committed.
+**Current status (verified 2026-12-04): PRESENT IN PR #56 BRANCH, NOT YET MERGED INTO `main`.** Exact file: [`Flowers_Hybrid_AC_Premium_Visual_Reference.png`](./Flowers_Hybrid_AC_Premium_Visual_Reference.png), 2,097,111 bytes, Git blob SHA-1 `963a6a60db94f11d51fa2a65811ccf575ef74d45`. SHA-256 confirmed independently against original: `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`. Do not replace the image without Owner authorization.
 
 ## Authorized acquisition procedure
 
@@ -27,3 +27,5 @@ All old `screens/S01.svg`…`S20.svg` are **VISUAL REJECTED** and usable only as
 ### Asset verification result (append-only)
 
 - 2026-12-04: reference PNG created and SHA-256 calculated outside GitHub; **repository asset remains NOT PRESENT**. Upload pending.
+
+- 2026-12-04 (later verification): **Asset imported successfully into PR #56**; verified SHA-256 and exact Git blob identity against original PNG. Artifact is **ART DIRECTION ONLY**; final screen approval/D5 freeze still pending. Historical first entry retained for traceability.

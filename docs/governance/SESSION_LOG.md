@@ -838,3 +838,51 @@
 
 
 
+
+
+### 2026-12-04 — Документальний етап Hybrid A+C UI/UX Master Plan
+- **Доручення Власника:** погоджено Hybrid A+C; створити та зберегти послідовний план для агента з вимогою повного перечитування перед кожною сесією й append-only звіту після кожної сесії.
+- **Дії:** прочитано AGENTS.md, CONSTITUTION.uk.md, чинні governance-плани, перевірено відкритий AUDIT-FIX-03 PR #55; створено master plan `docs/design/FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` і постійне правило читання в `AGENTS.md`; записано етапи, QA, Owner Gates, обмеження 0 PLN, процедуру START/END.
+- **Branch:** `docs/flowers-hybrid-ac-uiux-roadmap-v1-20261204`, базовий main `be757f2a0802747485bb1e0c93743c130c4212c1`.
+- **Перевірка:** документаційний scope; код застосунку, фізичний пристрій, Firebase, AI і Billing не змінювалися; автоматизовані Android тести для цього документального кроку не запускалися.
+- **Статус:** план створено в окремій гілці, QA/Owner Merge Pending; D0 NOT STARTED.
+- **Наступний крок:** незалежна перевірка документаційного PR і отримання дозволу Власника на злиття.
+
+
+### Сесія 2026-12-04 — перевірка та доповнення Конституції для Hybrid A+C
+- **Вказівка Власника:** перевірити, чи новий план включено до Конституції, та надати дозвіл на виправлення пропуску.
+- **Перевірка:** `CONSTITUTION.uk.md` у main і PR №56 не містив посилання на план; AGENTS.md у PR №56 — містив; main ще без цих змін.
+- **Внесено за прямим дозволом:** нові §5.2.1 у `CONSTITUTION.uk.md` / `CONSTITUTION.en.md`; регулярне читання плану, щосесійні SESSION START/END і перевірка Owner Gate; рішення зафіксовано у DECISIONS.md, підтверджено append-only governance updates.
+- **Обмеження:** жодних змін коду, даних S24 Ultra, Firebase або Billing; PR №55 не змінено; PR №56 не злито.
+- **Перевірки:** прочитано GitHub-версії Конституцій та AGENTS.md; Android/CI не запускалися (документальна зміна).
+- **Статус:** документаційний PR №56 чекає незалежної QA й рішення Власника щодо злиття; D0 не розпочато.
+- **Наступний один крок:** отримати незалежну QA документаційного PR №56 і рішення Власника на злиття.
+
+### Сесія 2026-12-04 (продовження) — синхронізація PR №56 з `origin/main`
+- **Дії:** виконано `git merge origin/main` (`db5d30c41d376a0cfd5e7bef03a7894b9afcfd13`) у гілку `docs/flowers-hybrid-ac-uiux-roadmap-v1-20261204` без force push; збережено всі записи `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md`, `DECISIONS.md` із обох гілок (`AUDIT-FIX-03` COMPLETED, `AUDIT-FIX-04` блокер публічного релізу, PR №56); синхронізовано `docs/governance/CONSTITUTION.uk.md` і `docs/governance/CONSTITUTION.en.md` (§5.2.1); доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`.
+- **Обмеження:** код застосунку не змінювався, D0 та `AUDIT-FIX-04` не розпочато, PR №56 не злито.
+### 2026-12-04 — Owner-requested fixed screens Hybrid A+C: documentation only
+- **Owner instruction:** потрібні точні екранні візуальні цілі, а не загальний макет; внесення до Hybrid A+C Master Plan і сувора заборона відхилень агента.
+- **Зроблено:** у PR №56 створено 20 окремих SVG S01–S20, галерею, `HYBRID_AC_SCREEN_CONTRACT_V1.md`; Master Plan D2–D5 прив'язано до фіксованих цілей. У `AGENTS.md` додано обов'язкове читання контракту.
+- **Статус:** тільки підготовка до затвердження конкретних екранів; концепція APPROVED; **S01–S20 WAIT OWNER VISUAL APPROVAL**. D0 і D6 не починалися; Android-код, пристрій і реальні дані не чіпали.
+- **Перевірки:** наявність SVG і Markdown у GitHub; Android-тести не запускалися (документальний scope).
+- **Наступний один крок:** отримати візуальне затвердження Власника для 20 окремих екранів, потім зафіксувати SHA й D5.
+
+
+### 2026-12-04 — Premium Visual Direction v2 after Owner rejects SVG (append-only)
+- **Owner instruction:** закласти в Hybrid A+C саме преміальний, красивий інтерфейс із останнього колажу; попередні дешеві SVG неприйнятні. Жодної реалізації такого вигляду в коді до погодження повнорозмірних екранів.
+- **Зміни PR №56:** `docs/design/hybrid_ac/PREMIUM_VISUAL_DIRECTION_V2.md`, Master Plan, Screen Contract, SVG gallery статуси, AGENTS.md, DECISIONS.md, CURRENT_STATE.md, TASK_BOARD.md, SESSION_LOG.md. Старі SVG збережено лише як сценарні ID.
+- **Оригінальний image asset:** `Flowers_Hybrid_AC_Premium_Visual_Reference.png`, 1536×1024, SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`; файл у ChatGPT створено і перевірено, **але наразі НЕ закомічено в GitHub**.
+- **Результат:** Premium Art Direction APPROVED; 20 full-size високоякісних екранів NOT APPROVED/NOT DELIVERED; D0/D6 не стартували; 0 PLN; Android source, S24, cloud untouched.
+- **Наступний один крок:** exact PNG upload у `docs/design/hybrid_ac/reference/` з SHA-перевіркою, потім незалежна QA документів у PR №56 і рішення Owner.
+
+- **2026-12-04 15:20 — Імпорт візуального референсу до PR №56:** за командою Власника додано `docs/design/hybrid_ac/reference/Flowers_Hybrid_AC_Premium_Visual_Reference.png` (SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`, art direction only згідно з `REFERENCE_IMPORT_INSTRUCTIONS.txt`), оновлено §10 та журнали. UI-код і D0 не розпочато, PR №56 не злито.
+
+
+### 2026-12-04 — Independent QA / Premium image import status correction
+- **Owner goal:** суворий Hybrid A+C без помилкових блокувань або неузгодженої графіки.
+- **Перевірено:** PR №56 `1d20dc07ed2caf1bba89c92e9d6f0a5e6f65b2d9`, MERGEABLE, Actions `47353177806` PASS; PNG 1536×1024, 2 097 111 bytes, Git blob `963a6a60db94f11d51fa2a65811ccf575ef74d45`, SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`, exact original match.
+- **Змінені документи:** `docs/design/hybrid_ac/PREMIUM_VISUAL_DIRECTION_V2.md`, `docs/design/hybrid_ac/reference/README.md` — live-status corrected, Master Plan §10 та governance-журнали доповнено.
+- **Докази/тести:** GitHub PR/CI і перевірка hash; Android-тести не запускалися локально (лише документація), CI виконується через Actions.
+- **Ризики:** 20 full-size premium screens ще не створено/не затверджено; AUDIT-FIX-04 лишається релізним блокером.
+- **Статус:** documentation updated on PR №56; D0/D6 NOT STARTED. Наступний один крок: перевірити фінальний CI та Owner Merge Gate.

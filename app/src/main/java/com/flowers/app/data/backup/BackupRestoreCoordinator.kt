@@ -26,7 +26,8 @@ class ConcurrentBackupOperationException(message: String) : IllegalStateExceptio
 data class BackupExportResult(
     val manifest: BackupManifest,
     val stagedPhotosCount: Int,
-    val missingPhotosSkipped: Int
+    val missingPhotosSkipped: Int,
+    val invalidPhotosSkipped: Int
 )
 
 /**
@@ -250,7 +251,8 @@ class BackupRestoreCoordinator(
                 BackupExportResult(
                     manifest = writtenManifest,
                     stagedPhotosCount = phaseAResult.stagedPhotos.archiveFiles.size,
-                    missingPhotosSkipped = phaseAResult.stagedPhotos.missingCount
+                    missingPhotosSkipped = phaseAResult.stagedPhotos.missingCount,
+                    invalidPhotosSkipped = phaseAResult.stagedPhotos.invalidSkippedCount
                 )
             )
         } catch (t: Throwable) {

@@ -41,6 +41,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -516,15 +518,26 @@ fun BackupResultDialog(
     title: String,
     message: String,
     isError: Boolean,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isWarning: Boolean = false
 ) {
+    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val warningTint = if (isDarkTheme) AccentAmber else Color(0xFF9E5200)
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                imageVector = if (isError) Icons.Default.ErrorOutline else Icons.Default.CheckCircle,
+                imageVector = when {
+                    isError -> Icons.Default.ErrorOutline
+                    isWarning -> Icons.Default.Warning
+                    else -> Icons.Default.CheckCircle
+                },
                 contentDescription = null,
-                tint = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                tint = when {
+                    isError -> MaterialTheme.colorScheme.error
+                    isWarning -> warningTint
+                    else -> MaterialTheme.colorScheme.primary
+                }
             )
         },
         title = { Text(title, fontWeight = FontWeight.Bold) },

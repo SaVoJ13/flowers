@@ -89,6 +89,8 @@
 
     <string name="backup_result_export_success_title">Copia de seguridad creada</string>
     <string name="backup_result_export_success_msg">Copia guardada correctamente.\n\n• Plantas: %1$d\n• Eventos de cuidado: %2$d\n• Fotos: %3$d\n• Mensajes del chat IA: %4$d</string>
+    <string name="backup_result_export_partial_title">Copia creada parcialmente</string>
+    <string name="backup_result_export_partial_msg">Se guardaron los datos de plantas y chats, pero algunas fotos no estaban disponibles en este dispositivo.\n\n• Plantas: %1$d\n• Eventos de cuidado: %2$d\n• Fotos incluidas: %3$d\n• Mensajes del chat IA: %4$d\n• Fotos faltantes omitidas: %5$d\n• Rutas no válidas omitidas: %6$d</string>
     <string name="backup_result_restore_success_title">Colección reemplazada y restaurada</string>
     <string name="backup_result_restore_success_msg">Tu colección anterior se ha reemplazado correctamente con los datos de la copia.\n\n• Plantas restauradas: %1$d\n• Eventos de cuidado: %2$d\n• Fotos: %3$d\n• Mensajes del chat IA: %4$d</string>
     <string name="backup_result_inspect_error_title">No se puede abrir la copia</string>

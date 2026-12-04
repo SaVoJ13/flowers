@@ -389,3 +389,9 @@
 - [ ] **DESIGN-D2-CORE** — high-fi S02 → Owner Quality Gate → high-fi S01 → Owner Gate → high-fi S06 → Owner Gate; 20 SVG не затверджувати.
 - [ ] **DESIGN-D3/D4/D5** — система токенів з accepted core, 17 решти high-fi PNG, 20/20 Owner approval, freeze точних SHA, лише тоді дозвіл на D6 code.
 - [ ] **AUDIT-FIX-04** — релізний блокер, залишається чинним.
+
+
+### 2026-12-04 — Premium asset status consistency / independent audit (append-only)
+- [x] **PREMIUM-ASSET-01 — independently verified:** файл у гілці PR №56, exact SHA-256 та Git blob збігаються з оригіналом.
+- [x] Усунено застарілий live-status у `PREMIUM_VISUAL_DIRECTION_V2.md` і `reference/README.md`.
+- [ ] **PR-56 FINAL:** новий зелений CI, незалежна перевірка та Owner Approved перед merge; без D0/D6.

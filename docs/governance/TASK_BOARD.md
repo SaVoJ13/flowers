@@ -381,3 +381,13 @@
 - [ ] **SCREEN-REVIEW-01** — Власник окремо переглядає екрани S01–S20 і дає `OWNER APPROVED — HYBRID AC SCREENS v1.0 — VISUAL FREEZE` або список ID відхилених екранів. **Поки що NOT APPROVED.**
 - [ ] **DESIGN-D0** — не починати без окремого дозволу після merge PR №56.
 - [ ] **AUDIT-FIX-04** — релізний блокер, не вирішений дизайном, чинний.
+
+
+### 2026-12-04 — PREMIUM-VISUAL-V2 / Owner Directive (append-only)
+- [x] Схвалено артнапрямок premium Hybrid A+C: фотореалістичні рослини, дорогий Material 3 UI, інтуїтивний догляд, жодних дешевих flat SVG visuals.
+- [x] Додано `PREMIUM_VISUAL_DIRECTION_V2.md`, виправлено Master Plan, Screen Contract і Gallery: старі SVG **VISUAL REJECTED / STRUCTURE ONLY**.
+- [ ] **PREMIUM-ASSET-01 (BLOCKER до Design Production):** завантажити в PR №56 `reference/Flowers_Hybrid_AC_Premium_Visual_Reference.png`, перевірити SHA `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`.
+- [ ] **DESIGN-D0** — тільки після окремого Owner Approved і merge плану.
+- [ ] **DESIGN-D2-CORE** — high-fi S02 → Owner Quality Gate → high-fi S01 → Owner Gate → high-fi S06 → Owner Gate; 20 SVG не затверджувати.
+- [ ] **DESIGN-D3/D4/D5** — система токенів з accepted core, 17 решти high-fi PNG, 20/20 Owner approval, freeze точних SHA, лише тоді дозвіл на D6 code.
+- [ ] **AUDIT-FIX-04** — релізний блокер, залишається чинним.

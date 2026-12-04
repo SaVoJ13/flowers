@@ -1,42 +1,50 @@
-# Flowers 2.0 — Hybrid A+C: canonical screen references v1.0
+# Flowers 2.0 — Hybrid A+C · бібліотека 20 цільових екранів
 
-**Status: OWNER VISUAL APPROVAL PENDING.** These numbered vector layouts are exact proposal references for review, not screenshots of implemented Android screens. A user's explicit approval is required before they become frozen/approved under D5. The previous all-in-one infographic is non-normative.
+**Статус:** FINAL VISUAL REFERENCE PROPOSAL v1.0; **OWNER VISUAL APPROVAL PENDING.** Кожен SVG — окрема відтворювана векторна композиція 393×852 для перевірки, а не діючий Android-екран або довільний AI-макет. Старий інфографічний колаж НЕ є джерелом істини.
 
-**Baseline frame:** 393×852 dp (reference), mobile system status/nav shown for context. The app code must implement adaptive layout according to `HYBRID_AC_SCREEN_CONTRACT_V1.md`. Photos are **schematic illustrations of user-supplied photos**, never embedded as actual app assets.
+**Контракти:** [Чітка специфікація всіх екранів](../HYBRID_AC_SCREEN_CONTRACT_V1.md) · [Master Plan](../../FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md).
 
-| ID | Screen | Canonical SVG |
+**Зображення рослин у SVG є умовною векторною ілюстрацією фотослоту.** У застосунку відображати власне фото користувача; якщо його немає — окремий затверджений fallback (S16). Не підміняти фото картинкою із SVG.
+
+| ID | Затверджуваний стан | Відкрити окремий екран |
 |---|---|---|
-| S01 | Сьогодні | [Open S01](./S01.svg) |
-| S02 | Мої рослини | [Open S02](./S02.svg) |
-| S03 | Мої рослини | [Open S03](./S03.svg) |
-| S04 | Додати рослину | [Open S04](./S04.svg) |
-| S05 | Нова рослина | [Open S05](./S05.svg) |
-| S06 | Картка рослини | [Open S06](./S06.svg) |
-| S07 | Перевірка ґрунту | [Open S07](./S07.svg) |
-| S08 | Підтвердження поливу | [Open S08](./S08.svg) |
-| S09 | Діагностика | [Open S09](./S09.svg) |
-| S10 | Результат діагностики | [Open S10](./S10.svg) |
-| S11 | AI-помічник | [Open S11](./S11.svg) |
-| S12 | Опції | [Open S12](./S12.svg) |
-| S13 | Резервна копія | [Open S13](./S13.svg) |
-| S14 | Безпечний режим | [Open S14](./S14.svg) |
+| S01 | Сьогодні · є завдання | [S01.svg](./S01.svg) |
+| S02 | Мої рослини · 4 картки | [S02.svg](./S02.svg) |
+| S03 | Мої рослини · порожньо | [S03.svg](./S03.svg) |
+| S04 | Додати рослину · вибір | [S04.svg](./S04.svg) |
+| S05 | Нова рослина · форма | [S05.svg](./S05.svg) |
+| S06 | Картка рослини | [S06.svg](./S06.svg) |
+| S07 | Перевірка ґрунту | [S07.svg](./S07.svg) |
+| S08 | Підтвердження поливу | [S08.svg](./S08.svg) |
+| S09 | Діагностика · фото і опис | [S09.svg](./S09.svg) |
+| S10 | Діагностика · приклад результату | [S10.svg](./S10.svg) |
+| S11 | AI-чат | [S11.svg](./S11.svg) |
+| S12 | Опції | [S12.svg](./S12.svg) |
+| S13 | Часткова резервна копія | [S13.svg](./S13.svg) |
+| S14 | Безпечний режим | [S14.svg](./S14.svg) |
+| S15 | AI недоступний | [S15.svg](./S15.svg) |
+| S16 | Картка · фото відсутнє | [S16.svg](./S16.svg) |
+| S17 | Backup · експорт і Restore | [S17.svg](./S17.svg) |
+| S18 | Backup · Preview | [S18.svg](./S18.svg) |
+| S19 | Restore · незворотне підтвердження | [S19.svg](./S19.svg) |
+| S20 | Backup · прогрес | [S20.svg](./S20.svg) |
 
-## Reference gallery
+## Галерея екранів для приймання Власником
 
-### S01 — Сьогодні
-![S01 — Сьогодні](./S01.svg)
+### S01 — Сьогодні · є завдання
+![S01 — Сьогодні · є завдання](./S01.svg)
 
-### S02 — Мої рослини
-![S02 — Мої рослини](./S02.svg)
+### S02 — Мої рослини · 4 картки
+![S02 — Мої рослини · 4 картки](./S02.svg)
 
-### S03 — Мої рослини
-![S03 — Мої рослини](./S03.svg)
+### S03 — Мої рослини · порожньо
+![S03 — Мої рослини · порожньо](./S03.svg)
 
-### S04 — Додати рослину
-![S04 — Додати рослину](./S04.svg)
+### S04 — Додати рослину · вибір
+![S04 — Додати рослину · вибір](./S04.svg)
 
-### S05 — Нова рослина
-![S05 — Нова рослина](./S05.svg)
+### S05 — Нова рослина · форма
+![S05 — Нова рослина · форма](./S05.svg)
 
 ### S06 — Картка рослини
 ![S06 — Картка рослини](./S06.svg)
@@ -47,23 +55,43 @@
 ### S08 — Підтвердження поливу
 ![S08 — Підтвердження поливу](./S08.svg)
 
-### S09 — Діагностика
-![S09 — Діагностика](./S09.svg)
+### S09 — Діагностика · фото і опис
+![S09 — Діагностика · фото і опис](./S09.svg)
 
-### S10 — Результат діагностики
-![S10 — Результат діагностики](./S10.svg)
+### S10 — Діагностика · приклад результату
+![S10 — Діагностика · приклад результату](./S10.svg)
 
-### S11 — AI-помічник
-![S11 — AI-помічник](./S11.svg)
+### S11 — AI-чат
+![S11 — AI-чат](./S11.svg)
 
 ### S12 — Опції
 ![S12 — Опції](./S12.svg)
 
-### S13 — Резервна копія
-![S13 — Резервна копія](./S13.svg)
+### S13 — Часткова резервна копія
+![S13 — Часткова резервна копія](./S13.svg)
 
 ### S14 — Безпечний режим
 ![S14 — Безпечний режим](./S14.svg)
 
+### S15 — AI недоступний
+![S15 — AI недоступний](./S15.svg)
 
-Any changes to these exact screen refs after explicit Owner freeze require a numbered Change Request, screenshot diff, Owner approval, and updated version; no agent may silently improve the UI.
+### S16 — Картка · фото відсутнє
+![S16 — Картка · фото відсутнє](./S16.svg)
+
+### S17 — Backup · експорт і Restore
+![S17 — Backup · експорт і Restore](./S17.svg)
+
+### S18 — Backup · Preview
+![S18 — Backup · Preview](./S18.svg)
+
+### S19 — Restore · незворотне підтвердження
+![S19 — Restore · незворотне підтвердження](./S19.svg)
+
+### S20 — Backup · прогрес
+![S20 — Backup · прогрес](./S20.svg)
+
+
+**Порядок:** Власник перевіряє всі S01–S20; після письмового OWNER APPROVED — VISUAL FREEZE v1.0 агент ставить фіксований SHA, оформляє D5, без дозволу жоден елемент не змінює. Якщо екрани не прийнято, статус WAIT OWNER / DESIGN REVIEW; код не змінювати.
+
+**Жодних відхилень:** агент не може змінювати сітку, палітру, порядок, текст дій, навігацію та стани на власний розсуд. Єдиний виняток — вимушена адаптація під ширину/шрифт/системні інсети згідно з контрактом із документованим screenshot diff, або явно затверджений Change Request.

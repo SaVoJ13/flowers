@@ -81,9 +81,9 @@ For **each S01–S20**, deliver:
 
 ## 6. Asset acquisition checklist / blocking criteria
 
-- [x] Exact image `Flowers_Hybrid_AC_Premium_Visual_Reference.png` committed to PR #56 at `docs/design/hybrid_ac/reference/` (expected SHA-256 confirmed independently; NOT merged into `main` yet).
-- [ ] Independent SHA verification and visual inspection documented.
-- [ ] Old S01–S20 SVG styling explicitly marked **REJECTED VISUAL** in Master Plan, Screen Contract, Gallery.
+- [x] Exact image `Flowers_Hybrid_AC_Premium_Visual_Reference.png` committed and merged to `main` in PR #56 (`6c6a21d04de1c57a0bd99821134cee167c1cdbcb`) at `docs/design/hybrid_ac/reference/`.
+- [x] Independent SHA verification (`f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`) and visual inspection documented.
+- [x] Old S01–S20 SVG styling explicitly marked **VISUAL REJECTED / STRUCTURE ONLY** in Master Plan, Screen Contract, Gallery.
 - [ ] Agent 0 has read this premium direction + screen behavior contract at every session start.
 - [ ] Written Owner gate to start D0, then D2, each at correct stage.
 - [ ] No changes to Android code or assets before D5 and separate Owner Code Approved.
@@ -94,4 +94,4 @@ For **each S01–S20**, deliver:
 
 Design agent proposing any change must file `CR-###` listing Screen ID, current frozen asset hash, proposed full-size before/after, impact on accessibility/behavior, reason, test and Owner decision. Until CR approved, **NO DESIGN DRIFT**. A change to this document is a change to the design contract, not an informal chat suggestion.
 
-**Release guard:** `AUDIT-FIX-04` (historical `content://` chat attachment restore) remains an independent public-release blocker, unaffected by this design plan.
+**Release guard:** `AUDIT-FIX-04` (`RISK-01`, historical `content://` chat attachment restore) was resolved and merged in PR #58 (`4aa6e66f0551fb99cd4833c5ac59d89591e616e4`). `RISK-02` (`[INBOX-016]`, Gemini Free Tier photo privacy / EEA restrictions) remains an independent public-release blocker, unaffected by this design plan.

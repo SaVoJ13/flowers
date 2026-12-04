@@ -912,3 +912,11 @@
   - У `PhotoDiagnosisComposeTest.kt` та `SoilCheckAndNavigationComposeTest.kt` додано `ViewModelStore` із `runOnMainSync { viewModelStore.clear() }` перед `db.close()` у `tearDown()` (усунуто краш `SQLiteException: no such table: plants` у спільному прогоні).
 - **Перевірки (JDK 21):** `com.flowers.app.ui` (`emulator-5554`, API 36) **67/67 PASS**, `testDebugUnitTest` **456/456 PASS**, `bundleRelease` **BUILD SUCCESSFUL**.
 - **Статус:** очікує незалежної QA, зеленого CI та злиття PR; `RISK-02`..`RISK-06`, `RISK-08`..`RISK-14` залишаються `OPEN`. S24 Ultra не використовувався; `D0` не розпочато; `0 PLN`.
+
+### Сесія 2026-12-04 19:26 — Закриття `RISK-07` у журналах та синхронізація приватності й governance (`RISK-03/04/06/11/13`)
+- **Гілка:** `docs/privacy-and-governance-sync` від `main` (`bad97c6a580714d8938fa5ff9e7a7d42b3fbbb12`).
+- **Зміни:**
+  - Зафіксовано закриття `RISK-07` (PR №59 злито `bad97c6a580714d8938fa5ff9e7a7d42b3fbbb12`).
+  - Актуалізовано `PRIVACY_POLICY.md`, `PRIVACY_POLICY.en.md`, `DATA_SAFETY.md` (фото, `ImageProcessor`, `device-transfer` у `data_extraction_rules.xml`, `.flwbak` SAF-бекап, Gemini `Unpaid Services` + `RISK-02`).
+  - Актуалізовано `PROJECT_PROFILE.md` (`RISK-06`), `PREMIUM_VISUAL_DIRECTION_V2.md` §6 (`RISK-11`), додано `ADR-022` у `DECISIONS.md` (мандат Власника в межах Конституції §3.1/§3.2).
+- **Статус:** документаційний PR очікує незалежної QA та `Android CI`; `D0` не розпочато; `0 PLN`.

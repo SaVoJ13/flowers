@@ -233,3 +233,18 @@
 - **Паралельні роботи:** PR #55 (AUDIT-FIX-03) відкритий на момент планування, не змінений цим документом.
 - **Стан:** PLAN DRAFT / WAIT OWNER MERGE; D0 NOT STARTED.
 - **Наступний ОДИН крок:** незалежно перевірити цей документаційний PR та отримати Owner Approved на його злиття в main.
+
+
+### 2026-12-04 — SESSION START — ChatGPT / Governance verification — DOCUMENTATION ONLY
+- **Owner gate:** прямий дозвіл Власника перевірити та внести обов'язкове читання master plan до Конституції.
+- **Branch/base SHA:** `docs/flowers-hybrid-ac-uiux-roadmap-v1-20261204`; базовий `main` — `be757f2a0802747485bb1e0c93743c130c4212c1`.
+- **Мета:** перевірити правило в `CONSTITUTION.uk.md` і, якщо немає, закріпити в розділі про початок кожної сесії.
+- **Обмеження:** тільки документи; ніяких змін коду, даних чи переходів D0–D8.
+
+### 2026-12-04 — SESSION END — ChatGPT / Governance verification — DOCUMENTATION ONLY
+- **Owner gate:** прямий дозвіл Власника на зміну Конституції в межах обов'язкового читання плану.
+- **Змінені файли:** `CONSTITUTION.uk.md`, `CONSTITUTION.en.md`, `DECISIONS.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md`, цей журнал §10 — усі лише в PR №56.
+- **Факти:** додано §5.2.1 (UK та EN), закріплено читання перед КОЖНОЮ сесією кожним агентом та щосесійний append-only журнал.
+- **Докази:** GitHub diff PR №56 і верифікація тексту; тестів Android для цієї документальної зміни не запускали; PR №55 не змінено.
+- **Стан кроку:** DOCUMENTATION UPDATED / WAIT OWNER MERGE; D0 NOT STARTED.
+- **Наступний ОДИН крок:** незалежна QA PR №56 та рішення Власника щодо злиття.

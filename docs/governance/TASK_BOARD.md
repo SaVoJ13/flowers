@@ -373,3 +373,11 @@
 - [x] За прямою вказівкою Власника доповнено `CONSTITUTION.uk.md` §5.2.1 та англійський `CONSTITUTION.en.md` §5.2.1 у PR №56: обов'язкове читання кожним агентом, журнал SESSION START/END та OWNER gate.
 - [ ] Незалежна QA і злиття документаційного PR №56 після рішення Власника; D0 не починати раніше.
 - [x] **PR №56 SYNC (2026-12-04):** гілку `docs/flowers-hybrid-ac-uiux-roadmap-v1-20261204` синхронізовано з `origin/main` (`db5d30c41d376a0cfd5e7bef03a7894b9afcfd13`) звичайним merge без втрати записів, узгоджено `docs/governance/CONSTITUTION.{uk,en}.md` (§5.2.1). Очікує незалежної QA та дозволу Власника на злиття.
+
+
+### 2026-12-04 — DESIGN SCREEN FREEZE CANDIDATE v1.0 (append-only)
+- [x] Підготовлено 20 окремих відтворюваних SVG S01–S20, [галерею](../design/hybrid_ac/screens/README.md) та [контракт екранних переходів/UX/стилю](../design/hybrid_ac/HYBRID_AC_SCREEN_CONTRACT_V1.md).
+- [x] У Master Plan закріплено `NO DESIGN DRIFT`, окремий D5 Design Freeze та Change Control тільки через Owner.
+- [ ] **SCREEN-REVIEW-01** — Власник окремо переглядає екрани S01–S20 і дає `OWNER APPROVED — HYBRID AC SCREENS v1.0 — VISUAL FREEZE` або список ID відхилених екранів. **Поки що NOT APPROVED.**
+- [ ] **DESIGN-D0** — не починати без окремого дозволу після merge PR №56.
+- [ ] **AUDIT-FIX-04** — релізний блокер, не вирішений дизайном, чинний.

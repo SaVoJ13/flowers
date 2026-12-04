@@ -491,3 +491,12 @@
 - **D0–D4:** тільки валідація S01–S20; D5 фіксує SHA після Owner approval; D6 код — заборонений до D5 та окремого дозволу.
 - **Торкалися:** лише документи PR №56; `AUDIT-FIX-04` залишається релізним блокером, код/телефон не змінено.
 - **Один наступний крок:** Власник переглядає екранну галерею S01–S20 та надає Visual Freeze або ID необхідних правок.
+
+
+### 2026-12-04 — PREMIUM VISUAL V2 supersedes cheap SVG — Owner Directive (append-only)
+- Власник прямо відхилив візуальну якість попередніх S01–S20.svg і схвалив преміальний photo-first артнапрямок із останньої AI-візуалізації.
+- **Документ:** `docs/design/hybrid_ac/PREMIUM_VISUAL_DIRECTION_V2.md` створено у відкритій гілці PR №56; Master Plan, Screen Contract, Gallery та AGENTS.md актуалізовано.
+- **Візуальні SVG:** REJECTED as visual target; тільки functional screen ID/flow. Потрібні 20 реальних production-grade full-size PNG, з approved core master S02, S01, S06.
+- **Оригінальний image asset:** `Flowers_Hybrid_AC_Premium_Visual_Reference.png` SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`, **ще не завантажений безпосередньо в GitHub**; потрібен окремий upload & hash verify перед роботою дизайнера.
+- **Ніякого Design Freeze:** затверджено лише артнапрямок, не конкретні 20 фінальних екранів. D0 і D6 не починалися, код/телефон не змінювався.
+- **Один наступний крок:** завантажити точний преміальний PNG у `docs/design/hybrid_ac/reference/` і перевірити SHA.

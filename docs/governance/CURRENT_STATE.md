@@ -506,3 +506,25 @@
 - **Підтверджено:** exact PNG преміального напряму наявний у PR №56: `docs/design/hybrid_ac/reference/Flowers_Hybrid_AC_Premium_Visual_Reference.png`, 1536×1024, 2 097 111 байтів, SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`, Git blob `963a6a60db94f11d51fa2a65811ccf575ef74d45`.
 - **Дія:** виправлено неправдивий `NOT YET COMMITTED` у `PREMIUM_VISUAL_DIRECTION_V2.md` і `reference/README.md`; `main` ще без PR №56.
 - **Статус:** art direction approved; 20 full-size screens WAIT OWNER VISUAL APPROVAL; Android code unchanged; D0/D6 NOT STARTED; PR №56 pending CI/Owner merge.
+
+### 2026-12-04 — Злиття PR №56 у `main` (DOCUMENTATION ONLY, append-only)
+- **Owner Approved & QA Verified:** резолюцією `OWNER APPROVED — MERGE PR №56 (DOCUMENTATION ONLY)` на перевіреному HEAD `cef493d02230ac1f896ceda0224d11e6a3c9a4c8` (`QA VERIFIED — READY FOR OWNER MERGE`, `MERGEABLE` / `CLEAN`, CI `Tests and release bundle` run `47353986492` **PASS**, 0 змін у `app/`) виконано стандартне злиття PR №56 у `main`.
+- **Merge commit SHA PR №56:** `6c6a21d04de1c57a0bd99821134cee167c1cdbcb`.
+- **Верифікація `main`:** присутні `CONSTITUTION.uk.md` (§5.2.1), `CONSTITUTION.en.md` (§5.2.1), `docs/governance/CONSTITUTION.uk.md`, `docs/governance/CONSTITUTION.en.md`, `AGENTS.md`, `docs/design/FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `docs/design/hybrid_ac/PREMIUM_VISUAL_DIRECTION_V2.md`, `docs/design/hybrid_ac/HYBRID_AC_SCREEN_CONTRACT_V1.md` та `docs/design/hybrid_ac/reference/Flowers_Hybrid_AC_Premium_Visual_Reference.png` (`2 097 111` байтів, SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`).
+- **Обмеження:** `D0` не розпочато, `AUDIT-FIX-04` не розпочато, Android-код не змінено, бюджет `0 PLN`.
+
+### Реєстр 14 відкритих ризиків (усі OPEN, не закривати без доказів або рішення Власника)
+- `RISK-01` (P0): `AUDIT-FIX-04` (історичні `content://` у `chat_attachments` під час Restore).
+- `RISK-02` (P0): Ризики обробки фото через Gemini Free Tier (потребує окремого дослідження актуальних умов приватності перед будь-яким рішенням Власника).
+- `RISK-03` (P1): Застаріла `docs/privacy/PRIVACY_POLICY.md` (і звірка `PRIVACY_POLICY.en.md`).
+- `RISK-04` (P1): Некоректний `docs/privacy/DATA_SAFETY.md` щодо фотографій та `data_extraction_rules.xml`.
+- `RISK-05` (P1): `ADR-021` досі зі статусом `ПРОПОНОВАНО` у `DECISIONS.md`.
+- `RISK-06` (P2): Застарілий `docs/governance/PROJECT_PROFILE.md`.
+- `RISK-07` (P2): 8 базових падінь `PlantChatComposeTest` на `main` + 1 нестабільність спільного прогону `SoilCheckAndNavigationComposeTest`.
+- `RISK-08` (P2): Відкритий PR №48 (`mergeable: false`, `CONFLICTING`, відстає на 38 комітів).
+- `RISK-09` (P2): Неперевіреність запуску тестів/Gradle у Sandbox-середовищі аудиту.
+- `RISK-10` (P2): Відкриті дії Власника (`O-1`, `device-transfer`, `TASK-027`, `TASK-021`/`028`).
+- `RISK-11` (P3): Два редакційні недоліки в `DECISIONS.md` та `PREMIUM_VISUAL_DIRECTION_V2.md` §6 (дозволено виправити окремою документаційною зміною без змін коду).
+- `RISK-12` (P2): Відсутність інструментальних Android/Compose тестів у `.github/workflows/android-ci.yml`.
+- `RISK-13` (P1): Суперечність документації (`PRIVACY_POLICY.md`, `DATA_SAFETY.md`) щодо `device-transfer` у `data_extraction_rules.xml`.
+- `RISK-14` (P2): Незавершеність повного аудиту документації (понад 70 `.md` файлів на `main` ще не прочитані).

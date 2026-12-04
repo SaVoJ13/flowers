@@ -240,3 +240,8 @@
 - **Зберігання:** створено `docs/design/hybrid_ac/PREMIUM_VISUAL_DIRECTION_V2.md`, Master Plan/Screen Contract/Gallery позначено `PREMIUM V2 / SVG VISUAL REJECTED`. Зображення-референс має SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c` і його фактичне завантаження в Git ще чекає виконання.
 - **Строгий Gate:** D0 → D1 → D2(S02, потім S01, S06; окреме Owner Approval) → D3 Tokens → D4 решта 17 → D5 Owner Freeze 20 PNG/sha → D6 code із per-PR approval.
 - **Статус:** ПРЕМІАЛЬНИЙ АРТНАПРЯМОК APPROVED; 20 індивідуальних premium екранів не затверджені й ще не готові. PR №56 не зливати без QA; D0/D6 не починати без окремого Owner gate.
+
+## [OWNER-APPROVED-MERGE-PR56] 2026-12-04 — Злиття документаційного PR №56 у `main`
+- **Підстава:** `OWNER APPROVED — MERGE PR №56 (DOCUMENTATION ONLY)` та незалежний `QA Verified` на HEAD `cef493d02230ac1f896ceda0224d11e6a3c9a4c8` (CI `47353986492` PASS).
+- **Рішення:** PR №56 злито в `main` стандартним merge (`6c6a21d04de1c57a0bd99821134cee167c1cdbcb`). Усі положення `CONSTITUTION.{uk,en}.md` §5.2.1, `AGENTS.md`, `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `PREMIUM_VISUAL_DIRECTION_V2.md`, `HYBRID_AC_SCREEN_CONTRACT_V1.md` та референс `Flowers_Hybrid_AC_Premium_Visual_Reference.png` (`SHA-256: f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`) набули чинності в `main`.
+- **Межі:** `D0` та `AUDIT-FIX-04` ще не розпочато; Android-код не змінювався; бюджет `0 PLN`; реєстр `RISK-01`..`RISK-14` залишається відкритим.

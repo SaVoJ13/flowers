@@ -886,3 +886,9 @@
 - **Докази/тести:** GitHub PR/CI і перевірка hash; Android-тести не запускалися локально (лише документація), CI виконується через Actions.
 - **Ризики:** 20 full-size premium screens ще не створено/не затверджено; AUDIT-FIX-04 лишається релізним блокером.
 - **Статус:** documentation updated on PR №56; D0/D6 NOT STARTED. Наступний один крок: перевірити фінальний CI та Owner Merge Gate.
+
+### Сесія 2026-12-04 17:47 — Злиття PR №56 у `main` та фіксація реєстру ризиків
+- **Owner gate:** `OWNER APPROVED — MERGE PR №56 (DOCUMENTATION ONLY)` на HEAD `cef493d02230ac1f896ceda0224d11e6a3c9a4c8` (`QA VERIFIED — READY FOR OWNER MERGE`).
+- **Дії:** перевірено `headRefOid == cef493d02230ac1f896ceda0224d11e6a3c9a4c8`, `MERGEABLE`/`CLEAN`, CI `Tests and release bundle` (`47353986492` PASS), відсутність змін у `app/`; виконано `gh pr merge 56 --merge` (merge commit SHA `6c6a21d04de1c57a0bd99821134cee167c1cdbcb`), синхронізовано локальний `main`, перевірено всі 9 дизайн/governance файлів і SHA-256 PNG-референсу (`f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`, `2 097 111` байтів).
+- **Governance:** оновлено `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md`, `DECISIONS.md` та §10 Master Plan; зафіксовано повний реєстр усіх **14 відкритих ризиків** (`RISK-01`..`RISK-14`, жодного не закрито).
+- **Обмеження:** `D0` не розпочато, `AUDIT-FIX-04` не розпочато, Android-код не змінено, бюджет `0 PLN`.

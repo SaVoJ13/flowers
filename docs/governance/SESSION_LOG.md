@@ -897,3 +897,9 @@
 - **Гілка:** `docs/risk-02-gemini-privacy-research` від `main` (`434045f30ac1608a143dd757246b39d5b07ff2ca`).
 - **Дії:** прочитано обов'язкові документи за §5.2/§5.2.1; додано `[INBOX-016]` у `OWNER_INBOX.md` (Gemini API Additional Terms of Service, `Unpaid Services` на Spark vs `Paid Services`/`Blaze`, ЄЕЗ/Швейцарія/Велика Британія, 18+, варіанти А/Б); оновлено `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md` і §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`; усі 14 ризиків (`RISK-01`..`RISK-14`) збережено в статусі `OPEN`.
 - **Обмеження:** Android-код, ресурси, Gradle, маніфести, `D0`, `AUDIT-FIX-04` і тарифи (`0 PLN`) не змінювались; **PR №57** (`https://github.com/SaVoJ13/flowers/pull/57`) не злито.
+
+### Сесія 2026-12-04 18:27 — `AUDIT-FIX-04` (безпечна обробка `content://` у `chat_attachments`)
+- **Гілка:** `fix/audit-04-chat-attachment-content-uri` від `main` (`524046cf3c0007b018b857ba5d764b690cc43f69`).
+- **Зміни:** `SqliteSnapshotManager.kt` (відфільтровано `content://` рядки `chat_attachments` під час Restore без блокування колекції, зі збереженням `CorruptedDatabase` і `SecurityViolation` для решти шляхів), `RoomBackupRestoreInstrumentedTest.kt` (перевірка `content://` відновлення + регресія `restoreWithInvalidChatAttachmentPath_stillThrowsSecurityViolation`).
+- **Перевірки (JDK 21):** `testDebugUnitTest` **456/456 PASS**, `connectedDebugAndroidTest` (`com.flowers.app.data.backup` на `emulator-5554`) **18/18 PASS**, `bundleRelease` **BUILD SUCCESSFUL**.
+- **Статус:** `RISK-01` (`AUDIT-FIX-04`) очікує незалежної QA та злиття PR; `RISK-02`..`RISK-14` залишаються `OPEN`. S24 Ultra не використовувався; `D0` і UI не змінювались; `0 PLN`.

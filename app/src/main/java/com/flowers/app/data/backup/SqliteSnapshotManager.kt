@@ -535,7 +535,7 @@ class SqliteSnapshotManager(
             mutable
         }
 
-        val normalizedAttachments = data.chatAttachments.map { row ->
+        val normalizedAttachments = data.chatAttachments.mapNotNull { row ->
             val mutable = row.toMutableList()
             val messageId = (mutable[1] as Number).toLong()
             val plantId = messageIdToPlantId[messageId]
@@ -543,12 +543,18 @@ class SqliteSnapshotManager(
                     "Вкладення чату посилається на неіснуюче повідомлення messageId=$messageId"
                 )
             val rawPath = mutable[2]?.toString().orEmpty()
-            val rel = resolver.toRelativePath(rawPath, PhotoScope.CHAT, expectedPlantId = plantId)
-                ?: throw BackupSnapshotException.SecurityViolation(
-                    "Неприпустимий шлях вкладення чату у резервній копії: $rawPath"
-                )
-            mutable[2] = rel
-            mutable
+            if (rawPath.trim().startsWith("content://", ignoreCase = true)) {
+                // Історичні content:// URI не належать до локального сховища й не можуть бути перенесені;
+                // оскільки filePath NOT NULL у Room v5, безпечно пропускаємо рядок без блокування Restore.
+                null
+            } else {
+                val rel = resolver.toRelativePath(rawPath, PhotoScope.CHAT, expectedPlantId = plantId)
+                    ?: throw BackupSnapshotException.SecurityViolation(
+                        "Неприпустимий шлях вкладення чату у резервній копії: $rawPath"
+                    )
+                mutable[2] = rel
+                mutable
+            }
         }
 
         return data.copy(

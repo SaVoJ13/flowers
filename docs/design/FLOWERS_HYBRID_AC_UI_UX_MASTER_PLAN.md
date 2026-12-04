@@ -334,3 +334,17 @@
 - **Докази:** `testDebugUnitTest` **456/456 PASS**, `connectedDebugAndroidTest` (`com.flowers.app.data.backup` на `emulator-5554`) **18/18 PASS**, `bundleRelease` **BUILD SUCCESSFUL**.
 - **Стан кроку:** PR PENDING INDEPENDENT QA & MERGE; D0 NOT STARTED; UI UNCHANGED.
 - **Наступний ОДИН крок:** незалежна QA PR та злиття Власником у `main` після зеленого CI.
+
+### 2026-12-04 18:38 — SESSION START — Agent 0 (Antigravity) — RISK-07 (Compose Test Stabilization)
+- **Owner gate:** Пряме доручення Власника: зафіксувати закриття `RISK-01` (PR №58 злито `4aa6e66f0551fb99cd4833c5ac59d89591e616e4`), провести діагностику та виправлення `RISK-07` (8 базових падінь `PlantChatComposeTest` + 1 збій ізоляції `SoilCheckAndNavigationComposeTest`) в окремій гілці/PR, провести незалежний QA та злити після зеленого CI.
+- **Branch/base SHA:** `fix/risk-07-compose-test-failures` від `main` (`4aa6e66f0551fb99cd4833c5ac59d89591e616e4`).
+- **Стан PR / середовища:** відкритий PR №48 (`docs/task-057-preflight-plan`, `CONFLICTING`) не змінюється. `D0` не розпочато; продуктовий UI під Hybrid A+C не змінюється; бюджет `0 PLN`.
+- **Мета та критерії PASS:** діагностувати й усунути 8 падінь `PlantChatComposeTest` та 1 збій ізоляції `SoilCheckAndNavigationComposeTest`, підтвердити стабільний прогін у спільному процесі на `emulator-5554` (API 36), `testDebugUnitTest` PASS, `bundleRelease` PASS, незалежний `QA Verified`, зелений `Android CI`.
+
+### 2026-12-04 19:15 — SESSION END — Agent 0 (Antigravity) — RISK-07 (Compose Test Stabilization)
+- **Owner gate:** Пряме доручення Власника щодо `RISK-01` (закриття в журналах) та `RISK-07` (діагностика, виправлення, незалежний QA, злиття після зеленого CI).
+- **Branch/base SHA:** `fix/risk-07-compose-test-failures` від `main` (`4aa6e66f0551fb99cd4833c5ac59d89591e616e4`).
+- **Мета / фактично виконано:** зафіксовано закриття `RISK-01`; у `PlantChatScreen.kt` замінено `.clickable(...)` зовнішнього `Box` на `.pointerInput(Unit) { detectTapGestures(...) }`; у `PhotoDiagnosisComposeTest.kt` та `SoilCheckAndNavigationComposeTest.kt` додано `ViewModelStore` + `runOnMainSync { viewModelStore.clear() }` до `db.close()`; оновлено governance-журнали та `LESSONS.md`.
+- **Докази:** `com.flowers.app.ui` (`emulator-5554`, API 36) **67/67 PASS**; `testDebugUnitTest` **456/456 PASS**; `bundleRelease` **BUILD SUCCESSFUL**.
+- **Стан кроку:** PR PENDING INDEPENDENT QA & CI; `D0` NOT STARTED; UI під Hybrid A+C не змінювався.
+- **Наступний ОДИН крок:** запушити гілку, відкрити PR, провести незалежну QA субагентом та дочекатися зеленого `Android CI` перед злиттям у `main`.

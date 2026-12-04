@@ -903,3 +903,12 @@
 - **Зміни:** `SqliteSnapshotManager.kt` (відфільтровано `content://` рядки `chat_attachments` під час Restore без блокування колекції, зі збереженням `CorruptedDatabase` і `SecurityViolation` для решти шляхів), `RoomBackupRestoreInstrumentedTest.kt` (перевірка `content://` відновлення + регресія `restoreWithInvalidChatAttachmentPath_stillThrowsSecurityViolation`).
 - **Перевірки (JDK 21):** `testDebugUnitTest` **456/456 PASS**, `connectedDebugAndroidTest` (`com.flowers.app.data.backup` на `emulator-5554`) **18/18 PASS**, `bundleRelease` **BUILD SUCCESSFUL**.
 - **Статус:** `RISK-01` (`AUDIT-FIX-04`) очікує незалежної QA та злиття PR; `RISK-02`..`RISK-14` залишаються `OPEN`. S24 Ultra не використовувався; `D0` і UI не змінювались; `0 PLN`.
+
+### Сесія 2026-12-04 19:15 — Закриття `RISK-01` у журналах та виправлення `RISK-07`
+- **Гілка:** `fix/risk-07-compose-test-failures` від `main` (`4aa6e66f0551fb99cd4833c5ac59d89591e616e4`).
+- **Зміни:**
+  - Зафіксовано фактичне закриття `RISK-01` (`AUDIT-FIX-04`, PR №58 злито `4aa6e66f0551fb99cd4833c5ac59d89591e616e4`) у `CURRENT_STATE.md` та `TASK_BOARD.md`.
+  - У `PlantChatScreen.kt` замінено `.clickable(...)` зовнішнього `Box` на `.pointerInput(Unit) { detectTapGestures(...) }`, усунувши `mergeDescendants = true` (причина 8 падінь `PlantChatComposeTest`).
+  - У `PhotoDiagnosisComposeTest.kt` та `SoilCheckAndNavigationComposeTest.kt` додано `ViewModelStore` із `runOnMainSync { viewModelStore.clear() }` перед `db.close()` у `tearDown()` (усунуто краш `SQLiteException: no such table: plants` у спільному прогоні).
+- **Перевірки (JDK 21):** `com.flowers.app.ui` (`emulator-5554`, API 36) **67/67 PASS**, `testDebugUnitTest` **456/456 PASS**, `bundleRelease` **BUILD SUCCESSFUL**.
+- **Статус:** очікує незалежної QA, зеленого CI та злиття PR; `RISK-02`..`RISK-06`, `RISK-08`..`RISK-14` залишаються `OPEN`. S24 Ultra не використовувався; `D0` не розпочато; `0 PLN`.

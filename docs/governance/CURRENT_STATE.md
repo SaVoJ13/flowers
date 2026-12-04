@@ -483,3 +483,11 @@
 ### 2026-12-04 — Синхронізація PR №56 з `origin/main` (append-only)
 - **Виконано:** гілку `docs/flowers-hybrid-ac-uiux-roadmap-v1-20261204` синхронізовано з `origin/main` (`db5d30c41d376a0cfd5e7bef03a7894b9afcfd13`) звичайним merge зі збереженням усіх записів `AUDIT-FIX-03` (`COMPLETED`), `AUDIT-FIX-04` (блокер публічного релізу) та записів PR №56. Також синхронізовано `docs/governance/CONSTITUTION.uk.md` і `docs/governance/CONSTITUTION.en.md` (§5.2.1).
 - **Статус:** PR №56 готовий до незалежної QA та рішення Власника на злиття; D0 і `AUDIT-FIX-04` не розпочато.
+
+
+### 2026-12-04 — Hybrid A+C: 20 конкретних екранів і безальтернативний контракт (append-only)
+- За прямим дорученням Власника відмовлено від одного неформального колажу як основи реалізації. У PR №56 додано [SCREEN CONTRACT v1.0](../design/hybrid_ac/HYBRID_AC_SCREEN_CONTRACT_V1.md), [галерею 20 SVG](../design/hybrid_ac/screens/README.md) і жорсткі Owner Gates/CR.
+- **Затвердження:** концепція Hybrid A+C — APPROVED; композиції S01–S20 — **WAIT OWNER VISUAL APPROVAL**. Немає дозволу вдавати, що Власник уже затвердив нові картинки.
+- **D0–D4:** тільки валідація S01–S20; D5 фіксує SHA після Owner approval; D6 код — заборонений до D5 та окремого дозволу.
+- **Торкалися:** лише документи PR №56; `AUDIT-FIX-04` залишається релізним блокером, код/телефон не змінено.
+- **Один наступний крок:** Власник переглядає екранну галерею S01–S20 та надає Visual Freeze або ID необхідних правок.

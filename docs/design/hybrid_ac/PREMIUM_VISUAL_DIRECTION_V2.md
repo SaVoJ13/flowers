@@ -11,7 +11,7 @@
 
 **Canonical repository location to populate:** `docs/design/hybrid_ac/reference/Flowers_Hybrid_AC_Premium_Visual_Reference.png`.
 
-**Current asset status:** **NOT YET COMMITTED TO GIT**. The design agent/Owner must place those **exact bytes** at the path above, verify SHA-256, commit to the documentation PR (not main directly), and record the commit; NEVER substitute another generated board by name or claim the asset is saved before verification. An agent must **STOP visual production** if the image is unavailable, rather than inventing the look from the words alone.
+**Current asset status (verified 2026-12-04):** **COMMITTED TO DOCUMENTATION PR #56** at the canonical path above; SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`; PNG 1536×1024, 2,097,111 bytes; Git blob SHA-1 `963a6a60db94f11d51fa2a65811ccf575ef74d45`. Independently compared the repository blob SHA with `git hash-object` of the original exact PNG and its local SHA-256. **This image is NOT in `main` until PR #56 merges.** The visual direction is approved, **NOT** the 20 full-size screen designs or D5 Design Freeze. If the file or checksum later differs, **STOP visual production** rather than substituting another image.
 
 **Important:** The board is an **art-direction reference**, not a source of correct product copy, navigation IDs, interaction behavior or automatic acceptance of generated screens. Its tiny labels and some actions are non-normative; the functional contract and existing Android behavior have priority. Any words in the image such as "Затверджений набір", "Final Design", or "Design Freeze" are **graphic decoration and not owner approval**. Only the Owner's explicit written decision may freeze the final individual screens.
 
@@ -81,7 +81,7 @@ For **each S01–S20**, deliver:
 
 ## 6. Asset acquisition checklist / blocking criteria
 
-- [ ] Exact image `Flowers_Hybrid_AC_Premium_Visual_Reference.png` committed at `docs/design/hybrid_ac/reference/` (expected SHA-256 above).
+- [x] Exact image `Flowers_Hybrid_AC_Premium_Visual_Reference.png` committed to PR #56 at `docs/design/hybrid_ac/reference/` (expected SHA-256 confirmed independently; NOT merged into `main` yet).
 - [ ] Independent SHA verification and visual inspection documented.
 - [ ] Old S01–S20 SVG styling explicitly marked **REJECTED VISUAL** in Master Plan, Screen Contract, Gallery.
 - [ ] Agent 0 has read this premium direction + screen behavior contract at every session start.

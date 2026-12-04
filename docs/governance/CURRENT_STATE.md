@@ -572,3 +572,8 @@
 - **Факт `D1` (PR №62):** злито в `main` (`ec91d84b0e1909a59c2d1b0fb4334ee7d951da9c`, `QA Verified`, CI `47403386428` PASS). **`DESIGN-D1` — COMPLETED.**
 - **Виконано `D2` (`docs/d2-premium-core-screens`):** створено 3 повнорозмірні (`1179×2556`) high-fi PNG `S02_MyPlants_highfi.png`, `S01_Today_highfi.png`, `S06_PlantDetail_highfi.png` та `docs/design/D2_PREMIUM_CORE/README.md` (`Code: NO`, `0 PLN`).
 - **Статус ризиків:** `RISK-01`, `RISK-03`, `RISK-04`, `RISK-06`, `RISK-07`, `RISK-11`, `RISK-13` — **CLOSED**; `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` — **OPEN**. `D2` має статус **`WAIT OWNER`** (`OWNER VISUAL APPROVAL — PREMIUM CORE S02/S01/S06`); перехід до `D3` заборонений без візуального схвалення Власником.
+
+### 2026-12-04 20:45 — `D3 — Premium Design System` та фіксація `OWNER VISUAL APPROVAL` (PR №63, append-only)
+- **Факт `D2` (PR №63):** злито в `main` (`020efc2c0f8129ee29dd2f1a07ca1f943f500454`, `QA Verified`, CI `47407454103` PASS). Власник погодив `S02/S01/S06` («погоджую», `ADR-023`). **`DESIGN-D2-CORE` — COMPLETED.**
+- **Виконано `D3` (`docs/d3-design-system`):** створено `docs/design/D3_DESIGN_SYSTEM.md` (токени Light/Dark із контрастами WCAG AA, захист контрасту поверх фото, типографіка, сітка, спільні компоненти, 5 мов, `320dp`, `fontScale 2.0×`; `Code: NO`, `0 PLN`).
+- **Статус ризиків:** `RISK-01`, `RISK-03`, `RISK-04`, `RISK-06`, `RISK-07`, `RISK-11`, `RISK-13` — **CLOSED**; `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` — **OPEN**. `D3` очікує QA/CI та злиття перед `D4`.

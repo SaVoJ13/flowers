@@ -409,3 +409,5 @@
 - [ ] **`DESIGN-D1` (`docs/d1-user-flows`) — ОЧІКУЄ НЕЗАЛЕЖНОЇ QA ТА ЗЛИТТЯ PR.** Підготовлено `docs/design/D1_USER_FLOWS.md` (5 сценаріїв A–E, фото без AI, `S07 → S08`, 0/1/5/20+, out-of-scope, `Code: NO`, `0 PLN`).
 - [x] **`DESIGN-D1` (PR №62) — COMPLETED (2026-12-04).** PR №62 злито в `main` (`ec91d84b0e1909a59c2d1b0fb4334ee7d951da9c`), `QA Verified`, CI `47403386428` PASS.
 - [ ] **`DESIGN-D2-CORE` (`docs/d2-premium-core-screens`) — `WAIT OWNER` (після QA/CI PR №63).** Підготовлено 3 high-fi `1179×2556` PNG (`S02`, `S01` v2 з лічильником і `+ Додати`, `S06`) та `docs/design/D2_PREMIUM_CORE/README.md` (`Code: NO`, `0 PLN`). Перехід до `D3` заборонений без письмового `OWNER VISUAL APPROVAL — PREMIUM CORE S02/S01/S06`.
+- [x] **`DESIGN-D2-CORE` (PR №63) — COMPLETED & OWNER APPROVED (2026-12-04).** PR №63 злито в `main` (`020efc2c0f8129ee29dd2f1a07ca1f943f500454`, CI `47407454103` PASS); Власник погодив `S02/S01/S06` (`ADR-023`).
+- [ ] **`DESIGN-D3` (`docs/d3-design-system`) — ОЧІКУЄ НЕЗАЛЕЖНОЇ QA ТА ЗЛИТТЯ PR.** Створено `docs/design/D3_DESIGN_SYSTEM.md` (Light/Dark токени, WCAG AA, типографіка, сітка, компоненти, 5 мов; `Code: NO`, `0 PLN`).

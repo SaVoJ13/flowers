@@ -326,3 +326,11 @@
 - **Стан кроку:** DOCUMENTATION PR PENDING QA & CI; D0 NOT STARTED; AUDIT-FIX-04 NOT STARTED.
 - **Наступний ОДИН крок:** незалежна QA нового PR та очікування рішення Власника.
 - **Потребує рішення Власника:** подальший вибір стратегічного варіанта (А або Б) щодо `RISK-02` після усунення інших блокерів.
+
+### 2026-12-04 18:27 — SESSION START / END — Agent 0 (Antigravity) — AUDIT-FIX-04
+- **Owner gate:** Завдання Власника `AUDIT-FIX-04 — Безпечна обробка історичних content:// URI у chat_attachments під час Restore` (без `D0`, без змін UI/дизайну екранів, без змін Room v5).
+- **Branch/base SHA:** `fix/audit-04-chat-attachment-content-uri` від `main` (`524046cf3c0007b018b857ba5d764b690cc43f69`).
+- **Мета / фактично виконано:** оновлено `SqliteSnapshotManager.kt` (`normalizeStagedPhotoPaths` — безпечне відфільтрування `content://` у `chat_attachments` зі збереженням `chat_messages`, валідних `chat_attachments`, `CorruptedDatabase` та `SecurityViolation` для решти шляхів); розширено `RoomBackupRestoreInstrumentedTest.kt`; оновлено governance-журнали (`RISK-01` очікує незалежної QA та злиття PR, `RISK-02`..`RISK-14` `OPEN`).
+- **Докази:** `testDebugUnitTest` **456/456 PASS**, `connectedDebugAndroidTest` (`com.flowers.app.data.backup` на `emulator-5554`) **18/18 PASS**, `bundleRelease` **BUILD SUCCESSFUL**.
+- **Стан кроку:** PR PENDING INDEPENDENT QA & MERGE; D0 NOT STARTED; UI UNCHANGED.
+- **Наступний ОДИН крок:** незалежна QA PR та злиття Власником у `main` після зеленого CI.

@@ -694,6 +694,40 @@ class RoomBackupRestoreInstrumentedTest {
                 photoUri = "content://com.android.providers.media.documents/document/image%3A123"
             )
         )
+        db.chatMessageDao().insertMessage(
+            ChatMessageEntity(
+                id = 444L,
+                plantId = 44L,
+                role = MessageRole.USER,
+                content = "Повідомлення з історичним content URI",
+                status = MessageStatus.SENT,
+                timestamp = 1_700_000_500_000L
+            )
+        )
+        db.chatAttachmentDao().insertAttachment(
+            ChatAttachmentEntity(
+                id = 446L,
+                messageId = 444L,
+                filePath = "content://media/external/images/media/777",
+                mimeType = "image/jpeg",
+                fileSizeBytes = 120L,
+                width = 100,
+                height = 100,
+                createdAt = 1_700_000_500_000L
+            )
+        )
+        db.chatAttachmentDao().insertAttachment(
+            ChatAttachmentEntity(
+                id = 447L,
+                messageId = 444L,
+                filePath = "content://com.android.providers.media.documents/document/image%3A888",
+                mimeType = "image/jpeg",
+                fileSizeBytes = 120L,
+                width = 100,
+                height = 100,
+                createdAt = 1_700_000_500_000L
+            )
+        )
 
         val coordinator = createCoordinator()
         val out = ByteArrayOutputStream()
@@ -713,6 +747,54 @@ class RoomBackupRestoreInstrumentedTest {
         val restoredEvents = db.careEventDao().getEventsForPlant(44L).first()
         assertNull(restoredEvents.first { it.id == 244L }.photoUri)
         assertEquals("plants/diag_44.jpg", restoredEvents.first { it.id == 201L }.photoUri)
+
+        val messagesWithAttachments = db.chatMessageDao().getMessagesWithAttachments(44L)
+        assertTrue(messagesWithAttachments.any { it.message.id == 444L })
+        val restored444 = messagesWithAttachments.first { it.message.id == 444L }
+        assertTrue(restored444.attachments.isEmpty())
+        val validAttachments = messagesWithAttachments.flatMap { it.attachments }
+        assertEquals(1, validAttachments.size)
+        assertEquals("chat_photos/plant_44/chat_1.jpg", validAttachments.first().filePath)
+    }
+
+    @Test
+    fun restoreWithInvalidChatAttachmentPath_stillThrowsSecurityViolation() = runBlocking {
+        seedRichCollection(plantId = 45L, plantName = "Перевірка безпеки чату")
+        db.chatMessageDao().insertMessage(
+            ChatMessageEntity(
+                id = 451L,
+                plantId = 45L,
+                role = MessageRole.USER,
+                content = "Повідомлення з чужим plantId",
+                status = MessageStatus.SENT,
+                timestamp = 1_700_000_600_000L
+            )
+        )
+        db.chatAttachmentDao().insertAttachment(
+            ChatAttachmentEntity(
+                id = 452L,
+                messageId = 451L,
+                filePath = "chat_photos/plant_999/foreign.jpg",
+                mimeType = "image/jpeg",
+                fileSizeBytes = 100L,
+                width = 100,
+                height = 100,
+                createdAt = 1_700_000_600_000L
+            )
+        )
+
+        val coordinator = createCoordinator()
+        val out = ByteArrayOutputStream()
+        coordinator.exportBackup(out).getOrThrow()
+        val archiveBytes = out.toByteArray()
+
+        clearAllLiveData()
+        val restoreResult = coordinator.restoreBackup(
+            ByteArrayInputStream(archiveBytes),
+            archiveSizeBytes = archiveBytes.size.toLong()
+        )
+        assertTrue(restoreResult.isFailure)
+        assertTrue(restoreResult.exceptionOrNull() is BackupSnapshotException.SecurityViolation)
     }
 
     @Test

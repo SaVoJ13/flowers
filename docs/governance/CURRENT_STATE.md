@@ -528,3 +528,8 @@
 - `RISK-12` (P2): Відсутність інструментальних Android/Compose тестів у `.github/workflows/android-ci.yml`.
 - `RISK-13` (P1): Суперечність документації (`PRIVACY_POLICY.md`, `DATA_SAFETY.md`) щодо `device-transfer` у `data_extraction_rules.xml`.
 - `RISK-14` (P2): Незавершеність повного аудиту документації (понад 70 `.md` файлів на `main` ще не прочитані).
+
+### 2026-12-04 18:03 — Фіксація дослідження `RISK-02` (`[INBOX-016]`, append-only)
+- **Гілка:** `docs/risk-02-gemini-privacy-research` (від `main` `434045f30ac1608a143dd757246b39d5b07ff2ca`).
+- **Додано:** `[INBOX-016]` у `docs/governance/OWNER_INBOX.md` з результатами дослідження `Gemini API Additional Terms of Service` (`Unpaid Services` на Spark vs `Paid Services` / `Blaze`, обмеження ЄЕЗ/Швейцарії/Великої Британії, використання промптів і фото для покращення продуктів на Free Tier, вік 18+) та варіантами (А)/(Б) для майбутнього рішення Власника.
+- **Статус ризиків:** усі **14 ризиків (`RISK-01`..`RISK-14`)** залишаються в статусі **OPEN**; жодного ризику не закрито. Код, `D0`, `AUDIT-FIX-04` і тарифи (`0 PLN`) не змінювались. Посилання на PR: **PR №57** (`https://github.com/SaVoJ13/flowers/pull/57`).

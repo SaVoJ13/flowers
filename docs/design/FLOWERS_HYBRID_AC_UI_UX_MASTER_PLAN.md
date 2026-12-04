@@ -316,3 +316,13 @@
 - **Стан кроку:** PR #56 MERGED INTO MAIN; D0 NOT STARTED; AUDIT-FIX-04 NOT STARTED.
 - **Наступний ОДИН крок:** очікувати окремого рішення Власника щодо старту `AUDIT-FIX-04` або `D0`.
 - **Потребує рішення Власника:** вибір наступного пріоритетного завдання (`AUDIT-FIX-04` або `D0`).
+
+### 2026-12-04 18:03 — SESSION START / END — Agent 0 (Antigravity) — RISK-02 RESEARCH DOCS
+- **Owner gate:** Завдання Власника `DOCS — Зафіксувати результати дослідження RISK-02 (Gemini API / Firebase AI Logic Privacy)` (виключно документація, без старту `D0` чи `AUDIT-FIX-04`).
+- **Branch/base SHA:** `docs/risk-02-gemini-privacy-research` від `main` (`434045f30ac1608a143dd757246b39d5b07ff2ca`).
+- **Мета / фактично виконано:** зафіксовано `[INBOX-016]` у `docs/governance/OWNER_INBOX.md` із результатами дослідження `Gemini API Additional Terms of Service` (`Unpaid Services` на Spark, ЄЕЗ/Швейцарія/Великобританія, 18+, варіанти А/Б) та фактом коду `GeminiPlantService.kt`; оновлено `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md`; усі 14 ризиків (`RISK-01`..`RISK-14`) збережені відкритими (`OPEN`).
+- **Змінені файли / PR:** `docs/governance/OWNER_INBOX.md`, `docs/governance/CURRENT_STATE.md`, `docs/governance/TASK_BOARD.md`, `docs/governance/SESSION_LOG.md`, `docs/design/FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` у гілці `docs/risk-02-gemini-privacy-research` (**PR №57**: `https://github.com/SaVoJ13/flowers/pull/57`).
+- **Виявлені ризики / конфлікти:** `RISK-02` залишається `OPEN` (P0 / Блокер публічного релізу); `RISK-01`..`RISK-14` без змін статусу.
+- **Стан кроку:** DOCUMENTATION PR PENDING QA & CI; D0 NOT STARTED; AUDIT-FIX-04 NOT STARTED.
+- **Наступний ОДИН крок:** незалежна QA нового PR та очікування рішення Власника.
+- **Потребує рішення Власника:** подальший вибір стратегічного варіанта (А або Б) щодо `RISK-02` після усунення інших блокерів.

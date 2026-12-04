@@ -41,6 +41,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -519,6 +521,8 @@ fun BackupResultDialog(
     onDismiss: () -> Unit,
     isWarning: Boolean = false
 ) {
+    val isDarkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val warningTint = if (isDarkTheme) AccentAmber else Color(0xFF9E5200)
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
@@ -531,7 +535,7 @@ fun BackupResultDialog(
                 contentDescription = null,
                 tint = when {
                     isError -> MaterialTheme.colorScheme.error
-                    isWarning -> AccentAmber
+                    isWarning -> warningTint
                     else -> MaterialTheme.colorScheme.primary
                 }
             )

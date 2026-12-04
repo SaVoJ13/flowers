@@ -739,28 +739,24 @@ class BackupAndSafeModeComposeTest {
                     timestamp = 1_700_000_100_000L
                 )
             )
-            db.chatAttachmentDao().insertAttachment(
-                ChatAttachmentEntity(
-                    id = 901L,
-                    messageId = 801L,
-                    filePath = "content://media/external/images/99",
-                    mimeType = "image/jpeg",
-                    fileSizeBytes = 100L,
-                    width = 100,
-                    height = 100,
-                    createdAt = 1_700_000_100_000L
+            db.careEventDao().insertEvent(
+                CareEventEntity(
+                    id = 702L,
+                    plantId = 77L,
+                    eventType = "WATERING",
+                    timestamp = 1_700_000_150_000L,
+                    notes = "Полив",
+                    photoUri = "content://media/external/images/99"
                 )
             )
-            db.chatAttachmentDao().insertAttachment(
-                ChatAttachmentEntity(
-                    id = 902L,
-                    messageId = 801L,
-                    filePath = "content://media/external/images/99",
-                    mimeType = "image/jpeg",
-                    fileSizeBytes = 100L,
-                    width = 100,
-                    height = 100,
-                    createdAt = 1_700_000_200_000L
+            db.careEventDao().insertEvent(
+                CareEventEntity(
+                    id = 703L,
+                    plantId = 77L,
+                    eventType = "MISTING",
+                    timestamp = 1_700_000_200_000L,
+                    notes = "Обприскування",
+                    photoUri = "content://media/external/images/99"
                 )
             )
 
@@ -807,6 +803,9 @@ class BackupAndSafeModeComposeTest {
             assertEquals(1, opState.invalidPhotosSkipped)
 
             composeRule.onNodeWithText(context.getString(R.string.backup_result_export_partial_title)).assertIsDisplayed()
+            composeRule.onNodeWithText(
+                context.getString(R.string.backup_result_export_partial_msg, 1, 3, 0, 1, 1, 1)
+            ).assertIsDisplayed()
             composeRule.onNodeWithText(context.getString(R.string.backup_result_export_success_title)).assertDoesNotExist()
             composeRule.onNodeWithText(context.getString(R.string.backup_result_ok)).performClick()
 
@@ -832,6 +831,33 @@ class BackupAndSafeModeComposeTest {
                 noBackupDir.listFiles().orEmpty().none { it.name.startsWith("restore_staging_") }
             }
             assertNotNull(db.plantDao().getPlantById(77L))
+
+            // 4) Повне відновлення з неповного зашифрованого архіву в ізольованій БД -> текстові записи не втрачаються
+            db.openHelper.writableDatabase.execSQL("DELETE FROM chat_attachments")
+            db.openHelper.writableDatabase.execSQL("DELETE FROM chat_messages")
+            db.openHelper.writableDatabase.execSQL("DELETE FROM care_events")
+            db.openHelper.writableDatabase.execSQL("DELETE FROM plants")
+            assertNull(db.plantDao().getPlantById(77L))
+
+            vm.onRestoreArchivePicked(Uri.fromFile(encFile))
+            composeRule.waitUntil(5_000) { vm.uiState.value.dialogState is BackupDialogState.PasswordPrompt }
+            composeRule.onNodeWithTag("input_restore_password").performTextInput("PartialPass!2026")
+            composeRule.onNodeWithTag("btn_submit_restore_password").performClick()
+            composeRule.waitUntil(5_000) { vm.uiState.value.dialogState is BackupDialogState.PreviewConfirmation }
+            composeRule.onNodeWithTag("btn_confirm_replace_restore").performClick()
+            composeRule.waitUntil(10_000) {
+                sessionManager.operationState.value is BackupOperationState.RestoreSuccess ||
+                    sessionManager.operationState.value is BackupOperationState.Error
+            }
+            assertTrue(
+                "Expected RestoreSuccess, got ${sessionManager.operationState.value}",
+                sessionManager.operationState.value is BackupOperationState.RestoreSuccess
+            )
+            val restoredPlant = db.plantDao().getPlantById(77L)
+            assertNotNull(restoredPlant)
+            assertEquals("Орхідея без фото", restoredPlant?.customName)
+            assertEquals(3, db.careEventDao().getRecentEventsForPlant(77L).size)
+            assertEquals(1, db.chatMessageDao().getMessages(77L).size)
         } finally {
             runCatching { db.close() }
             context.deleteSharedPreferences(prefsName)

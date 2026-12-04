@@ -355,3 +355,12 @@
 
 
 
+
+
+## 2026-12-04 — DESIGN-ROADMAP-HYBRID-AC (append-only)
+- [x] **DESIGN-PLAN-00 / DOCUMENT ONLY:** підготовлено `docs/design/FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (Hybrid A+C, D0–D8, D6.1–D6.7, Owner Gates, Session Protocol START/END, QA, бюджет 0 PLN), окрема гілка `docs/flowers-hybrid-ac-uiux-roadmap-v1-20261204`.
+- [ ] **DESIGN-PLAN-01:** незалежна QA + OWNER APPROVED → merge документаційного PR; без самостійного злиття.
+- [ ] **DESIGN-D0:** Baseline audit, **НЕ РОЗПОЧИНАТИ** без дозволу Власника після merge плану.
+- [ ] **DESIGN-D1–D5:** UX, wireframes, tokens, high-fi і Design Freeze, кожен крок лише після Owner Approved.
+- [ ] **DESIGN-D6.1–D6.7:** реалізація невеликими UI-PR лише після D5, без платних API, втрати даних та конфліктів з Backup Integrity PR #55.
+- [ ] **DESIGN-D7–D8:** фінальна QA й звіт, без самостійної публікації.

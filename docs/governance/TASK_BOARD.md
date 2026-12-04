@@ -364,3 +364,9 @@
 - [ ] **DESIGN-D1–D5:** UX, wireframes, tokens, high-fi і Design Freeze, кожен крок лише після Owner Approved.
 - [ ] **DESIGN-D6.1–D6.7:** реалізація невеликими UI-PR лише після D5, без платних API, втрати даних та конфліктів з Backup Integrity PR #55.
 - [ ] **DESIGN-D7–D8:** фінальна QA й звіт, без самостійної публікації.
+
+
+### 2026-12-04 — Owner Authorized Constitution Addendum (append-only)
+- [x] Перевірено відсутність вимоги читати Hybrid A+C master plan у `CONSTITUTION.uk.md` на `main` та на початковому PR №56.
+- [x] За прямою вказівкою Власника доповнено `CONSTITUTION.uk.md` §5.2.1 та англійський `CONSTITUTION.en.md` §5.2.1 у PR №56: обов'язкове читання кожним агентом, журнал SESSION START/END та OWNER gate.
+- [ ] Незалежна QA і злиття документаційного PR №56 після рішення Власника; D0 не починати раніше.

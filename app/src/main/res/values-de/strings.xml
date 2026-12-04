@@ -89,6 +89,8 @@
 
     <string name="backup_result_export_success_title">Sicherung erstellt</string>
     <string name="backup_result_export_success_msg">Sicherung erfolgreich gespeichert.\n\n• Pflanzen: %1$d\n• Pflegeereignisse: %2$d\n• Fotos: %3$d\n• KI-Chat-Nachrichten: %4$d</string>
+    <string name="backup_result_export_partial_title">Sicherung teilweise erstellt</string>
+    <string name="backup_result_export_partial_msg">Pflanzen- und Chatdaten wurden gespeichert, aber einige Fotodateien waren auf diesem Gerät nicht verfügbar.\n\n• Pflanzen: %1$d\n• Pflegeereignisse: %2$d\n• Enthaltene Fotos: %3$d\n• KI-Chat-Nachrichten: %4$d\n• Fehlende Fotos übersprungen: %5$d\n• Ungültige Pfade übersprungen: %6$d</string>
     <string name="backup_result_restore_success_title">Sammlung ersetzt und wiederhergestellt</string>
     <string name="backup_result_restore_success_msg">Ihre vorherige Sammlung wurde erfolgreich durch die Daten aus der Sicherung ersetzt.\n\n• Wiederhergestellte Pflanzen: %1$d\n• Pflegeereignisse: %2$d\n• Fotos: %3$d\n• KI-Chat-Nachrichten: %4$d</string>
     <string name="backup_result_inspect_error_title">Sicherung kann nicht geöffnet werden</string>

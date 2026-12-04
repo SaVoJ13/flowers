@@ -89,6 +89,8 @@
 
     <string name="backup_result_export_success_title">Резервная копия создана</string>
     <string name="backup_result_export_success_msg">Копия успешно сохранена.\n\n• Растений: %1$d\n• Событий ухода: %2$d\n• Фотографий: %3$d\n• Сообщений AI-чата: %4$d</string>
+    <string name="backup_result_export_partial_title">Резервная копия создана частично</string>
+    <string name="backup_result_export_partial_msg">Данные растений и чатов сохранены, но часть фотографий была недоступна на устройстве.\n\n• Растений: %1$d\n• Событий ухода: %2$d\n• Фотографий в копии: %3$d\n• Сообщений AI-чата: %4$d\n• Отсутствующих фото пропущено: %5$d\n• Некорректных путей пропущено: %6$d</string>
     <string name="backup_result_restore_success_title">Коллекция заменена и восстановлена</string>
     <string name="backup_result_restore_success_msg">Предыдущая коллекция успешно заменена данными из резервной копии.\n\n• Восстановлено растений: %1$d\n• Событий ухода: %2$d\n• Фотографий: %3$d\n• Сообщений AI-чата: %4$d</string>
     <string name="backup_result_inspect_error_title">Невозможно открыть копию</string>

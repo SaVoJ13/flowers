@@ -40,6 +40,11 @@ import com.flowers.app.data.backup.RecoveryOutcome
 import com.flowers.app.data.backup.RecoveryState
 import com.flowers.app.data.backup.SqliteSnapshotInfo
 import com.flowers.app.data.local.FlowersDatabase
+import com.flowers.app.data.local.entity.CareEventEntity
+import com.flowers.app.data.local.entity.ChatAttachmentEntity
+import com.flowers.app.data.local.entity.ChatMessageEntity
+import com.flowers.app.data.local.entity.MessageRole
+import com.flowers.app.data.local.entity.MessageStatus
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.data.preferences.UserPreferences
 import com.flowers.app.data.worker.BootReceiver
@@ -696,5 +701,141 @@ class BackupAndSafeModeComposeTest {
         // Повторний виклик BackupViewModel.confirmRestoreFromPreview() без pendingPreviewInfo не запускає друге відновлення
         vm.confirmRestoreFromPreview()
         vm.confirmRestoreFromPreview()
+    }
+
+    @Test
+    fun partialExport_surfacesMissingAndInvalidPhotoCountsAsWarning_andSupportsEncryptedPreviewAndCancel() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val id = UUID.randomUUID().toString()
+        val root = File(context.cacheDir, "partial_export_test_$id").apply { mkdirs() }
+        val filesDir = File(root, "files").apply { mkdirs() }
+        val noBackupDir = File(root, "no_backup").apply { mkdirs() }
+        val dbFile = File(root, "flowers_database.db")
+        val prefsName = "test_partial_prefs_$id"
+        val userPrefs = UserPreferences.createForTesting(context.getSharedPreferences(prefsName, Context.MODE_PRIVATE))
+        val db = Room.databaseBuilder(context, FlowersDatabase::class.java, dbFile.absolutePath).build()
+
+        try {
+            // Імітуємо стан після Google Auto Backup: записи в Room є, локальні фото відсутні + дублікати + невалідний шлях
+            val missingPath = File(filesDir, "plants/missing_orchid.jpg").absolutePath
+            db.plantDao().insertPlant(PlantEntity(id = 77L, customName = "Орхідея без фото", photoUri = missingPath))
+            db.careEventDao().insertEvent(
+                CareEventEntity(
+                    id = 701L,
+                    plantId = 77L,
+                    eventType = "HEALTH_CHECK",
+                    timestamp = 1_700_000_000_000L,
+                    notes = "Діагностика",
+                    photoUri = "plants/missing_orchid.jpg"
+                )
+            )
+            db.chatMessageDao().insertMessage(
+                ChatMessageEntity(
+                    id = 801L,
+                    plantId = 77L,
+                    role = MessageRole.USER,
+                    content = "Чат",
+                    status = MessageStatus.SENT,
+                    timestamp = 1_700_000_100_000L
+                )
+            )
+            db.chatAttachmentDao().insertAttachment(
+                ChatAttachmentEntity(
+                    id = 901L,
+                    messageId = 801L,
+                    filePath = "content://media/external/images/99",
+                    mimeType = "image/jpeg",
+                    fileSizeBytes = 100L,
+                    width = 100,
+                    height = 100,
+                    createdAt = 1_700_000_100_000L
+                )
+            )
+            db.chatAttachmentDao().insertAttachment(
+                ChatAttachmentEntity(
+                    id = 902L,
+                    messageId = 801L,
+                    filePath = "content://media/external/images/99",
+                    mimeType = "image/jpeg",
+                    fileSizeBytes = 100L,
+                    width = 100,
+                    height = 100,
+                    createdAt = 1_700_000_200_000L
+                )
+            )
+
+            val coordinator = BackupRestoreCoordinator(
+                filesDir = filesDir,
+                noBackupFilesDir = noBackupDir,
+                liveDbProvider = { db.openHelper.writableDatabase },
+                liveDbFileProvider = { dbFile },
+                userPreferences = userPrefs,
+                lock = BackupRestoreLock()
+            )
+            val plainFile = File(root, "partial_plain.flwbak")
+            val encFile = File(root, "partial_enc.flwbak")
+            val fileGateway = object : BackupUriGateway {
+                override fun openInputStream(uri: Uri): InputStream? = File(uri.path!!).inputStream()
+                override fun openOutputStream(uri: Uri): OutputStream? = File(uri.path!!).outputStream()
+                override fun deleteDocument(uri: Uri): Boolean = File(uri.path!!).delete()
+                override fun querySizeBytes(uri: Uri): Long = File(uri.path!!).length()
+                override fun queryDisplayName(uri: Uri): String = File(uri.path!!).name
+            }
+
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+            val startupCoord = StartupRecoveryCoordinator(scope, BackupRestoreLock(), { RecoveryOutcome.NothingToRecover })
+            val sessionManager = BackupSessionManager(fileGateway, scope, { coordinator }, startupCoord)
+            val vm = BackupViewModel(context, sessionManager, { coordinator })
+
+            composeRule.setContent {
+                FlowersTheme {
+                    SettingsScreen(userPreferences = userPrefs, backupViewModel = vm)
+                }
+            }
+
+            // 1) Неповний експорт (зашифрований) -> ExportSuccess містить точні лічильники (1 missing, 1 invalid) і показує попередження
+            composeRule.runOnUiThread {
+                vm.prepareExportPassword("PartialPass!2026".toCharArray())
+                vm.onExportDestinationPicked(Uri.fromFile(encFile))
+            }
+            composeRule.waitUntil(10_000) {
+                sessionManager.operationState.value is BackupOperationState.ExportSuccess
+            }
+            val opState = sessionManager.operationState.value as BackupOperationState.ExportSuccess
+            assertEquals(0, opState.stagedPhotosCount)
+            assertEquals(1, opState.missingPhotosSkipped)
+            assertEquals(1, opState.invalidPhotosSkipped)
+
+            composeRule.onNodeWithText(context.getString(R.string.backup_result_export_partial_title)).assertIsDisplayed()
+            composeRule.onNodeWithText(context.getString(R.string.backup_result_export_success_title)).assertDoesNotExist()
+            composeRule.onNodeWithText(context.getString(R.string.backup_result_ok)).performClick()
+
+            // 2) Неповний експорт (без пароля) також працює і зберігає коректний архів
+            composeRule.runOnUiThread {
+                vm.prepareExportPassword(null)
+                vm.onExportDestinationPicked(Uri.fromFile(plainFile))
+            }
+            composeRule.waitUntil(10_000) {
+                sessionManager.operationState.value is BackupOperationState.ExportSuccess
+            }
+            assertTrue(plainFile.length() > 0L)
+            composeRule.onNodeWithText(context.getString(R.string.backup_result_ok)).performClick()
+
+            // 3) Preview зашифрованого неповного архіву + Cancel (Zero-Mutation: запис рослини збережено)
+            vm.onRestoreArchivePicked(Uri.fromFile(encFile))
+            composeRule.waitUntil(5_000) { vm.uiState.value.dialogState is BackupDialogState.PasswordPrompt }
+            composeRule.onNodeWithTag("input_restore_password").performTextInput("PartialPass!2026")
+            composeRule.onNodeWithTag("btn_submit_restore_password").performClick()
+            composeRule.waitUntil(5_000) { vm.uiState.value.dialogState is BackupDialogState.PreviewConfirmation }
+            composeRule.onNodeWithTag("btn_cancel_restore_preview").performClick()
+            composeRule.waitUntil(5_000) {
+                noBackupDir.listFiles().orEmpty().none { it.name.startsWith("restore_staging_") }
+            }
+            assertNotNull(db.plantDao().getPlantById(77L))
+        } finally {
+            runCatching { db.close() }
+            context.deleteSharedPreferences(prefsName)
+            root.deleteRecursively()
+        }
     }
 }

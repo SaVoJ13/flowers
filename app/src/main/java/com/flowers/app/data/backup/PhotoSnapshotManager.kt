@@ -53,16 +53,16 @@ class PhotoSnapshotManager(
         }
 
         val stagedMap = LinkedHashMap<String, File>()
+        val missingKeys = LinkedHashSet<String>()
+        val invalidKeys = LinkedHashSet<String>()
         var totalBytes = 0L
-        var missingCount = 0
-        var invalidSkippedCount = 0
 
         for (ref in references) {
             when (val resolution = resolver.resolve(ref.rawPath, ref.scope, ref.plantId)) {
                 is PhotoPathResolution.Resolved -> {
                     val relPath = resolution.relativePath
                     if (!BackupArchiveManager.isAllowedArchiveDataEntry(relPath)) {
-                        invalidSkippedCount++
+                        invalidKeys.add("rel:$relPath")
                         continue
                     }
                     if (stagedMap.containsKey(relPath)) {
@@ -79,10 +79,10 @@ class PhotoSnapshotManager(
                     totalBytes += destFile.length()
                 }
                 is PhotoPathResolution.Missing -> {
-                    missingCount++
+                    missingKeys.add(resolution.relativePath)
                 }
                 is PhotoPathResolution.Invalid -> {
-                    invalidSkippedCount++
+                    invalidKeys.add("raw:${resolution.requestedPath.trim()}")
                 }
             }
         }
@@ -90,8 +90,8 @@ class PhotoSnapshotManager(
         return StagedPhotosResult(
             archiveFiles = stagedMap,
             totalBytes = totalBytes,
-            missingCount = missingCount,
-            invalidSkippedCount = invalidSkippedCount
+            missingCount = missingKeys.size,
+            invalidSkippedCount = invalidKeys.size
         )
     }
 

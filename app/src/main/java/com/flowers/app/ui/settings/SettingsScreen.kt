@@ -454,16 +454,34 @@ private fun BackupSettingsSection(
             )
         }
         is BackupOperationState.ExportSuccess -> {
+            val hasSkippedPhotos = op.missingPhotosSkipped > 0 || op.invalidPhotosSkipped > 0
             BackupResultDialog(
-                title = stringResource(R.string.backup_result_export_success_title),
-                message = stringResource(
-                    R.string.backup_result_export_success_msg,
-                    op.manifest.counts.plants,
-                    op.manifest.counts.careEvents,
-                    op.stagedPhotosCount,
-                    op.manifest.counts.chatMessages
-                ),
+                title = if (hasSkippedPhotos) {
+                    stringResource(R.string.backup_result_export_partial_title)
+                } else {
+                    stringResource(R.string.backup_result_export_success_title)
+                },
+                message = if (hasSkippedPhotos) {
+                    stringResource(
+                        R.string.backup_result_export_partial_msg,
+                        op.manifest.counts.plants,
+                        op.manifest.counts.careEvents,
+                        op.stagedPhotosCount,
+                        op.manifest.counts.chatMessages,
+                        op.missingPhotosSkipped,
+                        op.invalidPhotosSkipped
+                    )
+                } else {
+                    stringResource(
+                        R.string.backup_result_export_success_msg,
+                        op.manifest.counts.plants,
+                        op.manifest.counts.careEvents,
+                        op.stagedPhotosCount,
+                        op.manifest.counts.chatMessages
+                    )
+                },
                 isError = false,
+                isWarning = hasSkippedPhotos,
                 onDismiss = { backupViewModel.dismissOperationResult() }
             )
         }

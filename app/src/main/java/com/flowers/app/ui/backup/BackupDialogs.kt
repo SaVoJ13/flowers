@@ -516,15 +516,24 @@ fun BackupResultDialog(
     title: String,
     message: String,
     isError: Boolean,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    isWarning: Boolean = false
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
             Icon(
-                imageVector = if (isError) Icons.Default.ErrorOutline else Icons.Default.CheckCircle,
+                imageVector = when {
+                    isError -> Icons.Default.ErrorOutline
+                    isWarning -> Icons.Default.Warning
+                    else -> Icons.Default.CheckCircle
+                },
                 contentDescription = null,
-                tint = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                tint = when {
+                    isError -> MaterialTheme.colorScheme.error
+                    isWarning -> AccentAmber
+                    else -> MaterialTheme.colorScheme.primary
+                }
             )
         },
         title = { Text(title, fontWeight = FontWeight.Bold) },

@@ -360,3 +360,15 @@
 - **Докази:** перевірка diff документації, звірка з `AndroidManifest.xml`, `build.gradle.kts`, `data_extraction_rules.xml`, `backup_rules.xml`; очікується незалежна QA та `Android CI`.
 - **Стан кроку:** DOCUMENTATION PR PENDING INDEPENDENT QA & CI; `D0` NOT STARTED.
 - **Наступний ОДИН крок:** провести незалежну QA PR, дочекатися зеленого `Android CI`, злити в `main` та перейти до **`D0 — Baseline audit`** для Hybrid A+C.
+
+### 2026-12-04 19:35 — SESSION START / END — Agent 0 (Antigravity) — D0 (Baseline Audit)
+- **Owner gate:** Автономний мандат Власника (`ADR-022`, 2026-12-04) + критерії D0 (`FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` §3).
+- **Branch/base SHA:** `docs/d0-baseline-audit` від `main` (`a0d7f64a5cb3553873fda1c216509b6ba08ab164`, після злиття PR №60).
+- **Мета / фактично виконано:**
+  - Підготовлено `docs/design/D0_BASELINE_AUDIT.md` з інвентаризацією всіх 8+ екранів і компонентів коду (`TodayScreen`, `PlantsListScreen`, `AddEditPlantScreen`, `PlantDetailScreen`, `PlantDiagnosisScreen`, `PlantChatScreen`, `SettingsScreen`, `BackupDialogs`, `SafeModeScreen`, `BottomNavBar`, `Color`/`Theme`), перевіркою залежностей PR №55/№58/№59/№60, матрицею крайових станів та **10 реальними baseline-скриншотами** з емулятора `emulator-5554` (`docs/design/d0_baseline/01_today_empty.png`..`10_plant_chat.png`) + посиланнями на існуючі знімки PR №47/№54/№55.
+  - Зафіксовано закриття `RISK-03`, `RISK-04`, `RISK-06`, `RISK-11`, `RISK-13` після злиття PR №60 (`a0d7f64a5cb3553873fda1c216509b6ba08ab164`).
+- **Змінені файли / PR:** `docs/design/D0_BASELINE_AUDIT.md`, `docs/design/d0_baseline/*.png` (10 PNG), `docs/design/FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (§10), `docs/governance/CURRENT_STATE.md`, `docs/governance/TASK_BOARD.md`, `docs/governance/SESSION_LOG.md` у гілці `docs/d0-baseline-audit` (**PR №61**).
+- **Докази:** звірка з вихідними файлами у `app/src/main/java/com/flowers/app/ui/`, 10 реальних PNG-скриншотів з `emulator-5554` (`small_phone` API 36), базові прогони PR №59 (`456/456` JVM, `67/67` `com.flowers.app.ui`, `bundleRelease` PASS). Змін коду `app/` немає (`Code: NO`, `0 PLN`).
+- **Виявлені ризики / конфлікти:** на поточному baseline у `PlantDetailScreen` відсутній показ `plant.photoUri` та кнопка `"Полив"` мутує БД без підтвердження; у `AddEditPlantScreen` вибір фото безумовно запускає ШІ без шляху «фото без AI»; у `TodayScreen`/`PlantDetailScreen`/`AddEditPlantScreen`/`PlantDiagnosisScreen`/`BottomNavBar` захардкоджені UK-рядки та декоративні емодзі. Відкриті ризики `RISK-02` (`[INBOX-016]`), `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` залишаються `OPEN`.
+- **Стан кроку:** `D0` COMPLETE / PENDING INDEPENDENT QA & CI; `D1` NOT STARTED.
+- **Наступний ОДИН крок:** незалежна QA PR `D0`, зелений `Android CI`, злиття в `main` і перехід до **`D1 — UX сценарії`**.

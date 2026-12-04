@@ -869,3 +869,11 @@
 - **Статус:** тільки підготовка до затвердження конкретних екранів; концепція APPROVED; **S01–S20 WAIT OWNER VISUAL APPROVAL**. D0 і D6 не починалися; Android-код, пристрій і реальні дані не чіпали.
 - **Перевірки:** наявність SVG і Markdown у GitHub; Android-тести не запускалися (документальний scope).
 - **Наступний один крок:** отримати візуальне затвердження Власника для 20 окремих екранів, потім зафіксувати SHA й D5.
+
+
+### 2026-12-04 — Premium Visual Direction v2 after Owner rejects SVG (append-only)
+- **Owner instruction:** закласти в Hybrid A+C саме преміальний, красивий інтерфейс із останнього колажу; попередні дешеві SVG неприйнятні. Жодної реалізації такого вигляду в коді до погодження повнорозмірних екранів.
+- **Зміни PR №56:** `docs/design/hybrid_ac/PREMIUM_VISUAL_DIRECTION_V2.md`, Master Plan, Screen Contract, SVG gallery статуси, AGENTS.md, DECISIONS.md, CURRENT_STATE.md, TASK_BOARD.md, SESSION_LOG.md. Старі SVG збережено лише як сценарні ID.
+- **Оригінальний image asset:** `Flowers_Hybrid_AC_Premium_Visual_Reference.png`, 1536×1024, SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`; файл у ChatGPT створено і перевірено, **але наразі НЕ закомічено в GitHub**.
+- **Результат:** Premium Art Direction APPROVED; 20 full-size високоякісних екранів NOT APPROVED/NOT DELIVERED; D0/D6 не стартували; 0 PLN; Android source, S24, cloud untouched.
+- **Наступний один крок:** exact PNG upload у `docs/design/hybrid_ac/reference/` з SHA-перевіркою, потім незалежна QA документів у PR №56 і рішення Owner.

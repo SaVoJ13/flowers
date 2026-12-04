@@ -390,12 +390,13 @@
 - **Мета / фактично виконано:**
   - Згенеровано та візуально перевірено 3 повнорозмірні (`1179×2556`) high-fi PNG у `docs/design/D2_PREMIUM_CORE/` послідовно **S02 → S01 → S06** за `PREMIUM_VISUAL_DIRECTION_V2.md` та `HYBRID_AC_SCREEN_CONTRACT_V1.md`:
     - `S02_MyPlants_highfi.png` (`4 018 661` B, SHA-256 `c3afa69c1857b8d4c0ee110d6081ea8246e6ca22e07c5dd5c9426353942e84af`)
-    - `S01_Today_highfi.png` (`3 337 300` B, SHA-256 `c21b47a949b33d3bccbcf13d6c9851da942c3094679e04d8f7ceab56f11cecd0`)
+    - `S01_Today_highfi.png` (`3 684 432` B, SHA-256 `a66b0f61395e9cc04abeacb860133eaff8f0ebc6c3db5aca775d327e568900bb`)
     - `S06_PlantDetail_highfi.png` (`3 990 723` B, SHA-256 `d6f801cd44e3f3d50f62eff8f44826ce17cdbf43efc676e244f6ecb81f52fcde`)
-  - Створено `docs/design/D2_PREMIUM_CORE/README.md` з анотованими нотатками структури, маршрутів, CTA, крайових станів і доступності.
+  - Оновлено `docs/design/D2_PREMIUM_CORE/README.md`: додано підсумок кількості рослин і `+ Додати` на `S01`, повний опис CTA (включно з `⋮`, `upcomingPlants`, `S06` Edit/Delete), стани `loading`/`error`, уніфіковану вимогу dark theme в `D3`, перелік відкритих нюансів та статус **`WAIT OWNER`**.
   - Зафіксовано завершення `D1` (`PR №62`).
 - **Змінені файли / PR:** `docs/design/D2_PREMIUM_CORE/README.md`, `docs/design/D2_PREMIUM_CORE/S02_MyPlants_highfi.png`, `S01_Today_highfi.png`, `S06_PlantDetail_highfi.png`, `docs/design/FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (§10), `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md` у гілці `docs/d2-premium-core-screens` (**PR №63**).
 - **Докази:** візуальна інспекція всіх 3 PNG, `Get-FileHash` SHA-256, `1179×2556` розмір. Змін коду `app/` немає (`Code: NO`, `0 PLN`).
-- **Виявлені ризики / конфлікти:** відкриті ризики `RISK-02` (`[INBOX-016]`), `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` залишаються `OPEN`.
-- **Стан кроку:** `D2` COMPLETE / PENDING INDEPENDENT QA & CI; `D3` NOT STARTED.
-- **Наступний ОДИН крок:** незалежна QA PR `D2`, зелений `Android CI`, злиття в `main` і перехід до **`D3 — Premium Design System`**.
+- **Виявлені ризики / конфлікти:** відкриті ризики `RISK-02` (`[INBOX-016]`), `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` залишаються `OPEN`; dark-theme варіанти `S02/S01/S06` та `320dp`/`fontScale` винесені до `D3`–`D4`.
+- **Стан кроку:** `WAIT OWNER` (`OWNER VISUAL APPROVAL — PREMIUM CORE S02/S01/S06`); перехід до `D3` ЗАБОРОНЕНО до письмового погодження Власника.
+- **Наступний ОДИН крок:** незалежна QA PR №63, зелений `Android CI`, злиття документаційного PR №63 у `main`, після чого — перегляд Власником 3 core-екранів (`S02`, `S01`, `S06`) для дозволу на `D3`.
+- **Потребує рішення Власника:** `OWNER VISUAL APPROVAL — PREMIUM CORE S02/S01/S06` (письмове візуальне схвалення `S02`, `S01`, `S06` перед стартом `D3`).

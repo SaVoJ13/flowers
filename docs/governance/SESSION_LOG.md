@@ -943,4 +943,4 @@
   - Зафіксовано завершення `D1` (PR №62 злито `ec91d84b0e1909a59c2d1b0fb4334ee7d951da9c`, CI `47403386428` PASS).
   - Створено 3 high-fi `1179×2556` PNG (`S02_MyPlants_highfi.png`, `S01_Today_highfi.png`, `S06_PlantDetail_highfi.png`) та `docs/design/D2_PREMIUM_CORE/README.md`.
   - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
-- **Статус:** `D2` очікує незалежної QA та `Android CI`; код `app/` не змінювався; `0 PLN`.
+- **Статус:** `D2` (`WAIT OWNER` для переходу до `D3`) очікує незалежної QA та `Android CI` PR №63; код `app/` не змінювався; `0 PLN`.

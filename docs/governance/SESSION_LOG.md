@@ -936,3 +936,11 @@
   - Створено `docs/design/D1_USER_FLOWS.md` (карта навігації, правила Back, 5 сценаріїв A–E, 0/1/5/20+ рослин, метрики кліків, out-of-scope).
   - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
 - **Статус:** `D1` очікує незалежної QA та `Android CI`; код `app/` не змінювався; `0 PLN`.
+
+### Сесія 2026-12-04 20:15 — `D2 — Premium Core Screen Gate` (S02 → S01 → S06) та злиття `D1`
+- **Гілка:** `docs/d2-premium-core-screens` від `main` (`ec91d84b0e1909a59c2d1b0fb4334ee7d951da9c`).
+- **Зміни:**
+  - Зафіксовано завершення `D1` (PR №62 злито `ec91d84b0e1909a59c2d1b0fb4334ee7d951da9c`, CI `47403386428` PASS).
+  - Створено 3 high-fi `1179×2556` PNG (`S02_MyPlants_highfi.png`, `S01_Today_highfi.png`, `S06_PlantDetail_highfi.png`) та `docs/design/D2_PREMIUM_CORE/README.md`.
+  - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
+- **Статус:** `D2` очікує незалежної QA та `Android CI`; код `app/` не змінювався; `0 PLN`.

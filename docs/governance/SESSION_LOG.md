@@ -952,3 +952,11 @@
   - Створено `docs/design/D3_DESIGN_SYSTEM.md` (Light/Dark токени, WCAG AA, захист контрасту поверх фото, типографіка, сітка, компоненти, 5 мов, `320dp`).
   - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
 - **Статус:** `D3` (`WAIT OWNER` для переходу до `D4`) очікує незалежної QA та `Android CI` PR №64; код `app/` не змінювався; `0 PLN`.
+
+### Сесія 2026-12-04 21:15 — `D4` Партія 1 (9/20 екранів) та фіксація злиття `D3`
+- **Гілка:** `docs/d4-premium-screens` від `main` (`1822bde0d6650dce45b741bc60050342323a91f6`).
+- **Зміни:**
+  - Зафіксовано завершення `D3` (`PR №64` злито `1822bde0d6650dce45b741bc60050342323a91f6`, CI `47413015643` PASS) і дозвіл Власника на `D4`.
+  - Згенеровано та збережено 6 нових `1179×2556` PNG (`S03`, `S04`, `S05`, `S07`, `S08`, `S15`) у `docs/design/D4_PREMIUM_SCREENS/` + `README.md`.
+  - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
+- **Статус:** `D4` Партія 1 (9/20) очікує QA та `Android CI`; решта 11 екранів + 5 Dark Theme PNG чекають скидання 4-год квоти `image-generator` (`HTTP 429`); `0 PLN`.

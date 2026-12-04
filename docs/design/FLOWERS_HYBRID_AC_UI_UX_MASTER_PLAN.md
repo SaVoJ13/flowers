@@ -413,3 +413,17 @@
 - **Стан кроку:** `WAIT OWNER` (`OWNER APPROVED — D3 DESIGN SYSTEM` перед `D4`).
 - **Наступний ОДИН крок:** незалежна QA PR №64, зелений `Android CI`, злиття документаційного PR №64 у `main`, після чого — підтвердження Власника на старт **`D4 — 20 High-fi Screen Acceptance`**.
 - **Потребує рішення Власника:** `OWNER APPROVED — D3 DESIGN SYSTEM` (дозвіл на перехід `D3 → D4` згідно з §3 та `CONSTITUTION.uk.md` §5.2.1).
+
+### 2026-12-04 21:15 — SESSION START / END — Agent 0 (Antigravity) — D4 (Partial: 9/20 Screens, Quota HTTP 429)
+- **Owner gate:** `OWNER APPROVED — D3 DESIGN SYSTEM` («погоджую», 2026-12-04) після злиття `D3` (`PR №64`, `1822bde0d6650dce45b741bc60050342323a91f6`).
+- **Branch/base SHA:** `docs/d4-premium-screens` від `main` (`1822bde0d6650dce45b741bc60050342323a91f6`).
+- **Мета / фактично виконано:**
+  - Згенеровано, візуально перевірено та конвертовано у `1179×2556` PNG перші **6 нових екранів D4** (`S03`, `S04`, `S05`, `S07`, `S08`, `S15`) у `docs/design/D4_PREMIUM_SCREENS/` (разом із 3 екранами `D2` = **9/20 екранів**).
+  - Створено `docs/design/D4_PREMIUM_SCREENS/README.md` із точними розмірами й SHA-256 хешами та переліком залишку.
+  - Генерацію решти 11 екранів (`S09`–`S14`, `S16`–`S20`) зупинено через вичерпання 4-годинної квоти `image-generator` (`RESOURCE_EXHAUSTED`, HTTP 429).
+- **Змінені файли / PR:** `docs/design/D4_PREMIUM_SCREENS/README.md`, 6 PNG (`S03`, `S04`, `S05`, `S07`, `S08`, `S15`), `docs/design/FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (§10), `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md` у гілці `docs/d4-premium-screens` (**PR №65**).
+- **Докази:** візуальна інспекція всіх 6 PNG, `System.Drawing` `1179×2556`, `Get-FileHash` SHA-256. Змін коду `app/` немає (`Code: NO`, `0 PLN`).
+- **Виявлені ризики / конфлікти:** зовнішня квота `image-generator` (`HTTP 429`, скидання ~4 год); відкриті ризики `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` залишаються `OPEN`.
+- **Стан кроку:** `D4` IN PROGRESS / PARTIAL (9/20) — BLOCKED BY IMAGE-GENERATOR QUOTA (4h).
+- **Наступний ОДИН крок:** злити Партію 1 (`PR №65`) після QA/CI; після скидання квоти `image-generator` (~4 год) догенерувати решту 11 екранів (`S09`–`S14`, `S16`–`S20`) + 5 Dark Theme PNG.
+- **Потребує рішення Власника:** зараз дій Власника не потрібно (чекаємо скидання квоти для завершення `D4`).

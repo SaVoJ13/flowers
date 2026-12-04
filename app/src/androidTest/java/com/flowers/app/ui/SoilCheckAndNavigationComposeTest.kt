@@ -9,10 +9,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.navigation.compose.rememberNavController
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.flowers.app.data.local.FlowersDatabase
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.data.repository.FlowersRepositoryImpl
@@ -45,6 +49,18 @@ class SoilCheckAndNavigationComposeTest {
     private lateinit var context: Context
     private lateinit var db: FlowersDatabase
     private lateinit var testOutputDir: File
+    private val viewModelStore = ViewModelStore()
+
+    private inline fun <reified T : ViewModel> trackViewModel(crossinline creator: () -> T): T {
+        val key = "test_${System.nanoTime()}_${T::class.java.name}"
+        return ViewModelProvider(
+            viewModelStore,
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <M : ViewModel> create(modelClass: Class<M>): M = creator() as M
+            }
+        )[key, T::class.java]
+    }
 
     @Before
     fun setUp() {
@@ -56,6 +72,9 @@ class SoilCheckAndNavigationComposeTest {
 
     @After
     fun tearDown() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            viewModelStore.clear()
+        }
         db.close()
         if (::testOutputDir.isInitialized && testOutputDir.exists()) {
             testOutputDir.deleteRecursively()
@@ -98,7 +117,7 @@ class SoilCheckAndNavigationComposeTest {
             carePodDao = db.carePodDao(),
             context = context
         )
-        val viewModel = TodayViewModel(repository)
+        val viewModel = trackViewModel { TodayViewModel(repository) }
 
         setContent {
             TodayScreen(
@@ -141,7 +160,7 @@ class SoilCheckAndNavigationComposeTest {
             carePodDao = db.carePodDao(),
             context = context
         )
-        val viewModel = TodayViewModel(repository)
+        val viewModel = trackViewModel { TodayViewModel(repository) }
 
         setContent {
             TodayScreen(
@@ -206,7 +225,7 @@ class SoilCheckAndNavigationComposeTest {
             carePodDao = db.carePodDao(),
             context = context
         )
-        val viewModel = TodayViewModel(repository)
+        val viewModel = trackViewModel { TodayViewModel(repository) }
 
         setContent {
             TodayScreen(

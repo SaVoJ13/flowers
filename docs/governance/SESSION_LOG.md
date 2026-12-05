@@ -1000,3 +1000,11 @@
   - Оновлено `TodayScreen.kt` (`BotanicalHeroHeader` з плюралізацією, `isLoading`, адаптивні пілюлі «Перевірити ґрунт» / «Ще вологий», діалог `S08`, WCAG 2.5.3 `contentDescription`, 0 емодзі) + `D62TodayScreenComposeTest.kt`.
   - Пройдено `460/460` JVM, `bundleRelease`, `10/10` Compose-тестів (`D62` + `SoilCheck` + `D61`) на `api28_flowers`.
 - **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.3`; `0 PLN`.
+
+### Сесія 2026-12-05 14:48 — `D6.3 / UI-03` (`PlantsListScreen`: `S02`, `S03`) та злиття PR №70
+- **Гілка:** `feat/d6-3-my-plants` від `main` (`0f499af`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №70` (`0f499af`, `QA Verified`, CI `47524204804` PASS).
+  - Оновлено `PlantsListScreen.kt` (фотосітка 2×2 / 1 колонка при `<340dp` чи `fontScale >= 1.6f`, пошук + «Нічого не знайдено», чіпи, `StatusDotWithLabel` із `ChronoUnit.DAYS`, скролабельний `S03`) + `D63MyPlantsScreenComposeTest.kt`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `3/3` `D63MyPlantsScreenComposeTest` на `api28_flowers`.
+- **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.4`; `0 PLN`.

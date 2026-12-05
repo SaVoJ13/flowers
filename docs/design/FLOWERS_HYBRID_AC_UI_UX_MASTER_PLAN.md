@@ -485,3 +485,20 @@
 - **Стан кроку:** `D6.1 / UI-01` очікує незалежної QA, зеленого `Android CI` та рішення Власника (перевірка на телефоні / дозвіл на merge та `D6.2 / UI-02`).
 - **Наступний ОДИН крок:** незалежна QA `D6.1` PR, зелений `Android CI`, після чого — звіт Власнику (або встановлення debug APK на S24 поверх наявного за його дозволом).
 - **Потребує рішення Власника:** перевірка/дозвіл на злиття `D6.1` та старт `D6.2 / UI-02` (`S01`, `S07`, `S08`).
+
+### 2026-12-05 13:55 — SESSION START / END — Agent 0 (Antigravity) — D6.2 / UI-02 Today & SoilCheck (`S01`, `S07`, `S08`)
+- **Owner gate:** `OWNER APPROVED` («зливай і переходь до D6.2; я зараз буду зайнятий тому можеш закрити весь D6», 2026-12-05) після злиття `D6.1` PR №69 (`4258c83`).
+- **Branch/base SHA:** `feat/d6-2-today-soilcheck` від `main` (`4258c83`, merge PR №69).
+- **Мета / фактично виконано:**
+  - Оновлено `TodayScreen.kt` за замороженими екранами `S01`, `S07`, `S08` (`D5_DESIGN_FREEZE.md`) та `D3_DESIGN_SYSTEM.md`:
+    - `BotanicalHeroHeader` (`minHeight = 148.dp`, `wrapContentHeight()`, скрім `#1B4D20`, кнопка `+ Додати` у шапці, реальний лічильник рослин).
+    - `DuePlantCard`: `FlowersSurfaceCard`, `pointerInput` (`[L-008]`), `72.dp` фото-мініатюра / `Eco`-заглушка, підказка `SoilCheckAdvisor` з іконкою `Lightbulb` (0 емодзі), адаптивна пара пілюль-кнопок «Перевірити ґрунт» + «Ще вологий» (`minHeight = 48.dp`, `contentPadding = 12dp/10dp`, `weight(1.22f)/weight(1f)` у `Row` на `>=393dp` і `Column` при `maxWidth < 325.dp || fontScale >= 1.25f`), WCAG 2.5.3 `contentDescription`, `semantics { onClick }`, `isLoading` індикатор, українська плюралізація у `BotanicalHeroHeader`.
+    - `S08` `AlertDialog` («Підтвердження поливу»): чіткий опис + пілюлі «Так, я полив(ла)» / «Скасувати» (`minHeight = 48.dp`).
+    - Оновлено `UpcomingPlantCard` та `EmptyTodayCard` у стилі `D3` (0 емодзі).
+    - Додано `D62TodayScreenComposeTest.kt` (`393dp` Dark `Row`, `320dp` `fontScale 1.6f` `Column`, `EmptyTodayCard`, `UpcomingPlantCard`).
+- **Змінені файли / PR:** `app/src/main/java/com/flowers/app/ui/today/TodayScreen.kt`, `app/src/androidTest/java/com/flowers/app/ui/D62TodayScreenComposeTest.kt`, `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (§10), `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md`.
+- **Докази:** `460/460` JVM unit-тестів PASS, `bundleRelease` PASS, `10/10` Compose-тестів (`D62TodayScreenComposeTest` + `SoilCheckAndNavigationComposeTest` + `D61ThemeAndSharedComponentsComposeTest`) PASS на `api28_flowers` (`emulator-5554`). Без змін Room, WorkManager, AI чи Backup (`0 PLN`).
+- **Виявлені ризики / конфлікти:** 5-мовна міграція `strings.xml` та `Locale` для `TodayScreen.kt`, а також edge-to-edge `FlowersNavHost` відкладені до відповідних кроків / `D7` (щоб не ламати `SoilCheckAndNavigationComposeTest` у межах `D6.2`).
+- **Стан кроку:** `D6.2 / UI-02` очікує повторної незалежної QA, зеленого `Android CI` та злиття в `main`, після чого — старт `D6.3 / UI-03`.
+- **Наступний ОДИН крок:** повторна незалежна QA `D6.2` PR №70, зелений `Android CI`, злиття в `main` і перехід до `D6.3 / UI-03`.
+- **Потребує рішення Власника:** Власник уже делегував закриття `D6` («можеш закрити весь D6»); фінальна перевірка на S24 Ultra — після завершення `D6`.

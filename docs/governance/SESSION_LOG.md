@@ -1024,3 +1024,10 @@
   - Оновлено `PlantDetailScreen.kt` (`16:10` hero-фото / `S16` `MissingPhotoPlaceholder`, паспорт `S06`, адаптивні пілюлі, `CareHistoryRow` без емодзі) + `D65PlantDetailScreenComposeTest.kt`.
   - Пройдено `460/460` JVM, `bundleRelease`, `1/1` `D65PlantDetailScreenComposeTest` на `api28_flowers`.
 - **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.6`; `0 PLN`.
+
+### Сесія 2026-12-05 16:25 — `D6.5 / UI-05` QA-виправлення (`PR №73`)
+- **Гілка:** `feat/d6-5-plant-detail`.
+- **Зміни:**
+  - `PlantsViewModel.kt` (`snoozeSoilCheck`), `FlowersNavHost.kt` (`onNavigateToEdit`), `PlantDetailScreen.kt` («Перевірити ґрунт» `S07`→`S08`, мапінг `lightLevel`, «Запитати AI», кнопка «До списку рослин»), `D65PlantDetailScreenComposeTest.kt` (`2/2` PASS на `api28_flowers`).
+  - Пройдено `testDebugUnitTest` + `bundleRelease` (`BUILD SUCCESSFUL`).
+- **Статус:** очікує повторної незалежної QA PR №73, `Android CI` та злиття в `main`; `0 PLN`.

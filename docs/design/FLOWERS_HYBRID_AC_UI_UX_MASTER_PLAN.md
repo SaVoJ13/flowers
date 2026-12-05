@@ -549,3 +549,12 @@
 - **Стан кроку:** `D6.5 / UI-05` очікує незалежної QA, зеленого `Android CI` та злиття в `main`, після чого — старт `D6.6 / UI-06`.
 - **Наступний ОДИН крок:** незалежна QA `D6.5` PR, зелений `Android CI`, злиття в `main` і перехід до `D6.6 / UI-06` (`PlantDiagnosisScreen` + `PlantChatScreen`).
 - **Потребує рішення Власника:** Власник уже делегував закриття `D6`; фінальна перевірка на S24 Ultra — після завершення `D6`.
+
+### 2026-12-05 16:25 — SESSION UPDATE (QA Fixes) — Agent 0 (Antigravity) — D6.5 / UI-05 (`S06`, `S07`, `S08`, `S16`)
+- **Що виправлено після першої QA PR №73:**
+  - `PlantsViewModel.kt`: додано `snoozeSoilCheck(plant, days = 2)` через `repository.snoozePlant(plant, days)`.
+  - `FlowersNavHost.kt`: підключено `onNavigateToEdit = { id -> navController.navigate(Screen.AddPlant.createRoute(id)) }` у `PlantDetailScreen`.
+  - `PlantDetailScreen.kt`: замінено однокліковий «Полив» на «Перевірити ґрунт», який відкриває діалог перевірки `S07` («Ґрунт сухий — Полити» → підтвердження `S08` → `performWatering(plant)`, або «Ще вологий (на 2 дні)» → `snoozeSoilCheck(plant, 2)`); `lightLevel` мапиться у зрозумілий текст («Пряме сонце» / «Тінь» / «Розсіяне світло»); кнопку AI перейменовано на «Запитати AI» (`12.dp/10.dp` `contentPadding`, `softWrap = false`, вертикальний стек при `maxWidth < 330.dp || fontScale >= 1.4f`); при `uiState.plant == null` додано кнопку відновлення «До списку рослин» + `.testTag("plant_detail_list")`.
+  - `D65PlantDetailScreenComposeTest.kt`: додано другий тест `lightTheme393dpRowRendersDiagnosisAndAskAiWithoutTruncation`.
+- **Докази (після фінальної правки):** `testDebugUnitTest` + `bundleRelease` (`BUILD SUCCESSFUL`), `2/2` `D65PlantDetailScreenComposeTest` PASS на `api28_flowers` (`emulator-5554`), `0 PLN`.
+- **Наступний ОДИН крок:** повторна незалежна QA PR №73, зелений `Android CI`, злиття в `main` і старт `D6.6 / UI-06`.

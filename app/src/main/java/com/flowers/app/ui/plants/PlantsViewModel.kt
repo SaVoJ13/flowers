@@ -410,6 +410,12 @@ class PlantsViewModel(
         }
     }
 
+    fun snoozeSoilCheck(plant: PlantEntity, days: Int = 2) {
+        viewModelScope.launch {
+            repository.snoozePlant(plant, days)
+        }
+    }
+
     class Factory(
         private val repository: FlowersRepository,
         private val imageProcessorProvider: ((Context) -> ImageProcessor)? = null

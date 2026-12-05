@@ -71,6 +71,7 @@ import com.flowers.app.data.image.PhotoPathResolution
 import com.flowers.app.data.image.PhotoScope
 import com.flowers.app.data.local.entity.CareEventEntity
 import com.flowers.app.data.local.entity.PlantEntity
+import com.flowers.app.domain.SoilCheckAdvisor
 import com.flowers.app.ui.components.AiDisclaimerText
 import com.flowers.app.ui.components.AiReportButton
 import com.flowers.app.ui.components.CareHistoryRow
@@ -104,6 +105,8 @@ fun PlantDetailScreen(
     val stateFlow = remember(plantId) { viewModel.getPlantDetail(plantId) }
     val uiState by stateFlow.collectAsState()
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showSoilCheckDialog by remember { mutableStateOf(false) }
+    var showWaterConfirmDialog by remember { mutableStateOf(false) }
 
     val dateFormat = remember { SimpleDateFormat("d MMMM yyyy, HH:mm", Locale("uk")) }
 
@@ -164,10 +167,18 @@ fun PlantDetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding),
+                    .padding(innerPadding)
+                    .padding(24.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Рослину не знайдено")
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Рослину не знайдено", style = MaterialTheme.typography.titleLarge)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    FlowersPrimaryPillButton(
+                        text = "До списку рослин",
+                        onClick = onNavigateBack
+                    )
+                }
             }
         } else {
             val plant = uiState.plant!!
@@ -187,12 +198,84 @@ fun PlantDetailScreen(
                     top = innerPadding.calculateTopPadding() + 8.dp,
                     bottom = innerPadding.calculateBottomPadding() + 32.dp
                 ),
-                onWaterClick = { viewModel.performWatering(plant) },
+                onCheckSoilClick = { showSoilCheckDialog = true },
                 onDiagnosisClick = { onNavigateToDiagnosis(plant.id) },
                 onChatClick = { onNavigateToChat(plant.id) },
                 onAddPhotoClick = onNavigateToEdit?.let { edit -> { edit(plant.id) } }
             )
         }
+    }
+
+    // S07: Soil Check modal before any watering mutation
+    if (showSoilCheckDialog && uiState.plant != null) {
+        val plant = uiState.plant!!
+        val advice = remember(plant) { SoilCheckAdvisor.getSoilCheckAdvice(plant) }
+        AlertDialog(
+            onDismissRequest = { showSoilCheckDialog = false },
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("Перевірка ґрунту") },
+            text = { Text(advice) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSoilCheckDialog = false
+                        showWaterConfirmDialog = true
+                    },
+                    shape = PillShape,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text("Ґрунт сухий — Полити")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = {
+                        showSoilCheckDialog = false
+                        viewModel.snoozeSoilCheck(plant, 2)
+                    },
+                    shape = PillShape,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text("Ще вологий (на 2 дні)")
+                }
+            }
+        )
+    }
+
+    // S08: Explicit watering confirmation dialog
+    if (showWaterConfirmDialog && uiState.plant != null) {
+        val plant = uiState.plant!!
+        AlertDialog(
+            onDismissRequest = { showWaterConfirmDialog = false },
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("Підтвердження поливу") },
+            text = {
+                Text(
+                    "Ґрунт сухий і рослину «${plant.customName}» дійсно щойно полито?\n\nФіксуйте подію лише після фактичного фізичного поливу."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showWaterConfirmDialog = false
+                        viewModel.performWatering(plant)
+                    },
+                    shape = PillShape,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text("Так, я полив(ла)")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showWaterConfirmDialog = false },
+                    shape = PillShape,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text("Скасувати")
+                }
+            }
+        )
     }
 
     if (showDeleteDialog && uiState.plant != null) {
@@ -242,7 +325,7 @@ fun PlantDetailContent(
     events: List<CareEventEntity>,
     dateFormat: SimpleDateFormat,
     contentPadding: PaddingValues = PaddingValues(16.dp),
-    onWaterClick: () -> Unit,
+    onCheckSoilClick: () -> Unit,
     onDiagnosisClick: () -> Unit,
     onChatClick: () -> Unit,
     onAddPhotoClick: (() -> Unit)? = null
@@ -267,7 +350,9 @@ fun PlantDetailContent(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("plant_detail_list"),
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -313,9 +398,15 @@ fun PlantDetailContent(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                    val lightLabel = when (plant.lightLevel.uppercase(Locale.ROOT)) {
+                        "DIRECT" -> "Пряме сонце"
+                        "SHADE" -> "Тінь"
+                        "INDIRECT" -> "Розсіяне світло"
+                        else -> plant.lightLevel
+                    }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "${plant.roomLocation} • ${plant.lightLevel} • Кожні ${plant.checkIntervalDays} дн.",
+                        text = "${plant.roomLocation} • $lightLabel • Кожні ${plant.checkIntervalDays} дн.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -343,13 +434,13 @@ fun PlantDetailContent(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 FlowersPrimaryPillButton(
-                    text = "Полив",
-                    onClick = onWaterClick,
+                    text = "Перевірити ґрунт",
+                    onClick = onCheckSoilClick,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    val stackVertically = maxWidth < 340.dp || fontScale >= 1.4f
+                    val stackVertically = maxWidth < 330.dp || fontScale >= 1.4f
                     if (stackVertically) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
@@ -440,12 +531,13 @@ private fun DiagnosisPillButton(onClick: () -> Unit, modifier: Modifier = Modifi
     OutlinedButton(
         onClick = onClick,
         shape = PillShape,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = modifier.defaultMinSize(minHeight = 48.dp)
     ) {
         Icon(Icons.Default.MedicalServices, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(6.dp))
-        Text("Діагностика", maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text("Діагностика", maxLines = 1, softWrap = false)
     }
 }
 
@@ -454,6 +546,7 @@ private fun AskAiPillButton(onClick: () -> Unit, modifier: Modifier = Modifier) 
     FilledTonalButton(
         onClick = onClick,
         shape = PillShape,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
             .testTag("btn_ask_ai_chat")
@@ -461,9 +554,9 @@ private fun AskAiPillButton(onClick: () -> Unit, modifier: Modifier = Modifier) 
         Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(6.dp))
         Text(
-            text = stringResource(R.string.chat_action_ask_ai),
+            text = "Запитати AI",
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            softWrap = false
         )
     }
 }

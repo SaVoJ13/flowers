@@ -623,3 +623,7 @@
 - **Факт PR №72:** злито в `main` (`d631408`, `QA Verified`, CI `47533502487` PASS).
 - **Виконано (`feat/d6-5-plant-detail`):** оновлено `PlantDetailScreen.kt` (`16:10` hero-фото / `S16` `MissingPhotoPlaceholder`, паспорт `S06`, адаптивні пілюлі, `CareHistoryRow` без емодзі) + `D65PlantDetailScreenComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `1/1` `D6.5` Compose-тест PASS (`api28_flowers`, `0 PLN`).
 - **Статус:** очікує незалежної QA та зеленого `Android CI` перед злиттям і переходом до `D6.6`.
+
+### 2026-12-05 16:25 — `D6.5 / UI-05` QA-виправлення (`S06`→`S07`→`S08`, `onNavigateToEdit`, `lightLevel`, «Запитати AI») (append-only)
+- **Виконано (`feat/d6-5-plant-detail`):** у `PlantsViewModel.kt` додано `snoozeSoilCheck`, у `FlowersNavHost.kt` підключено `onNavigateToEdit`, у `PlantDetailScreen.kt` повернуто потік «Перевірити ґрунт» (`S07` → `S08`/`snooze`), мапінг `lightLevel`, «Запитати AI» без обрізання та кнопку «До списку рослин» при `plant == null`. `testDebugUnitTest` + `bundleRelease` PASS (`BUILD SUCCESSFUL`), `2/2` `D65PlantDetailScreenComposeTest` PASS (`api28_flowers`, `0 PLN`).
+- **Статус:** очікує повторної незалежної QA PR №73 та зеленого `Android CI` перед злиттям і стартом `D6.6`.

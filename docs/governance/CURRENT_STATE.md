@@ -606,5 +606,5 @@
 
 ### 2026-12-05 13:55 — `D6.2 / UI-02` (Екран «Сьогодні», `S01`/`S07`/`S08`) та злиття `D6.1` PR №69 (append-only)
 - **Факт PR №69:** злито в `main` (`4258c83`, `QA Verified`, CI `47516685786` PASS, перевірено Власником на S24 Ultra). Власник доручив закрити весь `D6`.
-- **Виконано (`feat/d6-2-today-soilcheck`):** оновлено `TodayScreen.kt` (`BotanicalHeroHeader`, адаптивні кнопки «Перевірити ґрунт» / «Ще вологий» у `Row`/`Column` без обрізання, діалог `S08`, 0 емодзі, `minHeight = 48.dp`). `460/460` JVM PASS, `bundleRelease` PASS, `6/6` Compose-тестів PASS (`api28_flowers`, `0 PLN`).
+- **Виконано (`feat/d6-2-today-soilcheck`):** оновлено `TodayScreen.kt` (`BotanicalHeroHeader` з плюралізацією, `isLoading`, адаптивні кнопки «Перевірити ґрунт» / «Ще вологий» у `Row` `1.22f:1f` на `>=393dp` і `Column` при `<325dp` / `fontScale >= 1.25f`, діалог `S08`, WCAG 2.5.3 `contentDescription`, 0 емодзі) + `D62TodayScreenComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `10/10` Compose-тестів PASS (`api28_flowers`, `0 PLN`).
 - **Статус:** очікує незалежної QA та зеленого `Android CI` перед злиттям і переходом до `D6.3`.

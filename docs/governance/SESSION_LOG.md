@@ -997,6 +997,6 @@
 - **Гілка:** `feat/d6-2-today-soilcheck` від `main` (`4258c83`).
 - **Зміни:**
   - Зафіксовано злиття `PR №69` (`4258c83`, `QA Verified`, CI `47516685786` PASS).
-  - Оновлено `TodayScreen.kt` (`BotanicalHeroHeader`, адаптивні пілюлі «Перевірити ґрунт» / «Ще вологий» без обрізання, діалог `S08`, 0 емодзі).
-  - Пройдено `460/460` JVM, `bundleRelease`, `6/6` Compose-тестів (`SoilCheck` + `D61`) на `api28_flowers`.
+  - Оновлено `TodayScreen.kt` (`BotanicalHeroHeader` з плюралізацією, `isLoading`, адаптивні пілюлі «Перевірити ґрунт» / «Ще вологий», діалог `S08`, WCAG 2.5.3 `contentDescription`, 0 емодзі) + `D62TodayScreenComposeTest.kt`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `10/10` Compose-тестів (`D62` + `SoilCheck` + `D61`) на `api28_flowers`.
 - **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.3`; `0 PLN`.

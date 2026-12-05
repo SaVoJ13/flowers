@@ -67,6 +67,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -149,7 +150,18 @@ fun TodayScreen(
                 }
             }
 
-            if (uiState.duePlants.isEmpty()) {
+            if (uiState.isLoading) {
+                item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 32.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+            } else if (uiState.duePlants.isEmpty()) {
                 item {
                     Box(modifier = Modifier.padding(horizontal = 16.dp)) {
                         EmptyTodayCard(
@@ -309,10 +321,11 @@ private fun BotanicalHeroHeader(
     dueCount: Int,
     onAddPlantClicked: () -> Unit
 ) {
-    val subtitle = if (dueCount > 0) {
-        "$dateFormatted • $dueCount рослин потребують уваги"
-    } else {
-        "$dateFormatted • Усе гаразд на сьогодні"
+    val subtitle = when {
+        dueCount <= 0 -> "$dateFormatted • Усе гаразд на сьогодні"
+        dueCount % 10 == 1 && dueCount % 100 != 11 -> "$dateFormatted • $dueCount рослина потребує уваги"
+        dueCount % 10 in 2..4 && dueCount % 100 !in 12..14 -> "$dateFormatted • $dueCount рослини потребують уваги"
+        else -> "$dateFormatted • $dueCount рослин потребують уваги"
     }
 
     Box(
@@ -401,9 +414,16 @@ fun DuePlantCard(
     }
 
     FlowersSurfaceCard(
-        modifier = Modifier.pointerInput(plant.id) {
-            detectTapGestures(onTap = { onCardClicked() })
-        }
+        modifier = Modifier
+            .semantics {
+                onClick(label = plant.customName) {
+                    onCardClicked()
+                    true
+                }
+            }
+            .pointerInput(plant.id) {
+                detectTapGestures(onTap = { onCardClicked() })
+            }
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -558,10 +578,10 @@ fun DuePlantCard(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            // D3 §3.4: Adaptive WATER vs DELAY actions (stack to Column on <360dp or fontScale >= 1.6x)
+            // D3 §3.4: Adaptive WATER vs DELAY actions (stack to Column on <325dp or fontScale >= 1.25x)
             val fontScale = LocalDensity.current.fontScale
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val useVerticalStack = maxWidth < 310.dp || fontScale >= 1.5f
+                val useVerticalStack = maxWidth < 325.dp || fontScale >= 1.25f
                 if (useVerticalStack) {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -589,7 +609,7 @@ fun DuePlantCard(
                             plantId = plant.id,
                             isProcessing = isProcessing,
                             onClick = onWaterClicked,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1.22f)
                         )
                         SnoozeActionButton(
                             plantId = plant.id,
@@ -615,26 +635,21 @@ private fun CheckSoilActionButton(
         onClick = onClick,
         enabled = !isProcessing,
         shape = PillShape,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
             .testTag("water_button_$plantId")
-            .semantics { contentDescription = "Ґрунт перевірено — Полито" },
+            .semantics { contentDescription = "Перевірити ґрунт" },
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
         )
     ) {
-        Icon(
-            imageVector = Icons.Default.Check,
-            contentDescription = null,
-            modifier = Modifier.size(16.dp)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = "Перевірити ґрунт",
             style = MaterialTheme.typography.labelLarge,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            softWrap = false
         )
     }
 }
@@ -650,25 +665,19 @@ private fun SnoozeActionButton(
         onClick = onClick,
         enabled = !isProcessing,
         shape = PillShape,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
             .testTag("snooze_button_$plantId")
-            .semantics { contentDescription = "Ще вологий — Відкласти на 2 дні" }
+            .semantics { contentDescription = "Ще вологий" }
     ) {
-        Icon(
-            imageVector = Icons.Default.Schedule,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(16.dp)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
         Text(
             text = "Ще вологий",
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            softWrap = false
         )
     }
 }
@@ -685,6 +694,12 @@ fun UpcomingPlantCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
+            .semantics {
+                onClick(label = plant.customName) {
+                    onCardClicked()
+                    true
+                }
+            }
             .pointerInput(plant.id) {
                 detectTapGestures(onTap = { onCardClicked() })
             },

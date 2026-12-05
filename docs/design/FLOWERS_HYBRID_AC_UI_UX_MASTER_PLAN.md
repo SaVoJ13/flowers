@@ -662,3 +662,4 @@
 - **Перевірка:** `460/460` JVM (`testDebugUnitTest`), `bundleRelease` PASS, `assembleDebug` PASS, `36/36` Compose PASS (`D61`–`D67` + 5-locale `D7LocaleSmokeComposeTest` на `api28_flowers`).
 - **Ризики / конфлікти:** Room/Backup/AI-контракти не зачеплені; API 35/36 емулятор не запускався; `0 PLN`.
 - **Наступний ОДИН крок:** оновити `app-debug.apk` на `RZCX326349A`, запушити PR #77, отримати `QA Verified` та зелений `Android CI`, злити PR #77 у `main`.
+- **Доповнення (Round 2 doc fixes):** `app-debug.apk` встановлено поверх на `RZCX326349A` (`adb -s RZCX326349A install -r`); виправлено `append-only` у `SESSION_LOG.md`, назву `D61ThemeAndSharedComponentsComposeTest` та статус пристрою в `D7_RELEASE_READINESS.md`.

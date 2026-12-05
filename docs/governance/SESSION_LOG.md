@@ -1071,7 +1071,7 @@
   - Зафіксовано злиття `PR №74` (`d259aa4`, `QA Verified`, CI `47543547930` PASS).
   - Оновлено `SettingsScreen.kt` (0 `✅`, картки `20.dp`, кнопки `999.dp`/`48.dp+`), `BackupDialogs.kt` (діалоги `24.dp`, картки `16.dp`, кнопки `999.dp`/`48.dp+`, збережено `PR #55`/`#58`), `StartupRecoveryAndSafeModeScreens.kt` (картки `20.dp`, кнопки `999.dp`/`48.dp+`) + `D67SettingsAndBackupComposeTest.kt`.
   - Пройдено `460/460` JVM, `bundleRelease`, `20/20` Compose PASS (`4/4` `D67` + `BackupAndSafeMode` + `SettingsScreen` на `api28_flowers`).
-- **Статус:** правки Round 1 для PR #77 (`D7`) виконані та перевірені (`460/460` JVM, `bundleRelease`, `assembleDebug`, `36/36` Compose); очікує повторної QA, `Android CI` та злиття в `main`; `0 PLN`.
+- **Статус:** очікує QA, `Android CI` та злиття в `main`; `0 PLN`.
 
 ### Сесія 2026-12-05 18:07 — `D6.7 / UI-07` QA-виправлення (`PR №75`, після `ebbe66a`)
 - **Гілка:** `feat/d6-7-settings-backup-safemode`.
@@ -1105,4 +1105,13 @@
   - Винесено 15 нових UI-рядків `D6` у 5 `strings.xml` (`uk`, `en`, `de`, `es`, `ru`), підключено `stringResource(...)` у `TodayScreen.kt`, `PlantsListScreen.kt`, `PlantDetailScreen.kt`, `SettingsScreen.kt`, оновлено `D62`/`D63`/`D65`/`D67` тести.
   - Створено `docs/design/D7_RELEASE_READINESS.md`.
   - Пройдено `460/460` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `31/31` `D61`–`D67` Compose PASS (`api28_flowers`, `0 PLN`).
-- **Статус:** правки Round 1 для PR #77 (`D7`) виконані та перевірені (`460/460` JVM, `bundleRelease`, `assembleDebug`, `36/36` Compose); очікує повторної QA, `Android CI` та злиття в `main`; `0 PLN`.
+- **Статус:** очікує QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 23:25 — `D7` QA-виправлення Round 1/2 (`PR #77`, після `037ff8f`)
+- **Гілка:** `feat/d7-l10n-strings`.
+- **Зміни:**
+  - Додано короткий ключ `plant_detail_ask_ai` у 5 `strings.xml` та підключено у `PlantDetailScreen.kt:638`; `PlantsListScreen.kt:338` переведено на `R.string.photo_missing_placeholder`.
+  - Оновлено `D63`/`D64` (усунуто race condition)/`D65` та додано `D7LocaleSmokeComposeTest.kt` (`5` окремих `@Test` для `uk`/`en`/`de`/`es`/`ru` на `393.dp` із перевіркою `>= 48.dp`).
+  - Оновлено `docs/design/D7_RELEASE_READINESS.md` (точний перелік 16 нових ключів + `photo_missing_placeholder`, чесний baseline залишкових рядків/`Locale("uk")`, розділення D7 vs D6.6/D6.7 тестів, точна назва `D61ThemeAndSharedComponentsComposeTest` та статус `S24 Ultra`).
+  - Пройдено `460/460` JVM PASS (`testDebugUnitTest`), `bundleRelease` PASS, `assembleDebug` PASS, `36/36` Compose PASS (`api28_flowers`); оновлений `app-debug.apk` встановлено поверх на `RZCX326349A` (`adb install -r`).
+- **Статус:** очікує `QA Verified` PR #77, зеленого `Android CI` та злиття в `main`; `0 PLN`.

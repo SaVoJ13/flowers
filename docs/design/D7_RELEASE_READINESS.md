@@ -50,7 +50,7 @@
 - **Release bundle (`./gradlew.bat bundleRelease --no-daemon`):** **PASS**.
 - **Debug APK (`./gradlew.bat assembleDebug --no-daemon`):** **PASS**.
 - **Compose UI tests (`D61`–`D67` + `D7LocaleSmokeComposeTest` на `emulator-5554`):** **36 / 36 PASS**:
-  - `D61VisualShellAndNavigationComposeTest`: `3/3 PASS`
+  - `D61ThemeAndSharedComponentsComposeTest`: `3/3 PASS`
   - `D62TodayScreenComposeTest`: `4/4 PASS`
   - `D63MyPlantsScreenComposeTest`: `3/3 PASS`
   - `D64AddEditPlantScreenComposeTest`: `4/4 PASS`
@@ -63,9 +63,10 @@
 - `PhotoDiagnosisComposeTest`: `6/6 PASS` (на `D6.6` `main`).
 - `PlantChatComposeTest`: `32/32 PASS` (на `D6.6` `main`).
 - `BackupAndSafeModeComposeTest` + `SettingsScreenComposeTest`: `16/16 PASS` (на `D6.7` `main`).
+- Legacy UI-тести з попередніх злиттів `main` (НЕ перезапускалися на `D7`): `SoilCheckAndNavigationComposeTest` (`4/4 PASS`), `AddEditPlantComposeUiTest` (`4/4 PASS`), `AddPlantUserScenarioTest` (`5/5 PASS`).
 
 ### 2.3. Фізичний пристрій і API 35/36
-- **Samsung S24 Ultra (`RZCX326349A`):** попередньо перевірено Власником на `ADR-025` (завжди світла тема); фінальну збірку `D7` `app-debug.apk` встановлюємо поверх через `adb -s RZCX326349A install -r` (очікує візуального підтвердження Власника).
+- **Samsung S24 Ultra (`RZCX326349A`):** попередньо перевірено Власником на `ADR-025` (завжди світла тема); фінальну збірку `D7` `app-debug.apk` встановлено поверх на `RZCX326349A` (`adb -s RZCX326349A install -r`); очікує візуального підтвердження Власника.
 - **Емулятор API 35/36:** не запускався (Compose-перевірка виконана на `api28_flowers`, API 28).
 
 ---

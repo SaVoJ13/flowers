@@ -1,6 +1,8 @@
 package com.flowers.app.ui
 
+import android.content.Context
 import android.net.Uri
+import org.junit.Assert.assertEquals
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,6 +41,7 @@ import com.flowers.app.ui.backup.BackupViewModel
 import com.flowers.app.ui.backup.SafeModeReason
 import com.flowers.app.ui.backup.SafeModeScreen
 import com.flowers.app.ui.backup.StartupRecoveryCoordinator
+import com.flowers.app.ui.settings.AppLanguageManager
 import com.flowers.app.ui.settings.SettingsScreen
 import com.flowers.app.ui.theme.FlowersTheme
 import kotlinx.coroutines.CoroutineScope
@@ -277,5 +280,44 @@ class D67SettingsAndBackupComposeTest {
 
         assertTrue(retried)
         assertTrue(openedReadOnly)
+    }
+
+    @Test
+    fun settingsLanguagePickerOpensAndSelectsLanguage() = runComposeUiTest {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = UserPreferences.createForTesting(
+            context.getSharedPreferences("d67_language_test_prefs", Context.MODE_PRIVATE).apply {
+                edit().clear().commit()
+            }
+        )
+
+        setContent {
+            FlowersTheme(darkTheme = false) {
+                SettingsScreen(
+                    userPreferences = prefs,
+                    backupViewModel = null,
+                    onApplyLanguage = { tag ->
+                        prefs.appLanguageTag = AppLanguageManager.normalizeTag(tag)
+                    }
+                )
+            }
+        }
+
+        onNodeWithTag("settings_language_row")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+
+        onNodeWithTag("language_option_system").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        onNodeWithTag("language_option_uk").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        onNodeWithTag("language_option_en").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        onNodeWithTag("language_option_de").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        onNodeWithTag("language_option_es").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        onNodeWithTag("language_option_ru").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+
+        onNodeWithTag("language_option_en").performClick()
+
+        assertEquals("en", prefs.appLanguageTag)
+        onNodeWithText("English").assertIsDisplayed()
     }
 }

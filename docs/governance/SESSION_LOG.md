@@ -1115,3 +1115,14 @@
   - Оновлено `docs/design/D7_RELEASE_READINESS.md` (точний перелік 16 нових ключів + `photo_missing_placeholder`, чесний baseline залишкових рядків/`Locale("uk")`, розділення D7 vs D6.6/D6.7 тестів, точна назва `D61ThemeAndSharedComponentsComposeTest` та статус `S24 Ultra`).
   - Пройдено `460/460` JVM PASS (`testDebugUnitTest`), `bundleRelease` PASS, `assembleDebug` PASS, `36/36` Compose PASS (`api28_flowers`); оновлений `app-debug.apk` встановлено поверх на `RZCX326349A` (`adb install -r`).
 - **Статус:** очікує `QA Verified` PR #77, зеленого `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 00:08 — Опція вибору мови в меню «Налаштування» (`feat/settings-language-picker`)
+- **Гілка:** `feat/settings-language-picker` від `main` (`e46d89a`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #77` (`e46d89a`, `QA Verified`, CI `47576971834` PASS).
+  - Додано `app/src/main/res/xml/locales_config.xml` та `android:localeConfig="@xml/locales_config"` у `AndroidManifest.xml`.
+  - Додано `UserPreferences.appLanguageTag`, `AppLanguageManager.kt` (`LocaleManager` на API 33+, `attachBaseContext`/`recreate()` на API 26–32), `MainActivity.attachBaseContext(...)`.
+  - Додано картку та діалог вибору мови в `SettingsScreen.kt` (`Системна`, `Українська`, `English`, `Deutsch`, `Español`, `Русский`) і 5-мовні ключі `settings_language_*`.
+  - Додано `AppLanguageManagerTest.kt` і `D67SettingsAndBackupComposeTest.settingsLanguagePickerOpensAndSelectsLanguage`.
+  - Пройдено `462/462` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `12/12` Compose PASS (`D67` 7/7 + `D7LocaleSmokeComposeTest` 5/5 на `api28_flowers`); встановлено поверх на `RZCX326349A` (`adb install -r`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.

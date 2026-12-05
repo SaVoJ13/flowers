@@ -2,7 +2,6 @@ package com.flowers.app.ui.theme
 
 import android.app.Activity
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -73,7 +72,7 @@ val FlowersShapes = Shapes(
 
 @Composable
 fun FlowersTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false, // Owner decision ADR-025: force Light theme by default
     dynamicColor: Boolean = false, // Use handcrafted D3 botanical palette by default
     content: @Composable () -> Unit
 ) {

@@ -1080,3 +1080,20 @@
   - `SettingsScreen.kt` та `StartupRecoveryAndSafeModeScreens.kt`: додано `weight(1f)` у сповіщеннях і темні рамки `outlineVariant` (`0.dp` elevation у Dark Theme).
   - `D67SettingsAndBackupComposeTest.kt`: `6/6` PASS (`S12`/`S13`/`S14`/`S18`/`S20` на `320dp`/`1.6f` Dark) + `16/16` `BackupAndSafeMode`/`SettingsScreen` (`22/22` Compose PASS), `460/460` JVM PASS, `bundleRelease` PASS.
 - **Статус:** очікує фінальної незалежної QA PR №75, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 22:47 — `ADR-025`: фіксація завжди світлої теми (`fix/force-light-theme`) та злиття PR №75
+- **Гілка:** `fix/force-light-theme` від `main` (`27a77c9`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №75` (`27a77c9`, `QA Verified`, CI `47546019328` PASS) і `[ADR-025]` у `DECISIONS.md`.
+  - `MainActivity.kt` (`FlowersTheme(darkTheme = false)`), `Theme.kt` (`darkTheme: Boolean = false`), `D61ThemeAndSharedComponentsComposeTest.kt` (`flowersThemeDefaultsToLightTheme`).
+  - Пройдено `460/460` JVM, `bundleRelease`, `assembleDebug`, `3/3` `D61ThemeAndSharedComponentsComposeTest` на `api28_flowers`.
+- **Статус:** очікує QA, `Android CI` і злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 22:53 — `ADR-025` QA-виправлення (`PR №76`, після `a384b78`)
+- **Гілка:** `fix/force-light-theme`.
+- **Зміни:**
+  - `FlowersSharedComponents.kt` (`FlowersSurfaceCard`), `TodayScreen.kt` (`UpcomingPlantCard`): замінено `isSystemInDarkTheme()` на `MaterialTheme.colorScheme.surface.luminance() < 0.5f`.
+  - `MainActivity.kt`: `enableEdgeToEdge(SystemBarStyle.light(...))`.
+  - `D61ThemeAndSharedComponentsComposeTest.kt`: `flowersThemeDefaultsToLightTheme` під `UI_MODE_NIGHT_YES`.
+  - `460/460` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `7/7` (`D61` + `D62`) Compose PASS; встановлено на S24 Ultra.
+- **Статус:** очікує повторної незалежної QA PR №76, `Android CI` та злиття в `main`; `0 PLN`.

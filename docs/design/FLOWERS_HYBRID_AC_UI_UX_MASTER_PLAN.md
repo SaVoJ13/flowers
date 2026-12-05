@@ -624,3 +624,23 @@
 - **Стан кроку:** `D6.7 / UI-07` очікує фінальної незалежної QA PR №75, зеленого `Android CI` та злиття в `main`.
 - **Докази (після фінальної правки):** `460/460` JVM PASS (`0` failed, `0` skipped), `bundleRelease` PASS (`BUILD SUCCESSFUL`), `6/6` `D67SettingsAndBackupComposeTest` + `16/16` `BackupAndSafeModeComposeTest` & `SettingsScreenComposeTest` (`22/22` Compose PASS) на `api28_flowers` (`emulator-5554`), `0 PLN`.
 - **Наступний ОДИН крок:** фінальна незалежна QA PR №75, зелений `Android CI`, злиття в `main` і встановлення фінальної `debug` збірки на S24 Ultra.
+
+### 2026-12-05 22:47 — SESSION UPDATE (Owner Decision ADR-025) — Agent 0 (Antigravity) — Фіксація завжди світлої теми (`fix/force-light-theme`)
+- **Owner decision (`ADR-025`):** після перевірки збірки D6 на S24 Ultra Власник зафіксував «завжди світла» («темна тема не потрібна»).
+- **Branch/base SHA:** `fix/force-light-theme` від `main` (`27a77c9`, merge `D6.7` PR №75).
+- **Мета / фактично виконано:**
+  - `MainActivity.kt`: зафіксовано `FlowersTheme(darkTheme = false)`.
+  - `Theme.kt`: значення за замовчуванням `darkTheme` змінено з `isSystemInDarkTheme()` на `false` (параметр `darkTheme` і `FlowersDarkColorScheme` збережено для сумісності тестів).
+  - `D61ThemeAndSharedComponentsComposeTest.kt`: додано `flowersThemeDefaultsToLightTheme` (`3/3` PASS на `api28_flowers`).
+  - `DECISIONS.md`: додано `[ADR-025]`.
+- **Докази:** `460/460` JVM PASS (`0` failed, `0` skipped), `bundleRelease` PASS, `assembleDebug` PASS, `3/3` `D61ThemeAndSharedComponentsComposeTest` PASS на `api28_flowers` (`0 PLN`).
+- **Наступний ОДИН крок:** незалежна QA PR, зелений `Android CI`, злиття в `main` і перевірка на S24 Ultra перед `D7`.
+
+### 2026-12-05 22:53 — SESSION START / END — Agent 0 (Antigravity) — QA Fixes PR №76 (`ADR-025`, `fix/force-light-theme`)
+- **Попередній HEAD PR №76:** `a384b78`.
+- **Що виправлено за зауваженнями QA PR №76:**
+  - `FlowersSharedComponents.kt` (`FlowersSurfaceCard`) та `TodayScreen.kt` (`UpcomingPlantCard`): замінено `isSystemInDarkTheme()` на `MaterialTheme.colorScheme.surface.luminance() < 0.5f` (0 викликів `isSystemInDarkTheme()` у `app/src/main`).
+  - `MainActivity.kt`: у `enableEdgeToEdge(...)` явно задано `SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)` для статус-бару та навігаційної панелі.
+  - `D61ThemeAndSharedComponentsComposeTest.kt`: оновлено `flowersThemeDefaultsToLightTheme`, щоб перевіряти `FlowersTheme` і `FlowersSurfaceCard` під `Configuration.UI_MODE_NIGHT_YES` (чітка перевірка `BackgroundLight`, `SurfaceLight` та `luminance`).
+- **Докази (після фінальної правки):** `460/460` JVM PASS (`0` failed, `0` skipped), `bundleRelease` PASS, `assembleDebug` PASS, `7/7` (`3/3` `D61ThemeAndSharedComponentsComposeTest` + `4/4` `D62TodayScreenComposeTest`) PASS на `api28_flowers`, `0 PLN`.
+- **Наступний ОДИН крок:** повторна незалежна QA PR №76, зелений `Android CI` та злиття в `main`.

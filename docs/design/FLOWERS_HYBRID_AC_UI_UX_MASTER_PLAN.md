@@ -532,3 +532,37 @@
 - **Стан кроку:** `D6.4 / UI-04` очікує незалежної QA, зеленого `Android CI` та злиття в `main`, після чого — старт `D6.5 / UI-05`.
 - **Наступний ОДИН крок:** незалежна QA `D6.4` PR, зелений `Android CI`, злиття в `main` і перехід до `D6.5 / UI-05` (`PlantDetailScreen`).
 - **Потребує рішення Власника:** Власник уже делегував закриття `D6`; фінальна перевірка на S24 Ultra — після завершення `D6`.
+
+### 2026-12-05 16:12 — SESSION START / END — Agent 0 (Antigravity) — D6.5 / UI-05 Plant Detail & Missing Photo (`S06`, `S16`)
+- **Owner gate:** `OWNER APPROVED` («можеш закрити весь D6», 2026-12-05) після злиття `D6.4` PR №72 (`d631408`).
+- **Branch/base SHA:** `feat/d6-5-plant-detail` від `main` (`d631408`, merge PR №72).
+- **Мета / фактично виконано:**
+  - Оновлено `PlantDetailScreen.kt` (винесено `PlantDetailContent`) за замороженими екранами `S06` та `S16` (`D5_DESIGN_FREEZE.md`) та `D3_DESIGN_SYSTEM.md` §3.5–3.6:
+    - Hero-фото `16:10` (`20.dp`, `AppPhotoPathResolver` + `AsyncImage(Crop)`) або `S16` `MissingPhotoPlaceholder` зі збереженням паспорта, кнопок і історії.
+    - Паспорт рослини (`FlowersSurfaceCard`, `headlineLarge` до 2 рядків, `BotanicalSpeciesTextStyle` курсивом, статус-пілюля з `StatusDotWithLabel` через `LocalDate`/`ChronoUnit.DAYS`).
+    - Основна пілюля «Полив» (`FlowersPrimaryPillButton`) + адаптивна пара («Діагностика» + `stringResource(R.string.chat_action_ask_ai)` `btn_ask_ai_chat`), що переходить у `Column` на `<340dp` чи `fontScale >= 1.4f`.
+    - Історія догляду через `CareHistoryRow` з Material-іконками (0 емодзі).
+  - Додано `D65PlantDetailScreenComposeTest.kt` (`S16` заглушка + довга назва при `320dp` + `fontScale 1.6f` Dark Theme + збереження історії).
+- **Змінені файли / PR:** `app/src/main/java/com/flowers/app/ui/plants/PlantDetailScreen.kt`, `app/src/androidTest/java/com/flowers/app/ui/D65PlantDetailScreenComposeTest.kt`, `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (§10), `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md`.
+- **Докази:** `460/460` JVM unit-тестів PASS, `bundleRelease` PASS, `1/1` `D65PlantDetailScreenComposeTest` PASS на `api28_flowers` (`emulator-5554`). Без змін Room, `WATER` чи Backup (`0 PLN`).
+- **Виявлені ризики / конфлікти:** 5-мовна міграція текстів `PlantDetailScreen.kt` — у `D7`.
+- **Стан кроку:** `D6.5 / UI-05` очікує незалежної QA, зеленого `Android CI` та злиття в `main`, після чого — старт `D6.6 / UI-06`.
+- **Наступний ОДИН крок:** незалежна QA `D6.5` PR, зелений `Android CI`, злиття в `main` і перехід до `D6.6 / UI-06` (`PlantDiagnosisScreen` + `PlantChatScreen`).
+- **Потребує рішення Власника:** Власник уже делегував закриття `D6`; фінальна перевірка на S24 Ultra — після завершення `D6`.
+
+### 2026-12-05 16:25 — SESSION UPDATE (QA Fixes) — Agent 0 (Antigravity) — D6.5 / UI-05 (`S06`, `S07`, `S08`, `S16`)
+- **Що виправлено після першої QA PR №73:**
+  - `PlantsViewModel.kt`: додано `snoozeSoilCheck(plant, days = 2)` через `repository.snoozePlant(plant, days)`.
+  - `FlowersNavHost.kt`: підключено `onNavigateToEdit = { id -> navController.navigate(Screen.AddPlant.createRoute(id)) }` у `PlantDetailScreen`.
+  - `PlantDetailScreen.kt`: замінено однокліковий «Полив» на «Перевірити ґрунт», який відкриває діалог перевірки `S07` («Ґрунт сухий — Полити» → підтвердження `S08` → `performWatering(plant)`, або «Ще вологий (на 2 дні)» → `snoozeSoilCheck(plant, 2)`); `lightLevel` мапиться у зрозумілий текст («Пряме сонце» / «Тінь» / «Розсіяне світло»); кнопку AI перейменовано на «Запитати AI» (`12.dp/10.dp` `contentPadding`, `softWrap = false`, вертикальний стек при `maxWidth < 330.dp || fontScale >= 1.4f`); при `uiState.plant == null` додано кнопку відновлення «До списку рослин» + `.testTag("plant_detail_list")`.
+  - `D65PlantDetailScreenComposeTest.kt`: додано другий тест `lightTheme393dpRowRendersDiagnosisAndAskAiWithoutTruncation`.
+- **Докази (після фінальної правки):** `460/460` JVM unit-тестів PASS, `bundleRelease` PASS (`BUILD SUCCESSFUL`), `2/2` `D65PlantDetailScreenComposeTest` PASS на `api28_flowers` (`emulator-5554`), `0 PLN`.
+- **Наступний ОДИН крок:** повторна незалежна QA PR №73, зелений `Android CI`, злиття в `main` і старт `D6.6 / UI-06`.
+
+### 2026-12-05 16:38 — SESSION UPDATE (QA Round 2 Fixes) — Agent 0 (Antigravity) — D6.5 / UI-05 (`S06`, `S07`, `S08`, `S16`)
+- **Що виправлено за другим раундом QA PR №73:**
+  - `PlantsViewModel.kt`: додано `_processingActionPlantIds` для захисту `performWatering`, `snoozeSoilCheck` та `updatePlantPhotoLocally` від подвійного тапу; додано `updatePlantPhotoLocally(plantId, uri, context)` (локальне оновлення `photoUri` через `ImageProcessor` без стирання полів/історії і без виклику AI).
+  - `PlantDetailScreen.kt`: кнопка `S16` «Додати нове фото» відкриває локальний chooser «Оновити фото» (`PickVisualMedia` + `TakePicture` через `FileProvider`) → `viewModel.updatePlantPhotoLocally(...)`; `statusText` кешується з урахуванням `LocalDate.now(zone)` (`remember(plant.nextCheckDate, today)`).
+  - `D65PlantDetailScreenComposeTest.kt`: розширено до `5` тестів (`missingPhotoS16...`, `lightTheme393dp...` з реальним локальним JPEG, `plantDetailScreenSoilCheckFlowWateringSnoozeAndDoubleTapGuard`, `plantDetailScreenNotFoundShowsRecoveryButton`, `plantDetailScreenMissingPhotoRecoveryOpensChooserAndUpdatesPhotoLocally`).
+- **Докази (після фінальної правки):** `460/460` JVM unit-тестів PASS (`0` skipped, `0` failed), `bundleRelease` PASS (`BUILD SUCCESSFUL`), `5/5` `D65PlantDetailScreenComposeTest` PASS на `api28_flowers` (`emulator-5554`), `0 PLN`.
+- **Наступний ОДИН крок:** повторна незалежна QA PR №73, зелений `Android CI`, злиття в `main` і старт `D6.6 / UI-06`.

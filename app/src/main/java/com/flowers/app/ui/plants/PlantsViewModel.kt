@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
@@ -88,6 +89,7 @@ class PlantsViewModel(
 
     private val _isSaving = MutableStateFlow(false)
     val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
+    private val _processingActionPlantIds = MutableStateFlow<Set<Long>>(emptySet())
 
     private var activeAnalysisJob: Job? = null
     private var pendingPhotoFile: File? = null
@@ -405,8 +407,49 @@ class PlantsViewModel(
     }
 
     fun performWatering(plant: PlantEntity) {
+        if (plant.id in _processingActionPlantIds.value) return
+        _processingActionPlantIds.update { it + plant.id }
         viewModelScope.launch {
-            repository.performWatering(plant)
+            try {
+                repository.performWatering(plant)
+            } finally {
+                _processingActionPlantIds.update { it - plant.id }
+            }
+        }
+    }
+
+    fun snoozeSoilCheck(plant: PlantEntity, days: Int = 2) {
+        if (plant.id in _processingActionPlantIds.value) return
+        _processingActionPlantIds.update { it + plant.id }
+        viewModelScope.launch {
+            try {
+                repository.snoozePlant(plant, days)
+            } finally {
+                _processingActionPlantIds.update { it - plant.id }
+            }
+        }
+    }
+
+    /**
+     * D6.5 (S16): Replaces a missing or broken plant photo locally without clearing plant fields or history,
+     * and without triggering Gemini AI.
+     */
+    fun updatePlantPhotoLocally(plantId: Long, uri: Uri, context: Context) {
+        if (plantId in _processingActionPlantIds.value) return
+        _processingActionPlantIds.update { it + plantId }
+        viewModelScope.launch {
+            try {
+                val existing = repository.getPlantById(plantId) ?: return@launch
+                val processor = imageProcessorProvider?.invoke(context) ?: ImageProcessor(context)
+                val imageResult = processor.processImage(uri, ImageProfile.SpeciesIdentification).getOrNull()
+                    ?: return@launch
+                val savedFile = imageResult.file
+                if (savedFile.exists() && savedFile.isFile && savedFile.length() > 0L) {
+                    repository.updatePlant(existing.copy(photoUri = savedFile.absolutePath))
+                }
+            } finally {
+                _processingActionPlantIds.update { it - plantId }
+            }
         }
     }
 

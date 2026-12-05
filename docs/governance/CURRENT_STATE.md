@@ -618,3 +618,16 @@
 - **Факт PR №71:** злито в `main` (`c0bd4cc`, `QA Verified`, CI `47530270113` PASS).
 - **Виконано (`feat/d6-4-add-edit-plant`):** у `PlantsViewModel.kt` та `AddEditPlantScreen.kt` камера/галерея обробляють фото локально без автовиклику AI (`onPhotoSelectedWithoutAi`), оновлено текст `S04`, додано добровільну кнопку «Визначити вид через AI» (очищає `pendingDraft` при успішному AI-розпізнаванні), `AddPlantDraft` + `rememberSaveable` (збереження чернетки при повороті й `S05 → S15 → Продовжити без AI`), скролабельний офлайн-банер `S15` (`AiUnavailableBanner`), `D3`-пілюлі (`defaultMinSize`) та `D64AddEditPlantScreenComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `13/13` Compose-тестів PASS (`api28_flowers`, `0 PLN`).
 - **Статус:** очікує незалежної QA та зеленого `Android CI` перед злиттям і переходом до `D6.5`.
+
+### 2026-12-05 16:12 — `D6.5 / UI-05` (Картка рослини й заглушка фото, `S06`/`S16`) та злиття `D6.4` PR №72 (append-only)
+- **Факт PR №72:** злито в `main` (`d631408`, `QA Verified`, CI `47533502487` PASS).
+- **Виконано (`feat/d6-5-plant-detail`):** оновлено `PlantDetailScreen.kt` (`16:10` hero-фото / `S16` `MissingPhotoPlaceholder`, паспорт `S06`, адаптивні пілюлі, `CareHistoryRow` без емодзі) + `D65PlantDetailScreenComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `1/1` `D6.5` Compose-тест PASS (`api28_flowers`, `0 PLN`).
+- **Статус:** очікує незалежної QA та зеленого `Android CI` перед злиттям і переходом до `D6.6`.
+
+### 2026-12-05 16:25 — `D6.5 / UI-05` QA-виправлення (`S06`→`S07`→`S08`, `onNavigateToEdit`, `lightLevel`, «Запитати AI») (append-only)
+- **Виконано (`feat/d6-5-plant-detail`):** у `PlantsViewModel.kt` додано `snoozeSoilCheck`, у `FlowersNavHost.kt` підключено `onNavigateToEdit`, у `PlantDetailScreen.kt` повернуто потік «Перевірити ґрунт» (`S07` → `S08`/`snooze`), мапінг `lightLevel`, «Запитати AI» без обрізання та кнопку «До списку рослин» при `plant == null`. `460/460` JVM PASS + `bundleRelease` PASS (`BUILD SUCCESSFUL`), `2/2` `D65PlantDetailScreenComposeTest` PASS (`api28_flowers`, `0 PLN`).
+- **Статус:** очікує повторної незалежної QA PR №73 та зеленого `Android CI` перед злиттям і стартом `D6.6`.
+
+### 2026-12-05 16:38 — `D6.5 / UI-05` QA Round 2 (`S16` локальне відновлення фото, дубльтап-захист, `5/5` Compose) (append-only)
+- **Виконано (`feat/d6-5-plant-detail`):** у `PlantsViewModel.kt` додано `_processingActionPlantIds` та `updatePlantPhotoLocally`; у `PlantDetailScreen.kt` `S16` «Додати нове фото» відкриває локальний chooser (Галерея/Камера без AI та втрати даних), `statusText` кешується за `(nextCheckDate, today)`. `460/460` JVM PASS, `bundleRelease` PASS, `5/5` `D65PlantDetailScreenComposeTest` PASS (`api28_flowers`, `0 PLN`).
+- **Статус:** очікує повторної незалежної QA PR №73 та зеленого `Android CI` перед злиттям і стартом `D6.6`.

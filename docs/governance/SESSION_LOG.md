@@ -1016,3 +1016,26 @@
   - Оновлено `PlantsViewModel.kt` (`AddPlantDraft`, `onPhotoSelectedWithoutAi`, `identifyPendingPhotoWithAi`) та `AddEditPlantScreen.kt` (текст `S04`, `rememberSaveable`, `S05`, `S15` `AiUnavailableBanner`, 0 емодзі) + `D64AddEditPlantScreenComposeTest.kt`.
   - Пройдено `460/460` JVM, `bundleRelease`, `13/13` Compose-тестів (`4/4` `D64` + `4/4` `AddEditPlant` + `5/5` `AddPlantUserScenario`) на `api28_flowers`.
 - **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.5`; `0 PLN`.
+
+### Сесія 2026-12-05 16:12 — `D6.5 / UI-05` (`PlantDetailScreen`: `S06`, `S16`) та злиття PR №72
+- **Гілка:** `feat/d6-5-plant-detail` від `main` (`d631408`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №72` (`d631408`, `QA Verified`, CI `47533502487` PASS).
+  - Оновлено `PlantDetailScreen.kt` (`16:10` hero-фото / `S16` `MissingPhotoPlaceholder`, паспорт `S06`, адаптивні пілюлі, `CareHistoryRow` без емодзі) + `D65PlantDetailScreenComposeTest.kt`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `1/1` `D65PlantDetailScreenComposeTest` на `api28_flowers`.
+- **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.6`; `0 PLN`.
+
+### Сесія 2026-12-05 16:25 — `D6.5 / UI-05` QA-виправлення (`PR №73`)
+- **Гілка:** `feat/d6-5-plant-detail`.
+- **Зміни:**
+  - `PlantsViewModel.kt` (`snoozeSoilCheck`), `FlowersNavHost.kt` (`onNavigateToEdit`), `PlantDetailScreen.kt` («Перевірити ґрунт» `S07`→`S08`, мапінг `lightLevel`, «Запитати AI», кнопка «До списку рослин»), `D65PlantDetailScreenComposeTest.kt` (`2/2` PASS на `api28_flowers`).
+  - Пройдено `460/460` JVM та `bundleRelease` (`BUILD SUCCESSFUL`).
+- **Статус:** очікує повторної незалежної QA PR №73, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 16:38 — `D6.5 / UI-05` QA Round 2 (`PR №73`)
+- **Гілка:** `feat/d6-5-plant-detail`.
+- **Зміни:**
+  - `PlantsViewModel.kt`: `_processingActionPlantIds` (дубльтап-захист `performWatering`/`snoozeSoilCheck`/`updatePlantPhotoLocally`), `updatePlantPhotoLocally`.
+  - `PlantDetailScreen.kt`: `S16` локальний chooser «Оновити фото» (Галерея/Камера без AI), `statusText` ключ `today`.
+  - `D65PlantDetailScreenComposeTest.kt`: `5/5` PASS на `api28_flowers`; `460/460` JVM PASS + `bundleRelease` PASS (`BUILD SUCCESSFUL`).
+- **Статус:** очікує повторної незалежної QA PR №73, `Android CI` та злиття в `main`; `0 PLN`.

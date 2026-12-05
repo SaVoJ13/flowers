@@ -1016,3 +1016,11 @@
   - Оновлено `PlantsViewModel.kt` (`AddPlantDraft`, `onPhotoSelectedWithoutAi`, `identifyPendingPhotoWithAi`) та `AddEditPlantScreen.kt` (текст `S04`, `rememberSaveable`, `S05`, `S15` `AiUnavailableBanner`, 0 емодзі) + `D64AddEditPlantScreenComposeTest.kt`.
   - Пройдено `460/460` JVM, `bundleRelease`, `13/13` Compose-тестів (`4/4` `D64` + `4/4` `AddEditPlant` + `5/5` `AddPlantUserScenario`) на `api28_flowers`.
 - **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.5`; `0 PLN`.
+
+### Сесія 2026-12-05 16:12 — `D6.5 / UI-05` (`PlantDetailScreen`: `S06`, `S16`) та злиття PR №72
+- **Гілка:** `feat/d6-5-plant-detail` від `main` (`d631408`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №72` (`d631408`, `QA Verified`, CI `47533502487` PASS).
+  - Оновлено `PlantDetailScreen.kt` (`16:10` hero-фото / `S16` `MissingPhotoPlaceholder`, паспорт `S06`, адаптивні пілюлі, `CareHistoryRow` без емодзі) + `D65PlantDetailScreenComposeTest.kt`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `1/1` `D65PlantDetailScreenComposeTest` на `api28_flowers`.
+- **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.6`; `0 PLN`.

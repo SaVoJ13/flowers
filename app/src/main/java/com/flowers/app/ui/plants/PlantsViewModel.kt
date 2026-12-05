@@ -137,6 +137,34 @@ class PlantsViewModel(
     }
 
     fun onPhotoSelected(uri: Uri, context: Context) {
+        processSelectedPhoto(uri = uri, context = context, autoAnalyzeWithAi = true)
+    }
+
+    /**
+     * D6.4 (S04 -> S05): Processes camera/gallery photo locally without calling Gemini AI.
+     * AI identification remains an explicit opt-in action from S05.
+     */
+    fun onPhotoSelectedWithoutAi(uri: Uri, context: Context) {
+        processSelectedPhoto(uri = uri, context = context, autoAnalyzeWithAi = false)
+    }
+
+    fun identifyPendingPhotoWithAi() {
+        val photoFile = (addPlantUiState.value as? AddPlantUiState.Confirmation)?.photoFile
+            ?: pendingPhotoFile
+            ?: return
+        if (!photoFile.exists() || !photoFile.isFile || photoFile.length() == 0L) return
+
+        activeAnalysisJob?.cancel()
+        activeAnalysisJob = viewModelScope.launch {
+            analyzePhotoWithAi(photoFile)
+        }
+    }
+
+    private fun processSelectedPhoto(
+        uri: Uri,
+        context: Context,
+        autoAnalyzeWithAi: Boolean
+    ) {
         // Скасовуємо будь-яку попередню незавершену операцію ШІ
         activeAnalysisJob?.cancel()
         pendingPhotoFile?.let { if (it.exists() && it.isFile) it.delete() }
@@ -167,35 +195,43 @@ class PlantsViewModel(
                 return@launch
             }
 
-            _addPlantUiState.value = AddPlantUiState.AnalyzingWithAi(photoFile = photoFile)
-            val identifyResult = repository.identifyPlantFromPhoto(photoFile)
-
-            if (!isActive) {
-                if (photoFile.exists()) photoFile.delete()
-                pendingPhotoFile = null
-                return@launch
+            if (autoAnalyzeWithAi) {
+                analyzePhotoWithAi(photoFile)
+            } else {
+                onManualEntryRequested(photoFile)
             }
+        }
+    }
 
-            when (identifyResult) {
-                is IdentifyPlantResult.Success -> {
-                    _addPlantUiState.value = AddPlantUiState.Confirmation(
-                        photoFile = photoFile,
-                        identification = identifyResult.response
-                    )
-                }
-                is IdentifyPlantResult.NotAPlant -> {
-                    _addPlantUiState.value = AddPlantUiState.NotAPlantError(
-                        photoFile = photoFile,
-                        message = identifyResult.message
-                    )
-                }
-                is IdentifyPlantResult.Error -> {
-                    _addPlantUiState.value = AddPlantUiState.ErrorFallback(
-                        photoFile = photoFile,
-                        message = identifyResult.message,
-                        isOffline = identifyResult.isOffline
-                    )
-                }
+    private suspend fun analyzePhotoWithAi(photoFile: File) {
+        _addPlantUiState.value = AddPlantUiState.AnalyzingWithAi(photoFile = photoFile)
+        val identifyResult = repository.identifyPlantFromPhoto(photoFile)
+
+        if (!kotlinx.coroutines.currentCoroutineContext().let { coroutineContext ->
+                coroutineContext[kotlinx.coroutines.Job]?.isActive != false
+            }) {
+            return
+        }
+
+        when (identifyResult) {
+            is IdentifyPlantResult.Success -> {
+                _addPlantUiState.value = AddPlantUiState.Confirmation(
+                    photoFile = photoFile,
+                    identification = identifyResult.response
+                )
+            }
+            is IdentifyPlantResult.NotAPlant -> {
+                _addPlantUiState.value = AddPlantUiState.NotAPlantError(
+                    photoFile = photoFile,
+                    message = identifyResult.message
+                )
+            }
+            is IdentifyPlantResult.Error -> {
+                _addPlantUiState.value = AddPlantUiState.ErrorFallback(
+                    photoFile = photoFile,
+                    message = identifyResult.message,
+                    isOffline = identifyResult.isOffline
+                )
             }
         }
     }

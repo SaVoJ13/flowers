@@ -518,3 +518,17 @@
 - **Стан кроку:** `D6.3 / UI-03` очікує незалежної QA, зеленого `Android CI` та злиття в `main`, після чого — старт `D6.4 / UI-04`.
 - **Наступний ОДИН крок:** незалежна QA `D6.3` PR, зелений `Android CI`, злиття в `main` і перехід до `D6.4 / UI-04` (`AddEditPlantScreen`).
 - **Потребує рішення Власника:** Власник уже делегував закриття `D6`; фінальна перевірка на S24 Ultra — після завершення `D6`.
+
+### 2026-12-05 15:39 — SESSION START / END — Agent 0 (Antigravity) — D6.4 / UI-04 Add/Edit Plant & S15 Offline (`S04`, `S05`, `S15`)
+- **Owner gate:** `OWNER APPROVED` («можеш закрити весь D6», 2026-12-05) після злиття `D6.3` PR №71 (`c0bd4cc`).
+- **Branch/base SHA:** `feat/d6-4-add-edit-plant` від `main` (`c0bd4cc`, merge PR №71).
+- **Мета / фактично виконано:**
+  - `PlantsViewModel.kt`: додано `onPhotoSelectedWithoutAi(uri, context)` (локальна обробка `ImageProcessor` без автовиклику Gemini → `S05`) та `identifyPendingPhotoWithAi()` (добровільний виклик AI лише за кліком користувача).
+  - `AddEditPlantScreen.kt`: камера й галерея на `S04` викликають `onPhotoSelectedWithoutAi` (`0` автовикликів AI); на `S05` додано добровільну пілюлю «Визначити вид через AI» (`identify_photo_ai_button`, `48.dp`), прибрано декоративні емодзі, оновлено пілюлі Зберегти/Скасувати (`999.dp`) і кольори `ConfidenceBadge` на Material 3 `primaryContainer`/`secondaryContainer`/`errorContainer` (Light+Dark); на `S15` (offline) підключено `AiUnavailableBanner` зі збереженням фото та чернетки.
+  - Додано `D64AddEditPlantScreenComposeTest.kt` (офлайн-створення з фото і `0` викликів AI + `S15` `AiUnavailableBanner` зі збереженням фото).
+- **Змінені файли / PR:** `app/src/main/java/com/flowers/app/ui/plants/PlantsViewModel.kt`, `app/src/main/java/com/flowers/app/ui/plants/AddEditPlantScreen.kt`, `app/src/androidTest/java/com/flowers/app/ui/D64AddEditPlantScreenComposeTest.kt`, `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (§10), `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md`.
+- **Докази:** `460/460` JVM unit-тестів PASS, `bundleRelease` PASS, `11/11` Compose-тестів (`2/2` `D64AddEditPlantScreenComposeTest` + `4/4` `AddEditPlantComposeUiTest` + `5/5` `AddPlantUserScenarioTest`) PASS на `api28_flowers` (`emulator-5554`). Без змін Room чи Backup (`0 PLN`).
+- **Виявлені ризики / конфлікти:** 5-мовна міграція текстів `AddEditPlantScreen.kt` — у `D7`.
+- **Стан кроку:** `D6.4 / UI-04` очікує незалежної QA, зеленого `Android CI` та злиття в `main`, після чого — старт `D6.5 / UI-05`.
+- **Наступний ОДИН крок:** незалежна QA `D6.4` PR, зелений `Android CI`, злиття в `main` і перехід до `D6.5 / UI-05` (`PlantDetailScreen`).
+- **Потребує рішення Власника:** Власник уже делегував закриття `D6`; фінальна перевірка на S24 Ultra — після завершення `D6`.

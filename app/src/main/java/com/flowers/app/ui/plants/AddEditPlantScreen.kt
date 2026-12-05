@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
@@ -62,12 +63,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import com.flowers.app.data.local.entity.CatalogPlantEntity
 import com.flowers.app.data.repository.FlowersRepository
+import com.flowers.app.ui.components.AiUnavailableBanner
+import com.flowers.app.ui.components.FlowersOutlinedPillButton
+import com.flowers.app.ui.components.FlowersPrimaryPillButton
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -126,7 +131,7 @@ private fun AddPlantPhotoFlowContent(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
         if (success && cameraUri != null) {
-            viewModel.onPhotoSelected(cameraUri, context)
+            viewModel.onPhotoSelectedWithoutAi(cameraUri, context)
         }
     }
 
@@ -134,7 +139,7 @@ private fun AddPlantPhotoFlowContent(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
-            viewModel.onPhotoSelected(uri, context)
+            viewModel.onPhotoSelectedWithoutAi(uri, context)
         }
     }
 
@@ -225,15 +230,35 @@ private fun AddPlantPhotoFlowContent(
                 }
 
                 is AddPlantUiState.ErrorFallback -> {
-                    ErrorStateView(
-                        icon = if (state.isOffline) Icons.Default.Info else Icons.Default.Warning,
-                        title = if (state.isOffline) "Немає зв'язку з інтернетом" else "Помилка розпізнавання ШІ",
-                        message = state.message,
-                        primaryButtonText = "Заповнити дані вручну",
-                        onPrimaryClick = { viewModel.onManualEntryRequested(state.photoFile) },
-                        secondaryButtonText = "Спробувати інше фото",
-                        onSecondaryClick = { viewModel.resetAddPlantFlow(discardPhoto = true) }
-                    )
+                    if (state.isOffline) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(20.dp),
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            AiUnavailableBanner(
+                                reasonText = state.message,
+                                onContinueWithoutAi = { viewModel.onManualEntryRequested(state.photoFile) }
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            FlowersOutlinedPillButton(
+                                text = "Спробувати інше фото",
+                                onClick = { viewModel.resetAddPlantFlow(discardPhoto = true) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    } else {
+                        ErrorStateView(
+                            icon = Icons.Default.Warning,
+                            title = "Помилка розпізнавання ШІ",
+                            message = state.message,
+                            primaryButtonText = "Заповнити дані вручну",
+                            onPrimaryClick = { viewModel.onManualEntryRequested(state.photoFile) },
+                            secondaryButtonText = "Спробувати інше фото",
+                            onSecondaryClick = { viewModel.resetAddPlantFlow(discardPhoto = true) }
+                        )
+                    }
                 }
 
                 is AddPlantUiState.Confirmation -> {
@@ -548,7 +573,7 @@ private fun PlantConfirmationForm(
     ) {
         Spacer(modifier = Modifier.height(4.dp))
 
-        // 1. Попередній перегляд фото (якщо фото є)
+        // 1. Попередній перегляд фото (якщо фото є) + добровільне AI-розпізнавання (S05)
         if (state.photoFile != null && state.photoFile.exists() && state.photoFile.isFile && state.photoFile.length() > 0) {
             AsyncImage(
                 model = state.photoFile,
@@ -556,9 +581,27 @@ private fun PlantConfirmationForm(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(210.dp)
-                    .clip(RoundedCornerShape(16.dp)),
+                    .clip(RoundedCornerShape(20.dp)),
                 contentScale = ContentScale.Crop
             )
+            if (state.isOfflineFallback) {
+                OutlinedButton(
+                    onClick = { viewModel.identifyPendingPhotoWithAi() },
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .testTag("identify_photo_ai_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Визначити вид через AI")
+                }
+            }
         }
 
         // 2. Бейдж впевненості ШІ
@@ -753,19 +796,19 @@ private fun PlantConfirmationForm(
                     )
                     if (wateringAdvice.isNotBlank()) {
                         Text(
-                            text = "💧 Полив: $wateringAdvice",
+                            text = "Полив: $wateringAdvice",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     if (soilType.isNotBlank()) {
                         Text(
-                            text = "🌱 Ґрунт: $soilType",
+                            text = "Ґрунт: $soilType",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     if (toxicityInfo.isNotBlank() && toxicityInfo != "UNKNOWN") {
                         Text(
-                            text = "🐾 Безпека: $toxicityInfo",
+                            text = "Безпека: $toxicityInfo",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -798,7 +841,7 @@ private fun PlantConfirmationForm(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(999.dp)
         ) {
             Text(
                 text = if (isSaving) "Збереження..." else "Зберегти в мої рослини",
@@ -812,7 +855,7 @@ private fun PlantConfirmationForm(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp),
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(999.dp)
         ) {
             Text("Скасувати")
         }
@@ -842,20 +885,20 @@ private fun ConfidenceBadge(
         )
         confidence.equals("HIGH", ignoreCase = true) -> Quadruple(
             "Висока впевненість ШІ",
-            Color(0xFFE8F5E9),
-            Color(0xFF2E7D32),
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer,
             Icons.Default.CheckCircle
         )
         confidence.equals("MEDIUM", ignoreCase = true) -> Quadruple(
             "Середня впевненість ШІ — перевірте назву",
-            Color(0xFFFFF8E1),
-            Color(0xFFF57F17),
+            MaterialTheme.colorScheme.secondaryContainer,
+            MaterialTheme.colorScheme.onSecondaryContainer,
             Icons.Default.Warning
         )
         else -> Quadruple(
             "Низька впевненість ШІ",
-            Color(0xFFFFEBEE),
-            Color(0xFFC62828),
+            MaterialTheme.colorScheme.errorContainer,
+            MaterialTheme.colorScheme.onErrorContainer,
             Icons.Default.Info
         )
     }

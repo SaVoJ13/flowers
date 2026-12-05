@@ -613,3 +613,8 @@
 - **Факт PR №70:** злито в `main` (`0f499af`, `QA Verified`, CI `47524204804` PASS).
 - **Виконано (`feat/d6-3-my-plants`):** оновлено `PlantsListScreen.kt` (фотосітка 2×2 / 1 колонка при `<340dp` чи `fontScale >= 1.6f`, пошук із станом «Нічого не знайдено», чіпи кімнат, `StatusDotWithLabel` із `LocalDate`/`ChronoUnit.DAYS`, заглушка відсутнього фото, скролабельний `S03`) + `D63MyPlantsScreenComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `3/3` `D6.3` Compose-тестів PASS (`api28_flowers`, `0 PLN`).
 - **Статус:** очікує незалежної QA та зеленого `Android CI` перед злиттям і переходом до `D6.4`.
+
+### 2026-12-05 15:39 — `D6.4 / UI-04` (Додавання рослини без авто-AI, `S04`/`S05`/`S15`) та злиття `D6.3` PR №71 (append-only)
+- **Факт PR №71:** злито в `main` (`c0bd4cc`, `QA Verified`, CI `47530270113` PASS).
+- **Виконано (`feat/d6-4-add-edit-plant`):** у `PlantsViewModel.kt` та `AddEditPlantScreen.kt` камера/галерея обробляють фото локально без автовиклику AI (`onPhotoSelectedWithoutAi`), додано добровільну кнопку «Визначити вид через AI», офлайн-банер `S15` (`AiUnavailableBanner`), `D3`-пілюлі та `D64AddEditPlantScreenComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `11/11` Compose-тестів PASS (`api28_flowers`, `0 PLN`).
+- **Статус:** очікує незалежної QA та зеленого `Android CI` перед злиттям і переходом до `D6.5`.

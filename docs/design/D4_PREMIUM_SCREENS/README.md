@@ -61,7 +61,7 @@
 | Screen ID | Файл | Розмір | Байти | SHA-256 | Перевірка |
 |---|---|---|---|---|---|
 | **S01 (Dark)** | [S01_Today_dark_highfi.png](./S01_Today_dark_highfi.png) | `1179×2556` | `4 369 605` | `1d519b2df91ca29f92b34af4e5da69b88f681e797a33a9ef7a3121c6ee3fddf9` | Hero `#1B4D20`, `#141714` фон, `#81C784` CTA |
-| **S02 (Dark)** | [S02_MyPlants_dark_highfi.png](./S02_MyPlants_dark_highfi.png) | `1179×2556` | `4 796 814` | `37072b6a6031f7390e46186bddad72341726542654d6dcd6e3ae05d3ee5af578` | Картки `#1D211D` + `#444C43`, `#1E3A20` чіпи |
+| **S02 (Dark)** | [S02_MyPlants_dark_highfi.png](./S02_MyPlants_dark_highfi.png) | `1179×2556` | `4 237 042` | `601759190438aab1aa78306018ed92559c1d62a11448b7801c1769d7f3d3ec0b` | Картки `#1D211D` + `#444C43`, `#1E3A20` чіпи, `+ Додати рослину` |
 | **S06 (Dark)** | [S06_PlantDetail_dark_highfi.png](./S06_PlantDetail_dark_highfi.png) | `1179×2556` | `4 066 530` | `a1a3effb447ef6752adae8b6ba9eeab4a6c4df289f30aa58883e8e65bc999f15` | Паспорт `#1D211D`, `#1E3A20` тональні кнопки |
 | **S13 (Dark)** | [S13_PartialBackupWarning_dark_highfi.png](./S13_PartialBackupWarning_dark_highfi.png) | `1179×2556` | `2 225 671` | `1ec6ef6c5f4ad5d806935bc649d23f07d79613a14b7adcd77d8c27ae6cef85df` | 6 лічильників, `#FFA000` warning |
 | **S19 (Dark)** | [S19_DestructiveRestoreConfirm_dark_highfi.png](./S19_DestructiveRestoreConfirm_dark_highfi.png) | `1179×2556` | `3 268 774` | `206bf3a418c340bffc55b598811ecce40e6edcce0c21187900b84f63da81f6d3` | `#5C1414`/`#FFDAD6` банер, `#EF9A9A` CTA |

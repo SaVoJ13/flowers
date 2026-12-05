@@ -976,3 +976,11 @@
   - Згенеровано, візуально перевірено та збережено 5 Dark Theme `1179×2556` PNG (`S01`, `S02`, `S06`, `S13`, `S19`) у `docs/design/D4_PREMIUM_SCREENS/` + оновлено `README.md`.
   - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
 - **Статус:** `20/20` Light + `5/5` Dark Theme PNG очікують QA, `Android CI`, злиття та огляду Власника (`WAIT OWNER` перед `D5 Design Freeze`); код `app/` не змінювався; `0 PLN`.
+
+### Сесія 2026-12-05 11:45 — `D5 — Design Freeze` (`ADR-024`) та фіксація злиття PR №67
+- **Гілка:** `docs/d5-design-freeze` від `main` (`a5807d2`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №67` (`a5807d2`, `QA Verified`, CI `47509941193` PASS) та візуальне схвалення Власником («погоджую`, `ADR-024`).
+  - Створено `docs/design/D5_DESIGN_FREEZE.md` (SHA-256 20 Light + 5 Dark PNG, `D3`, мапінг `D6.1–D6.7`).
+  - Доповнено `DECISIONS.md` (`ADR-024`), §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
+- **Статус:** `D5` очікує QA, `Android CI` і злиття PR, після чого — `CODE APPROVED` на старт `D6.1 / UI-01`; код `app/` не змінювався; `0 PLN`.

@@ -968,3 +968,11 @@
   - Згенеровано та збережено решту **11 світлих `1179×2556` PNG** (`S09`–`S14`, `S16`–`S20`) у `docs/design/D4_PREMIUM_SCREENS/` + повний `README.md` з 20/20 SHA-256 і анотаціями.
   - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
 - **Статус:** `20/20` Light Theme PNG очікують QA, `Android CI` та огляду Власника (`WAIT OWNER`); 5 Dark Theme PNG заблоковані квотою `image-generator` (`HTTP 429`, ~05:07 CET); код `app/` не змінювався; `0 PLN`.
+
+### Сесія 2026-12-05 10:10 — `D4` Dark Theme Validation (`5/5` Dark PNG) та фіксація злиття PR №66
+- **Гілка:** `docs/d4-dark-theme-validation` від `main` (`3aa7514`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №66` (`3aa7514`, `QA Verified`, CI `47456519240` PASS).
+  - Згенеровано, візуально перевірено та збережено 5 Dark Theme `1179×2556` PNG (`S01`, `S02`, `S06`, `S13`, `S19`) у `docs/design/D4_PREMIUM_SCREENS/` + оновлено `README.md`.
+  - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
+- **Статус:** `20/20` Light + `5/5` Dark Theme PNG очікують QA, `Android CI`, злиття та огляду Власника (`WAIT OWNER` перед `D5 Design Freeze`); код `app/` не змінювався; `0 PLN`.

@@ -1029,5 +1029,13 @@
 - **Гілка:** `feat/d6-5-plant-detail`.
 - **Зміни:**
   - `PlantsViewModel.kt` (`snoozeSoilCheck`), `FlowersNavHost.kt` (`onNavigateToEdit`), `PlantDetailScreen.kt` («Перевірити ґрунт» `S07`→`S08`, мапінг `lightLevel`, «Запитати AI», кнопка «До списку рослин»), `D65PlantDetailScreenComposeTest.kt` (`2/2` PASS на `api28_flowers`).
-  - Пройдено `testDebugUnitTest` + `bundleRelease` (`BUILD SUCCESSFUL`).
+  - Пройдено `460/460` JVM та `bundleRelease` (`BUILD SUCCESSFUL`).
+- **Статус:** очікує повторної незалежної QA PR №73, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 16:38 — `D6.5 / UI-05` QA Round 2 (`PR №73`)
+- **Гілка:** `feat/d6-5-plant-detail`.
+- **Зміни:**
+  - `PlantsViewModel.kt`: `_processingActionPlantIds` (дубльтап-захист `performWatering`/`snoozeSoilCheck`/`updatePlantPhotoLocally`), `updatePlantPhotoLocally`.
+  - `PlantDetailScreen.kt`: `S16` локальний chooser «Оновити фото» (Галерея/Камера без AI), `statusText` ключ `today`.
+  - `D65PlantDetailScreenComposeTest.kt`: `5/5` PASS на `api28_flowers`; `460/460` JVM PASS + `bundleRelease` PASS (`BUILD SUCCESSFUL`).
 - **Статус:** очікує повторної незалежної QA PR №73, `Android CI` та злиття в `main`; `0 PLN`.

@@ -1,5 +1,9 @@
 package com.flowers.app.ui.plants
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +57,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,6 +69,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import com.flowers.app.R
 import com.flowers.app.data.image.AppPhotoPathResolver
@@ -82,6 +88,7 @@ import com.flowers.app.ui.components.MissingPhotoPlaceholder
 import com.flowers.app.ui.components.SafetyNotice
 import com.flowers.app.ui.components.StatusDotWithLabel
 import com.flowers.app.ui.theme.BotanicalSpeciesTextStyle
+import java.io.File
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -107,6 +114,25 @@ fun PlantDetailScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showSoilCheckDialog by remember { mutableStateOf(false) }
     var showWaterConfirmDialog by remember { mutableStateOf(false) }
+    var showPhotoPickerDialog by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    var cameraTempPath by rememberSaveable { mutableStateOf<String?>(null) }
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.updatePlantPhotoLocally(plantId, uri, context)
+        }
+    }
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        val path = cameraTempPath
+        if (success && !path.isNullOrBlank()) {
+            viewModel.updatePlantPhotoLocally(plantId, Uri.fromFile(File(path)), context)
+        }
+    }
 
     val dateFormat = remember { SimpleDateFormat("d MMMM yyyy, HH:mm", Locale("uk")) }
 
@@ -201,7 +227,7 @@ fun PlantDetailScreen(
                 onCheckSoilClick = { showSoilCheckDialog = true },
                 onDiagnosisClick = { onNavigateToDiagnosis(plant.id) },
                 onChatClick = { onNavigateToChat(plant.id) },
-                onAddPhotoClick = onNavigateToEdit?.let { edit -> { edit(plant.id) } }
+                onAddPhotoClick = { showPhotoPickerDialog = true }
             )
         }
     }
@@ -237,6 +263,57 @@ fun PlantDetailScreen(
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text("Ще вологий (на 2 дні)")
+                }
+            }
+        )
+    }
+
+    // S16: Local photo recovery chooser (Gallery or Camera, zero AI calls, preserves plant data)
+    if (showPhotoPickerDialog && uiState.plant != null) {
+        AlertDialog(
+            onDismissRequest = { showPhotoPickerDialog = false },
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("Оновити фото") },
+            text = {
+                Text("Оберіть нове фото з галереї або зробіть знімок. Дані рослини та історія догляду збережуться.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showPhotoPickerDialog = false
+                        galleryLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    shape = PillShape,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text("Обрати з галереї")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = {
+                        showPhotoPickerDialog = false
+                        val tempFile = File(context.cacheDir, "detail_camera_${System.currentTimeMillis()}.jpg")
+                        cameraTempPath = tempFile.absolutePath
+                        val uri = try {
+                            FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.fileprovider",
+                                tempFile
+                            )
+                        } catch (_: Exception) {
+                            null
+                        }
+                        if (uri != null) {
+                            cameraLauncher.launch(uri)
+                        }
+                    },
+                    shape = PillShape,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text("Зробити фото")
                 }
             }
         )
@@ -341,9 +418,9 @@ fun PlantDetailContent(
         }
     }
 
-    val statusText = remember(plant.nextCheckDate) {
-        val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    val statusText = remember(plant.nextCheckDate, today) {
         val targetDate = Instant.ofEpochMilli(plant.nextCheckDate).atZone(zone).toLocalDate()
         val diffDays = ChronoUnit.DAYS.between(today, targetDate)
         if (diffDays <= 0L) "Перевірка ґрунту сьогодні" else "Наступна перевірка через $diffDays дн."

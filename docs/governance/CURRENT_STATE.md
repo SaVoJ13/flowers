@@ -625,5 +625,9 @@
 - **Статус:** очікує незалежної QA та зеленого `Android CI` перед злиттям і переходом до `D6.6`.
 
 ### 2026-12-05 16:25 — `D6.5 / UI-05` QA-виправлення (`S06`→`S07`→`S08`, `onNavigateToEdit`, `lightLevel`, «Запитати AI») (append-only)
-- **Виконано (`feat/d6-5-plant-detail`):** у `PlantsViewModel.kt` додано `snoozeSoilCheck`, у `FlowersNavHost.kt` підключено `onNavigateToEdit`, у `PlantDetailScreen.kt` повернуто потік «Перевірити ґрунт» (`S07` → `S08`/`snooze`), мапінг `lightLevel`, «Запитати AI» без обрізання та кнопку «До списку рослин» при `plant == null`. `testDebugUnitTest` + `bundleRelease` PASS (`BUILD SUCCESSFUL`), `2/2` `D65PlantDetailScreenComposeTest` PASS (`api28_flowers`, `0 PLN`).
+- **Виконано (`feat/d6-5-plant-detail`):** у `PlantsViewModel.kt` додано `snoozeSoilCheck`, у `FlowersNavHost.kt` підключено `onNavigateToEdit`, у `PlantDetailScreen.kt` повернуто потік «Перевірити ґрунт» (`S07` → `S08`/`snooze`), мапінг `lightLevel`, «Запитати AI» без обрізання та кнопку «До списку рослин» при `plant == null`. `460/460` JVM PASS + `bundleRelease` PASS (`BUILD SUCCESSFUL`), `2/2` `D65PlantDetailScreenComposeTest` PASS (`api28_flowers`, `0 PLN`).
+- **Статус:** очікує повторної незалежної QA PR №73 та зеленого `Android CI` перед злиттям і стартом `D6.6`.
+
+### 2026-12-05 16:38 — `D6.5 / UI-05` QA Round 2 (`S16` локальне відновлення фото, дубльтап-захист, `5/5` Compose) (append-only)
+- **Виконано (`feat/d6-5-plant-detail`):** у `PlantsViewModel.kt` додано `_processingActionPlantIds` та `updatePlantPhotoLocally`; у `PlantDetailScreen.kt` `S16` «Додати нове фото» відкриває локальний chooser (Галерея/Камера без AI та втрати даних), `statusText` кешується за `(nextCheckDate, today)`. `460/460` JVM PASS, `bundleRelease` PASS, `5/5` `D65PlantDetailScreenComposeTest` PASS (`api28_flowers`, `0 PLN`).
 - **Статус:** очікує повторної незалежної QA PR №73 та зеленого `Android CI` перед злиттям і стартом `D6.6`.

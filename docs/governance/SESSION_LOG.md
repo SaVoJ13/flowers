@@ -1013,6 +1013,6 @@
 - **Гілка:** `feat/d6-4-add-edit-plant` від `main` (`c0bd4cc`).
 - **Зміни:**
   - Зафіксовано злиття `PR №71` (`c0bd4cc`, `QA Verified`, CI `47530270113` PASS).
-  - Оновлено `PlantsViewModel.kt` (`onPhotoSelectedWithoutAi`, `identifyPendingPhotoWithAi`) та `AddEditPlantScreen.kt` (`S04`, `S05`, `S15` `AiUnavailableBanner`, 0 емодзі) + `D64AddEditPlantScreenComposeTest.kt`.
-  - Пройдено `460/460` JVM, `bundleRelease`, `11/11` Compose-тестів (`D64` + `AddEditPlant` + `AddPlantUserScenario`) на `api28_flowers`.
+  - Оновлено `PlantsViewModel.kt` (`AddPlantDraft`, `onPhotoSelectedWithoutAi`, `identifyPendingPhotoWithAi`) та `AddEditPlantScreen.kt` (текст `S04`, `rememberSaveable`, `S05`, `S15` `AiUnavailableBanner`, 0 емодзі) + `D64AddEditPlantScreenComposeTest.kt`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `12/12` Compose-тестів (`3/3` `D64` + `4/4` `AddEditPlant` + `5/5` `AddPlantUserScenario`) на `api28_flowers`.
 - **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.5`; `0 PLN`.

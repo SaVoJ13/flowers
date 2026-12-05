@@ -3,15 +3,15 @@ package com.flowers.app.ui
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -32,14 +32,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import java.io.FileOutputStream
 
-@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class D64AddEditPlantScreenComposeTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
 
     private lateinit var context: Context
     private lateinit var db: FlowersDatabase
@@ -73,7 +76,7 @@ class D64AddEditPlantScreenComposeTest {
     }
 
     @Test
-    fun photoSelectedWithoutAiOfflineSavesPlantWithPhotoAndZeroAiCalls() = runComposeUiTest {
+    fun photoSelectedWithoutAiOfflineSavesPlantWithPhotoAndZeroAiCalls() {
         val repository = FlowersRepositoryImpl(
             plantDao = db.plantDao(),
             careEventDao = db.careEventDao(),
@@ -90,7 +93,7 @@ class D64AddEditPlantScreenComposeTest {
         val viewModel = PlantsViewModel(repository, imageProcessorProvider = { processor })
         var navigatedBack = false
 
-        setContent {
+        composeRule.setContent {
             FlowersTheme(darkTheme = false) {
                 AddEditPlantScreen(
                     plantId = null,
@@ -104,18 +107,22 @@ class D64AddEditPlantScreenComposeTest {
         val sourceJpeg = createDummyJpeg()
         viewModel.onPhotoSelectedWithoutAi(Uri.fromFile(sourceJpeg), context)
 
-        waitUntil(timeoutMillis = 5_000) {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
             viewModel.addPlantUiState.value is AddPlantUiState.Confirmation
         }
 
-        onNodeWithTag("identify_photo_ai_button")
+        composeRule.onNodeWithTag("identify_photo_ai_button")
             .performScrollTo()
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
-        onNodeWithText("Власна назва вазона *").performScrollTo().performTextReplacement("Офлайн Монстера")
-        onNodeWithText("Зберегти в мої рослини").performScrollTo().performClick()
+        composeRule.onNodeWithText("Власна назва вазона *")
+            .performScrollTo()
+            .performTextReplacement("Офлайн Монстера")
+        composeRule.onNodeWithText("Зберегти в мої рослини")
+            .performScrollTo()
+            .performClick()
 
-        waitUntil(timeoutMillis = 5_000) { navigatedBack }
+        composeRule.waitUntil(timeoutMillis = 5_000) { navigatedBack }
 
         runBlocking {
             val saved = repository.getAllActivePlants().first()
@@ -127,7 +134,7 @@ class D64AddEditPlantScreenComposeTest {
     }
 
     @Test
-    fun voluntaryAiClickWhenOfflineShowsS15BannerAndPreservesPhotoOnContinue() = runComposeUiTest {
+    fun voluntaryAiClickWhenOfflineShowsS15BannerAndPreservesDraftAndPhotoOnContinue() {
         val repository = FlowersRepositoryImpl(
             plantDao = db.plantDao(),
             careEventDao = db.careEventDao(),
@@ -143,7 +150,7 @@ class D64AddEditPlantScreenComposeTest {
         val processor = ImageProcessor(context, outputDirectory = testOutputDir)
         val viewModel = PlantsViewModel(repository, imageProcessorProvider = { processor })
 
-        setContent {
+        composeRule.setContent {
             FlowersTheme(darkTheme = true) {
                 AddEditPlantScreen(
                     plantId = null,
@@ -157,22 +164,77 @@ class D64AddEditPlantScreenComposeTest {
         val sourceJpeg = createDummyJpeg()
         viewModel.onPhotoSelectedWithoutAi(Uri.fromFile(sourceJpeg), context)
 
-        waitUntil(timeoutMillis = 5_000) {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
             viewModel.addPlantUiState.value is AddPlantUiState.Confirmation
         }
 
-        onNodeWithTag("identify_photo_ai_button").performScrollTo().performClick()
+        composeRule.onNodeWithText("Власна назва вазона *")
+            .performScrollTo()
+            .performTextReplacement("Моя драцена")
+        composeRule.onNodeWithTag("identify_photo_ai_button")
+            .performScrollTo()
+            .performClick()
 
-        waitUntil(timeoutMillis = 5_000) {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
             viewModel.addPlantUiState.value is AddPlantUiState.ErrorFallback
         }
 
         val continueWithoutAiText = context.getString(com.flowers.app.R.string.ai_unavailable_continue)
-        onNodeWithText(continueWithoutAiText).assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
+        composeRule.onNodeWithText(continueWithoutAiText)
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
 
-        waitUntil(timeoutMillis = 5_000) {
+        composeRule.waitUntil(timeoutMillis = 5_000) {
             viewModel.addPlantUiState.value is AddPlantUiState.Confirmation
         }
+        composeRule.onNodeWithText("Моя драцена").assertExists()
+        val confirmation = viewModel.addPlantUiState.value as AddPlantUiState.Confirmation
+        assertNotNull(confirmation.photoFile)
+        assertTrue(confirmation.photoFile!!.exists())
+    }
+
+    @Test
+    fun rotationRestoresFormDraftAndPhoto() {
+        val repository = FlowersRepositoryImpl(
+            plantDao = db.plantDao(),
+            careEventDao = db.careEventDao(),
+            catalogDao = db.catalogDao(),
+            carePodDao = db.carePodDao(),
+            context = context,
+            geminiPlantService = GeminiPlantService(
+                catalogDao = db.catalogDao(),
+                carePodDao = db.carePodDao(),
+                networkChecker = NetworkChecker { false }
+            )
+        )
+        val processor = ImageProcessor(context, outputDirectory = testOutputDir)
+        val viewModel = PlantsViewModel(repository, imageProcessorProvider = { processor })
+        val restorationTester = StateRestorationTester(composeRule)
+
+        restorationTester.setContent {
+            FlowersTheme(darkTheme = false) {
+                AddEditPlantScreen(
+                    plantId = null,
+                    viewModel = viewModel,
+                    repository = repository,
+                    onNavigateBack = {}
+                )
+            }
+        }
+
+        val sourceJpeg = createDummyJpeg()
+        viewModel.onPhotoSelectedWithoutAi(Uri.fromFile(sourceJpeg), context)
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            viewModel.addPlantUiState.value is AddPlantUiState.Confirmation
+        }
+
+        composeRule.onNodeWithText("Власна назва вазона *")
+            .performScrollTo()
+            .performTextReplacement("Повернутий Фікус")
+        restorationTester.emulateSavedInstanceStateRestore()
+
+        composeRule.onNodeWithText("Повернутий Фікус").assertExists()
         val confirmation = viewModel.addPlantUiState.value as AddPlantUiState.Confirmation
         assertNotNull(confirmation.photoFile)
         assertTrue(confirmation.photoFile!!.exists())

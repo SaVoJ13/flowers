@@ -42,6 +42,18 @@ data class PlantDetailUiState(
     val isLoading: Boolean = true
 )
 
+data class AddPlantDraft(
+    val customName: String = "",
+    val speciesName: String = "",
+    val botanicalName: String = "",
+    val roomLocation: String = "Вітальня",
+    val lightLevel: String = "INDIRECT",
+    val checkIntervalDays: Int = 7,
+    val wateringAdvice: String = "",
+    val soilType: String = "",
+    val toxicityInfo: String = "UNKNOWN"
+)
+
 /**
  * Стан майстра додавання рослини Flowers 2.0 (TASK-053).
  */
@@ -79,6 +91,12 @@ class PlantsViewModel(
 
     private var activeAnalysisJob: Job? = null
     private var pendingPhotoFile: File? = null
+    var pendingDraft: AddPlantDraft? = null
+        private set
+
+    fun updatePendingDraft(draft: AddPlantDraft) {
+        pendingDraft = draft
+    }
 
     val listUiState: StateFlow<PlantsListUiState> = combine(
         repository.getAllActivePlants(),
@@ -242,20 +260,21 @@ class PlantsViewModel(
         if (photoFile != null) {
             pendingPhotoFile = photoFile
         }
+        val draft = pendingDraft
 
         _addPlantUiState.value = AddPlantUiState.Confirmation(
             photoFile = photoFile,
             identification = PlantIdentificationResponse(
                 isPlant = true,
-                nameUk = "",
-                nameLatin = "",
+                nameUk = draft?.speciesName.orEmpty(),
+                nameLatin = draft?.botanicalName.orEmpty(),
                 confidence = "LOW",
                 description = null,
-                lightLevel = "INDIRECT",
-                defaultCheckIntervalDays = 7,
-                wateringAdvice = null,
-                soilType = null,
-                toxicityInfo = "UNKNOWN",
+                lightLevel = draft?.lightLevel ?: "INDIRECT",
+                defaultCheckIntervalDays = draft?.checkIntervalDays ?: 7,
+                wateringAdvice = draft?.wateringAdvice,
+                soilType = draft?.soilType,
+                toxicityInfo = draft?.toxicityInfo ?: "UNKNOWN",
                 alternativeSpecies = emptyList()
             ),
             isOfflineFallback = true
@@ -280,6 +299,7 @@ class PlantsViewModel(
                 }
             }
             pendingPhotoFile = null
+            pendingDraft = null
         }
         _addPlantUiState.value = AddPlantUiState.Idle
     }
@@ -364,8 +384,9 @@ class PlantsViewModel(
                         repository.updatePlant(updated)
                     }
                 }
-                // Фото закріплено за новою карткою: очищаємо посилання на тимчасовий файл
+                // Фото закріплено за новою карткою: очищаємо посилання на тимчасовий файл і чернетку
                 pendingPhotoFile = null
+                pendingDraft = null
                 _addPlantUiState.value = AddPlantUiState.Idle
                 onSaved()
             } finally {

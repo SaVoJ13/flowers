@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,11 +57,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -72,7 +73,6 @@ import com.flowers.app.data.local.entity.CatalogPlantEntity
 import com.flowers.app.data.repository.FlowersRepository
 import com.flowers.app.ui.components.AiUnavailableBanner
 import com.flowers.app.ui.components.FlowersOutlinedPillButton
-import com.flowers.app.ui.components.FlowersPrimaryPillButton
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -113,12 +113,13 @@ private fun AddPlantPhotoFlowContent(
     val context = LocalContext.current
     val addPlantState by viewModel.addPlantUiState.collectAsState()
 
-    // Налаштування тимчасового файлу для зйомки камерою
-    val cameraTempFile = remember {
+    // Налаштування тимчасового файлу для зйомки камерою (збереження шляху при повороті екрана)
+    val cameraTempPath = rememberSaveable {
         File(context.cacheDir, "camera/camera_temp_${System.currentTimeMillis()}.jpg").apply {
             parentFile?.mkdirs()
-        }
+        }.absolutePath
     }
+    val cameraTempFile = remember(cameraTempPath) { File(cameraTempPath) }
     val cameraUri = remember(cameraTempFile) {
         try {
             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", cameraTempFile)
@@ -234,6 +235,7 @@ private fun AddPlantPhotoFlowContent(
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
                                 .padding(20.dp),
                             verticalArrangement = Arrangement.Center
                         ) {
@@ -331,7 +333,7 @@ private fun AddPlantSourceSelection(
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
                 Text(
-                    text = "Сфотографуйте вашу кімнатну рослину або оберіть фото з галереї. ШІ автоматично розпізнає вид, визначить правильне освітлення та базовий інтервал огляду ґрунту.",
+                    text = "Фото зберігається локально на пристрої. Розпізнавання AI — лише за вашим бажанням.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                 )
@@ -544,23 +546,51 @@ private fun PlantConfirmationForm(
     onCancel: () -> Unit
 ) {
     val isSaving by viewModel.isSaving.collectAsState()
-    var hasSwitchedToAlternative by remember { mutableStateOf(false) }
+    var hasSwitchedToAlternative by rememberSaveable { mutableStateOf(false) }
 
-    var customName by remember {
+    val initialDraft = remember(state) { viewModel.pendingDraft }
+    var customName by rememberSaveable {
         mutableStateOf(
-            state.identification.nameUk.ifBlank { "Мій вазон" }
+            initialDraft?.customName?.takeIf { it.isNotBlank() }
+                ?: state.identification.nameUk.ifBlank { "Мій вазон" }
         )
     }
-    var speciesName by remember { mutableStateOf(state.identification.nameUk) }
-    var botanicalName by remember { mutableStateOf(state.identification.nameLatin) }
-    var roomLocation by remember { mutableStateOf("Вітальня") }
-    var lightLevel by remember { mutableStateOf(state.identification.lightLevel) }
-    var checkIntervalDays by remember {
-        mutableFloatStateOf(state.identification.defaultCheckIntervalDays.toFloat())
+    var speciesName by rememberSaveable { mutableStateOf(initialDraft?.speciesName ?: state.identification.nameUk) }
+    var botanicalName by rememberSaveable { mutableStateOf(initialDraft?.botanicalName ?: state.identification.nameLatin) }
+    var roomLocation by rememberSaveable { mutableStateOf(initialDraft?.roomLocation ?: "Вітальня") }
+    var lightLevel by rememberSaveable { mutableStateOf(initialDraft?.lightLevel ?: state.identification.lightLevel) }
+    var checkIntervalDays by rememberSaveable {
+        mutableFloatStateOf((initialDraft?.checkIntervalDays ?: state.identification.defaultCheckIntervalDays).toFloat())
     }
-    var wateringAdvice by remember { mutableStateOf(state.identification.wateringAdvice.orEmpty()) }
-    var soilType by remember { mutableStateOf(state.identification.soilType.orEmpty()) }
-    var toxicityInfo by remember { mutableStateOf(state.identification.toxicityInfo ?: "UNKNOWN") }
+    var wateringAdvice by rememberSaveable { mutableStateOf(initialDraft?.wateringAdvice ?: state.identification.wateringAdvice.orEmpty()) }
+    var soilType by rememberSaveable { mutableStateOf(initialDraft?.soilType ?: state.identification.soilType.orEmpty()) }
+    var toxicityInfo by rememberSaveable { mutableStateOf(initialDraft?.toxicityInfo ?: (state.identification.toxicityInfo ?: "UNKNOWN")) }
+
+    LaunchedEffect(
+        customName,
+        speciesName,
+        botanicalName,
+        roomLocation,
+        lightLevel,
+        checkIntervalDays,
+        wateringAdvice,
+        soilType,
+        toxicityInfo
+    ) {
+        viewModel.updatePendingDraft(
+            AddPlantDraft(
+                customName = customName,
+                speciesName = speciesName,
+                botanicalName = botanicalName,
+                roomLocation = roomLocation,
+                lightLevel = lightLevel,
+                checkIntervalDays = checkIntervalDays.toInt(),
+                wateringAdvice = wateringAdvice,
+                soilType = soilType,
+                toxicityInfo = toxicityInfo
+            )
+        )
+    }
 
     val commonRooms = listOf("Вітальня", "Спальня", "Кухня", "Балкон", "Кабінет")
 
@@ -590,7 +620,7 @@ private fun PlantConfirmationForm(
                     shape = RoundedCornerShape(999.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("identify_photo_ai_button")
                 ) {
                     Icon(
@@ -840,7 +870,7 @@ private fun PlantConfirmationForm(
             enabled = customName.isNotBlank() && !isSaving,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp),
+                .defaultMinSize(minHeight = 52.dp),
             shape = RoundedCornerShape(999.dp)
         ) {
             Text(
@@ -854,7 +884,7 @@ private fun PlantConfirmationForm(
             enabled = !isSaving,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .defaultMinSize(minHeight = 48.dp),
             shape = RoundedCornerShape(999.dp)
         ) {
             Text("Скасувати")

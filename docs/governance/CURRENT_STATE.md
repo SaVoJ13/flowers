@@ -616,5 +616,5 @@
 
 ### 2026-12-05 15:39 — `D6.4 / UI-04` (Додавання рослини без авто-AI, `S04`/`S05`/`S15`) та злиття `D6.3` PR №71 (append-only)
 - **Факт PR №71:** злито в `main` (`c0bd4cc`, `QA Verified`, CI `47530270113` PASS).
-- **Виконано (`feat/d6-4-add-edit-plant`):** у `PlantsViewModel.kt` та `AddEditPlantScreen.kt` камера/галерея обробляють фото локально без автовиклику AI (`onPhotoSelectedWithoutAi`), додано добровільну кнопку «Визначити вид через AI», офлайн-банер `S15` (`AiUnavailableBanner`), `D3`-пілюлі та `D64AddEditPlantScreenComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `11/11` Compose-тестів PASS (`api28_flowers`, `0 PLN`).
+- **Виконано (`feat/d6-4-add-edit-plant`):** у `PlantsViewModel.kt` та `AddEditPlantScreen.kt` камера/галерея обробляють фото локально без автовиклику AI (`onPhotoSelectedWithoutAi`), оновлено текст `S04`, додано добровільну кнопку «Визначити вид через AI», `AddPlantDraft` + `rememberSaveable` (збереження чернетки при повороті й `S05 → S15 → Продовжити без AI`), скролабельний офлайн-банер `S15` (`AiUnavailableBanner`), `D3`-пілюлі (`defaultMinSize`) та `D64AddEditPlantScreenComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `12/12` Compose-тестів PASS (`api28_flowers`, `0 PLN`).
 - **Статус:** очікує незалежної QA та зеленого `Android CI` перед злиттям і переходом до `D6.5`.

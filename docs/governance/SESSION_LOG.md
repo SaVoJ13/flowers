@@ -960,3 +960,11 @@
   - Згенеровано та збережено 6 нових `1179×2556` PNG (`S03`, `S04`, `S05`, `S07`, `S08`, `S15`) у `docs/design/D4_PREMIUM_SCREENS/` + `README.md`.
   - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
 - **Статус:** `D4` Партія 1 (9/20) очікує QA та `Android CI`; решта 11 екранів + 5 Dark Theme PNG чекають скидання 4-год квоти `image-generator` (`HTTP 429`); `0 PLN`.
+
+### Сесія 2026-12-05 01:28 — `D4` Партія 2 (`20/20` Light Theme екранів) та фіксація злиття PR №65
+- **Гілка:** `docs/d4-premium-screens-batch2` від `main` (`f82f1041eee822fa60a29acb2e1d2ca448ad6bfa`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №65` (`f82f1041eee822fa60a29acb2e1d2ca448ad6bfa`, CI `47416035537` PASS).
+  - Згенеровано та збережено решту **11 світлих `1179×2556` PNG** (`S09`–`S14`, `S16`–`S20`) у `docs/design/D4_PREMIUM_SCREENS/` + повний `README.md` з 20/20 SHA-256 і анотаціями.
+  - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
+- **Статус:** `20/20` Light Theme PNG очікують QA, `Android CI` та огляду Власника (`WAIT OWNER`); 5 Dark Theme PNG заблоковані квотою `image-generator` (`HTTP 429`, ~05:07 CET); код `app/` не змінювався; `0 PLN`.

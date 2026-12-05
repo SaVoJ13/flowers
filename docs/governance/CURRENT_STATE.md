@@ -582,3 +582,8 @@
 - **Факт `D3` (PR №64):** злито в `main` (`1822bde0d6650dce45b741bc60050342323a91f6`, `QA Verified`, CI `47413015643` PASS). Власник погодив старт `D4` («погоджую»). **`DESIGN-D3` — COMPLETED.**
 - **Виконано `D4` Партія 1 (`docs/d4-premium-screens`):** згенеровано й верифіковано 6 нових `1179×2556` PNG (`S03`, `S04`, `S05`, `S07`, `S08`, `S15`) + `docs/design/D4_PREMIUM_SCREENS/README.md` (разом **9/20 екранів**, `Code: NO`, `0 PLN`). Решта 11 екранів (`S09`–`S14`, `S16`–`S20`) та 5 Dark Theme PNG очікують скидання 4-год квоти `image-generator` (`HTTP 429`).
 - **Статус ризиків:** `RISK-01`, `RISK-03`, `RISK-04`, `RISK-06`, `RISK-07`, `RISK-11`, `RISK-13` — **CLOSED**; `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` — **OPEN**.
+
+### 2026-12-05 01:28 — `D4` Партія 2 (`20/20` Light Theme екранів готові) та фіксація злиття Партії 1 (PR №65, append-only)
+- **Факт PR №65:** злито в `main` (`f82f1041eee822fa60a29acb2e1d2ca448ad6bfa`, `QA Verified`, CI `47416035537` PASS).
+- **Виконано `D4` Партія 2 (`docs/d4-premium-screens-batch2`):** згенеровано, візуально перевірено та конвертовано у `1179×2556` PNG решту **11 світлих екранів** (`S09`–`S14`, `S16`–`S20`), оновлено `docs/design/D4_PREMIUM_SCREENS/README.md` з усіма 20/20 SHA-256 та анотованими нотатками (`Code: NO`, `0 PLN`). 5 Dark Theme PNG очікують скидання квоти `image-generator` (`HTTP 429`, ~05:07 CET).
+- **Статус:** **`WAIT OWNER`** для візуального огляду 20/20 екранів перед `D5 Design Freeze`; `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` — **OPEN**.

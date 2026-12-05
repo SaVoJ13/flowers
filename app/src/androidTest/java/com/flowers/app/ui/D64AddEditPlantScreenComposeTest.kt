@@ -301,7 +301,8 @@ class D64AddEditPlantScreenComposeTest {
 
         composeRule.waitUntil(timeoutMillis = 5_000) {
             val state = viewModel.addPlantUiState.value
-            state is AddPlantUiState.Confirmation && !state.isOfflineFallback
+            state is AddPlantUiState.Confirmation &&
+                state.identification.nameUk == "Монстера деліціоза"
         }
 
         composeRule.onNodeWithText("Висока впевненість ШІ").performScrollTo().assertIsDisplayed()

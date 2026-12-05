@@ -86,7 +86,7 @@ class D67SettingsAndBackupComposeTest {
             }
         }
 
-        onNodeWithText("Захищено Firebase App Check").performScrollTo().assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.settings_app_check_protected)).performScrollTo().assertIsDisplayed()
         onAllNodesWithText("✅", substring = true).assertCountEquals(0)
         onNodeWithTag("switch_notifications_enabled").performScrollTo().assertIsDisplayed()
         onNodeWithTag("btn_create_backup")

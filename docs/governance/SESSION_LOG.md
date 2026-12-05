@@ -1097,3 +1097,21 @@
   - `D61ThemeAndSharedComponentsComposeTest.kt`: `flowersThemeDefaultsToLightTheme` під `UI_MODE_NIGHT_YES`.
   - `460/460` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `7/7` (`D61` + `D62`) Compose PASS; встановлено на S24 Ultra.
 - **Статус:** очікує повторної незалежної QA PR №76, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 23:07 — `D7` 5-мовна міграція та `D7_RELEASE_READINESS.md` (`feat/d7-l10n-strings`)
+- **Гілка:** `feat/d7-l10n-strings` від `main` (`14d1f99`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №76` (`14d1f99`, `QA Verified`, CI `47573774361` PASS).
+  - Винесено 15 нових UI-рядків `D6` у 5 `strings.xml` (`uk`, `en`, `de`, `es`, `ru`), підключено `stringResource(...)` у `TodayScreen.kt`, `PlantsListScreen.kt`, `PlantDetailScreen.kt`, `SettingsScreen.kt`, оновлено `D62`/`D63`/`D65`/`D67` тести.
+  - Створено `docs/design/D7_RELEASE_READINESS.md`.
+  - Пройдено `460/460` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `31/31` `D61`–`D67` Compose PASS (`api28_flowers`, `0 PLN`).
+- **Статус:** очікує QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 23:25 — `D7` QA-виправлення Round 1/2 (`PR #77`, після `037ff8f`)
+- **Гілка:** `feat/d7-l10n-strings`.
+- **Зміни:**
+  - Додано короткий ключ `plant_detail_ask_ai` у 5 `strings.xml` та підключено у `PlantDetailScreen.kt:638`; `PlantsListScreen.kt:338` переведено на `R.string.photo_missing_placeholder`.
+  - Оновлено `D63`/`D64` (усунуто race condition)/`D65` та додано `D7LocaleSmokeComposeTest.kt` (`5` окремих `@Test` для `uk`/`en`/`de`/`es`/`ru` на `393.dp` із перевіркою `>= 48.dp`).
+  - Оновлено `docs/design/D7_RELEASE_READINESS.md` (точний перелік 16 нових ключів + `photo_missing_placeholder`, чесний baseline залишкових рядків/`Locale("uk")`, розділення D7 vs D6.6/D6.7 тестів, точна назва `D61ThemeAndSharedComponentsComposeTest` та статус `S24 Ultra`).
+  - Пройдено `460/460` JVM PASS (`testDebugUnitTest`), `bundleRelease` PASS, `assembleDebug` PASS, `36/36` Compose PASS (`api28_flowers`); оновлений `app-debug.apk` встановлено поверх на `RZCX326349A` (`adb install -r`).
+- **Статус:** очікує `QA Verified` PR #77, зеленого `Android CI` та злиття в `main`; `0 PLN`.

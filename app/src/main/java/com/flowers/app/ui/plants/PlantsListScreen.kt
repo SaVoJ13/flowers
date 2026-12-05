@@ -2,6 +2,8 @@ package com.flowers.app.ui.plants
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.res.stringResource
+import com.flowers.app.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -287,16 +289,17 @@ fun PlantGridCard(
     }
     val hasBrokenPhoto = !plant.photoUri.isNullOrBlank() && resolvedModel == null
 
-    val statusText = remember(plant.nextCheckDate) {
-        val zone = ZoneId.systemDefault()
-        val today = LocalDate.now(zone)
+    val todayCheckLabel = stringResource(R.string.plants_status_check_today)
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    val diffDays = remember(plant.nextCheckDate, today) {
         val targetDate = Instant.ofEpochMilli(plant.nextCheckDate).atZone(zone).toLocalDate()
-        val diffDays = ChronoUnit.DAYS.between(today, targetDate)
-        if (diffDays <= 0L) {
-            "Сьогодні перевірка"
-        } else {
-            "Через $diffDays дн."
-        }
+        ChronoUnit.DAYS.between(today, targetDate)
+    }
+    val statusText = if (diffDays <= 0L) {
+        todayCheckLabel
+    } else {
+        stringResource(R.string.plants_status_check_in_days, diffDays.toInt())
     }
 
     FlowersSurfaceCard(
@@ -332,7 +335,7 @@ fun PlantGridCard(
                 ) {
                     Icon(
                         imageVector = if (hasBrokenPhoto) Icons.Default.BrokenImage else Icons.Default.Eco,
-                        contentDescription = if (hasBrokenPhoto) "Фото недоступне" else null,
+                        contentDescription = if (hasBrokenPhoto) stringResource(R.string.photo_missing_placeholder) else null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(32.dp)
                     )
@@ -397,9 +400,9 @@ private fun EmptyPlantsState(
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = when {
-                        hasSearch -> "Нічого не знайдено"
+                        hasSearch -> stringResource(R.string.plants_search_empty_title)
                         isFiltered -> "У категорії «$selectedRoom» рослин не знайдено"
-                        else -> "У вас ще немає рослин"
+                        else -> stringResource(R.string.empty_plants_title)
                     },
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -418,7 +421,11 @@ private fun EmptyPlantsState(
                 )
                 Spacer(modifier = Modifier.height(20.dp))
                 FlowersPrimaryPillButton(
-                    text = if (isFiltered) "Показати всі рослини" else "+ Додати першу рослину",
+                    text = if (isFiltered) {
+                        stringResource(R.string.plants_search_show_all)
+                    } else {
+                        stringResource(R.string.empty_plants_add_first)
+                    },
                     onClick = if (isFiltered) onResetFiltersClicked else onAddPlantClicked,
                     modifier = Modifier.fillMaxWidth()
                 )

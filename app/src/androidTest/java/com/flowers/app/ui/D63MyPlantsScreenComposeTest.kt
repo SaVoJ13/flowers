@@ -21,6 +21,8 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.flowers.app.R
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.ui.plants.PlantsListContent
 import com.flowers.app.ui.theme.FlowersTheme
@@ -64,8 +66,9 @@ class D63MyPlantsScreenComposeTest {
             }
         }
 
-        onNodeWithText("У вас ще немає рослин").assertIsDisplayed()
-        onNodeWithText("+ Додати першу рослину").assertHeightIsAtLeast(48.dp).performClick()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        onNodeWithText(context.getString(R.string.empty_plants_title)).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.empty_plants_add_first)).assertHeightIsAtLeast(48.dp).performClick()
         assertTrue(addClicked)
     }
 
@@ -88,10 +91,11 @@ class D63MyPlantsScreenComposeTest {
             }
         }
 
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         onNodeWithText("5 рослин").assertIsDisplayed()
-        onNodeWithContentDescription("Фото недоступне").assertIsDisplayed()
-        onNodeWithText("Вітальня • Сьогодні перевірка").assertIsDisplayed()
-        onAllNodesWithText("Спальня • Через 3 дн.")[0].assertIsDisplayed()
+        onNodeWithContentDescription(context.getString(R.string.photo_missing_placeholder)).assertIsDisplayed()
+        onNodeWithText("Вітальня • ${context.getString(R.string.plants_status_check_today)}").assertIsDisplayed()
+        onAllNodesWithText("Спальня • ${context.getString(R.string.plants_status_check_in_days, 3)}")[0].assertIsDisplayed()
         onNodeWithTag("plant_card_1").assertIsDisplayed().performClick()
         assertEquals(1L, clickedPlantId)
 
@@ -102,8 +106,8 @@ class D63MyPlantsScreenComposeTest {
         onNodeWithText("1 рослина").assertIsDisplayed()
 
         onNodeWithTag("plants_search_input").performTextInput("Неіснуюча")
-        onNodeWithText("Нічого не знайдено").assertIsDisplayed()
-        onNodeWithText("Показати всі рослини").performClick()
+        onNodeWithText(context.getString(R.string.plants_search_empty_title)).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.plants_search_show_all)).performClick()
         onNodeWithText("5 рослин").assertIsDisplayed()
     }
 

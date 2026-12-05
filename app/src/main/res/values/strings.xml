@@ -121,4 +121,20 @@
     <string name="photo_missing_placeholder">Фото недоступне</string>
     <string name="photo_missing_add_action">Додати нове фото</string>
     <string name="ai_unavailable_continue">Продовжити без AI</string>
+    <string name="today_due_action_check_soil">Перевірити ґрунт</string>
+    <string name="today_due_action_still_moist">Ще вологий</string>
+    <string name="empty_plants_title">У вас ще немає рослин</string>
+    <string name="empty_plants_add_first">+ Додати першу рослину</string>
+    <string name="plants_search_empty_title">Нічого не знайдено</string>
+    <string name="plants_search_show_all">Показати всі рослини</string>
+    <string name="plants_status_check_today">Сьогодні перевірка</string>
+    <string name="plants_status_check_in_days">Через %1$d дн.</string>
+    <string name="light_level_direct">Пряме сонце</string>
+    <string name="light_level_shade">Тінь</string>
+    <string name="light_level_indirect">Розсіяне світло</string>
+    <string name="plant_detail_update_photo_title">Оновити фото</string>
+    <string name="plant_detail_update_photo_body">Оберіть нове фото з галереї або зробіть знімок. Дані рослини та історія догляду збережуться.</string>
+    <string name="plant_detail_back_to_plants">До списку рослин</string>
+    <string name="settings_app_check_protected">Захищено Firebase App Check</string>
+    <string name="plant_detail_ask_ai">Запитати AI</string>
 </resources>

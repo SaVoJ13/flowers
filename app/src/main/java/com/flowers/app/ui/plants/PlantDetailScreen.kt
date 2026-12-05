@@ -129,8 +129,11 @@ fun PlantDetailScreen(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
         val path = cameraTempPath
+        cameraTempPath = null
         if (success && !path.isNullOrBlank()) {
             viewModel.updatePlantPhotoLocally(plantId, Uri.fromFile(File(path)), context)
+        } else if (!path.isNullOrBlank()) {
+            File(path).delete()
         }
     }
 
@@ -295,7 +298,8 @@ fun PlantDetailScreen(
                 OutlinedButton(
                     onClick = {
                         showPhotoPickerDialog = false
-                        val tempFile = File(context.cacheDir, "detail_camera_${System.currentTimeMillis()}.jpg")
+                        val cameraDir = File(context.cacheDir, "camera").apply { mkdirs() }
+                        val tempFile = File(cameraDir, "detail_camera_${System.currentTimeMillis()}.jpg")
                         cameraTempPath = tempFile.absolutePath
                         val uri = try {
                             FileProvider.getUriForFile(

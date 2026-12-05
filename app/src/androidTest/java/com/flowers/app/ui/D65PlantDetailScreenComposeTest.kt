@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
@@ -368,7 +369,18 @@ class D65PlantDetailScreenComposeTest {
                 onNodeWithText("Зробити фото").assertIsDisplayed()
 
                 val newJpeg = createDummyJpegInFilesDir(context)
+                val cameraProbe = File(
+                    File(context.cacheDir, "camera").apply { mkdirs() },
+                    "detail_camera_probe_${System.currentTimeMillis()}.jpg"
+                )
                 try {
+                    val cameraUri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        cameraProbe
+                    )
+                    assertNotNull(cameraUri)
+
                     runOnIdle {
                         viewModel.updatePlantPhotoLocally(plantId, Uri.fromFile(newJpeg), context)
                     }
@@ -381,8 +393,16 @@ class D65PlantDetailScreenComposeTest {
                     assertEquals("Кухня", updated.roomLocation)
                     val events = runBlocking { repository.getEventsForPlant(plantId).first() }
                     assertEquals(1, events.size)
+
+                    val missingPhotoText = context.getString(R.string.photo_missing_placeholder)
+                    waitUntil(timeoutMillis = 5000L) {
+                        onAllNodesWithText(missingPhotoText).fetchSemanticsNodes().isEmpty()
+                    }
+                    onAllNodesWithText(missingPhotoText).assertCountEquals(0)
+                    updated.photoUri?.let { File(it).delete() }
                 } finally {
                     newJpeg.delete()
+                    cameraProbe.delete()
                 }
             } finally {
                 runOnIdle { store.clear() }

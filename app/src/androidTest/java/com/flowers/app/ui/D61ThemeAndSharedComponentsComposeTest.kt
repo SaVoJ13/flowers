@@ -139,4 +139,16 @@ class D61ThemeAndSharedComponentsComposeTest {
         assertTrue(addPhotoClicked)
         assertTrue(continueWithoutAiClicked)
     }
+
+    @Test
+    fun flowersThemeDefaultsToLightTheme() = runComposeUiTest {
+        var isLightBackground = false
+        setContent {
+            FlowersTheme {
+                val bg = androidx.compose.material3.MaterialTheme.colorScheme.background
+                isLightBackground = (bg.red + bg.green + bg.blue) / 3f > 0.5f
+            }
+        }
+        assertTrue(isLightBackground)
+    }
 }

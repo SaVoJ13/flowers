@@ -13,7 +13,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val app = application as FlowersApplication
         setContent {
-            FlowersTheme {
+            FlowersTheme(darkTheme = false) {
                 FlowersApp(application = app)
             }
         }

@@ -644,3 +644,12 @@
 ### 2026-12-05 17:42 — `D6.6 / UI-06` QA Round 2 (`ChatViewModel` `S15`, прибрано `Snackbar`-дубль, `44/44` Compose PASS) (append-only)
 - **Виконано (`feat/d6-6-diagnosis-chat`, PR №74, після `5173813`):** у `PlantChatScreen.kt` прибрано дублюючий `LaunchedEffect`/`showSnackbar` (банер `S15` лишається до кліку користувача); у `ChatViewModel.kt` `Offline`/`RateLimited` виставляють `uiState.errorMessage`; у `PlantDiagnosisScreen.kt` додано `weight(1f)` на `"Ймовірна причина:"` (`S10`); у `D66DiagnosisAndChatComposeTest.kt` додано end-to-end тест офлайн-чату (`6/6`). `460/460` JVM PASS, `bundleRelease` PASS, `6/6` `D66` + `6/6` `PhotoDiagnosis` + `32/32` `PlantChat` (`44/44` Compose PASS на `api28_flowers`, `0 PLN`).
 - **Статус:** очікує фінальної незалежної QA PR №74 та зеленого `Android CI` перед злиттям і стартом `D6.7`.
+
+### 2026-12-05 17:52 — `D6.7 / UI-07` (Налаштування, Бекап, Safe Mode: `S12`–`S14`, `S17`–`S20`) та злиття `D6.6` PR №74 (append-only)
+- **Факт PR №74:** злито в `main` (`d259aa4`, `QA Verified`, CI `47543547930` PASS).
+- **Виконано (`feat/d6-7-settings-backup-safemode`):** у `SettingsScreen.kt` прибрано `✅`, картки `20.dp`, кнопки `999.dp`/`48.dp+`; у `BackupDialogs.kt` діалоги `24.dp`, картки `16.dp`, кнопки `999.dp`/`48.dp+` (збережено всі `PR #55`/`#58` контракти); у `StartupRecoveryAndSafeModeScreens.kt` картки `20.dp`, кнопки `999.dp`/`48.dp+`; додано `D67SettingsAndBackupComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `20/20` Compose PASS (`D67` + `BackupAndSafeMode` + `SettingsScreen` на `api28_flowers`, `0 PLN`).
+- **Статус:** очікує незалежної QA та зеленого `Android CI` перед злиттям в `main` і фінальним звітом по `D6`.
+
+### 2026-12-05 18:07 — `D6.7 / UI-07` QA-виправлення (кнопки `BackupDialogs`, темні рамки `outlineVariant`, `weight(1f)`, `6/6` `D67`) (append-only)
+- **Виконано (`feat/d6-7-settings-backup-safemode`, PR №75, після `ebbe66a`):** у `BackupDialogs.kt` оновлено `btn_submit_restore_password` та `dismissButton` до `999.dp`/`48.dp+`; у `SettingsScreen.kt` і `StartupRecoveryAndSafeModeScreens.kt` додано темні рамки `outlineVariant` (`0.dp` elevation у Dark Theme) і `weight(1f)` у картці сповіщень; `D67SettingsAndBackupComposeTest.kt` розширено до `6/6` (`320dp`/`1.6f` Dark для `S12`/`S13`/`S14`/`S18`/`S20`). `460/460` JVM PASS, `bundleRelease` PASS, `6/6` `D67` + `16/16` `BackupAndSafeMode`/`SettingsScreen` (`22/22` Compose PASS на `api28_flowers`, `0 PLN`).
+- **Статус:** очікує фінальної незалежної QA PR №75 та зеленого `Android CI` перед злиттям в `main`.

@@ -1064,3 +1064,19 @@
   - `PlantDiagnosisScreen.kt`: `weight(1f)` на `"Ймовірна причина:"` (`S10`).
   - `D66DiagnosisAndChatComposeTest.kt`: `6/6` PASS (`S10` `320dp`/`1.6f`, end-to-end офлайн-чат `S15`); також прогнано `6/6` `PhotoDiagnosisComposeTest` + `32/32` `PlantChatComposeTest` (`44/44` Compose PASS), `460/460` JVM PASS, `bundleRelease` PASS.
 - **Статус:** очікує фінальної незалежної QA PR №74, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 17:52 — `D6.7 / UI-07` (`Settings` + `Backup` + `SafeMode`: `S12`–`S14`, `S17`–`S20`) та злиття PR №74
+- **Гілка:** `feat/d6-7-settings-backup-safemode` від `main` (`d259aa4`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №74` (`d259aa4`, `QA Verified`, CI `47543547930` PASS).
+  - Оновлено `SettingsScreen.kt` (0 `✅`, картки `20.dp`, кнопки `999.dp`/`48.dp+`), `BackupDialogs.kt` (діалоги `24.dp`, картки `16.dp`, кнопки `999.dp`/`48.dp+`, збережено `PR #55`/`#58`), `StartupRecoveryAndSafeModeScreens.kt` (картки `20.dp`, кнопки `999.dp`/`48.dp+`) + `D67SettingsAndBackupComposeTest.kt`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `20/20` Compose PASS (`4/4` `D67` + `BackupAndSafeMode` + `SettingsScreen` на `api28_flowers`).
+- **Статус:** очікує QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 18:07 — `D6.7 / UI-07` QA-виправлення (`PR №75`, після `ebbe66a`)
+- **Гілка:** `feat/d6-7-settings-backup-safemode`.
+- **Зміни:**
+  - `BackupDialogs.kt`: `btn_submit_restore_password` і `dismissButton` оновлено до `999.dp` + `48.dp+`.
+  - `SettingsScreen.kt` та `StartupRecoveryAndSafeModeScreens.kt`: додано `weight(1f)` у сповіщеннях і темні рамки `outlineVariant` (`0.dp` elevation у Dark Theme).
+  - `D67SettingsAndBackupComposeTest.kt`: `6/6` PASS (`S12`/`S13`/`S14`/`S18`/`S20` на `320dp`/`1.6f` Dark) + `16/16` `BackupAndSafeMode`/`SettingsScreen` (`22/22` Compose PASS), `460/460` JVM PASS, `bundleRelease` PASS.
+- **Статус:** очікує фінальної незалежної QA PR №75, `Android CI` та злиття в `main`; `0 PLN`.

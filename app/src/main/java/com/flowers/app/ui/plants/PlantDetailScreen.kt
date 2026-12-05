@@ -204,7 +204,7 @@ fun PlantDetailScreen(
                     Text("Рослину не знайдено", style = MaterialTheme.typography.titleLarge)
                     Spacer(modifier = Modifier.height(16.dp))
                     FlowersPrimaryPillButton(
-                        text = "До списку рослин",
+                        text = stringResource(R.string.plant_detail_back_to_plants),
                         onClick = onNavigateBack
                     )
                 }
@@ -276,9 +276,9 @@ fun PlantDetailScreen(
         AlertDialog(
             onDismissRequest = { showPhotoPickerDialog = false },
             shape = RoundedCornerShape(24.dp),
-            title = { Text("Оновити фото") },
+            title = { Text(stringResource(R.string.plant_detail_update_photo_title)) },
             text = {
-                Text("Оберіть нове фото з галереї або зробіть знімок. Дані рослини та історія догляду збережуться.")
+                Text(stringResource(R.string.plant_detail_update_photo_body))
             },
             confirmButton = {
                 Button(
@@ -291,7 +291,7 @@ fun PlantDetailScreen(
                     shape = PillShape,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
-                    Text("Обрати з галереї")
+                    Text(stringResource(R.string.chat_choose_gallery))
                 }
             },
             dismissButton = {
@@ -317,7 +317,7 @@ fun PlantDetailScreen(
                     shape = PillShape,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
-                    Text("Зробити фото")
+                    Text(stringResource(R.string.chat_take_photo))
                 }
             }
         )
@@ -480,9 +480,9 @@ fun PlantDetailContent(
                         )
                     }
                     val lightLabel = when (plant.lightLevel.uppercase(Locale.ROOT)) {
-                        "DIRECT" -> "Пряме сонце"
-                        "SHADE" -> "Тінь"
-                        "INDIRECT" -> "Розсіяне світло"
+                        "DIRECT" -> stringResource(R.string.light_level_direct)
+                        "SHADE" -> stringResource(R.string.light_level_shade)
+                        "INDIRECT" -> stringResource(R.string.light_level_indirect)
                         else -> plant.lightLevel
                     }
                     Spacer(modifier = Modifier.height(6.dp))
@@ -515,7 +515,7 @@ fun PlantDetailContent(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 FlowersPrimaryPillButton(
-                    text = "Перевірити ґрунт",
+                    text = stringResource(R.string.today_due_action_check_soil),
                     onClick = onCheckSoilClick,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -635,7 +635,7 @@ private fun AskAiPillButton(onClick: () -> Unit, modifier: Modifier = Modifier) 
         Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(6.dp))
         Text(
-            text = "Запитати AI",
+            text = stringResource(R.string.chat_action_ask_ai),
             maxLines = 1,
             softWrap = false
         )

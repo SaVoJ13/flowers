@@ -16,6 +16,8 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.flowers.app.R
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.ui.theme.FlowersTheme
 import com.flowers.app.ui.today.DuePlantCard
@@ -66,11 +68,12 @@ class D62TodayScreenComposeTest {
             }
         }
 
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         onNodeWithText("Монстера деліціоза").assertIsDisplayed()
         onNodeWithTag("water_button_1").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         onNodeWithTag("snooze_button_1").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        onNodeWithText("Перевірити ґрунт").assertIsDisplayed().performClick()
-        onNodeWithText("Ще вологий").assertIsDisplayed().performClick()
+        onNodeWithText(context.getString(R.string.today_due_action_check_soil)).assertIsDisplayed().performClick()
+        onNodeWithText(context.getString(R.string.today_due_action_still_moist)).assertIsDisplayed().performClick()
 
         assertTrue(checkSoilClicked)
         assertTrue(snoozeClicked)
@@ -104,10 +107,11 @@ class D62TodayScreenComposeTest {
             }
         }
 
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         onNodeWithTag("water_button_1").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         onNodeWithTag("snooze_button_1").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        onNodeWithText("Перевірити ґрунт").assertIsDisplayed()
-        onNodeWithText("Ще вологий").assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.today_due_action_check_soil)).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.today_due_action_still_moist)).assertIsDisplayed()
     }
 
     @Test
@@ -118,8 +122,9 @@ class D62TodayScreenComposeTest {
                 EmptyTodayCard(hasAnyPlants = false, onAddPlantClicked = { addClicked = true })
             }
         }
-        onNodeWithText("У вас ще немає рослин").assertIsDisplayed()
-        onNodeWithText("+ Додати першу рослину").assertIsDisplayed().performClick()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        onNodeWithText(context.getString(R.string.empty_plants_title)).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.empty_plants_add_first)).assertIsDisplayed().performClick()
         assertTrue(addClicked)
     }
 

@@ -121,4 +121,19 @@
     <string name="photo_missing_placeholder">Photo unavailable</string>
     <string name="photo_missing_add_action">Add new photo</string>
     <string name="ai_unavailable_continue">Continue without AI</string>
+    <string name="today_due_action_check_soil">Check soil</string>
+    <string name="today_due_action_still_moist">Still moist</string>
+    <string name="empty_plants_title">You have no plants yet</string>
+    <string name="empty_plants_add_first">+ Add first plant</string>
+    <string name="plants_search_empty_title">Nothing found</string>
+    <string name="plants_search_show_all">Show all plants</string>
+    <string name="plants_status_check_today">Check today</string>
+    <string name="plants_status_check_in_days">In %1$d d.</string>
+    <string name="light_level_direct">Direct sun</string>
+    <string name="light_level_shade">Shade</string>
+    <string name="light_level_indirect">Indirect light</string>
+    <string name="plant_detail_update_photo_title">Update photo</string>
+    <string name="plant_detail_update_photo_body">Choose a new photo from gallery or take one. Plant details and care history will be preserved.</string>
+    <string name="plant_detail_back_to_plants">Back to plants</string>
+    <string name="settings_app_check_protected">Protected by Firebase App Check</string>
 </resources>

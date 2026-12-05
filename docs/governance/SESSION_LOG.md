@@ -1097,3 +1097,12 @@
   - `D61ThemeAndSharedComponentsComposeTest.kt`: `flowersThemeDefaultsToLightTheme` під `UI_MODE_NIGHT_YES`.
   - `460/460` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `7/7` (`D61` + `D62`) Compose PASS; встановлено на S24 Ultra.
 - **Статус:** очікує повторної незалежної QA PR №76, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 23:07 — `D7` 5-мовна міграція та `D7_RELEASE_READINESS.md` (`feat/d7-l10n-strings`)
+- **Гілка:** `feat/d7-l10n-strings` від `main` (`14d1f99`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №76` (`14d1f99`, `QA Verified`, CI `47573774361` PASS).
+  - Винесено 15 нових UI-рядків `D6` у 5 `strings.xml` (`uk`, `en`, `de`, `es`, `ru`), підключено `stringResource(...)` у `TodayScreen.kt`, `PlantsListScreen.kt`, `PlantDetailScreen.kt`, `SettingsScreen.kt`, оновлено `D62`/`D63`/`D65`/`D67` тести.
+  - Створено `docs/design/D7_RELEASE_READINESS.md`.
+  - Пройдено `460/460` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `31/31` `D61`–`D67` Compose PASS (`api28_flowers`, `0 PLN`).
+- **Статус:** очікує QA, `Android CI` та злиття в `main`; `0 PLN`.

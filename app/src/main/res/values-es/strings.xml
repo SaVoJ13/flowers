@@ -121,4 +121,19 @@
     <string name="photo_missing_placeholder">Foto no disponible</string>
     <string name="photo_missing_add_action">Añadir nueva foto</string>
     <string name="ai_unavailable_continue">Continuar sin IA</string>
+    <string name="today_due_action_check_soil">Comprobar tierra</string>
+    <string name="today_due_action_still_moist">Aún húmeda</string>
+    <string name="empty_plants_title">Aún no tienes plantas</string>
+    <string name="empty_plants_add_first">+ Añadir primera planta</string>
+    <string name="plants_search_empty_title">No se encontró nada</string>
+    <string name="plants_search_show_all">Mostrar todas las plantas</string>
+    <string name="plants_status_check_today">Revisar hoy</string>
+    <string name="plants_status_check_in_days">En %1$d d.</string>
+    <string name="light_level_direct">Sol directo</string>
+    <string name="light_level_shade">Sombra</string>
+    <string name="light_level_indirect">Luz indirecta</string>
+    <string name="plant_detail_update_photo_title">Actualizar foto</string>
+    <string name="plant_detail_update_photo_body">Elige una nueva foto de la galería o haz una foto. Los datos y el historial de cuidados se conservarán.</string>
+    <string name="plant_detail_back_to_plants">Volver a plantas</string>
+    <string name="settings_app_check_protected">Protegido por Firebase App Check</string>
 </resources>

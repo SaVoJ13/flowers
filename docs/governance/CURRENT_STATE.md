@@ -663,3 +663,8 @@
 ### 2026-12-05 22:53 — `ADR-025` QA-виправлення PR №76 (прибрано `isSystemInDarkTheme()` у картках, `SystemBarStyle.light`, `UI_MODE_NIGHT_YES` тест) (append-only)
 - **Виконано (`fix/force-light-theme`, PR №76, після `a384b78`):** у `FlowersSharedComponents.kt` (`FlowersSurfaceCard`) та `TodayScreen.kt` (`UpcomingPlantCard`) замінено `isSystemInDarkTheme()` на `MaterialTheme.colorScheme.surface.luminance() < 0.5f`; у `MainActivity.kt` додано `SystemBarStyle.light(...)`; у `D61ThemeAndSharedComponentsComposeTest.kt` `flowersThemeDefaultsToLightTheme` перевіряє `FlowersTheme` і `FlowersSurfaceCard` під `UI_MODE_NIGHT_YES`. `460/460` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `7/7` (`D61` + `D62`) Compose PASS (`api28_flowers`, `0 PLN`); оновлена збірка встановлена на S24 Ultra.
 - **Статус:** очікує повторної незалежної QA PR №76 та зеленого `Android CI` перед злиттям в `main`.
+
+### 2026-12-05 23:07 — `D7` 5-мовна міграція `D6`-рядків та `D7_RELEASE_READINESS.md` (append-only)
+- **Факт PR №76:** злито в `main` (`14d1f99`, `QA Verified`, CI `47573774361` PASS).
+- **Виконано (`feat/d7-l10n-strings`):** винесено 15 нових UI-рядків `D6` у 5 `strings.xml` (`uk`, `en`, `de`, `es`, `ru`), підключено `stringResource(...)` у `TodayScreen.kt`, `PlantsListScreen.kt`, `PlantDetailScreen.kt`, `SettingsScreen.kt`, оновлено `D62`/`D63`/`D65`/`D67` тести, створено `docs/design/D7_RELEASE_READINESS.md`. `460/460` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `31/31` `D61`–`D67` Compose PASS (`api28_flowers`, `0 PLN`).
+- **Статус:** очікує незалежної QA PR `D7`, зеленого `Android CI`, злиття в `main` і `OWNER ACCEPTED` для `D8`.

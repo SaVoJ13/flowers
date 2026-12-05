@@ -161,7 +161,7 @@ fun SettingsScreen(
                         Column {
                             Text("ШІ-генератор догляду", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text(
-                                text = "Захищено Firebase App Check",
+                                text = stringResource(R.string.settings_app_check_protected),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary
                             )

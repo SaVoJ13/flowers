@@ -335,7 +335,7 @@ fun PlantGridCard(
                 ) {
                     Icon(
                         imageVector = if (hasBrokenPhoto) Icons.Default.BrokenImage else Icons.Default.Eco,
-                        contentDescription = if (hasBrokenPhoto) "Фото недоступне" else null,
+                        contentDescription = if (hasBrokenPhoto) stringResource(R.string.photo_missing_placeholder) else null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(32.dp)
                     )

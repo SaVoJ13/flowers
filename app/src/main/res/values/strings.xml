@@ -136,4 +136,5 @@
     <string name="plant_detail_update_photo_body">Оберіть нове фото з галереї або зробіть знімок. Дані рослини та історія догляду збережуться.</string>
     <string name="plant_detail_back_to_plants">До списку рослин</string>
     <string name="settings_app_check_protected">Захищено Firebase App Check</string>
+    <string name="plant_detail_ask_ai">Запитати AI</string>
 </resources>

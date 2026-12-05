@@ -136,4 +136,5 @@
     <string name="plant_detail_update_photo_body">Wähle ein neues Foto aus der Galerie oder mache ein Foto. Pflanzendaten und Pflegeverlauf bleiben erhalten.</string>
     <string name="plant_detail_back_to_plants">Zur Pflanzenliste</string>
     <string name="settings_app_check_protected">Geschützt durch Firebase App Check</string>
+    <string name="plant_detail_ask_ai">KI fragen</string>
 </resources>

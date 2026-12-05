@@ -136,4 +136,5 @@
     <string name="plant_detail_update_photo_body">Choose a new photo from gallery or take one. Plant details and care history will be preserved.</string>
     <string name="plant_detail_back_to_plants">Back to plants</string>
     <string name="settings_app_check_protected">Protected by Firebase App Check</string>
+    <string name="plant_detail_ask_ai">Ask AI</string>
 </resources>

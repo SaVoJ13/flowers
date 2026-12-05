@@ -115,7 +115,7 @@ class D65PlantDetailScreenComposeTest {
         onNodeWithText("Вітальня • ${context.getString(R.string.light_level_indirect)} • Кожні 14 дн.").performScrollTo().assertIsDisplayed()
         onNodeWithText(context.getString(R.string.today_due_action_check_soil)).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
         onNodeWithTag("btn_ask_ai_chat").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
-        onNodeWithText(context.getString(R.string.chat_action_ask_ai)).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.plant_detail_ask_ai)).assertIsDisplayed()
 
         onNodeWithTag("plant_detail_list").performScrollToNode(hasText("Історія догляду (2)"))
         onNodeWithText("Історія догляду (2)").assertIsDisplayed()
@@ -176,7 +176,7 @@ class D65PlantDetailScreenComposeTest {
             onNodeWithText("Вітальня • ${context.getString(R.string.light_level_shade)} • Кожні 7 дн.").assertIsDisplayed()
             onNodeWithText(context.getString(R.string.today_due_action_check_soil)).assertIsDisplayed()
             onNodeWithText("Діагностика").assertIsDisplayed().performClick()
-            onNodeWithText(context.getString(R.string.chat_action_ask_ai)).assertIsDisplayed()
+            onNodeWithText(context.getString(R.string.plant_detail_ask_ai)).assertIsDisplayed()
             assertTrue(diagnosisClicked)
         } finally {
             photoFile.delete()

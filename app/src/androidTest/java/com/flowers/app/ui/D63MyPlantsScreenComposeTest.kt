@@ -93,7 +93,7 @@ class D63MyPlantsScreenComposeTest {
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         onNodeWithText("5 рослин").assertIsDisplayed()
-        onNodeWithContentDescription("Фото недоступне").assertIsDisplayed()
+        onNodeWithContentDescription(context.getString(R.string.photo_missing_placeholder)).assertIsDisplayed()
         onNodeWithText("Вітальня • ${context.getString(R.string.plants_status_check_today)}").assertIsDisplayed()
         onAllNodesWithText("Спальня • ${context.getString(R.string.plants_status_check_in_days, 3)}")[0].assertIsDisplayed()
         onNodeWithTag("plant_card_1").assertIsDisplayed().performClick()

@@ -655,3 +655,10 @@
 - **Докази (після фінальної правки):** `460/460` JVM PASS (`0` failed, `0` skipped), `bundleRelease` PASS, `assembleDebug` PASS, `31/31` `D61`–`D67` Compose PASS (`26/26` у `D61`–`D64`+`D66`–`D67`, `5/5` у `D65` після `chat_action_ask_ai`), `0 PLN`.
 - **Стан кроку:** `D7` очікує незалежної QA PR, зеленого `Android CI`, злиття в `main` та `OWNER ACCEPTED` для переходу до `D8`.
 - **Наступний ОДИН крок:** незалежна QA PR `D7`, зелений `Android CI`, злиття в `main` і запит `OWNER ACCEPTED` для `D8`.
+
+### 2026-12-05 — D7 (QA Round 1 fixes + повна перевірка перед повторним QA)
+- **Previous HEAD:** `037ff8f` (`feat/d7-l10n-strings`, PR #77)
+- **Змінені файли:** `app/src/main/res/values{,-en,-de,-es,-ru}/strings.xml` (+`plant_detail_ask_ai`), `PlantDetailScreen.kt`, `PlantsListScreen.kt`, `D63MyPlantsScreenComposeTest.kt`, `D64AddEditPlantScreenComposeTest.kt`, `D65PlantDetailScreenComposeTest.kt`, `D7LocaleSmokeComposeTest.kt`, `docs/design/D7_RELEASE_READINESS.md`.
+- **Перевірка:** `460/460` JVM (`testDebugUnitTest`), `bundleRelease` PASS, `assembleDebug` PASS, `36/36` Compose PASS (`D61`–`D67` + 5-locale `D7LocaleSmokeComposeTest` на `api28_flowers`).
+- **Ризики / конфлікти:** Room/Backup/AI-контракти не зачеплені; API 35/36 емулятор не запускався; `0 PLN`.
+- **Наступний ОДИН крок:** оновити `app-debug.apk` на `RZCX326349A`, запушити PR #77, отримати `QA Verified` та зелений `Android CI`, злити PR #77 у `main`.

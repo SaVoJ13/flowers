@@ -1071,7 +1071,7 @@
   - Зафіксовано злиття `PR №74` (`d259aa4`, `QA Verified`, CI `47543547930` PASS).
   - Оновлено `SettingsScreen.kt` (0 `✅`, картки `20.dp`, кнопки `999.dp`/`48.dp+`), `BackupDialogs.kt` (діалоги `24.dp`, картки `16.dp`, кнопки `999.dp`/`48.dp+`, збережено `PR #55`/`#58`), `StartupRecoveryAndSafeModeScreens.kt` (картки `20.dp`, кнопки `999.dp`/`48.dp+`) + `D67SettingsAndBackupComposeTest.kt`.
   - Пройдено `460/460` JVM, `bundleRelease`, `20/20` Compose PASS (`4/4` `D67` + `BackupAndSafeMode` + `SettingsScreen` на `api28_flowers`).
-- **Статус:** очікує QA, `Android CI` та злиття в `main`; `0 PLN`.
+- **Статус:** правки Round 1 для PR #77 (`D7`) виконані та перевірені (`460/460` JVM, `bundleRelease`, `assembleDebug`, `36/36` Compose); очікує повторної QA, `Android CI` та злиття в `main`; `0 PLN`.
 
 ### Сесія 2026-12-05 18:07 — `D6.7 / UI-07` QA-виправлення (`PR №75`, після `ebbe66a`)
 - **Гілка:** `feat/d6-7-settings-backup-safemode`.
@@ -1105,4 +1105,4 @@
   - Винесено 15 нових UI-рядків `D6` у 5 `strings.xml` (`uk`, `en`, `de`, `es`, `ru`), підключено `stringResource(...)` у `TodayScreen.kt`, `PlantsListScreen.kt`, `PlantDetailScreen.kt`, `SettingsScreen.kt`, оновлено `D62`/`D63`/`D65`/`D67` тести.
   - Створено `docs/design/D7_RELEASE_READINESS.md`.
   - Пройдено `460/460` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `31/31` `D61`–`D67` Compose PASS (`api28_flowers`, `0 PLN`).
-- **Статус:** очікує QA, `Android CI` та злиття в `main`; `0 PLN`.
+- **Статус:** правки Round 1 для PR #77 (`D7`) виконані та перевірені (`460/460` JVM, `bundleRelease`, `assembleDebug`, `36/36` Compose); очікує повторної QA, `Android CI` та злиття в `main`; `0 PLN`.

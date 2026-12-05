@@ -635,7 +635,7 @@ private fun AskAiPillButton(onClick: () -> Unit, modifier: Modifier = Modifier) 
         Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(6.dp))
         Text(
-            text = stringResource(R.string.chat_action_ask_ai),
+            text = stringResource(R.string.plant_detail_ask_ai),
             maxLines = 1,
             softWrap = false
         )

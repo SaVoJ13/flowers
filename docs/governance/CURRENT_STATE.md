@@ -611,5 +611,5 @@
 
 ### 2026-12-05 14:48 — `D6.3 / UI-03` (Фотосітка «Мої рослини», `S02`/`S03`) та злиття `D6.2` PR №70 (append-only)
 - **Факт PR №70:** злито в `main` (`0f499af`, `QA Verified`, CI `47524204804` PASS).
-- **Виконано (`feat/d6-3-my-plants`):** оновлено `PlantsListScreen.kt` (фотосітка 2×2 / 1 колонка при `<340dp` чи `fontScale >= 1.6f`, пошук, чіпи кімнат, `StatusDotWithLabel`, заглушка відсутнього фото, `S03` порожній стан) + `D63MyPlantsScreenComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `3/3` `D6.3` Compose-тестів PASS (`api28_flowers`, `0 PLN`).
+- **Виконано (`feat/d6-3-my-plants`):** оновлено `PlantsListScreen.kt` (фотосітка 2×2 / 1 колонка при `<340dp` чи `fontScale >= 1.6f`, пошук із станом «Нічого не знайдено», чіпи кімнат, `StatusDotWithLabel` із `LocalDate`/`ChronoUnit.DAYS`, заглушка відсутнього фото, скролабельний `S03`) + `D63MyPlantsScreenComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `3/3` `D6.3` Compose-тестів PASS (`api28_flowers`, `0 PLN`).
 - **Статус:** очікує незалежної QA та зеленого `Android CI` перед злиттям і переходом до `D6.4`.

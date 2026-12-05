@@ -22,8 +22,10 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.Close
@@ -64,7 +66,10 @@ import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.ui.components.FlowersPrimaryPillButton
 import com.flowers.app.ui.components.FlowersSurfaceCard
 import com.flowers.app.ui.components.StatusDotWithLabel
-import java.util.concurrent.TimeUnit
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 private val PillShape = RoundedCornerShape(999.dp)
 
@@ -208,6 +213,7 @@ fun PlantsListContent(
                 val isFiltered = selectedRoom != "Всі" || searchQuery.isNotBlank()
                 EmptyPlantsState(
                     isFiltered = isFiltered,
+                    searchQuery = searchQuery,
                     selectedRoom = selectedRoom,
                     onAddPlantClicked = onNavigateToAddPlant,
                     onResetFiltersClicked = {
@@ -281,10 +287,12 @@ fun PlantGridCard(
     }
     val hasBrokenPhoto = !plant.photoUri.isNullOrBlank() && resolvedModel == null
 
-    val now = remember { System.currentTimeMillis() }
-    val statusText = remember(plant.nextCheckDate, now) {
-        val diffDays = TimeUnit.MILLISECONDS.toDays(plant.nextCheckDate - now)
-        if (plant.nextCheckDate <= now || diffDays <= 0L) {
+    val statusText = remember(plant.nextCheckDate) {
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        val targetDate = Instant.ofEpochMilli(plant.nextCheckDate).atZone(zone).toLocalDate()
+        val diffDays = ChronoUnit.DAYS.between(today, targetDate)
+        if (diffDays <= 0L) {
             "Сьогодні перевірка"
         } else {
             "Через $diffDays дн."
@@ -352,13 +360,16 @@ fun PlantGridCard(
 @Composable
 private fun EmptyPlantsState(
     isFiltered: Boolean,
+    searchQuery: String,
     selectedRoom: String,
     onAddPlantClicked: () -> Unit,
     onResetFiltersClicked: () -> Unit
 ) {
+    val hasSearch = searchQuery.isNotBlank()
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -385,10 +396,10 @@ private fun EmptyPlantsState(
                 }
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = if (isFiltered) {
-                        "У категорії «$selectedRoom» рослин не знайдено"
-                    } else {
-                        "У вас ще немає рослин"
+                    text = when {
+                        hasSearch -> "Нічого не знайдено"
+                        isFiltered -> "У категорії «$selectedRoom» рослин не знайдено"
+                        else -> "У вас ще немає рослин"
                     },
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -396,10 +407,10 @@ private fun EmptyPlantsState(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = if (isFiltered) {
-                        "Спробуйте скинути пошук або обрати іншу кімнату."
-                    } else {
-                        "Додайте першу рослину — з фото або вручну, щоб відстежувати стан ґрунту."
+                    text = when {
+                        hasSearch -> "За запитом «${searchQuery.trim()}» рослин не знайдено."
+                        isFiltered -> "Спробуйте скинути фільтр або обрати іншу кімнату."
+                        else -> "Додайте першу рослину — з фото або вручну, щоб відстежувати стан ґрунту."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

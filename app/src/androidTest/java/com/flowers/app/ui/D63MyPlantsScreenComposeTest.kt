@@ -10,6 +10,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -87,6 +89,9 @@ class D63MyPlantsScreenComposeTest {
         }
 
         onNodeWithText("5 рослин").assertIsDisplayed()
+        onNodeWithContentDescription("Фото недоступне").assertIsDisplayed()
+        onNodeWithText("Вітальня • Сьогодні перевірка").assertIsDisplayed()
+        onAllNodesWithText("Спальня • Через 3 дн.")[0].assertIsDisplayed()
         onNodeWithTag("plant_card_1").assertIsDisplayed().performClick()
         assertEquals(1L, clickedPlantId)
 
@@ -95,6 +100,11 @@ class D63MyPlantsScreenComposeTest {
         onNodeWithTag("plant_card_5").assertIsDisplayed()
         onAllNodesWithTag("plant_card_1").assertCountEquals(0)
         onNodeWithText("1 рослина").assertIsDisplayed()
+
+        onNodeWithTag("plants_search_input").performTextInput("Неіснуюча")
+        onNodeWithText("Нічого не знайдено").assertIsDisplayed()
+        onNodeWithText("Показати всі рослини").performClick()
+        onNodeWithText("5 рослин").assertIsDisplayed()
     }
 
     @Test

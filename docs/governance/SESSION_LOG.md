@@ -1005,6 +1005,6 @@
 - **Гілка:** `feat/d6-3-my-plants` від `main` (`0f499af`).
 - **Зміни:**
   - Зафіксовано злиття `PR №70` (`0f499af`, `QA Verified`, CI `47524204804` PASS).
-  - Оновлено `PlantsListScreen.kt` (фотосітка 2×2 / 1 колонка при `<340dp` чи `fontScale >= 1.6f`, пошук, чіпи, `StatusDotWithLabel`, `S03`) + `D63MyPlantsScreenComposeTest.kt`.
+  - Оновлено `PlantsListScreen.kt` (фотосітка 2×2 / 1 колонка при `<340dp` чи `fontScale >= 1.6f`, пошук + «Нічого не знайдено», чіпи, `StatusDotWithLabel` із `ChronoUnit.DAYS`, скролабельний `S03`) + `D63MyPlantsScreenComposeTest.kt`.
   - Пройдено `460/460` JVM, `bundleRelease`, `3/3` `D63MyPlantsScreenComposeTest` на `api28_flowers`.
 - **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.4`; `0 PLN`.

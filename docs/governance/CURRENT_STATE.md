@@ -592,3 +592,9 @@
 - **Факт PR №66:** злито в `main` (`3aa7514`, `QA Verified`, CI `47456519240` PASS) — **20/20** Light Theme PNG у `main`.
 - **Виконано (`docs/d4-dark-theme-validation`):** згенеровано, візуально перевірено та конвертовано у `1179×2556` PNG усі **5 Dark Theme PNG** (`S01`, `S02`, `S06`, `S13`, `S19`), оновлено `docs/design/D4_PREMIUM_SCREENS/README.md` з їх SHA-256 (`Code: NO`, `0 PLN`).
 - **Статус:** **`WAIT OWNER`** (повний комплект **20/20 Light + 5/5 Dark** готовий до огляду перед `D5 Design Freeze`); `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` — **OPEN**.
+
+### 2026-12-05 11:45 — `D5 — Design Freeze` (`ADR-024`, 20 Light + 5 Dark) та фіксація злиття PR №67 (append-only)
+- **Факт PR №67:** злито в `main` (`a5807d2`, `QA Verified`, CI `47509941193` PASS).
+- **Рішення Власника:** «погоджую» (`ADR-024`, `OWNER VISUAL FREEZE`). **`DESIGN-D4` — COMPLETED.**
+- **Виконано (`docs/d5-design-freeze`):** створено `docs/design/D5_DESIGN_FREEZE.md` (точні SHA-256 усіх 20 Light + 5 Dark PNG, токени `D3`, мапінг `D6.1–D6.7`, `Code: NO`, `0 PLN`).
+- **Статус:** **`D5 DESIGN FROZEN · WAIT OWNER`** (очікує QA/CI/merge `D5` PR та окремого `CODE APPROVED` для старту `D6.1 / UI-01`); `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` — **OPEN**.

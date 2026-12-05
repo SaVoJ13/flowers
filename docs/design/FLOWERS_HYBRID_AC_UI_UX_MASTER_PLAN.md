@@ -456,3 +456,17 @@
 - **Стан кроку:** `WAIT OWNER` (**20/20 Light + 5/5 Dark Theme PNG готові** для `OWNER VISUAL APPROVAL` перед `D5 Design Freeze`).
 - **Наступний ОДИН крок:** незалежна QA + зелений `Android CI` + злиття PR Dark Theme у `main`, після чого перегляд Власником **20/20 Light + 5/5 Dark** екранів та `OWNER VISUAL APPROVAL` для переходу до `D5 Design Freeze`.
 - **Потребує рішення Власника:** візуальний огляд екранів у `docs/design/D4_PREMIUM_SCREENS/README.md` та схвалення `D4` для `D5 Design Freeze`.
+
+### 2026-12-05 11:45 — SESSION START / END — Agent 0 (Antigravity) — D5 DESIGN FREEZE
+- **Owner gate:** `OWNER VISUAL APPROVED — D4 & D5 DESIGN FREEZE` («погоджую», 2026-12-05 після перегляду `D2_PREMIUM_CORE` і `D4_PREMIUM_SCREENS`).
+- **Branch/base SHA:** `docs/d5-design-freeze` від `main` (`a5807d2`, merge PR №67).
+- **Мета / фактично виконано:**
+  - Зафіксовано злиття **PR №67** (`a5807d2`, `QA Verified`, CI `47509941193` PASS).
+  - Створено `docs/design/D5_DESIGN_FREEZE.md` із повним реєстром SHA-256 **20/20 Light + 5/5 Dark** PNG, замороженою системою `D3`, контрактом `Screen Contract v1` та мапінгом `D6.1–D6.7`.
+  - Зафіксовано **`ADR-024`** у `docs/governance/DECISIONS.md`.
+- **Змінені файли / PR:** `docs/design/D5_DESIGN_FREEZE.md`, `docs/governance/DECISIONS.md` (`ADR-024`), `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (§10), `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md` у гілці `docs/d5-design-freeze`.
+- **Докази:** звірені SHA-256 з `main` (`D2_PREMIUM_CORE/README.md` та `D4_PREMIUM_SCREENS/README.md`), змін коду `app/` немає (`Code: NO`, `0 PLN`).
+- **Виявлені ризики / конфлікти:** відкриті ризики `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` залишаються `OPEN`.
+- **Стан кроку:** `D5 DESIGN FROZEN · WAIT OWNER` (очікує QA/CI/merge `D5` PR та окремого **`CODE APPROVED`** для старту `D6.1 / UI-01`).
+- **Наступний ОДИН крок:** незалежна QA `D5` PR, зелений `Android CI`, злиття в `main`, після чого — запит до Власника на **`CODE APPROVED`** для старту `D6.1 / UI-01`.
+- **Потребує рішення Власника:** `CODE APPROVED` на старт реалізації `D6.1 / UI-01` (перенесення дизайну в Android Compose).

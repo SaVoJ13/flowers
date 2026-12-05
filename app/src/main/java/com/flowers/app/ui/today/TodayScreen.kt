@@ -64,6 +64,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.flowers.app.R
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -631,6 +633,7 @@ private fun CheckSoilActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val checkSoilLabel = stringResource(R.string.today_due_action_check_soil)
     Button(
         onClick = onClick,
         enabled = !isProcessing,
@@ -639,14 +642,14 @@ private fun CheckSoilActionButton(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
             .testTag("water_button_$plantId")
-            .semantics { contentDescription = "Перевірити ґрунт" },
+            .semantics { contentDescription = checkSoilLabel },
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
         )
     ) {
         Text(
-            text = "Перевірити ґрунт",
+            text = checkSoilLabel,
             style = MaterialTheme.typography.labelLarge,
             maxLines = 1,
             softWrap = false
@@ -661,6 +664,7 @@ private fun SnoozeActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val stillMoistLabel = stringResource(R.string.today_due_action_still_moist)
     OutlinedButton(
         onClick = onClick,
         enabled = !isProcessing,
@@ -670,10 +674,10 @@ private fun SnoozeActionButton(
         modifier = modifier
             .defaultMinSize(minHeight = 48.dp)
             .testTag("snooze_button_$plantId")
-            .semantics { contentDescription = "Ще вологий" }
+            .semantics { contentDescription = stillMoistLabel }
     ) {
         Text(
-            text = "Ще вологий",
+            text = stillMoistLabel,
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
@@ -784,7 +788,7 @@ fun EmptyTodayCard(
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = if (hasAnyPlants) "Усі вазони перевірені!" else "У вас ще немає рослин",
+                text = if (hasAnyPlants) "Усі вазони перевірені!" else stringResource(R.string.empty_plants_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
@@ -802,7 +806,7 @@ fun EmptyTodayCard(
             if (!hasAnyPlants) {
                 Spacer(modifier = Modifier.height(16.dp))
                 FlowersPrimaryPillButton(
-                    text = "+ Додати першу рослину",
+                    text = stringResource(R.string.empty_plants_add_first),
                     onClick = onAddPlantClicked
                 )
             }

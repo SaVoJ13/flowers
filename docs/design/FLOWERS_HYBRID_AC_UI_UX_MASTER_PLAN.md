@@ -644,3 +644,14 @@
   - `D61ThemeAndSharedComponentsComposeTest.kt`: оновлено `flowersThemeDefaultsToLightTheme`, щоб перевіряти `FlowersTheme` і `FlowersSurfaceCard` під `Configuration.UI_MODE_NIGHT_YES` (чітка перевірка `BackgroundLight`, `SurfaceLight` та `luminance`).
 - **Докази (після фінальної правки):** `460/460` JVM PASS (`0` failed, `0` skipped), `bundleRelease` PASS, `assembleDebug` PASS, `7/7` (`3/3` `D61ThemeAndSharedComponentsComposeTest` + `4/4` `D62TodayScreenComposeTest`) PASS на `api28_flowers`, `0 PLN`.
 - **Наступний ОДИН крок:** повторна незалежна QA PR №76, зелений `Android CI` та злиття в `main`.
+
+### 2026-12-05 23:07 — SESSION START / END — Agent 0 (Antigravity) — D7 5-мовна міграція та Release Readiness (`feat/d7-l10n-strings`)
+- **Owner gate:** `OWNER APPROVED` («давай», 2026-12-05) після злиття `PR №76` (`14d1f99`, `QA Verified`, CI `47573774361` PASS).
+- **Branch/base SHA:** `feat/d7-l10n-strings` від `main` (`14d1f99`).
+- **Мета / фактично виконано:**
+  - Винесено 15 нових UI-рядків `D6` у 5 файлів `res/values*/strings.xml` (`values`, `values-en`, `values-de`, `values-es`, `values-ru`) та підключено `stringResource(R.string.*)` у `TodayScreen.kt`, `PlantsListScreen.kt`, `PlantDetailScreen.kt` (включно з `R.string.chat_action_ask_ai`, `chat_choose_gallery`, `chat_take_photo`) і `SettingsScreen.kt`.
+  - Оновлено `D62TodayScreenComposeTest.kt`, `D63MyPlantsScreenComposeTest.kt`, `D65PlantDetailScreenComposeTest.kt`, `D67SettingsAndBackupComposeTest.kt` для локалізованої перевірки через `context.getString(R.string.*)`.
+  - Створено `docs/design/D7_RELEASE_READINESS.md` із матрицею регресійних тестів і зафіксованим baseline legacy-рядків.
+- **Докази (після фінальної правки):** `460/460` JVM PASS (`0` failed, `0` skipped), `bundleRelease` PASS, `assembleDebug` PASS, `31/31` `D61`–`D67` Compose PASS (`26/26` у `D61`–`D64`+`D66`–`D67`, `5/5` у `D65` після `chat_action_ask_ai`), `0 PLN`.
+- **Стан кроку:** `D7` очікує незалежної QA PR, зеленого `Android CI`, злиття в `main` та `OWNER ACCEPTED` для переходу до `D8`.
+- **Наступний ОДИН крок:** незалежна QA PR `D7`, зелений `Android CI`, злиття в `main` і запит `OWNER ACCEPTED` для `D8`.

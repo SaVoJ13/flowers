@@ -112,10 +112,10 @@ class D65PlantDetailScreenComposeTest {
         onNodeWithText(missingPhotoText).assertIsDisplayed()
         onNodeWithText(addPhotoText).assertHeightIsAtLeast(48.dp).performClick()
         onNodeWithText("Маммілярія Бокасана дуже довга назва").performScrollTo().assertIsDisplayed()
-        onNodeWithText("Вітальня • Розсіяне світло • Кожні 14 дн.").performScrollTo().assertIsDisplayed()
-        onNodeWithText("Перевірити ґрунт").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+        onNodeWithText("Вітальня • ${context.getString(R.string.light_level_indirect)} • Кожні 14 дн.").performScrollTo().assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.today_due_action_check_soil)).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
         onNodeWithTag("btn_ask_ai_chat").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
-        onNodeWithText("Запитати AI").assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.chat_action_ask_ai)).assertIsDisplayed()
 
         onNodeWithTag("plant_detail_list").performScrollToNode(hasText("Історія догляду (2)"))
         onNodeWithText("Історія догляду (2)").assertIsDisplayed()
@@ -173,10 +173,10 @@ class D65PlantDetailScreenComposeTest {
             }
 
             onAllNodesWithText(missingPhotoText).assertCountEquals(0)
-            onNodeWithText("Вітальня • Тінь • Кожні 7 дн.").assertIsDisplayed()
-            onNodeWithText("Перевірити ґрунт").assertIsDisplayed()
+            onNodeWithText("Вітальня • ${context.getString(R.string.light_level_shade)} • Кожні 7 дн.").assertIsDisplayed()
+            onNodeWithText(context.getString(R.string.today_due_action_check_soil)).assertIsDisplayed()
             onNodeWithText("Діагностика").assertIsDisplayed().performClick()
-            onNodeWithText("Запитати AI").assertIsDisplayed()
+            onNodeWithText(context.getString(R.string.chat_action_ask_ai)).assertIsDisplayed()
             assertTrue(diagnosisClicked)
         } finally {
             photoFile.delete()
@@ -221,12 +221,13 @@ class D65PlantDetailScreenComposeTest {
                     }
                 }
 
+                val checkSoilText = context.getString(R.string.today_due_action_check_soil)
                 waitUntil(timeoutMillis = 5000L) {
-                    onAllNodesWithText("Перевірити ґрунт").fetchSemanticsNodes().isNotEmpty()
+                    onAllNodesWithText(checkSoilText).fetchSemanticsNodes().isNotEmpty()
                 }
 
                 // 1. S07 -> Snooze 2 days
-                onNodeWithText("Перевірити ґрунт").performClick()
+                onNodeWithText(checkSoilText).performClick()
                 onNodeWithText("Перевірка ґрунту").assertIsDisplayed()
                 onNodeWithText("Ще вологий (на 2 дні)").performClick()
 
@@ -240,7 +241,7 @@ class D65PlantDetailScreenComposeTest {
                 assertEquals(0, eventsAfterSnooze.count { it.eventType == "WATER" })
 
                 // 2. S07 -> S08 -> Water now
-                onNodeWithText("Перевірити ґрунт").performClick()
+                onNodeWithText(checkSoilText).performClick()
                 onNodeWithText("Ґрунт сухий — Полити").performClick()
                 onNodeWithText("Підтвердження поливу").assertIsDisplayed()
                 onNodeWithText("Так, я полив(ла)").performClick()
@@ -301,10 +302,11 @@ class D65PlantDetailScreenComposeTest {
                     }
                 }
 
+                val backToPlantsText = context.getString(R.string.plant_detail_back_to_plants)
                 waitUntil(timeoutMillis = 5000L) {
-                    onAllNodesWithText("До списку рослин").fetchSemanticsNodes().isNotEmpty()
+                    onAllNodesWithText(backToPlantsText).fetchSemanticsNodes().isNotEmpty()
                 }
-                onNodeWithText("До списку рослин").performClick()
+                onNodeWithText(backToPlantsText).performClick()
                 assertTrue(backClicked)
             } finally {
                 runOnIdle { store.clear() }
@@ -364,9 +366,9 @@ class D65PlantDetailScreenComposeTest {
                     onAllNodesWithText(addPhotoText).fetchSemanticsNodes().isNotEmpty()
                 }
                 onNodeWithText(addPhotoText).performClick()
-                onNodeWithText("Оновити фото").assertIsDisplayed()
-                onNodeWithText("Обрати з галереї").assertIsDisplayed()
-                onNodeWithText("Зробити фото").assertIsDisplayed()
+                onNodeWithText(context.getString(R.string.plant_detail_update_photo_title)).assertIsDisplayed()
+                onNodeWithText(context.getString(R.string.chat_choose_gallery)).assertIsDisplayed()
+                onNodeWithText(context.getString(R.string.chat_take_photo)).assertIsDisplayed()
 
                 val newJpeg = createDummyJpegInFilesDir(context)
                 val cameraProbe = File(

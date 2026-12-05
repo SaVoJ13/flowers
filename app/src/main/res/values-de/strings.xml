@@ -118,4 +118,7 @@
     <string name="read_only_plants_banner">Die App befindet sich im sicheren Modus. Das Bearbeiten von Pflanzen und Chat ist vorübergehend gesperrt.</string>
     <string name="read_only_plants_empty">Derzeit befinden sich keine Pflanzen in der Datenbank.</string>
     <string name="read_only_photo_placeholder">Foto nach Abschluss der Wiederherstellung verfügbar</string>
+    <string name="photo_missing_placeholder">Foto nicht verfügbar</string>
+    <string name="photo_missing_add_action">Neues Foto hinzufügen</string>
+    <string name="ai_unavailable_continue">Ohne KI fortfahren</string>
 </resources>

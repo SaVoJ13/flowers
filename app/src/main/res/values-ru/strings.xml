@@ -118,4 +118,7 @@
     <string name="read_only_plants_banner">Приложение в безопасном режиме. Редактирование растений и чата временно заблокировано.</string>
     <string name="read_only_plants_empty">В базе данных пока нет растений.</string>
     <string name="read_only_photo_placeholder">Фото будет доступно после завершения восстановления</string>
+    <string name="photo_missing_placeholder">Фото недоступно</string>
+    <string name="photo_missing_add_action">Добавить новое фото</string>
+    <string name="ai_unavailable_continue">Продолжить без ИИ</string>
 </resources>

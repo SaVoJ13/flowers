@@ -598,3 +598,8 @@
 - **Рішення Власника:** «погоджую» (`ADR-024`, `OWNER VISUAL FREEZE`). **`DESIGN-D4` — COMPLETED.**
 - **Виконано (`docs/d5-design-freeze`):** створено `docs/design/D5_DESIGN_FREEZE.md` (точні SHA-256 усіх 20 Light + 5 Dark PNG, токени `D3`, мапінг `D6.1–D6.7`, `Code: NO`, `0 PLN`).
 - **Статус:** **`D5 DESIGN FROZEN · WAIT OWNER`** (очікує QA/CI/merge `D5` PR та окремого `CODE APPROVED` для старту `D6.1 / UI-01`); `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` — **OPEN**.
+
+### 2026-12-05 12:52 — `D6.1 / UI-01` (Тема D3, типографіка, BottomNavBar, спільні компоненти) та злиття `D5` PR №68 (append-only)
+- **Факт PR №68:** злито в `main` (`2937f84`, `QA Verified`, CI `47510916522` PASS). Власник надав `CODE APPROVED` («погоджую»).
+- **Виконано (`feat/d6-1-theme-and-shared-ui`):** оновлено `Color.kt`, `Theme.kt`, `Type.kt`, `BottomNavBar.kt` (5 мов), створено `FlowersSharedComponents.kt`, додано `FlowersThemeTokensTest.kt` та `D61ThemeAndSharedComponentsComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `6/6` `D6.1`+`SoilCheck` Compose-тестів PASS на `api28_flowers` (`0 PLN`, без змін Room/AI/Backup).
+- **Статус:** очікує незалежної QA, зеленого `Android CI` та схвалення Власника перед merge / `D6.2`.

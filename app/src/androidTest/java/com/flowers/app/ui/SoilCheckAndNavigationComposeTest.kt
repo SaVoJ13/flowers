@@ -83,16 +83,22 @@ class SoilCheckAndNavigationComposeTest {
 
     @Test
     fun testBottomNavBarDisplaysThreeTabsOnly() = runComposeUiTest {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val todayLabel = context.getString(com.flowers.app.R.string.nav_today)
+        val plantsLabel = context.getString(com.flowers.app.R.string.nav_plants)
+        val settingsLabel = context.getString(com.flowers.app.R.string.nav_settings)
+        val catalogLabel = context.getString(com.flowers.app.R.string.nav_catalog)
+
         setContent {
             val navController = rememberNavController()
             BottomNavBar(navController = navController)
         }
 
-        onNodeWithText("Сьогодні").assertIsDisplayed()
-        onNodeWithText("Мої рослини").assertIsDisplayed()
-        onNodeWithText("Опції").assertIsDisplayed()
+        onNodeWithText(todayLabel).assertIsDisplayed()
+        onNodeWithText(plantsLabel).assertIsDisplayed()
+        onNodeWithText(settingsLabel).assertIsDisplayed()
         // Перевіряємо, що Довідник не присутній у BottomNavBar
-        onAllNodesWithText("Довідник").assertCountEquals(0)
+        onAllNodesWithText(catalogLabel).assertCountEquals(0)
     }
 
     @Test

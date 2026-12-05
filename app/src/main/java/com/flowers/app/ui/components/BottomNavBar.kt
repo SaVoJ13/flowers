@@ -1,29 +1,66 @@
 package com.flowers.app.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Park
+import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import com.flowers.app.R
 import com.flowers.app.ui.navigation.Screen
 
-sealed class BottomNavItem(val screen: Screen, val title: String, val icon: ImageVector) {
-    object Today : BottomNavItem(Screen.Today, "Сьогодні", Icons.Default.CalendarToday)
-    object Plants : BottomNavItem(Screen.Plants, "Мої рослини", Icons.Default.Park)
-    object Catalog : BottomNavItem(Screen.Catalog, "Довідник", Icons.Default.MenuBook)
-    object Settings : BottomNavItem(Screen.Settings, "Опції", Icons.Default.Settings)
+/**
+ * Three-tab bottom navigation specification for Flowers 2.0 Hybrid A+C (D3).
+ * Catalog is intentionally excluded from bottom navigation.
+ */
+sealed class BottomNavItem(
+    val screen: Screen,
+    @StringRes val titleRes: Int,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector
+) {
+    object Today : BottomNavItem(
+        screen = Screen.Today,
+        titleRes = R.string.nav_today,
+        selectedIcon = Icons.Filled.CalendarToday,
+        unselectedIcon = Icons.Outlined.CalendarToday
+    )
+
+    object Plants : BottomNavItem(
+        screen = Screen.Plants,
+        titleRes = R.string.nav_plants,
+        selectedIcon = Icons.Filled.Eco,
+        unselectedIcon = Icons.Outlined.Eco
+    )
+
+    object Settings : BottomNavItem(
+        screen = Screen.Settings,
+        titleRes = R.string.nav_settings,
+        selectedIcon = Icons.Filled.Settings,
+        unselectedIcon = Icons.Outlined.Settings
+    )
 }
 
 @Composable
-fun BottomNavBar(navController: NavController) {
+fun BottomNavBar(
+    navController: NavController,
+    modifier: Modifier = Modifier
+) {
     val items = listOf(
         BottomNavItem.Today,
         BottomNavItem.Plants,
@@ -33,9 +70,13 @@ fun BottomNavBar(navController: NavController) {
     val navBackStackEntry = navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry.value?.destination?.route
 
-    NavigationBar {
+    NavigationBar(
+        modifier = modifier,
+        containerColor = MaterialTheme.colorScheme.surfaceVariant
+    ) {
         items.forEach { item ->
             val selected = currentRoute == item.screen.route
+            val title = stringResource(item.titleRes)
             NavigationBarItem(
                 selected = selected,
                 onClick = {
@@ -47,8 +88,26 @@ fun BottomNavBar(navController: NavController) {
                         }
                     }
                 },
-                icon = { Icon(item.icon, contentDescription = item.title) },
-                label = { Text(item.title) }
+                icon = {
+                    Icon(
+                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                        contentDescription = title
+                    )
+                },
+                label = {
+                    Text(
+                        text = title,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             )
         }
     }

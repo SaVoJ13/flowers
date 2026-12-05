@@ -608,3 +608,8 @@
 - **Факт PR №69:** злито в `main` (`4258c83`, `QA Verified`, CI `47516685786` PASS, перевірено Власником на S24 Ultra). Власник доручив закрити весь `D6`.
 - **Виконано (`feat/d6-2-today-soilcheck`):** оновлено `TodayScreen.kt` (`BotanicalHeroHeader` з плюралізацією, `isLoading`, адаптивні кнопки «Перевірити ґрунт» / «Ще вологий» у `Row` `1.22f:1f` на `>=393dp` і `Column` при `<325dp` / `fontScale >= 1.25f`, діалог `S08`, WCAG 2.5.3 `contentDescription`, 0 емодзі) + `D62TodayScreenComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `10/10` Compose-тестів PASS (`api28_flowers`, `0 PLN`).
 - **Статус:** очікує незалежної QA та зеленого `Android CI` перед злиттям і переходом до `D6.3`.
+
+### 2026-12-05 14:48 — `D6.3 / UI-03` (Фотосітка «Мої рослини», `S02`/`S03`) та злиття `D6.2` PR №70 (append-only)
+- **Факт PR №70:** злито в `main` (`0f499af`, `QA Verified`, CI `47524204804` PASS).
+- **Виконано (`feat/d6-3-my-plants`):** оновлено `PlantsListScreen.kt` (фотосітка 2×2 / 1 колонка при `<340dp` чи `fontScale >= 1.6f`, пошук, чіпи кімнат, `StatusDotWithLabel`, заглушка відсутнього фото, `S03` порожній стан) + `D63MyPlantsScreenComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `3/3` `D6.3` Compose-тестів PASS (`api28_flowers`, `0 PLN`).
+- **Статус:** очікує незалежної QA та зеленого `Android CI` перед злиттям і переходом до `D6.4`.

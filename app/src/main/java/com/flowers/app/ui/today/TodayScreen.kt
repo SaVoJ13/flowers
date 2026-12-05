@@ -1,19 +1,25 @@
 package com.flowers.app.ui.today
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -22,9 +28,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Park
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -33,7 +42,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,8 +49,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,14 +59,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import coil.compose.AsyncImage
 import com.flowers.app.data.image.AppPhotoPathResolver
 import com.flowers.app.data.image.PhotoPathResolution
@@ -66,11 +81,16 @@ import com.flowers.app.data.image.PhotoScope
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.domain.SoilCheckAdvisor
 import com.flowers.app.ui.components.CarePodCard
+import com.flowers.app.ui.components.FlowersOutlinedPillButton
+import com.flowers.app.ui.components.FlowersPrimaryPillButton
+import com.flowers.app.ui.components.FlowersSurfaceCard
+import com.flowers.app.ui.theme.HeroScrimForest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val PillShape = RoundedCornerShape(999.dp)
+
 @Composable
 fun TodayScreen(
     viewModel: TodayViewModel,
@@ -80,93 +100,111 @@ fun TodayScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
-    androidx.compose.runtime.DisposableEffect(lifecycleOwner, viewModel) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) viewModel.onScreenResumed()
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.onScreenResumed()
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+
     val todayDateFormatted = remember {
         SimpleDateFormat("EEEE, d MMMM", Locale("uk")).format(Date())
+            .replaceFirstChar { it.uppercase() }
     }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Сьогодні",
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = todayDateFormatted.replaceFirstChar { it.uppercase() },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            )
-        }
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp),
+                .padding(bottom = innerPadding.calculateBottomPadding()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(bottom = 80.dp)
+            contentPadding = PaddingValues(bottom = 96.dp)
         ) {
+            // S01 Botanical Hero Header
+            item {
+                BotanicalHeroHeader(
+                    dateFormatted = todayDateFormatted,
+                    dueCount = uiState.duePlants.size,
+                    onAddPlantClicked = onNavigateToAddPlant
+                )
+            }
+
             // Section 1: Due Today
             item {
-                Text(
-                    text = "Потребують перевірки ґрунту (${uiState.duePlants.size})",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Потребують перевірки ґрунту (${uiState.duePlants.size})",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
             }
 
             if (uiState.duePlants.isEmpty()) {
                 item {
-                    EmptyTodayCard(
-                        hasAnyPlants = uiState.upcomingPlants.isNotEmpty(),
-                        onAddPlantClicked = onNavigateToAddPlant
-                    )
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        EmptyTodayCard(
+                            hasAnyPlants = uiState.upcomingPlants.isNotEmpty(),
+                            onAddPlantClicked = onNavigateToAddPlant
+                        )
+                    }
                 }
             } else {
                 items(uiState.duePlants, key = { it.id }) { plant ->
                     val isProcessing = uiState.processingPlantIds.contains(plant.id)
-                    DuePlantCard(
-                        plant = plant,
-                        isProcessing = isProcessing,
-                        onWaterClicked = { viewModel.onWaterClicked(plant) },
-                        onSnoozeTwoDaysClicked = { viewModel.onSnoozeTwoDaysClicked(plant) },
-                        onSnoozeCustomClicked = { days -> viewModel.onSnoozeClicked(plant, days) },
-                        onSkipClicked = { viewModel.onSkipClicked(plant) },
-                        onDiagnosisClicked = { onNavigateToDiagnosis(plant.id) },
-                        onCardClicked = { onNavigateToPlantDetail(plant.id) }
-                    )
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        DuePlantCard(
+                            plant = plant,
+                            isProcessing = isProcessing,
+                            onWaterClicked = { viewModel.onWaterClicked(plant) },
+                            onSnoozeTwoDaysClicked = { viewModel.onSnoozeTwoDaysClicked(plant) },
+                            onSnoozeCustomClicked = { days -> viewModel.onSnoozeClicked(plant, days) },
+                            onSkipClicked = { viewModel.onSkipClicked(plant) },
+                            onDiagnosisClicked = { onNavigateToDiagnosis(plant.id) },
+                            onCardClicked = { onNavigateToPlantDetail(plant.id) }
+                        )
+                    }
                 }
             }
 
             // Section 2: General Beginner Care Pods
             if (uiState.generalPods.isNotEmpty()) {
                 item {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "💡 Підказки для початківців",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(uiState.generalPods) { pod ->
-                            CarePodCard(pod = pod)
+                    Column(modifier = Modifier.padding(top = 4.dp)) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Lightbulb,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "Підказки для початківців",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onBackground
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(uiState.generalPods) { pod ->
+                                CarePodCard(pod = pod)
+                            }
                         }
                     }
                 }
@@ -175,58 +213,173 @@ fun TodayScreen(
             // Section 3: Upcoming plants
             if (uiState.upcomingPlants.isNotEmpty()) {
                 item {
-                    Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = "Найближчі перевірки (${uiState.upcomingPlants.size})",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.SemiBold
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                     )
                 }
 
                 items(uiState.upcomingPlants, key = { it.id }) { plant ->
-                    UpcomingPlantCard(
-                        plant = plant,
-                        onCardClicked = { onNavigateToPlantDetail(plant.id) }
-                    )
+                    Box(modifier = Modifier.padding(horizontal = 16.dp)) {
+                        UpcomingPlantCard(
+                            plant = plant,
+                            onCardClicked = { onNavigateToPlantDetail(plant.id) }
+                        )
+                    }
                 }
             }
         }
     }
 
-    // Explicit confirmation dialog for actual watering
+    // S08: Explicit confirmation dialog for actual watering
     if (uiState.plantToConfirmWatering != null) {
         val plant = uiState.plantToConfirmWatering!!
         AlertDialog(
             onDismissRequest = { viewModel.onWaterConfirmationDismissed() },
+            shape = RoundedCornerShape(24.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            icon = {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.WaterDrop,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+            },
             title = {
                 Text(
                     text = "Підтвердження поливу",
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             },
             text = {
                 Text(
-                    text = "Ґрунт сухий і рослину «${plant.customName}» дійсно щойно полито?\n\nФіксуйте подію лише після фактичного фізичного поливу."
+                    text = "Ґрунт сухий і рослину «${plant.customName}» дійсно щойно полито?\n\nФіксуйте подію лише після фактичного фізичного поливу.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             },
             confirmButton = {
                 Button(
                     onClick = { viewModel.onWaterConfirmed() },
-                    modifier = Modifier.testTag("confirm_water_button")
+                    shape = PillShape,
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("confirm_water_button")
                 ) {
-                    Text("Полито")
+                    Text(
+                        text = "Так, я полив(ла)",
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
             },
             dismissButton = {
                 OutlinedButton(
                     onClick = { viewModel.onWaterConfirmationDismissed() },
-                    modifier = Modifier.testTag("cancel_water_button")
+                    shape = PillShape,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("cancel_water_button")
                 ) {
-                    Text("Скасувати")
+                    Text(
+                        text = "Скасувати",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun BotanicalHeroHeader(
+    dateFormatted: String,
+    dueCount: Int,
+    onAddPlantClicked: () -> Unit
+) {
+    val subtitle = if (dueCount > 0) {
+        "$dateFormatted • $dueCount рослин потребують уваги"
+    } else {
+        "$dateFormatted • Усе гаразд на сьогодні"
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 148.dp)
+            .wrapContentHeight()
+            .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        HeroScrimForest.copy(alpha = 0.94f),
+                        HeroScrimForest.copy(alpha = 0.84f),
+                        Color(0xFF2E5E33)
+                    )
+                )
+            )
+            .statusBarsPadding()
+            .padding(horizontal = 20.dp, vertical = 20.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Сьогодні",
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = Color.White,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Surface(
+                    onClick = onAddPlantClicked,
+                    shape = PillShape,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("today_add_plant_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "Додати",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.92f)
+            )
+        }
     }
 }
 
@@ -242,28 +395,21 @@ fun DuePlantCard(
     onCardClicked: () -> Unit
 ) {
     var showMenu by remember { mutableStateOf(false) }
-    var showSnoozeMenu by remember { mutableStateOf(false) }
 
     val adaptiveAdvice = remember(plant) {
         SoilCheckAdvisor.getSoilCheckAdvice(plant)
     }
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onCardClicked),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    FlowersSurfaceCard(
+        modifier = Modifier.pointerInput(plant.id) {
+            detectTapGestures(onTap = { onCardClicked() })
+        }
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                // Photo or Park Icon
                 val context = LocalContext.current
                 val resolver = remember(context) { AppPhotoPathResolver(context.filesDir) }
                 val photoModel: Any? = remember(plant.photoUri, resolver) {
@@ -280,21 +426,22 @@ fun DuePlantCard(
                         contentDescription = plant.customName,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(12.dp))
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(14.dp))
                     )
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(52.dp)
-                            .clip(CircleShape)
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(14.dp))
                             .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Park,
+                            imageVector = Icons.Default.Eco,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(30.dp)
                         )
                     }
                 }
@@ -304,9 +451,12 @@ fun DuePlantCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = plant.customName,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     val speciesOrRoom = buildString {
                         append(plant.roomLocation)
                         val species = plant.speciesName ?: plant.botanicalName
@@ -318,7 +468,9 @@ fun DuePlantCard(
                     Text(
                         text = speciesOrRoom,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -329,7 +481,10 @@ fun DuePlantCard(
                     )
                 } else {
                     Box {
-                        IconButton(onClick = { showMenu = true }) {
+                        IconButton(
+                            onClick = { showMenu = true },
+                            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        ) {
                             Icon(Icons.Default.MoreVert, contentDescription = "Опції")
                         }
                         DropdownMenu(
@@ -371,90 +526,150 @@ fun DuePlantCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Adaptive Advice Box
+            // Adaptive Advice Box (zero decorative emojis)
             Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("advice_box_${plant.id}")
             ) {
                 Row(
-                    modifier = Modifier.padding(10.dp),
-                    verticalAlignment = Alignment.Top
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "💡",
-                        style = MaterialTheme.typography.bodyMedium
+                    Icon(
+                        imageVector = Icons.Default.Lightbulb,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .size(18.dp)
+                            .padding(top = 2.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = adaptiveAdvice,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Medium,
                         modifier = Modifier.testTag("advice_text_${plant.id}")
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // Action Buttons: WATER vs DELAY
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = onWaterClicked,
-                    enabled = !isProcessing,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("water_button_${plant.id}")
-                        .semantics { contentDescription = "Ґрунт перевірено — Полито" },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "Полито",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                OutlinedButton(
-                    onClick = onSnoozeTwoDaysClicked,
-                    enabled = !isProcessing,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("snooze_button_${plant.id}")
-                        .semantics { contentDescription = "Ще вологий — Відкласти на 2 дні" },
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Schedule,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "Ще вологий (на 2 дні)",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+            // D3 §3.4: Adaptive WATER vs DELAY actions (stack to Column on <360dp or fontScale >= 1.6x)
+            val fontScale = LocalDensity.current.fontScale
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val useVerticalStack = maxWidth < 310.dp || fontScale >= 1.5f
+                if (useVerticalStack) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CheckSoilActionButton(
+                            plantId = plant.id,
+                            isProcessing = isProcessing,
+                            onClick = onWaterClicked,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        SnoozeActionButton(
+                            plantId = plant.id,
+                            isProcessing = isProcessing,
+                            onClick = onSnoozeTwoDaysClicked,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CheckSoilActionButton(
+                            plantId = plant.id,
+                            isProcessing = isProcessing,
+                            onClick = onWaterClicked,
+                            modifier = Modifier.weight(1f)
+                        )
+                        SnoozeActionButton(
+                            plantId = plant.id,
+                            isProcessing = isProcessing,
+                            onClick = onSnoozeTwoDaysClicked,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CheckSoilActionButton(
+    plantId: Long,
+    isProcessing: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        enabled = !isProcessing,
+        shape = PillShape,
+        modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .testTag("water_button_$plantId")
+            .semantics { contentDescription = "Ґрунт перевірено — Полито" },
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
+        )
+    ) {
+        Icon(
+            imageVector = Icons.Default.Check,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = "Перевірити ґрунт",
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun SnoozeActionButton(
+    plantId: Long,
+    isProcessing: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = !isProcessing,
+        shape = PillShape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .testTag("snooze_button_$plantId")
+            .semantics { contentDescription = "Ще вологий — Відкласти на 2 дні" }
+    ) {
+        Icon(
+            imageVector = Icons.Default.Schedule,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = "Ще вологий",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -465,30 +680,45 @@ fun UpcomingPlantCard(
 ) {
     val dateFormat = remember { SimpleDateFormat("d MMMM", Locale("uk")) }
     val nextDate = remember(plant.nextCheckDate) { dateFormat.format(Date(plant.nextCheckDate)) }
+    val darkTheme = isSystemInDarkTheme()
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onCardClicked),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+            .pointerInput(plant.id) {
+                detectTapGestures(onTap = { onCardClicked() })
+            },
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (darkTheme) 0.dp else 1.dp),
+        border = if (darkTheme) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Default.Park,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.size(24.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Eco,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = plant.customName,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = plant.roomLocation,
@@ -496,12 +726,17 @@ fun UpcomingPlantCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Text(
-                text = nextDate,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Medium
-            )
+            Surface(
+                shape = PillShape,
+                color = MaterialTheme.colorScheme.primaryContainer
+            ) {
+                Text(
+                    text = nextDate,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
         }
     }
 }
@@ -511,30 +746,33 @@ fun EmptyTodayCard(
     hasAnyPlants: Boolean,
     onAddPlantClicked: () -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-        )
-    ) {
+    FlowersSurfaceCard {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Default.Park,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(56.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = if (hasAnyPlants) Icons.Default.CheckCircle else Icons.Default.Eco,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = if (hasAnyPlants) "Усі вазони перевірені!" else "У вас ще немає рослин",
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
@@ -544,18 +782,14 @@ fun EmptyTodayCard(
                     "Додайте першу рослину, щоб налаштувати перевірку ґрунту та захистити її від переливу.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                textAlign = TextAlign.Center
             )
             if (!hasAnyPlants) {
                 Spacer(modifier = Modifier.height(16.dp))
-                Button(
-                    onClick = onAddPlantClicked,
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = null)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Додати рослину")
-                }
+                FlowersPrimaryPillButton(
+                    text = "+ Додати першу рослину",
+                    onClick = onAddPlantClicked
+                )
             }
         }
     }

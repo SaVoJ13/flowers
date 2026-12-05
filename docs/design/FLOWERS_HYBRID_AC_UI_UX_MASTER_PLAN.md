@@ -485,3 +485,17 @@
 - **Стан кроку:** `D6.1 / UI-01` очікує незалежної QA, зеленого `Android CI` та рішення Власника (перевірка на телефоні / дозвіл на merge та `D6.2 / UI-02`).
 - **Наступний ОДИН крок:** незалежна QA `D6.1` PR, зелений `Android CI`, після чого — звіт Власнику (або встановлення debug APK на S24 поверх наявного за його дозволом).
 - **Потребує рішення Власника:** перевірка/дозвіл на злиття `D6.1` та старт `D6.2 / UI-02` (`S01`, `S07`, `S08`).
+
+### 2026-12-05 13:55 — SESSION START / END — Agent 0 (Antigravity) — D6.2 / UI-02 Today & SoilCheck (`S01`, `S07`, `S08`)
+- **Owner gate:** `OWNER APPROVED` («зливай і переходь до D6.2; я зараз буду зайнятий тому можеш закрити весь D6», 2026-12-05) після злиття `D6.1` PR №69 (`4258c83`).
+- **Branch/base SHA:** `feat/d6-2-today-soilcheck` від `main` (`4258c83`, merge PR №69).
+- **Мета / фактично виконано:**
+  - Оновлено `TodayScreen.kt` за замороженими екранами `S01`, `S07`, `S08` (`D5_DESIGN_FREEZE.md`) та `D3_DESIGN_SYSTEM.md`:
+    - `BotanicalHeroHeader` (`minHeight = 148.dp`, `wrapContentHeight()`, скрім `#1B4D20`, кнопка `+ Додати` у шапці, реальний лічильник рослин).
+    - `DuePlantCard`: `FlowersSurfaceCard`, `pointerInput` (`[L-008]`), `72.dp` фото-мініатюра / `Eco`-заглушка, підказка `SoilCheckAdvisor` з іконкою `Lightbulb` (0 емодзі), адаптивна пара пілюль-кнопок «Перевірити ґрунт» + «Ще вологий» (`minHeight = 48.dp`, автоматично переходять у `Column` при `<310.dp` або `fontScale >= 1.5f` без обрізання тексту).
+    - `S08` `AlertDialog` («Підтвердження поливу»): чіткий опис + пілюлі «Так, я полив(ла)» / «Скасувати» (`minHeight = 48.dp`).
+    - Оновлено `UpcomingPlantCard` та `EmptyTodayCard` у стилі `D3` (0 емодзі).
+- **Змінені файли / PR:** `app/src/main/java/com/flowers/app/ui/today/TodayScreen.kt`, `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (§10), `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md`.
+- **Докази:** `460/460` JVM unit-тестів PASS, `bundleRelease` PASS, `6/6` Compose-тестів (`SoilCheckAndNavigationComposeTest` + `D61ThemeAndSharedComponentsComposeTest`) PASS на `api28_flowers` (`emulator-5554`). Без змін Room, WorkManager, AI чи Backup (`0 PLN`).
+- **Стан кроку:** `D6.2 / UI-02` очікує незалежної QA, зеленого `Android CI` та злиття в `main`, після чого — старт `D6.3 / UI-03`.
+- **Наступний ОДИН крок:** незалежна QA `D6.2` PR, зелений `Android CI`, злиття в `main` і перехід до `D6.3 / UI-03` (`MyPlants` / `EmptyMyPlants`).

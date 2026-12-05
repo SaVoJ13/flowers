@@ -603,3 +603,8 @@
 - **Факт PR №68:** злито в `main` (`2937f84`, `QA Verified`, CI `47510916522` PASS). Власник надав `CODE APPROVED` («погоджую»).
 - **Виконано (`feat/d6-1-theme-and-shared-ui`):** оновлено `Color.kt`, `Theme.kt`, `Type.kt`, `BottomNavBar.kt` (5 мов), створено `FlowersSharedComponents.kt`, додано `FlowersThemeTokensTest.kt` та `D61ThemeAndSharedComponentsComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `6/6` `D6.1`+`SoilCheck` Compose-тестів PASS на `api28_flowers` (`0 PLN`, без змін Room/AI/Backup).
 - **Статус:** очікує незалежної QA, зеленого `Android CI` та схвалення Власника перед merge / `D6.2`.
+
+### 2026-12-05 13:55 — `D6.2 / UI-02` (Екран «Сьогодні», `S01`/`S07`/`S08`) та злиття `D6.1` PR №69 (append-only)
+- **Факт PR №69:** злито в `main` (`4258c83`, `QA Verified`, CI `47516685786` PASS, перевірено Власником на S24 Ultra). Власник доручив закрити весь `D6`.
+- **Виконано (`feat/d6-2-today-soilcheck`):** оновлено `TodayScreen.kt` (`BotanicalHeroHeader`, адаптивні кнопки «Перевірити ґрунт» / «Ще вологий» у `Row`/`Column` без обрізання, діалог `S08`, 0 емодзі, `minHeight = 48.dp`). `460/460` JVM PASS, `bundleRelease` PASS, `6/6` Compose-тестів PASS (`api28_flowers`, `0 PLN`).
+- **Статус:** очікує незалежної QA та зеленого `Android CI` перед злиттям і переходом до `D6.3`.

@@ -992,3 +992,11 @@
   - Додано `FlowersThemeTokensTest.kt` та `D61ThemeAndSharedComponentsComposeTest.kt`, локалізовано `SoilCheckAndNavigationComposeTest`.
   - Пройдено `460/460` JVM, `bundleRelease`, `6/6` Compose-тестів (`D61` + `SoilCheck`) на `api28_flowers`.
 - **Статус:** очікує незалежної QA, зеленого `Android CI` та рішення Власника перед merge / `D6.2`; `0 PLN`.
+
+### Сесія 2026-12-05 13:55 — `D6.2 / UI-02` (`TodayScreen`: `S01`, `S07`, `S08`) та злиття PR №69
+- **Гілка:** `feat/d6-2-today-soilcheck` від `main` (`4258c83`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №69` (`4258c83`, `QA Verified`, CI `47516685786` PASS).
+  - Оновлено `TodayScreen.kt` (`BotanicalHeroHeader`, адаптивні пілюлі «Перевірити ґрунт» / «Ще вологий» без обрізання, діалог `S08`, 0 емодзі).
+  - Пройдено `460/460` JVM, `bundleRelease`, `6/6` Compose-тестів (`SoilCheck` + `D61`) на `api28_flowers`.
+- **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.3`; `0 PLN`.

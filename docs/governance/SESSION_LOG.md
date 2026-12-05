@@ -1008,3 +1008,11 @@
   - Оновлено `PlantsListScreen.kt` (фотосітка 2×2 / 1 колонка при `<340dp` чи `fontScale >= 1.6f`, пошук + «Нічого не знайдено», чіпи, `StatusDotWithLabel` із `ChronoUnit.DAYS`, скролабельний `S03`) + `D63MyPlantsScreenComposeTest.kt`.
   - Пройдено `460/460` JVM, `bundleRelease`, `3/3` `D63MyPlantsScreenComposeTest` на `api28_flowers`.
 - **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.4`; `0 PLN`.
+
+### Сесія 2026-12-05 15:39 — `D6.4 / UI-04` (`AddEditPlantScreen`: `S04`, `S05`, `S15`) та злиття PR №71
+- **Гілка:** `feat/d6-4-add-edit-plant` від `main` (`c0bd4cc`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №71` (`c0bd4cc`, `QA Verified`, CI `47530270113` PASS).
+  - Оновлено `PlantsViewModel.kt` (`AddPlantDraft`, `onPhotoSelectedWithoutAi`, `identifyPendingPhotoWithAi`) та `AddEditPlantScreen.kt` (текст `S04`, `rememberSaveable`, `S05`, `S15` `AiUnavailableBanner`, 0 емодзі) + `D64AddEditPlantScreenComposeTest.kt`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `13/13` Compose-тестів (`4/4` `D64` + `4/4` `AddEditPlant` + `5/5` `AddPlantUserScenario`) на `api28_flowers`.
+- **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.5`; `0 PLN`.

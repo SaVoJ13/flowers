@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Edit
@@ -55,19 +57,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import com.flowers.app.data.local.entity.CatalogPlantEntity
 import com.flowers.app.data.repository.FlowersRepository
+import com.flowers.app.ui.components.AiUnavailableBanner
+import com.flowers.app.ui.components.FlowersOutlinedPillButton
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -108,12 +113,13 @@ private fun AddPlantPhotoFlowContent(
     val context = LocalContext.current
     val addPlantState by viewModel.addPlantUiState.collectAsState()
 
-    // Налаштування тимчасового файлу для зйомки камерою
-    val cameraTempFile = remember {
+    // Налаштування тимчасового файлу для зйомки камерою (збереження шляху при повороті екрана)
+    val cameraTempPath = rememberSaveable {
         File(context.cacheDir, "camera/camera_temp_${System.currentTimeMillis()}.jpg").apply {
             parentFile?.mkdirs()
-        }
+        }.absolutePath
     }
+    val cameraTempFile = remember(cameraTempPath) { File(cameraTempPath) }
     val cameraUri = remember(cameraTempFile) {
         try {
             FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", cameraTempFile)
@@ -126,7 +132,7 @@ private fun AddPlantPhotoFlowContent(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
         if (success && cameraUri != null) {
-            viewModel.onPhotoSelected(cameraUri, context)
+            viewModel.onPhotoSelectedWithoutAi(cameraUri, context)
         }
     }
 
@@ -134,7 +140,7 @@ private fun AddPlantPhotoFlowContent(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
-            viewModel.onPhotoSelected(uri, context)
+            viewModel.onPhotoSelectedWithoutAi(uri, context)
         }
     }
 
@@ -225,15 +231,36 @@ private fun AddPlantPhotoFlowContent(
                 }
 
                 is AddPlantUiState.ErrorFallback -> {
-                    ErrorStateView(
-                        icon = if (state.isOffline) Icons.Default.Info else Icons.Default.Warning,
-                        title = if (state.isOffline) "Немає зв'язку з інтернетом" else "Помилка розпізнавання ШІ",
-                        message = state.message,
-                        primaryButtonText = "Заповнити дані вручну",
-                        onPrimaryClick = { viewModel.onManualEntryRequested(state.photoFile) },
-                        secondaryButtonText = "Спробувати інше фото",
-                        onSecondaryClick = { viewModel.resetAddPlantFlow(discardPhoto = true) }
-                    )
+                    if (state.isOffline) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                                .padding(20.dp),
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            AiUnavailableBanner(
+                                reasonText = state.message,
+                                onContinueWithoutAi = { viewModel.onManualEntryRequested(state.photoFile) }
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            FlowersOutlinedPillButton(
+                                text = "Спробувати інше фото",
+                                onClick = { viewModel.resetAddPlantFlow(discardPhoto = true) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    } else {
+                        ErrorStateView(
+                            icon = Icons.Default.Warning,
+                            title = "Помилка розпізнавання ШІ",
+                            message = state.message,
+                            primaryButtonText = "Заповнити дані вручну",
+                            onPrimaryClick = { viewModel.onManualEntryRequested(state.photoFile) },
+                            secondaryButtonText = "Спробувати інше фото",
+                            onSecondaryClick = { viewModel.resetAddPlantFlow(discardPhoto = true) }
+                        )
+                    }
                 }
 
                 is AddPlantUiState.Confirmation -> {
@@ -306,7 +333,7 @@ private fun AddPlantSourceSelection(
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
                 Text(
-                    text = "Сфотографуйте вашу кімнатну рослину або оберіть фото з галереї. ШІ автоматично розпізнає вид, визначить правильне освітлення та базовий інтервал огляду ґрунту.",
+                    text = "Фото зберігається локально на пристрої. Розпізнавання AI — лише за вашим бажанням.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                 )
@@ -519,23 +546,51 @@ private fun PlantConfirmationForm(
     onCancel: () -> Unit
 ) {
     val isSaving by viewModel.isSaving.collectAsState()
-    var hasSwitchedToAlternative by remember { mutableStateOf(false) }
+    var hasSwitchedToAlternative by rememberSaveable { mutableStateOf(false) }
 
-    var customName by remember {
+    val initialDraft = remember(state) { if (state.isOfflineFallback) viewModel.pendingDraft else null }
+    var customName by rememberSaveable {
         mutableStateOf(
-            state.identification.nameUk.ifBlank { "Мій вазон" }
+            initialDraft?.customName?.takeIf { it.isNotBlank() }
+                ?: state.identification.nameUk.ifBlank { "Мій вазон" }
         )
     }
-    var speciesName by remember { mutableStateOf(state.identification.nameUk) }
-    var botanicalName by remember { mutableStateOf(state.identification.nameLatin) }
-    var roomLocation by remember { mutableStateOf("Вітальня") }
-    var lightLevel by remember { mutableStateOf(state.identification.lightLevel) }
-    var checkIntervalDays by remember {
-        mutableFloatStateOf(state.identification.defaultCheckIntervalDays.toFloat())
+    var speciesName by rememberSaveable { mutableStateOf(initialDraft?.speciesName ?: state.identification.nameUk) }
+    var botanicalName by rememberSaveable { mutableStateOf(initialDraft?.botanicalName ?: state.identification.nameLatin) }
+    var roomLocation by rememberSaveable { mutableStateOf(initialDraft?.roomLocation ?: "Вітальня") }
+    var lightLevel by rememberSaveable { mutableStateOf(initialDraft?.lightLevel ?: state.identification.lightLevel) }
+    var checkIntervalDays by rememberSaveable {
+        mutableFloatStateOf((initialDraft?.checkIntervalDays ?: state.identification.defaultCheckIntervalDays).toFloat())
     }
-    var wateringAdvice by remember { mutableStateOf(state.identification.wateringAdvice.orEmpty()) }
-    var soilType by remember { mutableStateOf(state.identification.soilType.orEmpty()) }
-    var toxicityInfo by remember { mutableStateOf(state.identification.toxicityInfo ?: "UNKNOWN") }
+    var wateringAdvice by rememberSaveable { mutableStateOf(initialDraft?.wateringAdvice ?: state.identification.wateringAdvice.orEmpty()) }
+    var soilType by rememberSaveable { mutableStateOf(initialDraft?.soilType ?: state.identification.soilType.orEmpty()) }
+    var toxicityInfo by rememberSaveable { mutableStateOf(initialDraft?.toxicityInfo ?: (state.identification.toxicityInfo ?: "UNKNOWN")) }
+
+    LaunchedEffect(
+        customName,
+        speciesName,
+        botanicalName,
+        roomLocation,
+        lightLevel,
+        checkIntervalDays,
+        wateringAdvice,
+        soilType,
+        toxicityInfo
+    ) {
+        viewModel.updatePendingDraft(
+            AddPlantDraft(
+                customName = customName,
+                speciesName = speciesName,
+                botanicalName = botanicalName,
+                roomLocation = roomLocation,
+                lightLevel = lightLevel,
+                checkIntervalDays = checkIntervalDays.toInt(),
+                wateringAdvice = wateringAdvice,
+                soilType = soilType,
+                toxicityInfo = toxicityInfo
+            )
+        )
+    }
 
     val commonRooms = listOf("Вітальня", "Спальня", "Кухня", "Балкон", "Кабінет")
 
@@ -548,7 +603,7 @@ private fun PlantConfirmationForm(
     ) {
         Spacer(modifier = Modifier.height(4.dp))
 
-        // 1. Попередній перегляд фото (якщо фото є)
+        // 1. Попередній перегляд фото (якщо фото є) + добровільне AI-розпізнавання (S05)
         if (state.photoFile != null && state.photoFile.exists() && state.photoFile.isFile && state.photoFile.length() > 0) {
             AsyncImage(
                 model = state.photoFile,
@@ -556,9 +611,27 @@ private fun PlantConfirmationForm(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(210.dp)
-                    .clip(RoundedCornerShape(16.dp)),
+                    .clip(RoundedCornerShape(20.dp)),
                 contentScale = ContentScale.Crop
             )
+            if (state.isOfflineFallback) {
+                OutlinedButton(
+                    onClick = { viewModel.identifyPendingPhotoWithAi() },
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("identify_photo_ai_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Визначити вид через AI")
+                }
+            }
         }
 
         // 2. Бейдж впевненості ШІ
@@ -753,19 +826,19 @@ private fun PlantConfirmationForm(
                     )
                     if (wateringAdvice.isNotBlank()) {
                         Text(
-                            text = "💧 Полив: $wateringAdvice",
+                            text = "Полив: $wateringAdvice",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     if (soilType.isNotBlank()) {
                         Text(
-                            text = "🌱 Ґрунт: $soilType",
+                            text = "Ґрунт: $soilType",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     if (toxicityInfo.isNotBlank() && toxicityInfo != "UNKNOWN") {
                         Text(
-                            text = "🐾 Безпека: $toxicityInfo",
+                            text = "Безпека: $toxicityInfo",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -797,8 +870,8 @@ private fun PlantConfirmationForm(
             enabled = customName.isNotBlank() && !isSaving,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(52.dp),
-            shape = RoundedCornerShape(14.dp)
+                .defaultMinSize(minHeight = 52.dp),
+            shape = RoundedCornerShape(999.dp)
         ) {
             Text(
                 text = if (isSaving) "Збереження..." else "Зберегти в мої рослини",
@@ -811,8 +884,8 @@ private fun PlantConfirmationForm(
             enabled = !isSaving,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
-            shape = RoundedCornerShape(14.dp)
+                .defaultMinSize(minHeight = 48.dp),
+            shape = RoundedCornerShape(999.dp)
         ) {
             Text("Скасувати")
         }
@@ -842,20 +915,20 @@ private fun ConfidenceBadge(
         )
         confidence.equals("HIGH", ignoreCase = true) -> Quadruple(
             "Висока впевненість ШІ",
-            Color(0xFFE8F5E9),
-            Color(0xFF2E7D32),
+            MaterialTheme.colorScheme.primaryContainer,
+            MaterialTheme.colorScheme.onPrimaryContainer,
             Icons.Default.CheckCircle
         )
         confidence.equals("MEDIUM", ignoreCase = true) -> Quadruple(
             "Середня впевненість ШІ — перевірте назву",
-            Color(0xFFFFF8E1),
-            Color(0xFFF57F17),
+            MaterialTheme.colorScheme.secondaryContainer,
+            MaterialTheme.colorScheme.onSecondaryContainer,
             Icons.Default.Warning
         )
         else -> Quadruple(
             "Низька впевненість ШІ",
-            Color(0xFFFFEBEE),
-            Color(0xFFC62828),
+            MaterialTheme.colorScheme.errorContainer,
+            MaterialTheme.colorScheme.onErrorContainer,
             Icons.Default.Info
         )
     }

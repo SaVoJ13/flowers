@@ -427,3 +427,18 @@
 - **Стан кроку:** `D4` IN PROGRESS / PARTIAL (9/20) — BLOCKED BY IMAGE-GENERATOR QUOTA (4h).
 - **Наступний ОДИН крок:** злити Партію 1 (`PR №65`) після QA/CI; після скидання квоти `image-generator` (~4 год) догенерувати решту 11 екранів (`S09`–`S14`, `S16`–`S20`) + 5 Dark Theme PNG.
 - **Потребує рішення Власника:** зараз дій Власника не потрібно (чекаємо скидання квоти для завершення `D4`).
+
+### 2026-12-05 01:28 — SESSION START / END — Agent 0 (Antigravity) — D4 Batch 2 (20/20 Light Screens Ready)
+- **Owner gate:** `OWNER APPROVED — D3 DESIGN SYSTEM` («погоджую», 2026-12-04) + нічний таймер після скидання першої 4-год квоти.
+- **Branch/base SHA:** `docs/d4-premium-screens-batch2` від `main` (`f82f1041eee822fa60a29acb2e1d2ca448ad6bfa`).
+- **Мета / фактично виконано:**
+  - Згенеровано, візуально перевірено та конвертовано у `1179×2556` PNG решту **11 світлих екранів** (`S09`, `S10`, `S11`, `S12`, `S13`, `S14`, `S16`, `S17`, `S18`, `S19`, `S20`) у `docs/design/D4_PREMIUM_SCREENS/`. Разом із `S01`–`S08`, `S15` це **20/20 Light Theme екранів**.
+  - Очищено артефактні написи `16dp`/`20dp`/`24dp` у `S13_PartialBackupWarning_highfi.png`.
+  - Повністю оновлено `docs/design/D4_PREMIUM_SCREENS/README.md` з таблицею SHA-256 для всіх 20/20 екранів та анотованими нотатками взаємодії (`PREMIUM_VISUAL_DIRECTION_V2.md` §4).
+  - Генерація 5 Dark Theme PNG (`S02_dark`, `S01_dark`, `S06_dark`, `S13_dark`, `S19_dark`) повторно вперлася у 4-год квоту `image-generator` (`HTTP 429`, скидання ~05:07 CET).
+- **Змінені файли / PR:** `docs/design/D4_PREMIUM_SCREENS/README.md`, 11 нових PNG (`S09`–`S14`, `S16`–`S20`), `docs/design/FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (§10), `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md` у гілці `docs/d4-premium-screens-batch2` (**PR №66**).
+- **Докази:** візуальна інспекція всіх 11 PNG, `System.Drawing` `1179×2556`, `Get-FileHash` SHA-256. Змін коду `app/` немає (`Code: NO`, `0 PLN`).
+- **Виявлені ризики / конфлікти:** 5 Dark Theme PNG чекають скидання квоти `image-generator` (~05:07 CET); відкриті ризики `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` залишаються `OPEN`.
+- **Стан кроку:** `WAIT OWNER` (20/20 Light Theme PNG готові до огляду Власника; 5 Dark Theme PNG очікують скидання квоти перед `D5 Design Freeze`).
+- **Наступний ОДИН крок:** незалежна QA PR №66, зелений `Android CI`, злиття в `main`, після чого — перегляд Власником **20/20** екранів та надання `OWNER VISUAL APPROVAL` (плюс генерація 5 Dark Theme PNG після скидання квоти).
+- **Потребує рішення Власника:** візуальний огляд 20/20 екранів (`docs/design/D4_PREMIUM_SCREENS/README.md`) для `OWNER VISUAL APPROVAL` перед `D5 Design Freeze`.

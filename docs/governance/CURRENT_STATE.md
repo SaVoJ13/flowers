@@ -659,3 +659,7 @@
 - **Рішення Власника (`ADR-025`):** «завжди світла» після перевірки на Samsung S24 Ultra.
 - **Виконано (`fix/force-light-theme`):** у `MainActivity.kt` передано `FlowersTheme(darkTheme = false)`, у `Theme.kt` дефолт `darkTheme = false` замість `isSystemInDarkTheme()`, додано тест `flowersThemeDefaultsToLightTheme` у `D61ThemeAndSharedComponentsComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `3/3` `D61` Compose PASS (`api28_flowers`, `0 PLN`).
 - **Статус:** очікує незалежної QA, зеленого `Android CI` та злиття в `main`; оновлену збірку встановлюється на S24 Ultra.
+
+### 2026-12-05 22:53 — `ADR-025` QA-виправлення PR №76 (прибрано `isSystemInDarkTheme()` у картках, `SystemBarStyle.light`, `UI_MODE_NIGHT_YES` тест) (append-only)
+- **Виконано (`fix/force-light-theme`, PR №76, після `a384b78`):** у `FlowersSharedComponents.kt` (`FlowersSurfaceCard`) та `TodayScreen.kt` (`UpcomingPlantCard`) замінено `isSystemInDarkTheme()` на `MaterialTheme.colorScheme.surface.luminance() < 0.5f`; у `MainActivity.kt` додано `SystemBarStyle.light(...)`; у `D61ThemeAndSharedComponentsComposeTest.kt` `flowersThemeDefaultsToLightTheme` перевіряє `FlowersTheme` і `FlowersSurfaceCard` під `UI_MODE_NIGHT_YES`. `460/460` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `7/7` (`D61` + `D62`) Compose PASS (`api28_flowers`, `0 PLN`); оновлена збірка встановлена на S24 Ultra.
+- **Статус:** очікує повторної незалежної QA PR №76 та зеленого `Android CI` перед злиттям в `main`.

@@ -142,13 +142,29 @@ class D61ThemeAndSharedComponentsComposeTest {
 
     @Test
     fun flowersThemeDefaultsToLightTheme() = runComposeUiTest {
-        var isLightBackground = false
+        var resolvedBackground: androidx.compose.ui.graphics.Color? = null
+        var resolvedSurface: androidx.compose.ui.graphics.Color? = null
         setContent {
-            FlowersTheme {
-                val bg = androidx.compose.material3.MaterialTheme.colorScheme.background
-                isLightBackground = (bg.red + bg.green + bg.blue) / 3f > 0.5f
+            val baseConfig = androidx.compose.ui.platform.LocalConfiguration.current
+            val nightConfig = android.content.res.Configuration(baseConfig).apply {
+                uiMode = (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
+            }
+            CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalConfiguration provides nightConfig
+            ) {
+                FlowersTheme {
+                    resolvedBackground = androidx.compose.material3.MaterialTheme.colorScheme.background
+                    resolvedSurface = androidx.compose.material3.MaterialTheme.colorScheme.surface
+                    com.flowers.app.ui.components.FlowersSurfaceCard {
+                        androidx.compose.material3.Text("Light Card Under Night Config")
+                    }
+                }
             }
         }
-        assertTrue(isLightBackground)
+        org.junit.Assert.assertEquals(com.flowers.app.ui.theme.BackgroundLight, resolvedBackground)
+        org.junit.Assert.assertEquals(com.flowers.app.ui.theme.SurfaceLight, resolvedSurface)
+        assertTrue(androidx.compose.ui.graphics.Color.White.let { resolvedSurface != null && androidx.compose.ui.graphics.Color(resolvedSurface!!.value).red > 0.5f })
+        onNodeWithText("Light Card Under Night Config").assertIsDisplayed()
     }
 }

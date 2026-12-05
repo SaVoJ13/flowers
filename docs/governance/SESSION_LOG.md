@@ -1088,3 +1088,12 @@
   - `MainActivity.kt` (`FlowersTheme(darkTheme = false)`), `Theme.kt` (`darkTheme: Boolean = false`), `D61ThemeAndSharedComponentsComposeTest.kt` (`flowersThemeDefaultsToLightTheme`).
   - Пройдено `460/460` JVM, `bundleRelease`, `assembleDebug`, `3/3` `D61ThemeAndSharedComponentsComposeTest` на `api28_flowers`.
 - **Статус:** очікує QA, `Android CI` і злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 22:53 — `ADR-025` QA-виправлення (`PR №76`, після `a384b78`)
+- **Гілка:** `fix/force-light-theme`.
+- **Зміни:**
+  - `FlowersSharedComponents.kt` (`FlowersSurfaceCard`), `TodayScreen.kt` (`UpcomingPlantCard`): замінено `isSystemInDarkTheme()` на `MaterialTheme.colorScheme.surface.luminance() < 0.5f`.
+  - `MainActivity.kt`: `enableEdgeToEdge(SystemBarStyle.light(...))`.
+  - `D61ThemeAndSharedComponentsComposeTest.kt`: `flowersThemeDefaultsToLightTheme` під `UI_MODE_NIGHT_YES`.
+  - `460/460` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `7/7` (`D61` + `D62`) Compose PASS; встановлено на S24 Ultra.
+- **Статус:** очікує повторної незалежної QA PR №76, `Android CI` та злиття в `main`; `0 PLN`.

@@ -631,3 +631,8 @@
 ### 2026-12-05 16:38 — `D6.5 / UI-05` QA Round 2 (`S16` локальне відновлення фото, дубльтап-захист, `5/5` Compose) (append-only)
 - **Виконано (`feat/d6-5-plant-detail`):** у `PlantsViewModel.kt` додано `_processingActionPlantIds` та `updatePlantPhotoLocally`; у `PlantDetailScreen.kt` `S16` «Додати нове фото» відкриває локальний chooser (Галерея/Камера без AI та втрати даних), `statusText` кешується за `(nextCheckDate, today)`. `460/460` JVM PASS, `bundleRelease` PASS, `5/5` `D65PlantDetailScreenComposeTest` PASS (`api28_flowers`, `0 PLN`).
 - **Статус:** очікує повторної незалежної QA PR №73 та зеленого `Android CI` перед злиттям і стартом `D6.6`.
+
+### 2026-12-05 17:10 — `D6.6 / UI-06` (Діагностика й ШІ-чат, `S09`/`S10`/`S11`/`S15`) та злиття `D6.5` PR №73 (append-only)
+- **Факт PR №73:** злито в `main` (`77c7ea2`, `QA Verified`, CI `47538103945` PASS).
+- **Виконано (`feat/d6-6-diagnosis-chat`):** у `AiDisclaimer.kt` та `PlantDiagnosisScreen.kt` прибрано декоративні емодзі, картки/кнопки оновлено до `D3`/`D5` (`20.dp`/`999.dp`, `48.dp+`), при `PhotoDiagnosisStep.Error(isOffline = true)` підключено `AiUnavailableBanner` (`S15`); у `PlantChatScreen.kt` оновлено форму пухирів (`20.dp`) і кнопки `Retry` (`999.dp`) зі збереженням `[L-008]` `.pointerInput` та `PlantSafetyGuardrail`; додано `D66DiagnosisAndChatComposeTest.kt`. `460/460` JVM PASS, `bundleRelease` PASS, `3/3` `D66` + `6/6` `PhotoDiagnosis` + `32/32` `PlantChat` Compose-тестів PASS (`api28_flowers`, `0 PLN`).
+- **Статус:** очікує незалежної QA та зеленого `Android CI` перед злиттям і переходом до `D6.7`.

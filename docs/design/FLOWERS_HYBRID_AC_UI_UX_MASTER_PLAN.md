@@ -566,3 +566,15 @@
   - `D65PlantDetailScreenComposeTest.kt`: розширено до `5` тестів (`missingPhotoS16...`, `lightTheme393dp...` з реальним локальним JPEG, `plantDetailScreenSoilCheckFlowWateringSnoozeAndDoubleTapGuard`, `plantDetailScreenNotFoundShowsRecoveryButton`, `plantDetailScreenMissingPhotoRecoveryOpensChooserAndUpdatesPhotoLocally`).
 - **Докази (після фінальної правки):** `460/460` JVM unit-тестів PASS (`0` skipped, `0` failed), `bundleRelease` PASS (`BUILD SUCCESSFUL`), `5/5` `D65PlantDetailScreenComposeTest` PASS на `api28_flowers` (`emulator-5554`), `0 PLN`.
 - **Наступний ОДИН крок:** повторна незалежна QA PR №73, зелений `Android CI`, злиття в `main` і старт `D6.6 / UI-06`.
+
+### 2026-12-05 17:10 — SESSION START / END — Agent 0 (Antigravity) — D6.6 / UI-06 Diagnosis & AI Chat (`S09`, `S10`, `S11`, `S15`)
+- **Owner gate:** `OWNER APPROVED` («можеш закрити весь D6», 2026-12-05) після злиття `D6.5` PR №73 (`77c7ea2`, `QA Verified`, CI `47538103945` PASS).
+- **Branch/base SHA:** `feat/d6-6-diagnosis-chat` від `main` (`77c7ea2`, merge PR №73).
+- **Мета / фактично виконано:**
+  - `AiDisclaimer.kt`: прибрано декоративні емодзі (`🤖`, `🐾`) з `AiDisclaimerText` та `SafetyNotice`.
+  - `PlantDiagnosisScreen.kt`: оновлено картки й кнопки до `D3`/`D5` (`DiagnosisCardShape = 20.dp`, `DiagnosisPillShape = 999.dp`, `defaultMinSize(minHeight = 48.dp)`), прибрано 8 декоративних емодзі (`📸`, `📋`, `🔍`, `⚡`, `📅`, `⚠️`), у `PhotoDiagnosisStep.Error` при `step.isOffline == true` підключено `AiUnavailableBanner` (`S15`) із переходом до ручного вибору симптомів, у `PhotoDiagnosisResultView` скориговано прев'ю (`160.dp`).
+  - `PlantChatScreen.kt`: оновлено пухирі чату до `20.dp` і кнопку `Retry` до `999.dp`, повністю збережено `[L-008]` `.pointerInput` + `detectTapGestures`, `PlantSafetyGuardrail` та всі `testTag`.
+  - Додано `D66DiagnosisAndChatComposeTest.kt` (`3/3`) та оновлено `PhotoDiagnosisComposeTest.kt` (`performScrollTo()` для нижнього кроку плану).
+- **Змінені файли:** `AiDisclaimer.kt`, `PlantDiagnosisScreen.kt`, `PlantChatScreen.kt`, `PhotoDiagnosisComposeTest.kt`, `D66DiagnosisAndChatComposeTest.kt`, `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (§10), `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md`.
+- **Докази:** `460/460` JVM PASS (`0` failed, `0` skipped), `bundleRelease` PASS (`BUILD SUCCESSFUL`), `3/3` `D66DiagnosisAndChatComposeTest` + `6/6` `PhotoDiagnosisComposeTest` + `32/32` `PlantChatComposeTest` PASS на `api28_flowers` (`emulator-5554`), `0 PLN`.
+- **Наступний ОДИН крок:** незалежна QA `D6.6` PR, зелений `Android CI`, злиття в `main` і перехід до `D6.7 / UI-07` (`Settings` + `Backup` + `SafeMode`).

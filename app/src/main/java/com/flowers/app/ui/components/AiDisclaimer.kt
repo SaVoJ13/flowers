@@ -30,7 +30,7 @@ object AiTexts {
 @Composable
 fun AiDisclaimerText(modifier: Modifier = Modifier) {
     Text(
-        text = "🤖 ${AiTexts.DISCLAIMER}",
+        text = AiTexts.DISCLAIMER,
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
@@ -48,13 +48,13 @@ fun SafetyNotice(toxic: Boolean, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         if (toxic) {
             Text(
-                text = "🐾 ${AiTexts.TOXIC_WARNING}",
+                text = AiTexts.TOXIC_WARNING,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.error
             )
         } else {
             Text(
-                text = "🐾 ${AiTexts.SAFETY_NOT_VERIFIED}",
+                text = AiTexts.SAFETY_NOT_VERIFIED,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

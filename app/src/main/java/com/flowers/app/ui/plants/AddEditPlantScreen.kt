@@ -548,7 +548,7 @@ private fun PlantConfirmationForm(
     val isSaving by viewModel.isSaving.collectAsState()
     var hasSwitchedToAlternative by rememberSaveable { mutableStateOf(false) }
 
-    val initialDraft = remember(state) { viewModel.pendingDraft }
+    val initialDraft = remember(state) { if (state.isOfflineFallback) viewModel.pendingDraft else null }
     var customName by rememberSaveable {
         mutableStateOf(
             initialDraft?.customName?.takeIf { it.isNotBlank() }

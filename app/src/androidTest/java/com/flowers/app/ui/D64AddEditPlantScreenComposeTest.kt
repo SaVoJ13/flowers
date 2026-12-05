@@ -3,10 +3,12 @@ package com.flowers.app.ui
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -238,5 +240,72 @@ class D64AddEditPlantScreenComposeTest {
         val confirmation = viewModel.addPlantUiState.value as AddPlantUiState.Confirmation
         assertNotNull(confirmation.photoFile)
         assertTrue(confirmation.photoFile!!.exists())
+    }
+
+    @Test
+    fun voluntaryAiClickWhenOnlinePopulatesAiIdentifiedFields() {
+        val stubGemini = GeminiPlantService(
+            catalogDao = db.catalogDao(),
+            carePodDao = db.carePodDao(),
+            networkChecker = NetworkChecker { true },
+            generateMultimodal = { _, _ ->
+                """
+                {
+                  "is_plant": true,
+                  "name_uk": "Монстера деліціоза",
+                  "name_latin": "Monstera deliciosa",
+                  "confidence": "HIGH",
+                  "description": "Тропічна ліана",
+                  "light_level": "INDIRECT",
+                  "default_check_interval_days": 7,
+                  "watering_advice": "Перевіряйте верхні 3 см ґрунту",
+                  "soil_type": "Легкий субстрат для ароїдних",
+                  "toxicity_info": "Токсична для котів і собак",
+                  "alternative_species": []
+                }
+                """.trimIndent()
+            }
+        )
+        val repository = FlowersRepositoryImpl(
+            plantDao = db.plantDao(),
+            careEventDao = db.careEventDao(),
+            catalogDao = db.catalogDao(),
+            carePodDao = db.carePodDao(),
+            context = context,
+            geminiPlantService = stubGemini
+        )
+        val processor = ImageProcessor(context, outputDirectory = testOutputDir)
+        val viewModel = PlantsViewModel(repository, imageProcessorProvider = { processor })
+
+        composeRule.setContent {
+            FlowersTheme(darkTheme = false) {
+                AddEditPlantScreen(
+                    plantId = null,
+                    viewModel = viewModel,
+                    repository = repository,
+                    onNavigateBack = {}
+                )
+            }
+        }
+
+        val sourceJpeg = createDummyJpeg()
+        viewModel.onPhotoSelectedWithoutAi(Uri.fromFile(sourceJpeg), context)
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            viewModel.addPlantUiState.value is AddPlantUiState.Confirmation
+        }
+
+        composeRule.onNodeWithTag("identify_photo_ai_button")
+            .performScrollTo()
+            .performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val state = viewModel.addPlantUiState.value
+            state is AddPlantUiState.Confirmation && !state.isOfflineFallback
+        }
+
+        composeRule.onNodeWithText("Висока впевненість ШІ").performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText("Монстера деліціоза").assertCountEquals(2)
+        composeRule.onNodeWithText("Monstera deliciosa").assertExists()
     }
 }

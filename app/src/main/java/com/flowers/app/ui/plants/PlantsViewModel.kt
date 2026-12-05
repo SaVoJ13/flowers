@@ -187,6 +187,7 @@ class PlantsViewModel(
         activeAnalysisJob?.cancel()
         pendingPhotoFile?.let { if (it.exists() && it.isFile) it.delete() }
         pendingPhotoFile = null
+        pendingDraft = null
 
         activeAnalysisJob = viewModelScope.launch {
             _addPlantUiState.value = AddPlantUiState.ProcessingPhoto
@@ -233,6 +234,7 @@ class PlantsViewModel(
 
         when (identifyResult) {
             is IdentifyPlantResult.Success -> {
+                pendingDraft = null
                 _addPlantUiState.value = AddPlantUiState.Confirmation(
                     photoFile = photoFile,
                     identification = identifyResult.response

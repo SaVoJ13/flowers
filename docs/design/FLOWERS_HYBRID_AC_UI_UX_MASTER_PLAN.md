@@ -470,3 +470,18 @@
 - **Стан кроку:** `D5 DESIGN FROZEN · WAIT OWNER` (очікує QA/CI/merge `D5` PR та окремого **`CODE APPROVED`** для старту `D6.1 / UI-01`).
 - **Наступний ОДИН крок:** незалежна QA `D5` PR, зелений `Android CI`, злиття в `main`, після чого — запит до Власника на **`CODE APPROVED`** для старту `D6.1 / UI-01`.
 - **Потребує рішення Власника:** `CODE APPROVED` на старт реалізації `D6.1 / UI-01` (перенесення дизайну в Android Compose).
+
+### 2026-12-05 12:52 — SESSION START / END — Agent 0 (Antigravity) — D6.1 / UI-01 Theme, Typography & Shared Components
+- **Owner gate:** `CODE APPROVED` («погоджую», 2026-12-05 після злиття `D5` PR №68 `2937f84`).
+- **Branch/base SHA:** `feat/d6-1-theme-and-shared-ui` від `main` (`2937f84`, merge PR №68).
+- **Мета / фактично виконано:**
+  - Оновлено `Color.kt`, `Theme.kt` (`FlowersLightColorScheme`, `FlowersDarkColorScheme`, `FlowersShapes`), `Type.kt` (`Typography`, `BotanicalSpeciesTextStyle`) за замороженими токенами `D3`/`D5` із контрастами WCAG AA.
+  - Оновлено `BottomNavBar.kt` (`BottomNavItem` на `stringResource` для 5 мов, уніфіковані іконки `Eco`/`Settings`/`CalendarToday`, 3 вкладки, `surfaceVariant` + `primaryContainer`).
+  - Створено `FlowersSharedComponents.kt` (`FlowersSurfaceCard`, `FlowersPrimaryPillButton`, `FlowersOutlinedPillButton`, `StatusDotWithLabel`, `MissingPhotoPlaceholder`, `AiUnavailableBanner`, `CareHistoryRow`) та додано 3 ключі локалізації до всіх 5 `strings.xml` (`uk/en/de/es/ru`).
+  - Додано `FlowersThemeTokensTest.kt` (4 JVM-тести токенів/WCAG/типографіки) та `D61ThemeAndSharedComponentsComposeTest.kt` (Light/Dark + `320dp` + `fontScale 1.6f` + `minHeight 48dp`); локалізовано `SoilCheckAndNavigationComposeTest.testBottomNavBarDisplaysThreeTabsOnly`.
+- **Змінені файли / PR:** `Color.kt`, `Theme.kt`, `Type.kt`, `BottomNavBar.kt`, `FlowersSharedComponents.kt`, 5× `strings.xml`, `FlowersThemeTokensTest.kt`, `D61ThemeAndSharedComponentsComposeTest.kt`, `SoilCheckAndNavigationComposeTest.kt`, `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (§10), `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md`.
+- **Докази:** `460/460` JVM unit-тестів PASS, `bundleRelease` PASS, `6/6` Compose-тестів (`D61ThemeAndSharedComponentsComposeTest` + `SoilCheckAndNavigationComposeTest`) PASS на `api28_flowers` (`emulator-5554`). *(Попередні 69-тестові прогони на `api28_flowers` показали 2 специфічні до API 28 / `720p` провали поза `D6.1`: `PhotoDiagnosisComposeTest` і `PlantChatComposeTest.test30`; фізичний S24 Ultra не використовувався.)*
+- **Виявлені ризики / конфлікти:** Room, AI, Backup і бізнес-логіку не змінювали (`0 PLN`).
+- **Стан кроку:** `D6.1 / UI-01` очікує незалежної QA, зеленого `Android CI` та рішення Власника (перевірка на телефоні / дозвіл на merge та `D6.2 / UI-02`).
+- **Наступний ОДИН крок:** незалежна QA `D6.1` PR, зелений `Android CI`, після чого — звіт Власнику (або встановлення debug APK на S24 поверх наявного за його дозволом).
+- **Потребує рішення Власника:** перевірка/дозвіл на злиття `D6.1` та старт `D6.2 / UI-02` (`S01`, `S07`, `S08`).

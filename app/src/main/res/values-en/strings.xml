@@ -118,4 +118,7 @@
     <string name="read_only_plants_banner">The app is in safe mode. Editing plants and chat is temporarily blocked.</string>
     <string name="read_only_plants_empty">There are no plants in the database yet.</string>
     <string name="read_only_photo_placeholder">Photo will be available after recovery completes</string>
+    <string name="photo_missing_placeholder">Photo unavailable</string>
+    <string name="photo_missing_add_action">Add new photo</string>
+    <string name="ai_unavailable_continue">Continue without AI</string>
 </resources>

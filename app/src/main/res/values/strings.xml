@@ -118,4 +118,7 @@
     <string name="read_only_plants_banner">Застосунок у безпечному режимі. Редагування рослин і чату тимчасово заблоковане.</string>
     <string name="read_only_plants_empty">У базі даних наразі немає рослин.</string>
     <string name="read_only_photo_placeholder">Фото буде доступне після завершення відновлення</string>
+    <string name="photo_missing_placeholder">Фото недоступне</string>
+    <string name="photo_missing_add_action">Додати нове фото</string>
+    <string name="ai_unavailable_continue">Продовжити без AI</string>
 </resources>

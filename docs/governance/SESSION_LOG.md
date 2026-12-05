@@ -984,3 +984,11 @@
   - Створено `docs/design/D5_DESIGN_FREEZE.md` (SHA-256 20 Light + 5 Dark PNG, `D3`, мапінг `D6.1–D6.7`).
   - Доповнено `DECISIONS.md` (`ADR-024`), §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
 - **Статус:** `D5` очікує QA, `Android CI` і злиття PR, після чого — `CODE APPROVED` на старт `D6.1 / UI-01`; код `app/` не змінювався; `0 PLN`.
+
+### Сесія 2026-12-05 12:52 — `D6.1 / UI-01` (D3 тема, типографіка, BottomNavBar, спільні компоненти)
+- **Гілка:** `feat/d6-1-theme-and-shared-ui` від `main` (`2937f84`).
+- **Зміни:**
+  - Оновлено `Color.kt`, `Theme.kt`, `Type.kt`, `BottomNavBar.kt` (`stringResource` для 5 мов, уніфіковані іконки), створено `FlowersSharedComponents.kt` + 3 ключі у 5 `strings.xml`.
+  - Додано `FlowersThemeTokensTest.kt` та `D61ThemeAndSharedComponentsComposeTest.kt`, локалізовано `SoilCheckAndNavigationComposeTest`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `6/6` Compose-тестів (`D61` + `SoilCheck`) на `api28_flowers`.
+- **Статус:** очікує незалежної QA, зеленого `Android CI` та рішення Власника перед merge / `D6.2`; `0 PLN`.

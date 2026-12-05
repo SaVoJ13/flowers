@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -119,6 +120,8 @@ import coil.compose.AsyncImage
 import com.flowers.app.R
 import com.flowers.app.data.local.entity.MessageRole
 import com.flowers.app.data.local.entity.MessageStatus
+import com.flowers.app.ui.components.AiDisclaimerText
+import com.flowers.app.ui.components.AiUnavailableBanner
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -684,7 +687,23 @@ fun PlantChatContent(
                     )
                 }
         ) {
-            when {
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (uiState.plant != null) {
+                    AiDisclaimerText(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
+                }
+                if (!uiState.errorMessage.isNullOrBlank()) {
+                    AiUnavailableBanner(
+                        reasonText = uiState.errorMessage,
+                        onContinueWithoutAi = onDismissError,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
+                }
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    when {
                 // Початкове завантаження
                 uiState.isLoading && uiState.plant == null && uiState.messageItems.isEmpty() -> {
                     Box(
@@ -742,6 +761,8 @@ fun PlantChatContent(
                             Spacer(modifier = Modifier.height(16.dp))
                         }
                     }
+                }
+            }
                 }
             }
         }
@@ -918,10 +939,10 @@ fun ChatMessageBubble(
                 OutlinedButton(
                     onClick = { onRetryMessage(item.message.id) },
                     modifier = Modifier
-                        .height(32.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("btn_retry_${item.message.id}"),
                     shape = RoundedCornerShape(999.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
@@ -1229,8 +1250,10 @@ fun PlantDeletedState(
             Spacer(modifier = Modifier.height(24.dp))
             OutlinedButton(
                 onClick = onReturnToPlants,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.testTag("btn_return_to_plants")
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("btn_return_to_plants")
             ) {
                 Text(text = stringResource(R.string.chat_return_to_plants))
             }

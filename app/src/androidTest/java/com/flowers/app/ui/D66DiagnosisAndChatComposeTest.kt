@@ -1,26 +1,46 @@
 package com.flowers.app.ui
 
 import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.flowers.app.R
 import com.flowers.app.data.local.FlowersDatabase
+import com.flowers.app.data.local.entity.ChatMessageEntity
+import com.flowers.app.data.local.entity.ChatMessageWithAttachments
+import com.flowers.app.data.local.entity.MessageRole
+import com.flowers.app.data.local.entity.MessageStatus
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.data.remote.GeminiPlantService
 import com.flowers.app.data.remote.NetworkChecker
+import com.flowers.app.data.remote.PlantHealthDiagnosisResponse
 import com.flowers.app.data.repository.FlowersRepositoryImpl
+import com.flowers.app.ui.chat.ChatMessageUiItem
 import com.flowers.app.ui.chat.ChatUiState
 import com.flowers.app.ui.chat.PlantChatContent
 import com.flowers.app.ui.components.AiDisclaimerText
@@ -28,12 +48,17 @@ import com.flowers.app.ui.components.AiTexts
 import com.flowers.app.ui.components.SafetyNotice
 import com.flowers.app.ui.diagnosis.DiagnosisMode
 import com.flowers.app.ui.diagnosis.DiagnosisViewModel
+import com.flowers.app.ui.diagnosis.PhotoDiagnosisResultView
+import com.flowers.app.ui.diagnosis.PhotoDiagnosisStep
 import com.flowers.app.ui.diagnosis.PlantDiagnosisScreen
 import com.flowers.app.ui.theme.FlowersTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.io.FileOutputStream
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -42,7 +67,9 @@ class D66DiagnosisAndChatComposeTest {
     @Test
     fun diagnosisModeSelectionAndManualResultHaveZeroEmojisAndAccessibleButtons() = runComposeUiTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val continueWithoutAi = context.getString(R.string.ai_unavailable_continue)
         val db = createInMemoryDb(context)
+        val store = ViewModelStore()
         try {
             val repository = createRepository(db, context)
             val plantId = runBlocking {
@@ -56,7 +83,10 @@ class D66DiagnosisAndChatComposeTest {
                     )
                 )
             }
-            val viewModel = DiagnosisViewModel(plantId = plantId, repository = repository)
+            val viewModel = ViewModelProvider(
+                store,
+                DiagnosisViewModel.Factory(plantId = plantId, repository = repository)
+            )[DiagnosisViewModel::class.java]
 
             setContent {
                 FlowersTheme(darkTheme = false) {
@@ -89,7 +119,120 @@ class D66DiagnosisAndChatComposeTest {
             onAllNodesWithText("🔍", substring = true).assertCountEquals(0)
             onAllNodesWithText("⚡", substring = true).assertCountEquals(0)
         } finally {
+            runOnIdle { store.clear() }
             db.close()
+        }
+    }
+
+    @Test
+    fun diagnosisOfflineErrorShowsS15BannerAndTransitionsToManualAt320dpDark() = runComposeUiTest {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val continueWithoutAi = context.getString(R.string.ai_unavailable_continue)
+        val db = createInMemoryDb(context)
+        val store = ViewModelStore()
+        val samplePhoto = createDummyJpeg(context)
+        try {
+            val repository = createRepository(db, context, isOnline = false)
+            val plantId = runBlocking {
+                repository.insertPlant(
+                    PlantEntity(
+                        customName = "Фікус",
+                        roomLocation = "Спальня",
+                        lightLevel = "DIRECT",
+                        checkIntervalDays = 5,
+                        nextCheckDate = System.currentTimeMillis()
+                    )
+                )
+            }
+            val viewModel = ViewModelProvider(
+                store,
+                DiagnosisViewModel.Factory(plantId = plantId, repository = repository)
+            )[DiagnosisViewModel::class.java]
+
+            setContent {
+                val baseDensity = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density = baseDensity.density, fontScale = 1.6f)
+                ) {
+                    FlowersTheme(darkTheme = true) {
+                        Box(modifier = Modifier.width(320.dp)) {
+                            PlantDiagnosisScreen(
+                                viewModel = viewModel,
+                                onNavigateBack = {}
+                            )
+                        }
+                    }
+                }
+            }
+
+            runOnIdle {
+                viewModel.selectMode(DiagnosisMode.PHOTO_DIAGNOSIS)
+                viewModel.onPhotoSelected(samplePhoto)
+            }
+            waitUntil(timeoutMillis = 5000L) {
+                viewModel.uiState.value.photoStep is PhotoDiagnosisStep.PreviewAndConfirm
+            }
+            runOnIdle {
+                viewModel.onConfirmAnalysis()
+            }
+
+            waitUntil(timeoutMillis = 5000L) {
+                onAllNodesWithText(continueWithoutAi).fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText(continueWithoutAi)
+                .performScrollTo()
+                .assertHeightIsAtLeast(48.dp)
+                .performClick()
+
+            assertEquals(DiagnosisMode.MANUAL_SYMPTOMS, viewModel.uiState.value.mode)
+        } finally {
+            runOnIdle { store.clear() }
+            db.close()
+            samplePhoto.delete()
+        }
+    }
+
+    @Test
+    fun photoDiagnosisResultViewS10RendersWithoutShieldOrWarningEmojis() = runComposeUiTest {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val photoFile = createDummyJpeg(context)
+        try {
+            val diagnosis = PlantHealthDiagnosisResponse(
+                probableCause = "Перелив ґрунту",
+                confidence = "MEDIUM",
+                visibleSymptoms = listOf("Жовті нижні листки"),
+                alternativeCauses = listOf("Нестача світла"),
+                firstAidSteps = listOf("Перевірити дренаж горщика"),
+                followUpAdvice = "Перевірити ґрунт через 5 днів",
+                preliminaryNotice = "Орієнтовна оцінка ШІ",
+                isSafetySanitized = true
+            )
+
+            setContent {
+                FlowersTheme(darkTheme = false) {
+                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                        PhotoDiagnosisResultView(
+                            photoFile = photoFile,
+                            diagnosis = diagnosis,
+                            isSaving = false,
+                            saveErrorMessage = null,
+                            onSaveToHistory = {},
+                            onTryAnotherPhoto = {}
+                        )
+                    }
+                }
+            }
+
+            onNodeWithText("Перелив ґрунту").assertIsDisplayed()
+            onNodeWithText("Безпечний план першої допомоги:").performScrollTo().assertIsDisplayed()
+            onNodeWithText("Орієнтовна оцінка ШІ").performScrollTo().assertIsDisplayed()
+            onNodeWithTag("btn_save_diagnosis").performScrollTo().assertHeightIsAtLeast(48.dp)
+            onNodeWithTag("btn_retry_photo").performScrollTo().assertHeightIsAtLeast(48.dp)
+            onAllNodesWithText("🛡️", substring = true).assertCountEquals(0)
+            onAllNodesWithText("⚠️", substring = true).assertCountEquals(0)
+            onAllNodesWithText("📅", substring = true).assertCountEquals(0)
+        } finally {
+            photoFile.delete()
         }
     }
 
@@ -97,7 +240,7 @@ class D66DiagnosisAndChatComposeTest {
     fun aiDisclaimerAndSafetyNoticeRenderWithoutDecorativeEmojis() = runComposeUiTest {
         setContent {
             FlowersTheme(darkTheme = true) {
-                androidx.compose.foundation.layout.Column {
+                Column {
                     AiDisclaimerText()
                     SafetyNotice(toxic = true)
                     SafetyNotice(toxic = false)
@@ -113,7 +256,9 @@ class D66DiagnosisAndChatComposeTest {
     }
 
     @Test
-    fun plantChatContentRendersCleanHeaderInputAndDisclaimer() = runComposeUiTest {
+    fun plantChatContentRendersDisclaimerS15OfflineBannerAnd48dpRetryAt320dpDark() = runComposeUiTest {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val continueWithoutAi = context.getString(R.string.ai_unavailable_continue)
         val plant = PlantEntity(
             id = 5L,
             customName = "Заміокулькас",
@@ -123,29 +268,58 @@ class D66DiagnosisAndChatComposeTest {
             checkIntervalDays = 14,
             nextCheckDate = System.currentTimeMillis()
         )
+        val failedMessage = ChatMessageUiItem(
+            item = ChatMessageWithAttachments(
+                message = ChatMessageEntity(
+                    id = 42L,
+                    plantId = 5L,
+                    role = MessageRole.USER,
+                    content = "Чому жовтіє лист?",
+                    status = MessageStatus.ERROR,
+                    errorMessage = "Немає з'єднання"
+                ),
+                attachments = emptyList()
+            ),
+            photoAvailability = null
+        )
+        var dismissCalled = false
 
         setContent {
-            FlowersTheme(darkTheme = false) {
-                PlantChatContent(
-                    uiState = ChatUiState(plant = plant, isLoading = false),
-                    inputText = "",
-                    onInputTextChange = {},
-                    onSendMessage = {},
-                    onAddPhotoClick = {},
-                    onRemovePendingPhoto = {},
-                    onRetryMessage = {},
-                    onClearChatClick = {},
-                    onNavigateBack = {},
-                    onPhotoClick = {},
-                    onDismissError = {}
-                )
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = baseDensity.density, fontScale = 1.6f)
+            ) {
+                FlowersTheme(darkTheme = true) {
+                    Box(modifier = Modifier.width(320.dp)) {
+                        PlantChatContent(
+                            uiState = ChatUiState(
+                                plant = plant,
+                                messageItems = listOf(failedMessage),
+                                isLoading = false,
+                                errorMessage = "Немає підключення до інтернету."
+                            ),
+                            inputText = "Моя чернетка питання",
+                            onInputTextChange = {},
+                            onSendMessage = {},
+                            onAddPhotoClick = {},
+                            onRemovePendingPhoto = {},
+                            onRetryMessage = {},
+                            onClearChatClick = {},
+                            onNavigateBack = {},
+                            onPhotoClick = {},
+                            onDismissError = { dismissCalled = true }
+                        )
+                    }
+                }
             }
         }
 
-        onNodeWithText("Заміокулькас").assertIsDisplayed()
-        onNodeWithTag("input_chat_message").assertIsDisplayed()
-        onNodeWithTag("btn_send_chat_message").assertIsDisplayed()
-        onAllNodesWithText("🤖", substring = true).assertCountEquals(0)
+        onNodeWithText(AiTexts.DISCLAIMER).assertIsDisplayed()
+        onAllNodesWithText("Немає підключення до інтернету.").onFirst().assertIsDisplayed()
+        onNodeWithTag("input_chat_message").assertTextContains("Моя чернетка питання")
+        onNodeWithTag("btn_retry_42").assertHeightIsAtLeast(48.dp)
+        onNodeWithText(continueWithoutAi).performClick()
+        assertTrue(dismissCalled)
     }
 
     private fun createInMemoryDb(context: Context): FlowersDatabase {
@@ -154,7 +328,11 @@ class D66DiagnosisAndChatComposeTest {
             .build()
     }
 
-    private fun createRepository(db: FlowersDatabase, context: Context): FlowersRepositoryImpl {
+    private fun createRepository(
+        db: FlowersDatabase,
+        context: Context,
+        isOnline: Boolean = false
+    ): FlowersRepositoryImpl {
         return FlowersRepositoryImpl(
             plantDao = db.plantDao(),
             careEventDao = db.careEventDao(),
@@ -164,8 +342,18 @@ class D66DiagnosisAndChatComposeTest {
             geminiPlantService = GeminiPlantService(
                 catalogDao = db.catalogDao(),
                 carePodDao = db.carePodDao(),
-                networkChecker = NetworkChecker { false }
+                networkChecker = NetworkChecker { isOnline }
             )
         )
+    }
+
+    private fun createDummyJpeg(context: Context): File {
+        val file = File(context.cacheDir, "d66_sample_${System.currentTimeMillis()}.jpg")
+        val bmp = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888)
+        FileOutputStream(file).use { out ->
+            bmp.compress(Bitmap.CompressFormat.JPEG, 90, out)
+        }
+        bmp.recycle()
+        return file
     }
 }

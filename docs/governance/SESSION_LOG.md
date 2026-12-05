@@ -1047,3 +1047,11 @@
   - Оновлено `AiDisclaimer.kt`, `PlantDiagnosisScreen.kt` (`D3`/`D5` картки/пілюлі, 0 емодзі, `S15` `AiUnavailableBanner`), `PlantChatScreen.kt` (пухирі `20.dp`, `Retry` `999.dp`, збережено `[L-008]` `.pointerInput`) та додано `D66DiagnosisAndChatComposeTest.kt`.
   - Пройдено `460/460` JVM, `bundleRelease`, `3/3` `D66` + `6/6` `PhotoDiagnosis` + `32/32` `PlantChat` Compose-тестів на `api28_flowers`.
 - **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.7`; `0 PLN`.
+
+### Сесія 2026-12-05 17:25 — `D6.6 / UI-06` QA-виправлення (`PR №74`)
+- **Гілка:** `feat/d6-6-diagnosis-chat`.
+- **Зміни:**
+  - `PlantDiagnosisScreen.kt`: прибрано `🛡️`, усі картки `20.dp`, фото `14.dp`, усі кнопки `999.dp` + `48.dp+`.
+  - `PlantChatScreen.kt`: додано `AiDisclaimerText`, `AiUnavailableBanner` (`S15`), `48.dp+` `btn_retry`/`btn_return_to_plants` (збережено `[L-008]`).
+  - `D66DiagnosisAndChatComposeTest.kt`: `5/5` PASS (`[L-009]` `ViewModelStore`, `S10`, `S15`, `320dp`/`1.6f` Dark); `460/460` JVM PASS, `bundleRelease` PASS.
+- **Статус:** очікує повторної незалежної QA PR №74, `Android CI` та злиття в `main`; `0 PLN`.

@@ -578,3 +578,14 @@
 - **Змінені файли:** `AiDisclaimer.kt`, `PlantDiagnosisScreen.kt`, `PlantChatScreen.kt`, `PhotoDiagnosisComposeTest.kt`, `D66DiagnosisAndChatComposeTest.kt`, `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (§10), `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md`.
 - **Докази:** `460/460` JVM PASS (`0` failed, `0` skipped), `bundleRelease` PASS (`BUILD SUCCESSFUL`), `3/3` `D66DiagnosisAndChatComposeTest` + `6/6` `PhotoDiagnosisComposeTest` + `32/32` `PlantChatComposeTest` PASS на `api28_flowers` (`emulator-5554`), `0 PLN`.
 - **Наступний ОДИН крок:** незалежна QA `D6.6` PR, зелений `Android CI`, злиття в `main` і перехід до `D6.7 / UI-07` (`Settings` + `Backup` + `SafeMode`).
+
+### 2026-12-05 17:25 — SESSION UPDATE (QA Fixes) — Agent 0 (Antigravity) — D6.6 / UI-06 (`S09`, `S10`, `S11`, `S15`)
+- **Попередній HEAD PR №74:** `d4d712d`.
+- **Що виправлено за зауваженнями незалежної QA PR №74:**
+  - `PlantDiagnosisScreen.kt`: прибрано залишений емодзі `🛡️` (`S10` «Безпечний план першої допомоги:»); усі картки й контейнери оновлено до `DiagnosisCardShape` (`20.dp`), фото-прев'ю до `14.dp`, кнопки `btn_cancel_analysis` та «Змінити зону» до `DiagnosisPillShape` (`999.dp`) + `defaultMinSize(minHeight = 48.dp)` із `Modifier.weight(1f)` на заголовку кроку 2.
+  - `PlantChatScreen.kt`: додано `AiDisclaimerText` та `AiUnavailableBanner` (`S15` при `errorMessage` без втрати чернетки `inputText`) у `PlantChatContent`; `btn_retry_${id}` та `btn_return_to_plants` оновлено до `999.dp` + `defaultMinSize(minHeight = 48.dp)` (зі збереженням `[L-008]` `.pointerInput`).
+  - `D66DiagnosisAndChatComposeTest.kt`: переведено на `ViewModelStore` + `store.clear()` перед `db.close()` (`[L-009]`), додано тести на `S15` offline→manual (`320dp` `fontScale 1.6f` Dark), `PhotoDiagnosisResultView` (`S10`, 0 `🛡️`/`⚠️`/`📅`) та `PlantChatContent` (`AiTexts.DISCLAIMER`, `S15` банер зі збереженням чернетки, `48.dp+` `btn_retry`).
+- **Виявлені ризики / конфлікти:** 5-мовна міграція `strings.xml` для `PlantDiagnosisScreen.kt` та `AiDisclaimer.kt` — на етапі `D7`; у `DiagnosisViewModel.kt:309` лишається збереження `"⚠️ ..."` у `CareEventEntity.notes` (поза UI-дифом `D6.6`).
+- **Стан кроку:** `D6.6 / UI-06` очікує повторної незалежної QA PR №74, зеленого `Android CI` та злиття в `main`.
+- **Докази:** `460/460` JVM PASS (`0` failed, `0` skipped), `bundleRelease` PASS (`BUILD SUCCESSFUL`), `5/5` `D66DiagnosisAndChatComposeTest` PASS на `api28_flowers` (`emulator-5554`), `0 PLN`.
+- **Наступний ОДИН крок:** повторна незалежна QA PR №74, зелений `Android CI`, злиття в `main` і старт `D6.7 / UI-07`.

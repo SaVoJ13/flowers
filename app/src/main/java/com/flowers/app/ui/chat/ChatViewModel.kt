@@ -780,9 +780,11 @@ class ChatViewModel(
             }
             is PlantChatResult.Offline -> {
                 repository.updateChatMessageStatus(userMessageId, MessageStatus.ERROR, result.message)
+                _uiState.update { it.copy(errorMessage = result.message) }
             }
             is PlantChatResult.RateLimited -> {
                 repository.updateChatMessageStatus(userMessageId, MessageStatus.ERROR, result.message)
+                _uiState.update { it.copy(errorMessage = result.message) }
             }
             is PlantChatResult.Timeout -> {
                 repository.updateChatMessageStatus(userMessageId, MessageStatus.ERROR, result.message)

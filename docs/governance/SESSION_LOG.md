@@ -1039,3 +1039,28 @@
   - `PlantDetailScreen.kt`: `S16` локальний chooser «Оновити фото» (Галерея/Камера без AI), `statusText` ключ `today`.
   - `D65PlantDetailScreenComposeTest.kt`: `5/5` PASS на `api28_flowers`; `460/460` JVM PASS + `bundleRelease` PASS (`BUILD SUCCESSFUL`).
 - **Статус:** очікує повторної незалежної QA PR №73, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 17:10 — `D6.6 / UI-06` (`PlantDiagnosisScreen` + `PlantChatScreen`: `S09`, `S10`, `S11`, `S15`) та злиття PR №73
+- **Гілка:** `feat/d6-6-diagnosis-chat` від `main` (`77c7ea2`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №73` (`77c7ea2`, `QA Verified`, CI `47538103945` PASS).
+  - Оновлено `AiDisclaimer.kt`, `PlantDiagnosisScreen.kt` (`D3`/`D5` картки/пілюлі, 0 емодзі, `S15` `AiUnavailableBanner`), `PlantChatScreen.kt` (пухирі `20.dp`, `Retry` `999.dp`, збережено `[L-008]` `.pointerInput`) та додано `D66DiagnosisAndChatComposeTest.kt`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `3/3` `D66` + `6/6` `PhotoDiagnosis` + `32/32` `PlantChat` Compose-тестів на `api28_flowers`.
+- **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.7`; `0 PLN`.
+
+### Сесія 2026-12-05 17:25 — `D6.6 / UI-06` QA-виправлення (`PR №74`)
+- **Гілка:** `feat/d6-6-diagnosis-chat`.
+- **Зміни:**
+  - `PlantDiagnosisScreen.kt`: прибрано `🛡️`, усі картки `20.dp`, фото `14.dp`, усі кнопки `999.dp` + `48.dp+`.
+  - `PlantChatScreen.kt`: додано `AiDisclaimerText`, `AiUnavailableBanner` (`S15`), `48.dp+` `btn_retry`/`btn_return_to_plants` (збережено `[L-008]`).
+  - `D66DiagnosisAndChatComposeTest.kt`: `5/5` PASS (`[L-009]` `ViewModelStore`, `S10`, `S15`, `320dp`/`1.6f` Dark); `460/460` JVM PASS, `bundleRelease` PASS.
+- **Статус:** очікує повторної незалежної QA PR №74, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 17:42 — `D6.6 / UI-06` QA Round 2 (`PR №74`, після `5173813`)
+- **Гілка:** `feat/d6-6-diagnosis-chat`.
+- **Зміни:**
+  - `PlantChatScreen.kt`: прибрано `LaunchedEffect(uiState.errorMessage)` / `showSnackbar` (без дубля й авто-зникнення `S15`).
+  - `ChatViewModel.kt`: `Offline`/`RateLimited` виставляють `errorMessage` для активації `S15`.
+  - `PlantDiagnosisScreen.kt`: `weight(1f)` на `"Ймовірна причина:"` (`S10`).
+  - `D66DiagnosisAndChatComposeTest.kt`: `6/6` PASS (`S10` `320dp`/`1.6f`, end-to-end офлайн-чат `S15`); також прогнано `6/6` `PhotoDiagnosisComposeTest` + `32/32` `PlantChatComposeTest` (`44/44` Compose PASS), `460/460` JVM PASS, `bundleRelease` PASS.
+- **Статус:** очікує фінальної незалежної QA PR №74, `Android CI` та злиття в `main`; `0 PLN`.

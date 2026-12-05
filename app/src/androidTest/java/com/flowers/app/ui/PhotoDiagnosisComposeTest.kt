@@ -256,7 +256,9 @@ class PhotoDiagnosisComposeTest {
         onNodeWithText("Павутинний кліщ").assertIsDisplayed()
         onNodeWithText("Альтернативні можливі причини:", substring = true).assertIsDisplayed()
         onNodeWithText("Сухе повітря від батареї", substring = true).assertIsDisplayed()
-        onNodeWithText("Ізолюйте вазон від інших кімнатних рослин.", substring = true).assertIsDisplayed()
+        onNodeWithText("Ізолюйте вазон від інших кімнатних рослин.", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
 
         // 4. Зберігаємо в історію
         onNodeWithTag("btn_save_diagnosis").performScrollTo().performClick()

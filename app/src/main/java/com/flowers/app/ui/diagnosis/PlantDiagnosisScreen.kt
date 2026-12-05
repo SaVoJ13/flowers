@@ -815,7 +815,10 @@ fun PhotoDiagnosisResultView(
                     Text(
                         text = "Ймовірна причина:",
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
                     )
 
                     // Індикатор впевненості

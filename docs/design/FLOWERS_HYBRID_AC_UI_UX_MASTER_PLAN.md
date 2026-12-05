@@ -589,3 +589,14 @@
 - **Стан кроку:** `D6.6 / UI-06` очікує повторної незалежної QA PR №74, зеленого `Android CI` та злиття в `main`.
 - **Докази:** `460/460` JVM PASS (`0` failed, `0` skipped), `bundleRelease` PASS (`BUILD SUCCESSFUL`), `5/5` `D66DiagnosisAndChatComposeTest` PASS на `api28_flowers` (`emulator-5554`), `0 PLN`.
 - **Наступний ОДИН крок:** повторна незалежна QA PR №74, зелений `Android CI`, злиття в `main` і старт `D6.7 / UI-07`.
+
+### 2026-12-05 17:42 — SESSION UPDATE (QA Round 2 Fixes) — Agent 0 (Antigravity) — D6.6 / UI-06 (`S09`, `S10`, `S11`, `S15`)
+- **Попередній HEAD PR №74:** `5173813`.
+- **Що виправлено за зауваженнями незалежної QA Round 2 PR №74:**
+  - `PlantChatScreen.kt`: прибрано дублюючий `LaunchedEffect(uiState.errorMessage)` / `snackbarHostState.showSnackbar(message = error)`, щоб `S15` `AiUnavailableBanner` не дублювався та не зникав автоматично через 4 с без кліку користувача «Продовжити без AI».
+  - `ChatViewModel.kt`: у `executeChatRequest` для `PlantChatResult.Offline` та `PlantChatResult.RateLimited` також оновлюється `_uiState.update { it.copy(errorMessage = result.message) }`, щоб реальний офлайн/квотний збій активував `S15` `AiUnavailableBanner` у чаті.
+  - `PlantDiagnosisScreen.kt`: у `PhotoDiagnosisResultView` (`S10`) додано `Modifier.weight(1f).padding(end = 8.dp)` до `"Ймовірна причина:"` для безпечного перенесення при `320dp` + `fontScale 1.6×`.
+  - `D66DiagnosisAndChatComposeTest.kt`: переведено `photoDiagnosisResultViewS10...` на `320dp` + `fontScale = 1.6f`, прибрано `.onFirst()` та зайву змінну, додано end-to-end тест `plantChatScreenOfflineSendActivatesS15BannerPreservesDraftAndRetry` (`Room` + `ChatViewModel` + `PlantChatScreen`, офлайн-відправка → `S15` банер → збереження нової чернетки при закритті банера).
+- **Стан кроку:** `D6.6 / UI-06` очікує фінальної незалежної QA PR №74, зеленого `Android CI` та злиття в `main`.
+- **Докази (після фінальної правки):** `460/460` JVM PASS (`0` failed, `0` skipped), `bundleRelease` PASS (`BUILD SUCCESSFUL`), `6/6` `D66DiagnosisAndChatComposeTest` + `6/6` `PhotoDiagnosisComposeTest` + `32/32` `PlantChatComposeTest` (`44/44` Compose PASS) на `api28_flowers` (`emulator-5554`), `0 PLN`.
+- **Наступний ОДИН крок:** фінальна незалежна QA PR №74, зелений `Android CI`, злиття в `main` і старт `D6.7 / UI-07`.

@@ -572,15 +572,6 @@ fun PlantChatContent(
         previousMessageCount = currentCount
     }
 
-    // Відображення глобальної помилки (наприклад, мережа, тайм-аут, квота)
-    LaunchedEffect(uiState.errorMessage) {
-        val error = uiState.errorMessage
-        if (error != null) {
-            snackbarHostState.showSnackbar(message = error)
-            onDismissError()
-        }
-    }
-
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {

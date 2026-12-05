@@ -1055,3 +1055,12 @@
   - `PlantChatScreen.kt`: додано `AiDisclaimerText`, `AiUnavailableBanner` (`S15`), `48.dp+` `btn_retry`/`btn_return_to_plants` (збережено `[L-008]`).
   - `D66DiagnosisAndChatComposeTest.kt`: `5/5` PASS (`[L-009]` `ViewModelStore`, `S10`, `S15`, `320dp`/`1.6f` Dark); `460/460` JVM PASS, `bundleRelease` PASS.
 - **Статус:** очікує повторної незалежної QA PR №74, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 17:42 — `D6.6 / UI-06` QA Round 2 (`PR №74`, після `5173813`)
+- **Гілка:** `feat/d6-6-diagnosis-chat`.
+- **Зміни:**
+  - `PlantChatScreen.kt`: прибрано `LaunchedEffect(uiState.errorMessage)` / `showSnackbar` (без дубля й авто-зникнення `S15`).
+  - `ChatViewModel.kt`: `Offline`/`RateLimited` виставляють `errorMessage` для активації `S15`.
+  - `PlantDiagnosisScreen.kt`: `weight(1f)` на `"Ймовірна причина:"` (`S10`).
+  - `D66DiagnosisAndChatComposeTest.kt`: `6/6` PASS (`S10` `320dp`/`1.6f`, end-to-end офлайн-чат `S15`); також прогнано `6/6` `PhotoDiagnosisComposeTest` + `32/32` `PlantChatComposeTest` (`44/44` Compose PASS), `460/460` JVM PASS, `bundleRelease` PASS.
+- **Статус:** очікує фінальної незалежної QA PR №74, `Android CI` та злиття в `main`; `0 PLN`.

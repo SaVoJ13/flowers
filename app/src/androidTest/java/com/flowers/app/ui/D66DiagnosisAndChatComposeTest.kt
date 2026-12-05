@@ -18,12 +18,13 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
@@ -42,7 +43,9 @@ import com.flowers.app.data.remote.PlantHealthDiagnosisResponse
 import com.flowers.app.data.repository.FlowersRepositoryImpl
 import com.flowers.app.ui.chat.ChatMessageUiItem
 import com.flowers.app.ui.chat.ChatUiState
+import com.flowers.app.ui.chat.ChatViewModel
 import com.flowers.app.ui.chat.PlantChatContent
+import com.flowers.app.ui.chat.PlantChatScreen
 import com.flowers.app.ui.components.AiDisclaimerText
 import com.flowers.app.ui.components.AiTexts
 import com.flowers.app.ui.components.SafetyNotice
@@ -67,7 +70,6 @@ class D66DiagnosisAndChatComposeTest {
     @Test
     fun diagnosisModeSelectionAndManualResultHaveZeroEmojisAndAccessibleButtons() = runComposeUiTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val continueWithoutAi = context.getString(R.string.ai_unavailable_continue)
         val db = createInMemoryDb(context)
         val store = ViewModelStore()
         try {
@@ -209,16 +211,23 @@ class D66DiagnosisAndChatComposeTest {
             )
 
             setContent {
-                FlowersTheme(darkTheme = false) {
-                    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                        PhotoDiagnosisResultView(
-                            photoFile = photoFile,
-                            diagnosis = diagnosis,
-                            isSaving = false,
-                            saveErrorMessage = null,
-                            onSaveToHistory = {},
-                            onTryAnotherPhoto = {}
-                        )
+                val baseDensity = LocalDensity.current
+                CompositionLocalProvider(
+                    LocalDensity provides Density(density = baseDensity.density, fontScale = 1.6f)
+                ) {
+                    FlowersTheme(darkTheme = false) {
+                        Box(modifier = Modifier.width(320.dp)) {
+                            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                                PhotoDiagnosisResultView(
+                                    photoFile = photoFile,
+                                    diagnosis = diagnosis,
+                                    isSaving = false,
+                                    saveErrorMessage = null,
+                                    onSaveToHistory = {},
+                                    onTryAnotherPhoto = {}
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -315,11 +324,77 @@ class D66DiagnosisAndChatComposeTest {
         }
 
         onNodeWithText(AiTexts.DISCLAIMER).assertIsDisplayed()
-        onAllNodesWithText("Немає підключення до інтернету.").onFirst().assertIsDisplayed()
+        onNodeWithText("Немає підключення до інтернету.").assertIsDisplayed()
         onNodeWithTag("input_chat_message").assertTextContains("Моя чернетка питання")
         onNodeWithTag("btn_retry_42").assertHeightIsAtLeast(48.dp)
         onNodeWithText(continueWithoutAi).performClick()
         assertTrue(dismissCalled)
+    }
+
+    @Test
+    fun plantChatScreenOfflineSendActivatesS15BannerPreservesDraftAndRetry() = runComposeUiTest {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val continueWithoutAi = context.getString(R.string.ai_unavailable_continue)
+        val db = createInMemoryDb(context)
+        val store = ViewModelStore()
+        try {
+            val repository = createRepository(db, context, isOnline = false)
+            val plantId = runBlocking {
+                repository.insertPlant(
+                    PlantEntity(
+                        customName = "Антуріум",
+                        roomLocation = "Вітальня",
+                        lightLevel = "INDIRECT",
+                        checkIntervalDays = 7,
+                        nextCheckDate = System.currentTimeMillis()
+                    )
+                )
+            }
+            val viewModel = ViewModelProvider(
+                store,
+                object : ViewModelProvider.Factory {
+                    @Suppress("UNCHECKED_CAST")
+                    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                        return ChatViewModel(plantId = plantId, repository = repository) as T
+                    }
+                }
+            )[ChatViewModel::class.java]
+
+            setContent {
+                FlowersTheme(darkTheme = false) {
+                    PlantChatScreen(
+                        viewModel = viewModel,
+                        onNavigateBack = {}
+                    )
+                }
+            }
+
+            waitUntil(timeoutMillis = 5000L) {
+                !viewModel.uiState.value.isLoading &&
+                    onAllNodesWithText("Антуріум").fetchSemanticsNodes().isNotEmpty()
+            }
+
+            onNodeWithTag("input_chat_message").performTextInput("Як часто поливати?")
+            waitForIdle()
+            onNodeWithTag("btn_send_chat_message").performClick()
+
+            waitUntil(timeoutMillis = 5000L) {
+                viewModel.uiState.value.errorMessage != null &&
+                    onAllNodesWithText(continueWithoutAi).fetchSemanticsNodes().isNotEmpty()
+            }
+            onNodeWithText(continueWithoutAi).assertIsDisplayed()
+
+            onNodeWithTag("input_chat_message").performTextInput("Чернетка офлайн")
+            onNodeWithText(continueWithoutAi).performClick()
+
+            waitUntil(timeoutMillis = 5000L) {
+                onAllNodesWithText(continueWithoutAi).fetchSemanticsNodes().isEmpty()
+            }
+            onNodeWithTag("input_chat_message").assertTextContains("Чернетка офлайн")
+        } finally {
+            runOnIdle { store.clear() }
+            db.close()
+        }
     }
 
     private fun createInMemoryDb(context: Context): FlowersDatabase {
@@ -339,6 +414,8 @@ class D66DiagnosisAndChatComposeTest {
             catalogDao = db.catalogDao(),
             carePodDao = db.carePodDao(),
             context = context,
+            chatMessageDao = db.chatMessageDao(),
+            chatAttachmentDao = db.chatAttachmentDao(),
             geminiPlantService = GeminiPlantService(
                 catalogDao = db.catalogDao(),
                 carePodDao = db.carePodDao(),

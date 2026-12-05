@@ -613,3 +613,14 @@
 - **Стан кроку:** `D6.7 / UI-07` очікує незалежної QA, зеленого `Android CI` та злиття в `main` (фінал `D6`).
 - **Докази:** `460/460` JVM PASS (`0` failed, `0` skipped), `bundleRelease` PASS (`BUILD SUCCESSFUL`), `20/20` Compose PASS (`4/4` `D67SettingsAndBackupComposeTest` + `BackupAndSafeModeComposeTest` + `SettingsScreenComposeTest`) на `api28_flowers` (`emulator-5554`), `0 PLN`.
 - **Наступний ОДИН крок:** незалежна QA `D6.7` PR, зелений `Android CI`, злиття в `main` і встановлення фінальної `debug` збірки на S24 Ultra.
+
+### 2026-12-05 18:07 — SESSION UPDATE (QA Fixes) — Agent 0 (Antigravity) — D6.7 / UI-07 (`S12`–`S14`, `S17`–`S20`)
+- **Попередній HEAD PR №75:** `ebbe66a`.
+- **Що виправлено за зауваженнями незалежної QA PR №75:**
+  - `BackupDialogs.kt`: додано `shape = RoundedCornerShape(999.dp)` та `.defaultMinSize(minHeight = 48.dp)` для `btn_submit_restore_password` та обох `dismissButton` (`TextButton`) у `BackupPasswordPromptDialog` і `BackupExportDialog`. (Примітка: об'єднаний `BackupPreviewDialog` `S18`/`S19` збережено без розбиття заради сумісності з контрактним тестом `PR #55` `BackupAndSafeModeComposeTest`.)
+  - `SettingsScreen.kt`: додано `Modifier.weight(1f).padding(end = 12.dp)` на текстовий `Row` у картці сповіщень; для всіх 5 карток додано темну рамку `1.dp` `outlineVariant` (`0.dp` elevation у Dark Theme, `2.dp` у Light Theme).
+  - `StartupRecoveryAndSafeModeScreens.kt`: для всіх 3 карток додано темну рамку `1.dp` `outlineVariant` (`0.dp` elevation у Dark Theme).
+  - `D67SettingsAndBackupComposeTest.kt`: розширено до `6/6` тестів (`settingsScreenS12...` із `BackupViewModel` на `320dp`/`1.6f` Dark без `✅`, `backupPasswordPromptDialogHas48dpSubmitButton`, `backupPreviewDialogS18...` на `320dp`/`1.6f` Dark із 4 лічильниками, `backupResultDialogS13...` у `1.6f` Dark з 6 лічильниками `R.string.backup_result_export_partial_msg`, `backupProgressDialogS20...` у `1.6f` Dark без `%`, `safeModeScreenS14...` на `320dp`/`1.6f` Dark).
+- **Стан кроку:** `D6.7 / UI-07` очікує фінальної незалежної QA PR №75, зеленого `Android CI` та злиття в `main`.
+- **Докази (після фінальної правки):** `460/460` JVM PASS (`0` failed, `0` skipped), `bundleRelease` PASS (`BUILD SUCCESSFUL`), `6/6` `D67SettingsAndBackupComposeTest` + `16/16` `BackupAndSafeModeComposeTest` & `SettingsScreenComposeTest` (`22/22` Compose PASS) на `api28_flowers` (`emulator-5554`), `0 PLN`.
+- **Наступний ОДИН крок:** фінальна незалежна QA PR №75, зелений `Android CI`, злиття в `main` і встановлення фінальної `debug` збірки на S24 Ultra.

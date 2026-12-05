@@ -253,7 +253,11 @@ fun BackupExportDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+            ) {
                 Text(stringResource(R.string.backup_cancel))
             }
         }
@@ -331,13 +335,20 @@ fun BackupPasswordPromptDialog(
                     onSubmitPassword(chars)
                 },
                 enabled = passwordText.isNotEmpty(),
-                modifier = Modifier.testTag("btn_submit_restore_password")
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("btn_submit_restore_password")
             ) {
                 Text(stringResource(R.string.backup_pw_prompt_open))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+            ) {
                 Text(stringResource(R.string.backup_cancel))
             }
         }

@@ -1,5 +1,6 @@
 package com.flowers.app.ui
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -23,24 +25,108 @@ import com.flowers.app.R
 import com.flowers.app.data.backup.BackupCounts
 import com.flowers.app.data.backup.BackupManifest
 import com.flowers.app.data.backup.BackupPreviewInfo
+import com.flowers.app.data.backup.BackupRestoreLock
+import com.flowers.app.data.backup.RecoveryOutcome
 import com.flowers.app.data.backup.SqliteSnapshotInfo
+import com.flowers.app.data.preferences.UserPreferences
+import com.flowers.app.ui.backup.BackupPasswordPromptDialog
 import com.flowers.app.ui.backup.BackupPreviewDialog
 import com.flowers.app.ui.backup.BackupProgressDialog
 import com.flowers.app.ui.backup.BackupResultDialog
+import com.flowers.app.ui.backup.BackupSessionManager
+import com.flowers.app.ui.backup.BackupUriGateway
+import com.flowers.app.ui.backup.BackupViewModel
 import com.flowers.app.ui.backup.SafeModeReason
 import com.flowers.app.ui.backup.SafeModeScreen
+import com.flowers.app.ui.backup.StartupRecoveryCoordinator
+import com.flowers.app.ui.settings.SettingsScreen
 import com.flowers.app.ui.theme.FlowersTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class D67SettingsAndBackupComposeTest {
 
     @Test
+    fun settingsScreenS12RendersWithoutCheckEmojiAndKeepsSwitchVisibleAt320dpDark() = runComposeUiTest {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = UserPreferences(context)
+        prefs.notificationsEnabled = false
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val lock = BackupRestoreLock()
+        val startupCoord = StartupRecoveryCoordinator(scope, lock, { RecoveryOutcome.NothingToRecover })
+        val gateway = object : BackupUriGateway {
+            override fun openInputStream(uri: Uri): InputStream? = null
+            override fun openOutputStream(uri: Uri): OutputStream? = null
+            override fun deleteDocument(uri: Uri): Boolean = false
+            override fun querySizeBytes(uri: Uri): Long = -1L
+            override fun queryDisplayName(uri: Uri): String = "backup.flwb"
+        }
+        val sessionManager = BackupSessionManager(gateway, scope, { error("unused") }, startupCoord)
+        val backupVm = BackupViewModel(context, sessionManager, { error("unused") })
+
+        setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = baseDensity.density, fontScale = 1.6f)
+            ) {
+                FlowersTheme(darkTheme = true) {
+                    Box(modifier = Modifier.width(320.dp)) {
+                        SettingsScreen(userPreferences = prefs, backupViewModel = backupVm)
+                    }
+                }
+            }
+        }
+
+        onNodeWithText("Захищено Firebase App Check").performScrollTo().assertIsDisplayed()
+        onAllNodesWithText("✅", substring = true).assertCountEquals(0)
+        onNodeWithTag("switch_notifications_enabled").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("btn_create_backup")
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+        onNodeWithTag("btn_restore_backup")
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
+    fun backupPasswordPromptDialogHas48dpSubmitButton() = runComposeUiTest {
+        var submitted = false
+
+        setContent {
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = baseDensity.density, fontScale = 1.6f)
+            ) {
+                FlowersTheme(darkTheme = true) {
+                    BackupPasswordPromptDialog(
+                        fileName = "backup.flwb",
+                        errorMessage = null,
+                        onDismiss = {},
+                        onSubmitPassword = { submitted = true }
+                    )
+                }
+            }
+        }
+
+        onNodeWithTag("input_restore_password").performTextInput("Secret123")
+        onNodeWithTag("btn_submit_restore_password")
+            .assertHeightIsAtLeast(48.dp)
+            .performClick()
+        assertTrue(submitted)
+    }
+
+    @Test
     fun backupPreviewDialogS18RendersAccessible48dpButtonsAndWarningAt320dpDark() = runComposeUiTest {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         val preview = BackupPreviewInfo(
             operationId = "op-d67",
             manifest = BackupManifest(
@@ -61,6 +147,10 @@ class D67SettingsAndBackupComposeTest {
             wasEncrypted = true,
             archiveSizeBytes = 8_192L
         )
+        val plantsText = context.getString(R.string.backup_preview_plants, 5)
+        val careText = context.getString(R.string.backup_preview_care, 12)
+        val chatText = context.getString(R.string.backup_preview_chat, 8)
+        val photosText = context.getString(R.string.backup_preview_photos, 4)
         var cancelled = false
 
         setContent {
@@ -69,17 +159,23 @@ class D67SettingsAndBackupComposeTest {
                 LocalDensity provides Density(density = baseDensity.density, fontScale = 1.6f)
             ) {
                 FlowersTheme(darkTheme = true) {
-                    BackupPreviewDialog(
-                        fileName = "flowers_backup_2026_12_05.flwb",
-                        previewInfo = preview,
-                        onCancel = { cancelled = true },
-                        onConfirmReplaceAndRestore = {}
-                    )
+                    Box(modifier = Modifier.width(320.dp)) {
+                        BackupPreviewDialog(
+                            fileName = "flowers_backup_2026_12_05.flwb",
+                            previewInfo = preview,
+                            onCancel = { cancelled = true },
+                            onConfirmReplaceAndRestore = {}
+                        )
+                    }
                 }
             }
         }
 
         onNodeWithTag("dialog_backup_preview").assertIsDisplayed()
+        onNodeWithText(plantsText).performScrollTo().assertIsDisplayed()
+        onNodeWithText(careText).performScrollTo().assertIsDisplayed()
+        onNodeWithText(chatText).performScrollTo().assertIsDisplayed()
+        onNodeWithText(photosText).performScrollTo().assertIsDisplayed()
         onNodeWithTag("txt_restore_replace_warning").performScrollTo().assertIsDisplayed()
         onNodeWithTag("btn_confirm_replace_restore").assertHeightIsAtLeast(48.dp)
         onNodeWithTag("btn_cancel_restore_preview").assertHeightIsAtLeast(48.dp).performClick()
@@ -87,24 +183,33 @@ class D67SettingsAndBackupComposeTest {
     }
 
     @Test
-    fun backupResultDialogS13Has48dpOkAndNoEmojis() = runComposeUiTest {
+    fun backupResultDialogS13Has48dpOkSixCountersAndNoEmojisAt16fDark() = runComposeUiTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val okText = context.getString(R.string.backup_result_ok)
+        val partialMsg = context.getString(
+            R.string.backup_result_export_partial_msg,
+            3, 2, 1, 4, 1, 2
+        )
         var dismissed = false
 
         setContent {
-            FlowersTheme(darkTheme = false) {
-                BackupResultDialog(
-                    title = context.getString(R.string.backup_result_export_partial_title),
-                    message = "Рослини: 3 • Фото: 2 • Пропущено: 1",
-                    isError = false,
-                    isWarning = true,
-                    onDismiss = { dismissed = true }
-                )
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = baseDensity.density, fontScale = 1.6f)
+            ) {
+                FlowersTheme(darkTheme = true) {
+                    BackupResultDialog(
+                        title = context.getString(R.string.backup_result_export_partial_title),
+                        message = partialMsg,
+                        isError = false,
+                        isWarning = true,
+                        onDismiss = { dismissed = true }
+                    )
+                }
             }
         }
 
-        onNodeWithText("Рослини: 3 • Фото: 2 • Пропущено: 1").assertIsDisplayed()
+        onNodeWithText(partialMsg).assertIsDisplayed()
         onNodeWithText(okText).assertHeightIsAtLeast(48.dp).performClick()
         assertTrue(dismissed)
         onAllNodesWithText("✅", substring = true).assertCountEquals(0)
@@ -112,16 +217,21 @@ class D67SettingsAndBackupComposeTest {
     }
 
     @Test
-    fun backupProgressDialogS20DoesNotShowPercentages() = runComposeUiTest {
+    fun backupProgressDialogS20DoesNotShowPercentagesAt16fDark() = runComposeUiTest {
         setContent {
-            FlowersTheme(darkTheme = true) {
-                BackupProgressDialog(
-                    title = "Створення резервної копії",
-                    subtitle = "Копіювання бази даних та фотографій...",
-                    processed = 3,
-                    total = 10,
-                    indeterminate = false
-                )
+            val baseDensity = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = baseDensity.density, fontScale = 1.6f)
+            ) {
+                FlowersTheme(darkTheme = true) {
+                    BackupProgressDialog(
+                        title = "Створення резервної копії",
+                        subtitle = "Копіювання бази даних та фотографій...",
+                        processed = 3,
+                        total = 10,
+                        indeterminate = false
+                    )
+                }
             }
         }
 

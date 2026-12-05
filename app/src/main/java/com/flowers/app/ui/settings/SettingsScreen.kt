@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -146,7 +147,7 @@ fun SettingsScreen(
             // 2. AI Generator Info Card (Firebase App Check)
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
@@ -157,7 +158,7 @@ fun SettingsScreen(
                         Column {
                             Text("ШІ-генератор догляду", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text(
-                                text = "Захищено Firebase App Check ✅",
+                                text = "Захищено Firebase App Check",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -175,7 +176,7 @@ fun SettingsScreen(
             // 3. Notifications card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
@@ -240,7 +241,10 @@ fun SettingsScreen(
                         )
                         TextButton(
                             onClick = { openNotificationSettings(context) },
-                            modifier = Modifier.testTag("btn_open_notification_settings")
+                            shape = RoundedCornerShape(999.dp),
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("btn_open_notification_settings")
                         ) {
                             Text("Налаштування сповіщень")
                         }
@@ -251,7 +255,7 @@ fun SettingsScreen(
             // 4. Privacy Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
@@ -277,7 +281,7 @@ fun SettingsScreen(
             // 5. App info
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -337,7 +341,7 @@ private fun BackupSettingsSection(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("card_backup_restore"),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -368,8 +372,10 @@ private fun BackupSettingsSection(
             Button(
                 onClick = { backupViewModel.openExportDialog() },
                 enabled = !isOperationBusy,
+                shape = RoundedCornerShape(999.dp),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("btn_create_backup")
             ) {
                 Text(stringResource(R.string.backup_btn_create))
@@ -378,8 +384,10 @@ private fun BackupSettingsSection(
             OutlinedButton(
                 onClick = { restoreLauncher.launch(arrayOf("*/*")) },
                 enabled = !isOperationBusy,
+                shape = RoundedCornerShape(999.dp),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("btn_restore_backup")
             ) {
                 Text(stringResource(R.string.backup_btn_restore))

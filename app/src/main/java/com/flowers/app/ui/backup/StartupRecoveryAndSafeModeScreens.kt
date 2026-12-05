@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -156,7 +157,7 @@ fun SafeModeScreen(
         ) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = if (reason is SafeModeReason.CriticalJournalOrDbFailure) {
                         MaterialTheme.colorScheme.errorContainer
@@ -222,7 +223,7 @@ fun SafeModeScreen(
                 val neededMb = ((reason.requiredBytes + (1024L * 1024L - 1L)) / (1024L * 1024L)).coerceAtLeast(1L)
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
@@ -246,8 +247,10 @@ fun SafeModeScreen(
 
             Button(
                 onClick = onRetryRecovery,
+                shape = RoundedCornerShape(999.dp),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("btn_safe_mode_retry")
             ) {
                 Text(stringResource(R.string.safe_mode_btn_retry))
@@ -256,8 +259,10 @@ fun SafeModeScreen(
             if (reason.isDbReadable) {
                 OutlinedButton(
                     onClick = onOpenReadOnlyPlants,
+                    shape = RoundedCornerShape(999.dp),
                     modifier = Modifier
                         .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("btn_safe_mode_read_only")
                 ) {
                     Text(stringResource(R.string.safe_mode_btn_read_only))
@@ -336,7 +341,7 @@ fun ReadOnlyPlantsPreview(
                 items(plants, key = { it.id }) { plant ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(20.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                     ) {
                         Row(

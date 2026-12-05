@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -90,6 +91,7 @@ fun BackupExportDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text(
                 text = stringResource(R.string.backup_export_title),
@@ -129,7 +131,7 @@ fun BackupExportDialog(
 
                 if (!usePassword) {
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
                     ) {
                         Row(
@@ -191,7 +193,7 @@ fun BackupExportDialog(
                     )
 
                     Surface(
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(16.dp),
                         color = AccentAmber.copy(alpha = 0.14f)
                     ) {
                         Row(
@@ -242,7 +244,10 @@ fun BackupExportDialog(
                         onConfirmAndPickLocation(null)
                     }
                 },
-                modifier = Modifier.testTag("btn_export_pick_location")
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("btn_export_pick_location")
             ) {
                 Text(stringResource(R.string.backup_export_btn_pick_location))
             }
@@ -274,6 +279,7 @@ fun BackupPasswordPromptDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
         title = {
             Text(
                 text = stringResource(R.string.backup_pw_prompt_title),
@@ -353,6 +359,7 @@ fun BackupPreviewDialog(
 
     AlertDialog(
         onDismissRequest = onCancel,
+        shape = RoundedCornerShape(24.dp),
         modifier = Modifier.testTag("dialog_backup_preview"),
         title = {
             Text(
@@ -407,7 +414,7 @@ fun BackupPreviewDialog(
 
                 Spacer(modifier = Modifier.height(4.dp))
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.errorContainer
                 ) {
                     Row(
@@ -434,9 +441,11 @@ fun BackupPreviewDialog(
         confirmButton = {
             Button(
                 onClick = onConfirmReplaceAndRestore,
+                shape = RoundedCornerShape(999.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("btn_confirm_replace_restore")
             ) {
                 Text(stringResource(R.string.backup_preview_btn_replace))
@@ -445,8 +454,10 @@ fun BackupPreviewDialog(
         dismissButton = {
             OutlinedButton(
                 onClick = onCancel,
+                shape = RoundedCornerShape(999.dp),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("btn_cancel_restore_preview")
             ) {
                 Text(stringResource(R.string.backup_cancel))
@@ -466,6 +477,7 @@ fun BackupProgressDialog(
     val progressA11y = stringResource(R.string.backup_progress_a11y)
     AlertDialog(
         onDismissRequest = {},
+        shape = RoundedCornerShape(24.dp),
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
         title = {
             Text(
@@ -525,6 +537,7 @@ fun BackupResultDialog(
     val warningTint = if (isDarkTheme) AccentAmber else Color(0xFF9E5200)
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(24.dp),
         icon = {
             Icon(
                 imageVector = when {
@@ -547,7 +560,11 @@ fun BackupResultDialog(
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) {
+            Button(
+                onClick = onDismiss,
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+            ) {
                 Text(stringResource(R.string.backup_result_ok))
             }
         }

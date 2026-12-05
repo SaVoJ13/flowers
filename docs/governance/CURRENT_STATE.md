@@ -587,3 +587,8 @@
 - **Факт PR №65:** злито в `main` (`f82f1041eee822fa60a29acb2e1d2ca448ad6bfa`, `QA Verified`, CI `47416035537` PASS).
 - **Виконано `D4` Партія 2 (`docs/d4-premium-screens-batch2`):** згенеровано, візуально перевірено та конвертовано у `1179×2556` PNG решту **11 світлих екранів** (`S09`–`S14`, `S16`–`S20`), оновлено `docs/design/D4_PREMIUM_SCREENS/README.md` з усіма 20/20 SHA-256 та анотованими нотатками (`Code: NO`, `0 PLN`). 5 Dark Theme PNG очікують скидання квоти `image-generator` (`HTTP 429`, ~05:07 CET).
 - **Статус:** **`WAIT OWNER`** для візуального огляду 20/20 екранів перед `D5 Design Freeze`; `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` — **OPEN**.
+
+### 2026-12-05 10:10 — `D4` Dark Theme Validation (`5/5` Dark PNG готові) та фіксація злиття PR №66 (append-only)
+- **Факт PR №66:** злито в `main` (`3aa7514`, `QA Verified`, CI `47456519240` PASS) — **20/20** Light Theme PNG у `main`.
+- **Виконано (`docs/d4-dark-theme-validation`):** згенеровано, візуально перевірено та конвертовано у `1179×2556` PNG усі **5 Dark Theme PNG** (`S01`, `S02`, `S06`, `S13`, `S19`), оновлено `docs/design/D4_PREMIUM_SCREENS/README.md` з їх SHA-256 (`Code: NO`, `0 PLN`).
+- **Статус:** **`WAIT OWNER`** (повний комплект **20/20 Light + 5/5 Dark** готовий до огляду перед `D5 Design Freeze`); `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` — **OPEN**.

@@ -442,3 +442,17 @@
 - **Стан кроку:** `WAIT OWNER` (20/20 Light Theme PNG готові до огляду Власника; 5 Dark Theme PNG очікують скидання квоти перед `D5 Design Freeze`).
 - **Наступний ОДИН крок:** незалежна QA PR №66, зелений `Android CI`, злиття в `main`, після чого — перегляд Власником **20/20** екранів та надання `OWNER VISUAL APPROVAL` (плюс генерація 5 Dark Theme PNG після скидання квоти).
 - **Потребує рішення Власника:** візуальний огляд 20/20 екранів (`docs/design/D4_PREMIUM_SCREENS/README.md`) для `OWNER VISUAL APPROVAL` перед `D5 Design Freeze`.
+
+### 2026-12-05 10:10 — SESSION START / END — Agent 0 (Antigravity) — D4 Dark Theme Validation (5/5 Dark PNGs)
+- **Owner gate:** `OWNER APPROVED — D3 DESIGN SYSTEM` + запит Власника на відкладену генерацію після скидання 4-год квоти `image-generator`.
+- **Branch/base SHA:** `docs/d4-dark-theme-validation` від `main` (`3aa7514`, merge PR №66).
+- **Мета / фактично виконано:**
+  - Злито **PR №66** (`3aa7514`, `QA Verified`, CI `47456519240` PASS) — усі **20/20** Light Theme PNG (`S01`–`S20`) у `main`.
+  - Згенеровано, візуально перевірено та конвертовано у `1179×2556` PNG усі **5 Dark Theme PNG** (`S01_Today_dark_highfi.png`, `S02_MyPlants_dark_highfi.png`, `S06_PlantDetail_dark_highfi.png`, `S13_PartialBackupWarning_dark_highfi.png`, `S19_DestructiveRestoreConfirm_dark_highfi.png`) у `docs/design/D4_PREMIUM_SCREENS/`.
+  - Оновлено `docs/design/D4_PREMIUM_SCREENS/README.md` з таблицею SHA-256 для 5/5 Dark Theme PNG.
+- **Змінені файли / PR:** `docs/design/D4_PREMIUM_SCREENS/README.md`, 5 Dark Theme PNG (`S01`, `S02`, `S06`, `S13`, `S19`), `docs/design/FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` (§10), `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md` у гілці `docs/d4-dark-theme-validation`.
+- **Докази:** візуальна інспекція всіх 5 Dark Theme PNG, `System.Drawing` `1179×2556`, `Get-FileHash` SHA-256. Змін коду `app/` немає (`Code: NO`, `0 PLN`).
+- **Виявлені ризики / конфлікти:** відкриті ризики `RISK-02`, `RISK-05`, `RISK-08`, `RISK-09`, `RISK-10`, `RISK-12`, `RISK-14` залишаються `OPEN`.
+- **Стан кроку:** `WAIT OWNER` (**20/20 Light + 5/5 Dark Theme PNG готові** для `OWNER VISUAL APPROVAL` перед `D5 Design Freeze`).
+- **Наступний ОДИН крок:** незалежна QA + зелений `Android CI` + злиття PR Dark Theme у `main`, після чого перегляд Власником **20/20 Light + 5/5 Dark** екранів та `OWNER VISUAL APPROVAL` для переходу до `D5 Design Freeze`.
+- **Потребує рішення Власника:** візуальний огляд екранів у `docs/design/D4_PREMIUM_SCREENS/README.md` та схвалення `D4` для `D5 Design Freeze`.

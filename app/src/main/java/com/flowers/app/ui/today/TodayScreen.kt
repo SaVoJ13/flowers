@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.flowers.app.R
 import androidx.compose.ui.platform.LocalDensity
@@ -111,9 +112,10 @@ fun TodayScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val todayDateFormatted = remember {
-        SimpleDateFormat("EEEE, d MMMM", Locale("uk")).format(Date())
-            .replaceFirstChar { it.uppercase() }
+    val activeLocale = Locale.getDefault()
+    val todayDateFormatted = remember(activeLocale.toLanguageTag()) {
+        SimpleDateFormat("EEEE, d MMMM", activeLocale).format(Date())
+            .replaceFirstChar { it.uppercase(activeLocale) }
     }
 
     Scaffold(
@@ -145,7 +147,7 @@ fun TodayScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Потребують перевірки ґрунту (${uiState.duePlants.size})",
+                        text = stringResource(R.string.today_section_due, uiState.duePlants.size),
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -206,7 +208,7 @@ fun TodayScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = "Підказки для початківців",
+                                text = stringResource(R.string.today_section_tips),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
@@ -228,7 +230,7 @@ fun TodayScreen(
             if (uiState.upcomingPlants.isNotEmpty()) {
                 item {
                     Text(
-                        text = "Найближчі перевірки (${uiState.upcomingPlants.size})",
+                        text = stringResource(R.string.today_section_upcoming, uiState.upcomingPlants.size),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
@@ -271,14 +273,14 @@ fun TodayScreen(
             },
             title = {
                 Text(
-                    text = "Підтвердження поливу",
+                    text = stringResource(R.string.today_water_dialog_title),
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             },
             text = {
                 Text(
-                    text = "Ґрунт сухий і рослину «${plant.customName}» дійсно щойно полито?\n\nФіксуйте подію лише після фактичного фізичного поливу.",
+                    text = stringResource(R.string.today_water_dialog_body, plant.customName),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -292,7 +294,7 @@ fun TodayScreen(
                         .testTag("confirm_water_button")
                 ) {
                     Text(
-                        text = "Так, я полив(ла)",
+                        text = stringResource(R.string.today_water_dialog_confirm),
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
@@ -307,7 +309,7 @@ fun TodayScreen(
                         .testTag("cancel_water_button")
                 ) {
                     Text(
-                        text = "Скасувати",
+                        text = stringResource(R.string.today_water_dialog_cancel),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -323,11 +325,10 @@ private fun BotanicalHeroHeader(
     dueCount: Int,
     onAddPlantClicked: () -> Unit
 ) {
-    val subtitle = when {
-        dueCount <= 0 -> "$dateFormatted • Усе гаразд на сьогодні"
-        dueCount % 10 == 1 && dueCount % 100 != 11 -> "$dateFormatted • $dueCount рослина потребує уваги"
-        dueCount % 10 in 2..4 && dueCount % 100 !in 12..14 -> "$dateFormatted • $dueCount рослини потребують уваги"
-        else -> "$dateFormatted • $dueCount рослин потребують уваги"
+    val subtitle = if (dueCount <= 0) {
+        stringResource(R.string.today_hero_all_good, dateFormatted)
+    } else {
+        pluralStringResource(R.plurals.today_hero_due_attention, dueCount, dateFormatted, dueCount)
     }
 
     Box(
@@ -355,7 +356,7 @@ private fun BotanicalHeroHeader(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Сьогодні",
+                    text = stringResource(R.string.today_title),
                     style = MaterialTheme.typography.headlineLarge,
                     color = Color.White,
                     modifier = Modifier.weight(1f, fill = false)
@@ -381,7 +382,7 @@ private fun BotanicalHeroHeader(
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "Додати",
+                            text = stringResource(R.string.today_add_button),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -507,35 +508,35 @@ fun DuePlantCard(
                             onClick = { showMenu = true },
                             modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         ) {
-                            Icon(Icons.Default.MoreVert, contentDescription = "Опції")
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.today_card_options_cd))
                         }
                         DropdownMenu(
                             expanded = showMenu,
                             onDismissRequest = { showMenu = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Пропустити цей цикл") },
+                                text = { Text(stringResource(R.string.today_action_skip_cycle)) },
                                 onClick = {
                                     showMenu = false
                                     onSkipClicked()
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Відкласти на 1 день") },
+                                text = { Text(stringResource(R.string.today_action_snooze_1d)) },
                                 onClick = {
                                     showMenu = false
                                     onSnoozeCustomClicked(1)
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Відкласти на 3 дні") },
+                                text = { Text(stringResource(R.string.today_action_snooze_3d)) },
                                 onClick = {
                                     showMenu = false
                                     onSnoozeCustomClicked(3)
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Є проблема / Діагностика") },
+                                text = { Text(stringResource(R.string.today_action_diagnose)) },
                                 onClick = {
                                     showMenu = false
                                     onDiagnosisClicked()
@@ -652,7 +653,8 @@ private fun CheckSoilActionButton(
             text = checkSoilLabel,
             style = MaterialTheme.typography.labelLarge,
             maxLines = 1,
-            softWrap = false
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -681,7 +683,8 @@ private fun SnoozeActionButton(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
-            softWrap = false
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -691,8 +694,9 @@ fun UpcomingPlantCard(
     plant: PlantEntity,
     onCardClicked: () -> Unit
 ) {
-    val dateFormat = remember { SimpleDateFormat("d MMMM", Locale("uk")) }
-    val nextDate = remember(plant.nextCheckDate) { dateFormat.format(Date(plant.nextCheckDate)) }
+    val activeLocale = Locale.getDefault()
+    val dateFormat = remember(activeLocale.toLanguageTag()) { SimpleDateFormat("d MMMM", activeLocale) }
+    val nextDate = remember(plant.nextCheckDate, activeLocale.toLanguageTag()) { dateFormat.format(Date(plant.nextCheckDate)) }
     val darkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f
 
     Card(
@@ -788,7 +792,7 @@ fun EmptyTodayCard(
             }
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = if (hasAnyPlants) "Усі вазони перевірені!" else stringResource(R.string.empty_plants_title),
+                text = if (hasAnyPlants) stringResource(R.string.today_all_checked_title) else stringResource(R.string.empty_plants_title),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
@@ -796,9 +800,9 @@ fun EmptyTodayCard(
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = if (hasAnyPlants)
-                    "Чудова робота! Жодної простроченої перевірки. Наступні перевірки заплановані на найближчі дні."
+                    stringResource(R.string.today_all_checked_body)
                 else
-                    "Додайте першу рослину, щоб налаштувати перевірку ґрунту та захистити її від переливу.",
+                    stringResource(R.string.today_empty_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

@@ -55,6 +55,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -117,14 +119,11 @@ fun PlantsListContent(
         }
     }
 
-    val countLabel = remember(filteredPlants.size) {
-        val n = filteredPlants.size
-        when {
-            n % 10 == 1 && n % 100 != 11 -> "$n рослина"
-            n % 10 in 2..4 && n % 100 !in 12..14 -> "$n рослини"
-            else -> "$n рослин"
-        }
-    }
+    val countLabel = pluralStringResource(
+        R.plurals.plants_count_label,
+        filteredPlants.size,
+        filteredPlants.size
+    )
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background
@@ -144,7 +143,7 @@ fun PlantsListContent(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Мої рослини",
+                        text = stringResource(R.string.plants_title),
                         style = MaterialTheme.typography.headlineLarge,
                         color = MaterialTheme.colorScheme.onBackground
                     )
@@ -166,7 +165,11 @@ fun PlantsListContent(
                     ) {
                         Icon(
                             imageVector = if (isSearchVisible) Icons.Default.Close else Icons.Default.Search,
-                            contentDescription = if (isSearchVisible) "Закрити пошук" else "Пошук рослини",
+                            contentDescription = if (isSearchVisible) {
+                                stringResource(R.string.plants_search_close_cd)
+                            } else {
+                                stringResource(R.string.plants_search_open_cd)
+                            },
                             tint = MaterialTheme.colorScheme.onBackground
                         )
                     }
@@ -174,10 +177,10 @@ fun PlantsListContent(
             }
 
             if (isSearchVisible) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Пошук рослини або кімнати...") },
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = { Text(stringResource(R.string.plants_search_placeholder)) },
                     singleLine = true,
                     shape = PillShape,
                     modifier = Modifier
@@ -197,6 +200,7 @@ fun PlantsListContent(
                 ) {
                     items(rooms) { room ->
                         val selected = selectedRoom == room
+                        val roomLabel = if (room == "Всі") stringResource(R.string.plants_filter_all) else room
                         FilterChip(
                             selected = selected,
                             onClick = { onRoomSelected(room) },
@@ -205,7 +209,7 @@ fun PlantsListContent(
                                 selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                 selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
                             ),
-                            label = { Text(room, maxLines = 1) }
+                            label = { Text(roomLabel, maxLines = 1) }
                         )
                     }
                 }
@@ -252,7 +256,7 @@ fun PlantsListContent(
                         item(span = { GridItemSpan(columns) }) {
                             Box(modifier = Modifier.padding(top = 4.dp)) {
                                 FlowersPrimaryPillButton(
-                                    text = "+ Додати рослину",
+                                    text = stringResource(R.string.plants_add_cta),
                                     onClick = onNavigateToAddPlant,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -401,7 +405,7 @@ private fun EmptyPlantsState(
                 Text(
                     text = when {
                         hasSearch -> stringResource(R.string.plants_search_empty_title)
-                        isFiltered -> "У категорії «$selectedRoom» рослин не знайдено"
+                        isFiltered -> stringResource(R.string.plants_filter_empty_title, selectedRoom)
                         else -> stringResource(R.string.empty_plants_title)
                     },
                     style = MaterialTheme.typography.titleLarge,
@@ -411,9 +415,9 @@ private fun EmptyPlantsState(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = when {
-                        hasSearch -> "За запитом «${searchQuery.trim()}» рослин не знайдено."
-                        isFiltered -> "Спробуйте скинути фільтр або обрати іншу кімнату."
-                        else -> "Додайте першу рослину — з фото або вручну, щоб відстежувати стан ґрунту."
+                        hasSearch -> stringResource(R.string.plants_search_empty_body, searchQuery.trim())
+                        isFiltered -> stringResource(R.string.plants_filter_empty_body)
+                        else -> stringResource(R.string.plants_empty_body)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

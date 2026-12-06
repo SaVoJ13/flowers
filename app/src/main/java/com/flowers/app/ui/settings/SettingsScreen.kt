@@ -139,7 +139,7 @@ fun SettingsScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Налаштування",
+                        text = stringResource(R.string.settings_title),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -224,7 +224,7 @@ fun SettingsScreen(
                         Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
-                            Text("ШІ-генератор догляду", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.settings_ai_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             Text(
                                 text = stringResource(R.string.settings_app_check_protected),
                                 style = MaterialTheme.typography.bodySmall,
@@ -234,7 +234,7 @@ fun SettingsScreen(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Генерація карток догляду за рослинами через Google Gemini працює автоматично через захищений сервіс Flowers. Вводити чи налаштовувати API-ключ більше не потрібно.",
+                        text = stringResource(R.string.settings_ai_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -264,9 +264,9 @@ fun SettingsScreen(
                             Icon(Icons.Default.Notifications, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
-                                Text("Ранкові сповіщення", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.settings_notifications_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    text = "Щодня вранці (орієнтовно о 09:00)",
+                                    text = stringResource(R.string.settings_notifications_schedule),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -298,7 +298,7 @@ fun SettingsScreen(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "М'яке нагадування перевірити ґрунт і вологість. Android може злегка зміщувати час доставки для економії батареї. Якщо вимкнено — завдання завжди доступні у вкладці «Сьогодні».",
+                        text = stringResource(R.string.settings_notifications_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -306,9 +306,9 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = if (permissionDenied) {
-                                "Дозвіл на сповіщення відхилено. Увімкніть його в налаштуваннях Android, щоб отримувати нагадування."
+                                stringResource(R.string.settings_notifications_denied)
                             } else {
-                                "Для показу ранкових нагадувань на Android 13+ потрібен системний дозвіл на сповіщення."
+                                stringResource(R.string.settings_notifications_rationale)
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = if (permissionDenied) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
@@ -320,7 +320,7 @@ fun SettingsScreen(
                                 .defaultMinSize(minHeight = 48.dp)
                                 .testTag("btn_open_notification_settings")
                         ) {
-                            Text("Налаштування сповіщень")
+                            Text(stringResource(R.string.settings_notifications_open))
                         }
                     }
                 }
@@ -338,11 +338,11 @@ fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Security, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text("Приватність та безпека", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.settings_privacy_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "• Рослини, журнал і згенеровані картки зберігаються лише на телефоні\n• Для ШІ-картки назва рослини надсилається до Google (безкоштовний рівень); не вводьте особисті дані\n• Скарга на відповідь ШІ надсилається в базу розробника (зберігається до 12 місяців)\n• Без реєстрації й реклами",
+                        text = stringResource(R.string.settings_privacy_body),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -363,12 +363,12 @@ fun SettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(modifier = Modifier.width(12.dp))
-                        Text("Про Flowers", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.settings_about_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("Версія: ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodySmall)
-                    Text("Ліцензія: Proprietary (All rights reserved)", style = MaterialTheme.typography.bodySmall)
-                    Text("Розробник: Flowers Team", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.settings_about_license), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.settings_about_developer), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

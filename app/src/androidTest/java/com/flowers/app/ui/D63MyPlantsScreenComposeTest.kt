@@ -92,7 +92,7 @@ class D63MyPlantsScreenComposeTest {
         }
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        onNodeWithText("5 рослин").assertIsDisplayed()
+        onNodeWithText(context.resources.getQuantityString(R.plurals.plants_count_label, 5, 5)).assertIsDisplayed()
         onNodeWithContentDescription(context.getString(R.string.photo_missing_placeholder)).assertIsDisplayed()
         onNodeWithText("Вітальня • ${context.getString(R.string.plants_status_check_today)}").assertIsDisplayed()
         onAllNodesWithText("Спальня • ${context.getString(R.string.plants_status_check_in_days, 3)}")[0].assertIsDisplayed()
@@ -103,12 +103,12 @@ class D63MyPlantsScreenComposeTest {
         onNodeWithTag("plants_search_input").performTextInput("Рослина 5")
         onNodeWithTag("plant_card_5").assertIsDisplayed()
         onAllNodesWithTag("plant_card_1").assertCountEquals(0)
-        onNodeWithText("1 рослина").assertIsDisplayed()
+        onNodeWithText(context.resources.getQuantityString(R.plurals.plants_count_label, 1, 1)).assertIsDisplayed()
 
         onNodeWithTag("plants_search_input").performTextInput("Неіснуюча")
         onNodeWithText(context.getString(R.string.plants_search_empty_title)).assertIsDisplayed()
         onNodeWithText(context.getString(R.string.plants_search_show_all)).performClick()
-        onNodeWithText("5 рослин").assertIsDisplayed()
+        onNodeWithText(context.resources.getQuantityString(R.plurals.plants_count_label, 5, 5)).assertIsDisplayed()
     }
 
     @Test
@@ -134,7 +134,8 @@ class D63MyPlantsScreenComposeTest {
             }
         }
 
-        onNodeWithText("20 рослин").assertIsDisplayed()
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        onNodeWithText(context.resources.getQuantityString(R.plurals.plants_count_label, 20, 20)).assertIsDisplayed()
         onNodeWithTag("plants_grid").performScrollToIndex(20)
         onNodeWithTag("plants_add_button").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
     }

@@ -8,10 +8,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.flowers.app.R
 import com.flowers.app.data.preferences.UserPreferences
 import com.flowers.app.data.worker.DailyReminderWorker
 import com.flowers.app.data.worker.NotificationHelper
@@ -50,7 +52,9 @@ class SettingsScreenComposeTest {
             }
         }
 
-        composeRule.onNodeWithText("Щодня вранці (орієнтовно о 09:00)").assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.settings_notifications_schedule))
+            .performScrollTo()
+            .assertIsDisplayed()
         composeRule.onNodeWithTag("switch_notifications_enabled").assertIsDisplayed()
     }
 

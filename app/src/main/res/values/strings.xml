@@ -153,4 +153,61 @@
         <item quantity="many">Час перевірити ґрунт у %1$s та ще %2$d рослин</item>
         <item quantity="other">Час перевірити ґрунт у %1$s та ще %2$d рослин</item>
     </plurals>
+    <string name="settings_title">Налаштування</string>
+    <string name="settings_ai_title">ШІ-генератор догляду</string>
+    <string name="settings_ai_body">Генерація карток догляду за рослинами через Google Gemini працює автоматично через захищений сервіс Flowers. Вводити чи налаштовувати API-ключ більше не потрібно.</string>
+    <string name="settings_notifications_title">Ранкові сповіщення</string>
+    <string name="settings_notifications_schedule">Щодня вранці (орієнтовно о 09:00)</string>
+    <string name="settings_notifications_body">М\'яке нагадування перевірити ґрунт і вологість. Android може злегка зміщувати час доставки для економії батареї. Якщо вимкнено — завдання завжди доступні у вкладці «Сьогодні».</string>
+    <string name="settings_notifications_denied">Дозвіл на сповіщення відхилено. Увімкніть його в налаштуваннях Android, щоб отримувати нагадування.</string>
+    <string name="settings_notifications_rationale">Для показу ранкових нагадувань на Android 13+ потрібен системний дозвіл на сповіщення.</string>
+    <string name="settings_notifications_open">Налаштування сповіщень</string>
+    <string name="settings_privacy_title">Приватність та безпека</string>
+    <string name="settings_privacy_body">• Рослини, фото, журнал догляду та чат зберігаються лише на телефоні\n• Для ШІ-розпізнавання, діагностики й чату назва, повідомлення, фрагмент історії та вибрані фото без EXIF/GPS надсилаються до Google (безкоштовний рівень) через Firebase App Check\n• Скарга на відповідь ШІ надсилається в базу розробника (зберігається до 12 місяців)\n• Без реєстрації й реклами</string>
+    <string name="settings_about_title">Про Flowers</string>
+    <string name="settings_about_version">Версія: %1$s</string>
+    <string name="settings_about_license">Ліцензія: Proprietary (All rights reserved)</string>
+    <string name="settings_about_developer">Розробник: Flowers Team</string>
+
+    <string name="today_title">Сьогодні</string>
+    <string name="today_add_button">Додати</string>
+    <string name="today_section_due">Потребують перевірки ґрунту (%1$d)</string>
+    <string name="today_section_tips">Підказки для початківців</string>
+    <string name="today_section_upcoming">Найближчі перевірки (%1$d)</string>
+    <string name="today_hero_all_good">%1$s • Усе гаразд на сьогодні</string>
+    <plurals name="today_hero_due_attention">
+        <item quantity="one">%1$s • %2$d рослина потребує уваги</item>
+        <item quantity="few">%1$s • %2$d рослини потребують уваги</item>
+        <item quantity="many">%1$s • %2$d рослин потребують уваги</item>
+        <item quantity="other">%1$s • %2$d рослин потребують уваги</item>
+    </plurals>
+    <string name="today_water_dialog_title">Підтвердження поливу</string>
+    <string name="today_water_dialog_body">Ґрунт сухий і рослину «%1$s» дійсно щойно полито?\n\nФіксуйте подію лише після фактичного фізичного поливу.</string>
+    <string name="today_water_dialog_confirm">Так, я полив(ла)</string>
+    <string name="today_water_dialog_cancel">Скасувати</string>
+    <string name="today_card_options_cd">Опції</string>
+    <string name="today_action_skip_cycle">Пропустити цей цикл</string>
+    <string name="today_action_snooze_1d">Відкласти на 1 день</string>
+    <string name="today_action_snooze_3d">Відкласти на 3 дні</string>
+    <string name="today_action_diagnose">Є проблема / Діагностика</string>
+    <string name="today_all_checked_title">Усі вазони перевірені!</string>
+    <string name="today_all_checked_body">Чудова робота! Жодної простроченої перевірки. Наступні перевірки заплановані на найближчі дні.</string>
+    <string name="today_empty_body">Додайте першу рослину, щоб налаштувати перевірку ґрунту та захистити її від переливу.</string>
+
+    <string name="plants_title">Мої рослини</string>
+    <plurals name="plants_count_label">
+        <item quantity="one">%1$d рослина</item>
+        <item quantity="few">%1$d рослини</item>
+        <item quantity="many">%1$d рослин</item>
+        <item quantity="other">%1$d рослин</item>
+    </plurals>
+    <string name="plants_search_close_cd">Закрити пошук</string>
+    <string name="plants_search_open_cd">Пошук рослини</string>
+    <string name="plants_search_placeholder">Пошук рослини або кімнати...</string>
+    <string name="plants_filter_all">Всі</string>
+    <string name="plants_add_cta">+ Додати рослину</string>
+    <string name="plants_filter_empty_title">У категорії «%1$s» рослин не знайдено</string>
+    <string name="plants_search_empty_body">За запитом «%1$s» рослин не знайдено.</string>
+    <string name="plants_filter_empty_body">Спробуйте скинути фільтр або обрати іншу кімнату.</string>
+    <string name="plants_empty_body">Додайте першу рослину — з фото або вручну, щоб відстежувати стан ґрунту.</string>
 </resources>

@@ -448,7 +448,7 @@ class GeminiPlantService(
                 confidence = sanitizedConfidence,
                 lightLevel = sanitizedLightLevel,
                 defaultCheckIntervalDays = sanitizedInterval,
-                toxicityInfo = parsed.toxicityInfo?.takeIf { it.isNotBlank() } ?: "UNKNOWN"
+                toxicityInfo = "UNKNOWN"
             )
         } catch (e: Exception) {
             e.printStackTrace()

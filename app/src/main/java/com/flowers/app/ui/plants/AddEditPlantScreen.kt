@@ -823,8 +823,8 @@ private fun PlantConfirmationForm(
             modifier = Modifier.fillMaxWidth()
         )
 
-        // 9. Рекомендації ШІ
-        if (wateringAdvice.isNotBlank() || soilType.isNotBlank() || toxicityInfo.isNotBlank()) {
+        // 9. Рекомендації ШІ + обов'язковий SafetyNotice (ADR-014 / P0-2: токсичність не генерується ШІ)
+        if (wateringAdvice.isNotBlank() || soilType.isNotBlank()) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -851,15 +851,10 @@ private fun PlantConfirmationForm(
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    if (toxicityInfo.isNotBlank() && toxicityInfo != "UNKNOWN") {
-                        Text(
-                            text = stringResource(R.string.add_plant_care_safety, toxicityInfo),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
                 }
             }
         }
+        com.flowers.app.ui.components.SafetyNotice(toxic = false)
 
         Spacer(modifier = Modifier.height(4.dp))
 

@@ -1189,3 +1189,14 @@
   - Локалізовано `SoilCheckAdvisor.kt` + `TodayScreen.kt` (`RoomLocationLocalizer` для кімнат) + `PlantDetailScreen.kt`, `AiErrorMapper.kt` (`localize(context, msg)`) у `PlantChatScreen.kt`/`PlantDiagnosisScreen.kt`/`AddEditPlantScreen.kt`, `diagnosis_disclaimer_fallback` у `PlantDiagnosisScreen.kt`, а також `BackupSessionManager.kt`, `BackupViewModel.kt`, `StartupRecoveryCoordinator.kt`, `FlowersApplication.kt`.
   - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `SoilCheckAndNavigationComposeTest` (`4/4` PASS), `D7LocaleSmokeComposeTest` (`6/6` PASS із `320dp` + `fontScale 2.0`), перевірено `process restart` (`am force-stop`), скріншоти 5 мов на `api28_flowers` та `install -r` на `RZCX326349A`.
 - **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 10:42 — `P0-2`: токсичність та обов'язковий `SafetyNotice` (`fix/p0-2-toxicity-safety-notice`)
+- **Гілка:** `fix/p0-2-toxicity-safety-notice` від `main` (`82cbc5a`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #85` (`82cbc5a`, `QA Verified`, CI `47633240475` PASS) та закриття `P0.1`.
+  - Вилучено `toxicity_info` з `AiPrompt.identifyPlantFromPhotoPrompt()` і `nonUkLanguageDirective`; у `GeminiPlantService.parseIdentificationResponse` зафіксовано `toxicityInfo = "UNKNOWN"`.
+  - У `AddEditPlantScreen.kt` прибрано показ ШІ-рядка токсичності (`add_plant_care_safety`) та додано обов'язковий `SafetyNotice(toxic = false)`.
+  - У `PlantDetailScreen.kt` `SafetyNotice(toxic = species != null && !speciesIsAi && speciesToxic)` винесено так, щоб він показувався завжди (навіть при `species == null` чи `pods.isEmpty()`).
+  - Оновлено `AiPromptTest.kt` та `GeminiPlantServiceTest.kt`.
+  - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `19/19` Compose PASS (`D64`, `D65`, `D7LocaleSmokeComposeTest`, `AddEditPlantComposeUiTest` на `api28_flowers`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.

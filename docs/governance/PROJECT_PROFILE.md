@@ -42,7 +42,7 @@
 
 ## 5. Технології й середовище / Technology and environment
 - **Стек / Stack:** Kotlin, Jetpack Compose, Material 3, Room v5 (SQLite), WorkManager, Coroutines/Flow, Coil, Firebase AI Logic (Gemini `gemini-3.5-flash-lite`), Firebase App Check (Play Integrity), Cloud Firestore (скарги), локальне шифрування `.flwbak` (PBKDF2 + AES-GCM).
-- **Платформи / Platforms:** Android (`applicationId: com.savoj.flowers`, `minSdk 26`, `compileSdk 35`, `targetSdk 35`, 5 мов: UK / EN / DE / RU / ES).
+- **Платформи / Platforms:** Android (`applicationId: com.savoj.flowers`, `minSdk 26`, `compileSdk 36`, `targetSdk 36`, 5 мов: UK / EN / DE / RU / ES).
 - **Комп'ютер Власника / Owner's computer:** Windows (10.0.26300), PowerShell, Android SDK (`C:\Users\cocro\AppData\Local\Android\Sdk`), JDK 21 (`C:\Users\cocro\.jdks\jbr-21.0.11`, за `LESSONS.md` [L-004]/[L-007]).
 - **Пристрої для перевірки / Testing devices:** Емулятор Android (`small_phone` API 36, `api28_flowers` API 28) / фізичний Samsung Galaxy S24 Ultra (`RZCX326349A`) виключно за явним дозволом Власника. За відсутності перевірки на фізичному пристрої це прямо позначається у звітах.
 - **Підключені модулі / Modules:** Android, локальні сповіщення (`POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`), Room v5, Firebase AI Logic (Spark / 0 PLN), App Check, Cloud Firestore (`reports`), Android CI (`.github/workflows/android-ci.yml`).

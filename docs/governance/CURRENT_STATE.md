@@ -758,3 +758,11 @@
 - **Live-перевірка `firestore.rules` (`flowers-e7b27`):** `8/8` PASS (`plant_card`, `plant_chat`, `photo_diagnosis` — `ALLOWED`; `unknown_feature`, `read`, `list`, `update`, `delete` — `DENIED`). Три тестові документи (`lm7Pe86m7r0AkZQKwinm`, `JFycT5kTMolFxx2W0UsP`, `sBDYA54kK0B2klq2ZL5f`) видалено через Firebase CLI (`exit code 0`).
 - **Зафіксовані артефакти RC (`main` `d082724`):** `versionCode = 1`, `versionName = 1.0.0`, `app-release.aab` (`8 027 431` Б, `SHA-256: 939CC2DEC179F1147F0A9762F513F36A1BB1F9F5E3A03D8A17A81D6E82C31A2E`), `app-release.apk` (`4 121 236` Б, `SHA-256: 90B15C4A98240D0EF06770F1E7D7E88C0C8E2EEE60E24549D4638B350268AF55`).
 - **Рішення Власника:** `GO` для Internal smoke testing → після успішного internal smoke `GO` для Closed Testing; `NO-GO` для Production release у Google Play. Підготовлено `docs/release/D8_CLOSED_PILOT_PLAN.md` із rollback-планом, метриками пілоту та етапом P1 Release Readiness.
+
+### 2026-12-06 — API 36 Internal RC після блокування Google Play (append-only)
+- **Причина:** Play Console прийняв AAB у чернетку, але заблокував Internal release: RC націлено на API 35, мінімальна вимога для нового застосунку — API 36.
+- **Зміни (`build/api-36-internal-pilot`):** `compileSdk/targetSdk 36`, AGP `8.9.3`, `versionCode 2`, `versionName 1.0.1`; Gradle `8.12.1` і JDK 21 без змін.
+- **Перевірки:** `464/464` JVM PASS, `lintVitalRelease` PASS, `bundleRelease` PASS (`79` задач); release manifest містить `targetSdkVersion=36`, `versionCode=2`, `versionName=1.0.1`; `jarsigner` exit `0`, `jar verified`.
+- **Артефакт:** `app/build/outputs/bundle/release/app-release.aab`, `7 993 138` Б, SHA-256 `BF4AEB01FA38C9D1F08EC248E2DB5C71A03C4300DD8A53CF2070441E98C3FEED`.
+- **Залишкове:** фізичний smoke/update поверх Room-даних не виконувався; Google Play попереджав про відсутніх тестувальників і native debug symbols; потрібні незалежна QA, зелений CI та заміна AAB у Internal draft. Production — `NO-GO`; `0 PLN`.
+  - **CI-доповнення:** PR #90, Android CI run `47643610586` — PASS (`Tests and release bundle`, `5m14s`, включно з `Verify release bundle safeguards`); залишається незалежна QA.

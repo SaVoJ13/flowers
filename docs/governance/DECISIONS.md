@@ -268,3 +268,9 @@
 - **Статус:** **Прийнято (Owner Decision, 2026-12-05)**.
 - **Джерело:** рішення Власника після тестування збірки D6 на Samsung S24 Ultra («дружина, мій основний критик. сказала що темна тема не потрібна» → «завжди світла»).
 - **Рішення:** у `MainActivity.kt` зафіксовано `FlowersTheme(darkTheme = false)`, а в `Theme.kt` значення за замовчуванням змінено на `darkTheme: Boolean = false` (замість `isSystemInDarkTheme()`), щоб застосунок завжди використовував світлу ботанічну палітру незалежно від системних налаштувань телефону. Існуючу палітру `FlowersDarkColorScheme` та параметр `darkTheme` збережено для зворотної сумісності тестів.
+
+## [ADR-026] 2026-12-06 — API 36 для Google Play Internal testing (append-only)
+- **Статус:** **Прийнято (Owner directive, 2026-12-06)**.
+- **Джерело:** Google Play відхилив RC `versionCode 1` через `targetSdk 35`; Власник прямо наказав «оновлюй». Офіційні джерела: `https://developer.android.com/google/play/requirements/target-sdk` і `https://developer.android.com/build/releases/about-agp`.
+- **Рішення:** для нового Internal RC встановити `compileSdk = 36`, `targetSdk = 36`, `versionCode = 2`, `versionName = 1.0.1`; оновити AGP `8.7.3 → 8.9.3` (API 36 потребує щонайменше AGP 8.9.1), залишити сумісний Gradle `8.12.1` і JDK 21. Production залишається `NO-GO`.
+- **Доказ:** `464/464` JVM PASS, `lintVitalRelease` PASS, `bundleRelease` PASS; підпис `jar verified`; AAB `7 993 138` Б, SHA-256 `BF4AEB01FA38C9D1F08EC248E2DB5C71A03C4300DD8A53CF2070441E98C3FEED`.

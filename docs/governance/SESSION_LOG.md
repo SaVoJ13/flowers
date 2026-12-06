@@ -1229,3 +1229,11 @@
   - Зафіксовано `versionCode = 1`, `versionName = 1.0.0`, `app-release.aab` SHA-256 `939CC2DEC179F1147F0A9762F513F36A1BB1F9F5E3A03D8A17A81D6E82C31A2E`.
   - Створено `docs/release/D8_CLOSED_PILOT_PLAN.md` (Internal smoke → Closed Testing, заборона Production track, rollback-план, метрики пілоту, план P1 Release Readiness).
 - **Статус:** `OWNER ACCEPTED — D8 RELEASE CANDIDATE`; `0 PLN`.
+
+### Сесія 2026-12-06 — API 36 Internal Pilot unblock (`build/api-36-internal-pilot`)
+- **Причина:** Google Play заблокував чернетку Internal release з `targetSdk 35`; пряме рішення Власника — «оновлюй».
+- **Зміни:** `compileSdk/targetSdk 36`, AGP `8.9.3`, `versionCode 2`, `versionName 1.0.1`; додано ADR-026 і синхронізовано релізні журнали.
+- **Перевірки:** перший запуск на системному JDK 25 завершився до компіляції (`IllegalArgumentException: 25.0.4`); повторний запуск на затвердженому JDK 21 — `464/464` JVM PASS, `lintVitalRelease` PASS, `bundleRelease` PASS (`79` задач), `jar verified`.
+- **Артефакт:** `app/build/outputs/bundle/release/app-release.aab`, `7 993 138` Б, SHA-256 `BF4AEB01FA38C9D1F08EC248E2DB5C71A03C4300DD8A53CF2070441E98C3FEED`.
+- **Статус:** очікує незалежної QA, зеленого CI та заміни AAB у Internal draft; фізичний smoke/update не виконувався; `0 PLN`.
+  - **CI-доповнення:** PR #90, Android CI run `47643610586` — PASS (`5m14s`, `Verify release bundle safeguards` PASS); очікує незалежної QA.

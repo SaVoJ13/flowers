@@ -3,9 +3,11 @@ package com.flowers.app.data.worker
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.flowers.app.R
 import com.flowers.app.data.backup.BackupRestoreLock
 import com.flowers.app.data.local.FlowersDatabase
 import com.flowers.app.data.preferences.UserPreferences
+import com.flowers.app.ui.settings.AppLanguageManager
 import kotlinx.coroutines.flow.first
 import java.util.Calendar
 
@@ -35,6 +37,26 @@ class DailyReminderWorker(
                         else -> "рослин"
                     }
                     "Час перевірити ґрунт у $firstTwo та ще $remaining $remainderWord"
+                }
+            }
+        }
+
+        fun formatReminderMessage(context: Context, plantNames: List<String>): String {
+            return when {
+                plantNames.isEmpty() -> ""
+                plantNames.size == 1 ->
+                    context.getString(R.string.notification_reminder_single, plantNames.first())
+                plantNames.size == 2 ->
+                    context.getString(R.string.notification_reminder_two, plantNames[0], plantNames[1])
+                else -> {
+                    val firstTwo = "${plantNames[0]}, ${plantNames[1]}"
+                    val remaining = plantNames.size - 2
+                    context.resources.getQuantityString(
+                        R.plurals.notification_reminder_many,
+                        remaining,
+                        firstTwo,
+                        remaining
+                    )
                 }
             }
         }
@@ -70,9 +92,10 @@ class DailyReminderWorker(
             }
 
             if (duePlants.isNotEmpty()) {
-                val title = "Час перевірити ґрунт"
-                val message = formatReminderMessage(duePlants.map { it.customName })
-                NotificationHelper.showReminderNotification(context, title, message)
+                val localizedContext = AppLanguageManager.wrapContextWithSavedLocale(context)
+                val title = localizedContext.getString(R.string.notification_reminder_title)
+                val message = formatReminderMessage(localizedContext, duePlants.map { it.customName })
+                NotificationHelper.showReminderNotification(localizedContext, title, message)
             }
             Result.success()
         } catch (e: Exception) {

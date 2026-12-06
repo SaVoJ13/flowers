@@ -1,7 +1,9 @@
 package com.flowers.app
 
 import android.app.Application
+import android.content.Context
 import androidx.room.withTransaction
+import com.flowers.app.ui.settings.AppLanguageManager
 import com.flowers.app.data.backup.BackupRestoreCoordinator
 import com.flowers.app.data.backup.BackupRestoreLock
 import com.flowers.app.data.backup.RecoveryJournal
@@ -76,11 +78,15 @@ class FlowersApplication : Application() {
         )
     }
 
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLanguageManager.wrapContextWithSavedLocale(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
         Firebase.initialize(this)
         AppCheckHelper.initAppCheck()
-        NotificationHelper.createNotificationChannel(this)
+        NotificationHelper.createNotificationChannel(AppLanguageManager.wrapContextWithSavedLocale(this))
         // Без ANR: лише швидкий File.exists() на головному потоці; за наявності журналу
         // відновлення стартує асинхронно до автозаповнення Room та очищення фотографій.
         val hasPendingJournal = RecoveryJournal(noBackupFilesDir).hasPendingJournal()

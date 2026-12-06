@@ -142,4 +142,15 @@
     <string name="settings_language_change">Изменить</string>
     <string name="settings_language_dialog_title">Выберите язык</string>
     <string name="settings_language_cancel">Отмена</string>
+    <string name="notification_channel_name">Напоминания о проверке грунта</string>
+    <string name="notification_channel_desc">Локальные напоминания проверить влажность грунта комнатных растений</string>
+    <string name="notification_reminder_title">Пора проверить грунт</string>
+    <string name="notification_reminder_single">Пора проверить грунт у %1$s</string>
+    <string name="notification_reminder_two">Пора проверить грунт у %1$s и %2$s</string>
+    <plurals name="notification_reminder_many">
+        <item quantity="one">Пора проверить грунт у %1$s и ещё %2$d растения</item>
+        <item quantity="few">Пора проверить грунт у %1$s и ещё %2$d растений</item>
+        <item quantity="many">Пора проверить грунт у %1$s и ещё %2$d растений</item>
+        <item quantity="other">Пора проверить грунт у %1$s и ещё %2$d растений</item>
+    </plurals>
 </resources>

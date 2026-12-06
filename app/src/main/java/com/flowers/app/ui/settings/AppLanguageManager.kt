@@ -8,6 +8,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
 import com.flowers.app.data.preferences.UserPreferences
+import com.flowers.app.data.worker.NotificationHelper
 import java.util.Locale
 
 data class AppLanguageOption(
@@ -18,6 +19,8 @@ data class AppLanguageOption(
 object AppLanguageManager {
 
     const val TAG_SYSTEM = ""
+
+    private val initialSystemLocale: Locale = Locale.getDefault()
 
     val options: List<AppLanguageOption> = listOf(
         AppLanguageOption(tag = TAG_SYSTEM, nativeLabel = null),
@@ -68,12 +71,25 @@ object AppLanguageManager {
                 } else {
                     LocaleList.forLanguageTags(normalized)
                 }
+                NotificationHelper.createNotificationChannel(
+                    createLocalizedContext(context.applicationContext ?: context, normalized)
+                )
                 return
             }
         }
+        NotificationHelper.createNotificationChannel(
+            createLocalizedContext(context.applicationContext ?: context, normalized)
+        )
         if (recreateOnLegacy) {
             findActivity(context)?.recreate()
         }
+    }
+
+    fun getActiveLanguageTag(context: Context): String {
+        val selected = getCurrentLanguageTag(context, UserPreferences(context))
+        if (selected.isNotBlank()) return selected
+        val systemTag = normalizeTag(Locale.getDefault().language)
+        return if (systemTag.isNotBlank()) systemTag else "uk"
     }
 
     fun wrapContextWithSavedLocale(base: Context): Context {
@@ -82,12 +98,20 @@ object AppLanguageManager {
         }
         val tag = normalizeTag(UserPreferences(base).appLanguageTag)
         if (tag.isBlank()) {
+            Locale.setDefault(initialSystemLocale)
             return base
         }
         val locale = Locale.forLanguageTag(tag)
         Locale.setDefault(locale)
         val config = Configuration(base.resources.configuration)
         config.setLocales(LocaleList(locale))
+        return base.createConfigurationContext(config)
+    }
+
+    private fun createLocalizedContext(base: Context, tag: String): Context {
+        val targetLocale = if (tag.isBlank()) initialSystemLocale else Locale.forLanguageTag(tag)
+        val config = Configuration(base.resources.configuration)
+        config.setLocales(LocaleList(targetLocale))
         return base.createConfigurationContext(config)
     }
 

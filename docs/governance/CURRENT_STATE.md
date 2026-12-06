@@ -674,3 +674,9 @@
 - **Виконано (`feat/settings-language-picker`):** додано `res/xml/locales_config.xml` + `android:localeConfig="@xml/locales_config"` у `AndroidManifest.xml`, `UserPreferences.appLanguageTag`, `AppLanguageManager.kt` (`LocaleManager` на API 33+ та `attachBaseContext`/`recreate()` на API 26–32), картку й діалог вибору мови (`Системна`, `Українська`, `English`, `Deutsch`, `Español`, `Русский`) у `SettingsScreen.kt`, 5-мовні ключі `settings_language_*`, юніт-тест `AppLanguageManagerTest.kt` та Compose-тест `D67SettingsAndBackupComposeTest.settingsLanguagePickerOpensAndSelectsLanguage`.
 - **Перевірки:** `462/462` JVM PASS (`testDebugUnitTest`), `bundleRelease` PASS, `assembleDebug` PASS, `12/12` Compose PASS (`D67` 7/7 + `D7LocaleSmokeComposeTest` 5/5 на `api28_flowers`); `app-debug.apk` встановлено поверх на Samsung S24 Ultra (`RZCX326349A`, `adb install -r`). `0 PLN`.
 - **Статус:** очікує незалежної QA, зеленого `Android CI` та злиття PR у `main`.
+
+### 2026-12-06 08:42 — Старт D8 Release Candidate Remediation (`PR #78` злито, інвентаризація `P0.1`) (append-only)
+- **Факт PR #78 (`feat/settings-language-picker`):** злито в `main` (`b45872d`, `QA Verified`, CI `47580860511` PASS, `462/462` JVM PASS).
+- **Рішення:** затверджено `OWNER APPROVED — D8 RELEASE CANDIDATE REMEDIATION PLAN` (`NO-GO` до закриття `P0.1`–`P0-4`, `0 PLN`).
+- **Виконано (`docs/p0-1-l10n-inventory`):** проведено повний скан 86 `.kt` файлів (43 файли, 788 кириличних літералів), складено класифікацію A/B/C/D/E та план 5 контрольованих PR у `docs/design/P0_1_L10N_INVENTORY.md`.
+- **Статус:** перехід до виконання `P0.1-PR1` (тест паритету 5 `strings.xml`, `AppLanguageManager`, `FlowersApplication`, `DailyReminderWorker`, `NotificationHelper`).

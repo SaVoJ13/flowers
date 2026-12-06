@@ -1237,3 +1237,17 @@
 - **Артефакт:** `app/build/outputs/bundle/release/app-release.aab`, `7 993 138` Б, SHA-256 `BF4AEB01FA38C9D1F08EC248E2DB5C71A03C4300DD8A53CF2070441E98C3FEED`.
 - **Статус:** очікує незалежної QA, зеленого CI та заміни AAB у Internal draft; фізичний smoke/update не виконувався; `0 PLN`.
   - **CI-доповнення:** PR #90, Android CI run `47643610586` — PASS (`5m14s`, `Verify release bundle safeguards` PASS); очікує незалежної QA.
+
+### Сесія 2026-12-06 20:12 — Діагностика ШІ-чату в Internal testing `1.0.1` та підготовка `1.0.2` (`fix/chat-errors-and-diagnostics`)
+- **Гілка:** `fix/chat-errors-and-diagnostics` від `main` (`c170428`).
+- **Діагностика:**
+  - Startup-аудит і `.git` перевірка завершені (`main` `c170428`, робоче дерево чисте).
+  - Знято безпечний `logcat` із Samsung S24 Ultra (`RZCX326349A`, `versionCode=2`, `1.0.1`, `installerPackageName=com.android.vending`, PID `3452`): зафіксовано `DefaultFirebaseAppCheck` (`W/h`): `Error obtaining AppCheck token -> A4.a: Error returned from API. code: 403 body: Permission denied on the service.`.
+- **Зміни:**
+  - `AppCheckPreflight.kt`: preflight `getAppCheckToken(false)` без логування токена.
+  - `AiErrorMapper.kt` + `GeminiPlantService.kt`: санітизована діагностика ланцюжка винятків (`classifyCategory`, `sanitizeDiagnostics`) без токенів/промптів/PII.
+  - `ChatViewModel.kt`: `Timeout`, `InvalidResponse`, `ServiceError` і порожня відповідь `Success` тепер передають причину в `uiState.errorMessage`.
+  - `values-es/strings.xml:339`: додано `formatted="false"`.
+  - `app/build.gradle.kts`: `versionCode = 3`, `versionName = "1.0.2"`.
+  - Тести: `AppCheckPreflightTest`, `AiErrorMapperTest`, `ChatViewModelTest` (`469/469` JVM PASS, `lintDebug` PASS, `lintVitalRelease` PASS, `assembleDebug` PASS, `bundleRelease` PASS, `7 997 784` Б).
+- **Статус:** очікує незалежної QA, `Android CI` та дозволу Власника на злиття; `0 PLN`.

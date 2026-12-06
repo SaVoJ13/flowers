@@ -766,3 +766,17 @@
 - **Артефакт:** `app/build/outputs/bundle/release/app-release.aab`, `7 993 138` Б, SHA-256 `BF4AEB01FA38C9D1F08EC248E2DB5C71A03C4300DD8A53CF2070441E98C3FEED`.
 - **Залишкове:** фізичний smoke/update поверх Room-даних не виконувався; Google Play попереджав про відсутніх тестувальників і native debug symbols; потрібні незалежна QA, зелений CI та заміна AAB у Internal draft. Production — `NO-GO`; `0 PLN`.
   - **CI-доповнення:** PR #90, Android CI run `47643610586` — PASS (`Tests and release bundle`, `5m14s`, включно з `Verify release bundle safeguards`); залишається незалежна QA.
+
+### 2026-12-06 20:12 — Діагностика ШІ-чату в Internal testing `1.0.1` та підготовка `1.0.2` (`fix/chat-errors-and-diagnostics`) (append-only)
+- **Факт PR #90:** злито в `main` (`c170428`, `QA Verified`, CI `47644130048` PASS).
+- **Підтверджена першопричина (`logcat` на Samsung S24 Ultra `RZCX326349A`, `versionCode=2, 1.0.1`, `installerPackageName=com.android.vending`, PID `3452`):**
+  - `DefaultFirebaseAppCheck` (`W/h`) на кожному старті та запиті чату отримує **`Error obtaining AppCheck token -> A4.a: Error returned from API. code: 403 body: Permission denied on the service.`** (HTTP 403 на етапі обміну App Check / API-доступу, що пояснює `6/6 invalid` в App Check; токен не логувався).
+  - У `ChatViewModel.executeChatRequest()` підтверджено UX-дефект: `Timeout`, `InvalidResponse`, `ServiceError` і порожня відповідь `Success` не передавали причину в `uiState.errorMessage`, показуючи лише «Помилка надсилання», а `GeminiPlantService.mapChatError` не логував санітизований виняток Firebase AI.
+- **Виконано (`fix/chat-errors-and-diagnostics`, `versionCode = 3`, `versionName = "1.0.2"`):**
+  - Додано `AppCheckPreflight.kt` (перевірка `getAppCheckToken(false)` без логування токена).
+  - Додано `AiErrorMapper.classifyCategory` і `AiErrorMapper.sanitizeDiagnostics` + безпечне логування у `GeminiPlantService.mapChatError` (`BuildConfig.BUILD_TYPE`/`VERSION_NAME`, без токенів/промптів/PII).
+  - Виправлено `ChatViewModel.executeChatRequest()` для всіх помилок та порожньої відповіді `Success`.
+  - Виправлено `lintDebug` `StringFormatInvalid` у `values-es/strings.xml:339` (`formatted="false"`).
+  - Додано unit-тести: `AppCheckPreflightTest`, `AiErrorMapperTest`, `ChatViewModelTest`.
+- **Перевірки:** `469/469` JVM PASS (`0` failures/skipped), `lintDebug` PASS, `lintVitalRelease` PASS, `assembleDebug` PASS, `bundleRelease` PASS (`7 997 784` Б, SHA-256 `0647F4693566C2F928A760D7F3ABDE565FB142FCC545D84011A7F0AAB9D0FD59`; `0 PLN`).
+- **Статус:** очікує незалежної QA, `Android CI` та дозволу Власника на злиття PR (Play Console / Firebase не змінювалися).

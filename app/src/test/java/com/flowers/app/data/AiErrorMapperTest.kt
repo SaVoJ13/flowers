@@ -211,4 +211,16 @@ class AiErrorMapperTest {
         assertEquals(all.size, all.toSet().size)
         all.forEach { assert(it.isNotBlank()) }
     }
+
+    @Test
+    fun `sanitizeDiagnostics extracts category, class names, and http codes without leaking body or tokens`() {
+        val secretBody = "Bearer super_secret_token_12345"
+        val err = SdkExceptions.server("Error returned from API. code: 403 body: $secretBody")
+        val diag = AiErrorMapper.sanitizeDiagnostics(err)
+        assertEquals("APP_CHECK_OR_ACCESS", AiErrorMapper.classifyCategory(err))
+        assert(diag.contains("cat=APP_CHECK_OR_ACCESS"))
+        assert(diag.contains("ServerException[403]"))
+        assert(!diag.contains(secretBody))
+        assert(!diag.contains("super_secret"))
+    }
 }

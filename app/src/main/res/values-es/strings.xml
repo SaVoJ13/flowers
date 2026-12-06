@@ -336,7 +336,7 @@
     <string name="diagnosis_photo_mode_title">Diagnóstico por foto (IA)</string>
     <string name="diagnosis_photo_mode_desc">Fotografía la hoja o tallo afectado. La IA evaluará la causa, la confianza y propondrá un plan seguro.</string>
     <string name="diagnosis_manual_mode_title">Análisis manual de síntomas</string>
-    <string name="diagnosis_manual_mode_desc">Selección paso a paso de síntomas (hojas, tallo, sustrato) según árbol de signos. Funciona 100 % sin conexión.</string>
+    <string name="diagnosis_manual_mode_desc" formatted="false">Selección paso a paso de síntomas (hojas, tallo, sustrato) según árbol de signos. Funciona 100% sin conexión.</string>
     <string name="diagnosis_take_photo_title">Toma una foto de la zona afectada</string>
     <string name="diagnosis_take_photo_desc">Fotografía hojas amarillas, manchas o tallos de cerca con buena luz.</string>
     <string name="diagnosis_preview_title">Vista previa</string>

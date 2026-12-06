@@ -1126,3 +1126,10 @@
   - Додано `AppLanguageManagerTest.kt` і `D67SettingsAndBackupComposeTest.settingsLanguagePickerOpensAndSelectsLanguage`.
   - Пройдено `462/462` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `12/12` Compose PASS (`D67` 7/7 + `D7LocaleSmokeComposeTest` 5/5 на `api28_flowers`); встановлено поверх на `RZCX326349A` (`adb install -r`).
 - **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 08:42 — Злиття PR #78 та інвентаризація `P0.1` (`docs/p0-1-l10n-inventory`)
+- **Гілка:** `docs/p0-1-l10n-inventory` від `main` (`b45872d`).
+- **Зміни:**
+  - Злито `PR #78` у `main` (`b45872d`, `QA Verified`, CI `47580860511` PASS, `462/462` JVM PASS).
+  - Проведено автоматичну інвентаризацію 86 `.kt` файлів: 43 файли, 788 кириличних літералів, класифікованих на A/B/C/D/E у `docs/design/P0_1_L10N_INVENTORY.md`, із планом 5 контрольованих PR (`P0.1-PR1`..`PR5`).
+- **Статус:** завершено інвентаризацію `P0.1`; наступний крок — коміт/PR інвентаризації або реалізація `P0.1-PR1`. `0 PLN`.

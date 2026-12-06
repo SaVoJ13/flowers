@@ -17,6 +17,7 @@
 -keep class com.flowers.app.data.local.** { *; }
 
 # Gemini AI DTOs, SymptomTree models, and Firestore AiReport models
+-keep class com.flowers.app.data.model.** { *; }
 -keep class com.flowers.app.data.remote.** { *; }
 -keep class com.flowers.app.data.report.** { *; }
 -keep class com.flowers.app.domain.** { *; }
@@ -25,6 +26,9 @@
 -keep class * extends androidx.work.ListenableWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
+
+# Keep Play Integrity App Check provider factory class name (also verified by CI release safeguards)
+-keep class com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory { *; }
 
 # Firebase AI / Ktor / Coroutines optional platform warnings
 -dontwarn java.lang.instrument.**

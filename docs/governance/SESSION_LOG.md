@@ -1219,3 +1219,4 @@
   - У `app/proguard-rules.pro` додано keep-правила для Gson (`TypeToken`, `@SerializedName`), `data.backup.**`, `data.local.**`, `data.remote.**`, `data.report.**`, `domain.**` та `ListenableWorker`.
   - Пройдено `464/464` JVM PASS, `bundleRelease` PASS (8 012 036 Б), `assembleRelease` PASS (4 104 852 Б), `lintVitalRelease` PASS, smoke-запуск `app-release.apk` на `api28_flowers` (`0` `AndroidRuntime:E`).
 - **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+  - **Доповнення `P0-4` (append-only):** додано `-keep class com.flowers.app.data.model.** { *; }` та `-keep class com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory { *; }`; перезібрано `bundleRelease` (8 027 431 Б) і `assembleRelease` (4 121 236 Б), перевірено `mapping.txt` і smoke-запуск `app-release.apk` на `api28_flowers` (`0` `AndroidRuntime:E`).

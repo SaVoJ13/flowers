@@ -449,4 +449,6 @@
 - [x] **`P0.1` Інвентаризація (`docs/p0-1-l10n-inventory`) — ГОТОВО (2026-12-06).** Повний скан 86 `.kt` файлів (43 файли, 788 літералів), класифікація A/B/C/D/E та план 5 PR у `docs/design/P0_1_L10N_INVENTORY.md`.
 - [ ] **`P0.1-PR1..PR5` (Повна 5-мовна локалізація `uk/en/de/es/ru`) — У РОБОТІ.** Послідовне закриття категорій A/B/C/D, тест паритету `strings.xml`, `plurals`, `AiPrompt`, `320dp`/`fontScale 2.0` та скріншоти на S24 Ultra.
   - [ ] **`P0.1-PR1` (`feat/p0-1-pr1-l10n-infra`) — ОЧІКУЄ QA ТА CI.** `LocaleResourcesParityTest`, `<plurals>`, `AppLanguageManager`, `FlowersApplication`, `DailyReminderWorker`, `NotificationHelper` (`463/463` JVM, `bundleRelease`, `assembleDebug` PASS, `0 PLN`).
+  - [x] **`P0.1-PR1` (PR #80) — MERGED (2026-12-06).** PR #80 злито в `main` (`9b4233e`, `QA Verified`, CI `47624505620` PASS).
+  - [ ] **`P0.1-PR2` (`feat/p0-1-pr2-settings-today-plants`) — ОЧІКУЄ QA ТА CI.** Локалізовано `SettingsScreen`, `TodayScreen`, `PlantsListScreen` у 5 мовах + `<plurals>`, видалено `Locale("uk")`, оновлено `settings_privacy_body`, `463/463` JVM PASS, `bundleRelease`/`assembleDebug` PASS, `21/21` Compose PASS (`0 PLN`).
 - [ ] **`P0-2`..`P0-4` (Токсичність/`SafetyNotice`, `AiReportButton`+`firestore.rules`, R8/ProGuard) — ЧЕКАЄ ПІСЛЯ `P0.1`.

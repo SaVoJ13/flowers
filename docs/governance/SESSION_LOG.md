@@ -1142,3 +1142,12 @@
   - Оновлено `AppLanguageManager.kt` (скидання `Locale.setDefault`, `getActiveLanguageTag`, оновлення каналу сповіщень) та `FlowersApplication.attachBaseContext`.
   - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS.
 - **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 08:59 — `P0.1-PR2`: міграція `SettingsScreen`, `TodayScreen`, `PlantsListScreen` (`feat/p0-1-pr2-settings-today-plants`)
+- **Гілка:** `feat/p0-1-pr2-settings-today-plants` від `main` (`9b4233e`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #80` (`9b4233e`, `QA Verified`, CI `47624505620` PASS).
+  - Повністю перенесено `SettingsScreen.kt` (у т.ч. `settings_privacy_body` під Flowers 2.0), `TodayScreen.kt` (видалено `Locale("uk")`, додано `Locale.getDefault()` + `remember` ключі, `overflow = TextOverflow.Ellipsis`), `PlantsListScreen.kt` у 5 `strings.xml` + `<plurals>`.
+  - Оновлено `D63MyPlantsScreenComposeTest.kt` та `SettingsScreenComposeTest.kt`.
+  - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `21/21` Compose PASS (`api28_flowers`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.

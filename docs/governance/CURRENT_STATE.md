@@ -686,3 +686,9 @@
 - **Виконано (`feat/p0-1-pr1-l10n-infra`):** додано `LocaleResourcesParityTest.kt` (паритет 5 `strings.xml`, `<plurals>`, format args, перевірка на порожні значення/fallback), `notification_*` у 5 мовах + `<plurals name="notification_reminder_many">`, локалізацію `DailyReminderWorker` та `NotificationHelper`, `FlowersApplication.attachBaseContext`, скидання `Locale.setDefault` і оновлення каналу сповіщень у `AppLanguageManager`.
 - **Перевірки:** `463/463` JVM PASS (`testDebugUnitTest`), `bundleRelease` PASS, `assembleDebug` PASS (`0 PLN`).
 - **Статус:** очікує незалежної QA, `Android CI` та злиття PR `P0.1-PR1` у `main`, далі — `P0.1-PR2` (`SettingsScreen`, `TodayScreen`, `PlantsListScreen`).
+
+### 2026-12-06 08:59 — `P0.1-PR2`: міграція `SettingsScreen`, `TodayScreen`, `PlantsListScreen` (`feat/p0-1-pr2-settings-today-plants`) (append-only)
+- **Факт PR #80 (`P0.1-PR1`):** злито в `main` (`9b4233e`, `QA Verified`, CI `47624505620` PASS).
+- **Виконано (`feat/p0-1-pr2-settings-today-plants`):** перенесено всі hardcoded UI-рядки `SettingsScreen.kt` (у т.ч. оновлено `settings_privacy_body` під Flowers 2.0), `TodayScreen.kt` (у т.ч. `overflow = TextOverflow.Ellipsis` та видалення обох `Locale("uk")`), `PlantsListScreen.kt` у 5 `strings.xml` + `<plurals>` (`today_hero_due_attention`, `plants_count_label`), оновлено `D63MyPlantsScreenComposeTest` та `SettingsScreenComposeTest`.
+- **Перевірки:** `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `21/21` Compose PASS (`D62` 4/4, `D63` 3/3, `D67` 7/7, `D7LocaleSmokeComposeTest` 5/5, `SettingsScreenComposeTest` 2/2 на `api28_flowers`, `0 PLN`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття PR `P0.1-PR2` у `main`, далі — `P0.1-PR3`.

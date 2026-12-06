@@ -151,4 +151,57 @@
         <item quantity="one">Hora de revisar el sustrato de %1$s y %2$d planta más</item>
         <item quantity="other">Hora de revisar el sustrato de %1$s y %2$d plantas más</item>
     </plurals>
+    <string name="settings_title">Ajustes</string>
+    <string name="settings_ai_title">Generador de cuidados con IA</string>
+    <string name="settings_ai_body">La creación de fichas de cuidado mediante Google Gemini funciona automáticamente a través del servicio protegido de Flowers. No necesitas configurar clave API.</string>
+    <string name="settings_notifications_title">Avisos de la mañana</string>
+    <string name="settings_notifications_schedule">Cada mañana (aprox. a las 09:00)</string>
+    <string name="settings_notifications_body">Recordatorio suave para revisar sustrato y humedad. Android puede ajustar ligeramente la hora para ahorrar batería. Si está desactivado, las tareas siguen disponibles en «Hoy».</string>
+    <string name="settings_notifications_denied">Permiso de notificaciones denegado. Actívalo en los ajustes de Android para recibir avisos.</string>
+    <string name="settings_notifications_rationale">En Android 13+ se necesita permiso de notificaciones para mostrar avisos matutinos.</string>
+    <string name="settings_notifications_open">Ajustes de notificaciones</string>
+    <string name="settings_privacy_title">Privacidad y seguridad</string>
+    <string name="settings_privacy_body">• Las plantas, fotos, historial de cuidados y chat permanecen solo en el teléfono\n• Para reconocimiento, diagnóstico y chat con IA, el nombre, mensajes, contexto reciente y fotos seleccionadas sin EXIF/GPS se envían a Google (nivel gratuito) mediante Firebase App Check\n• Los reportes sobre respuestas de IA se envían a la base del desarrollador (hasta 12 meses)\n• Sin registro y sin anuncios</string>
+    <string name="settings_about_title">Acerca de Flowers</string>
+    <string name="settings_about_version">Versión: %1$s</string>
+    <string name="settings_about_license">Licencia: Proprietary (All rights reserved)</string>
+    <string name="settings_about_developer">Desarrollador: Flowers Team</string>
+
+    <string name="today_title">Hoy</string>
+    <string name="today_add_button">Añadir</string>
+    <string name="today_section_due">Requieren revisar sustrato (%1$d)</string>
+    <string name="today_section_tips">Consejos iniciales</string>
+    <string name="today_section_upcoming">Próximas revisiones (%1$d)</string>
+    <string name="today_hero_all_good">%1$s • Todo en orden por hoy</string>
+    <plurals name="today_hero_due_attention">
+        <item quantity="one">%1$s • %2$d planta necesita atención</item>
+        <item quantity="other">%1$s • %2$d plantas necesitan atención</item>
+    </plurals>
+    <string name="today_water_dialog_title">Confirmar riego</string>
+    <string name="today_water_dialog_body">¿El sustrato está seco y acabas de regar «%1$s»?\n\nRegistra el evento solo después del riego real.</string>
+    <string name="today_water_dialog_confirm">Sí, la he regado</string>
+    <string name="today_water_dialog_cancel">Cancelar</string>
+    <string name="today_card_options_cd">Opciones</string>
+    <string name="today_action_skip_cycle">Omitir este ciclo</string>
+    <string name="today_action_snooze_1d">Posponer 1 día</string>
+    <string name="today_action_snooze_3d">Posponer 3 días</string>
+    <string name="today_action_diagnose">Problema / Diagnóstico</string>
+    <string name="today_all_checked_title">¡Todas las plantas revisadas!</string>
+    <string name="today_all_checked_body">¡Buen trabajo! No hay revisiones pendientes. Las próximas revisiones están programadas para los próximos días.</string>
+    <string name="today_empty_body">Añade tu primera planta para configurar revisiones del sustrato y evitar el exceso de riego.</string>
+
+    <string name="plants_title">Mis plantas</string>
+    <plurals name="plants_count_label">
+        <item quantity="one">%1$d planta</item>
+        <item quantity="other">%1$d plantas</item>
+    </plurals>
+    <string name="plants_search_close_cd">Cerrar búsqueda</string>
+    <string name="plants_search_open_cd">Buscar planta</string>
+    <string name="plants_search_placeholder">Buscar planta o habitación...</string>
+    <string name="plants_filter_all">Todas</string>
+    <string name="plants_add_cta">+ Añadir planta</string>
+    <string name="plants_filter_empty_title">No hay plantas en «%1$s»</string>
+    <string name="plants_search_empty_body">No se encontraron plantas para «%1$s».</string>
+    <string name="plants_filter_empty_body">Prueba a restablecer el filtro o elegir otra habitación.</string>
+    <string name="plants_empty_body">Añade tu primera planta — con foto o manualmente — para seguir el estado del sustrato.</string>
 </resources>

@@ -674,3 +674,4 @@
 - **Докази:** `464/464` JVM PASS, `lintVitalRelease` PASS, `bundleRelease` PASS; release manifest `targetSdkVersion=36`; `jar verified`; AAB `7 993 138` Б, SHA-256 `BF4AEB01FA38C9D1F08EC248E2DB5C71A03C4300DD8A53CF2070441E98C3FEED`.
 - **Ризики / межі:** незалежна QA/CI ще не виконані; фізичний smoke/update поверх Room-даних не виконаний; тестувальники й native debug symbols у Play Console ще не налаштовані; Production `NO-GO`; `0 PLN`.
 - **Наступний ОДИН крок:** незалежна QA та зелений CI для `build/api-36-internal-pilot`, після чого замінити AAB у чернетці Internal testing.
+  - **CI-доповнення:** PR #90, Android CI run `47643610586` — PASS (`5m14s`, release bundle safeguards PASS); наступний крок звужено до незалежної QA.

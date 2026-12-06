@@ -765,3 +765,4 @@
 - **Перевірки:** `464/464` JVM PASS, `lintVitalRelease` PASS, `bundleRelease` PASS (`79` задач); release manifest містить `targetSdkVersion=36`, `versionCode=2`, `versionName=1.0.1`; `jarsigner` exit `0`, `jar verified`.
 - **Артефакт:** `app/build/outputs/bundle/release/app-release.aab`, `7 993 138` Б, SHA-256 `BF4AEB01FA38C9D1F08EC248E2DB5C71A03C4300DD8A53CF2070441E98C3FEED`.
 - **Залишкове:** фізичний smoke/update поверх Room-даних не виконувався; Google Play попереджав про відсутніх тестувальників і native debug symbols; потрібні незалежна QA, зелений CI та заміна AAB у Internal draft. Production — `NO-GO`; `0 PLN`.
+  - **CI-доповнення:** PR #90, Android CI run `47643610586` — PASS (`Tests and release bundle`, `5m14s`, включно з `Verify release bundle safeguards`); залишається незалежна QA.

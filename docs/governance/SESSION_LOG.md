@@ -1236,3 +1236,4 @@
 - **Перевірки:** перший запуск на системному JDK 25 завершився до компіляції (`IllegalArgumentException: 25.0.4`); повторний запуск на затвердженому JDK 21 — `464/464` JVM PASS, `lintVitalRelease` PASS, `bundleRelease` PASS (`79` задач), `jar verified`.
 - **Артефакт:** `app/build/outputs/bundle/release/app-release.aab`, `7 993 138` Б, SHA-256 `BF4AEB01FA38C9D1F08EC248E2DB5C71A03C4300DD8A53CF2070441E98C3FEED`.
 - **Статус:** очікує незалежної QA, зеленого CI та заміни AAB у Internal draft; фізичний smoke/update не виконувався; `0 PLN`.
+  - **CI-доповнення:** PR #90, Android CI run `47643610586` — PASS (`5m14s`, `Verify release bundle safeguards` PASS); очікує незалежної QA.

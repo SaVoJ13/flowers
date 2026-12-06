@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.flowers.app.R
 import com.flowers.app.data.image.ImageProcessor
 import com.flowers.app.data.local.FlowersDatabase
 import com.flowers.app.data.remote.GeminiPlantService
@@ -117,10 +118,10 @@ class D64AddEditPlantScreenComposeTest {
             .performScrollTo()
             .assertIsDisplayed()
             .assertHeightIsAtLeast(48.dp)
-        composeRule.onNodeWithText("Власна назва вазона *")
+        composeRule.onNodeWithText(context.getString(R.string.add_plant_field_custom_name))
             .performScrollTo()
             .performTextReplacement("Офлайн Монстера")
-        composeRule.onNodeWithText("Зберегти в мої рослини")
+        composeRule.onNodeWithText(context.getString(R.string.add_plant_save_cta))
             .performScrollTo()
             .performClick()
 
@@ -170,7 +171,7 @@ class D64AddEditPlantScreenComposeTest {
             viewModel.addPlantUiState.value is AddPlantUiState.Confirmation
         }
 
-        composeRule.onNodeWithText("Власна назва вазона *")
+        composeRule.onNodeWithText(context.getString(R.string.add_plant_field_custom_name))
             .performScrollTo()
             .performTextReplacement("Моя драцена")
         composeRule.onNodeWithTag("identify_photo_ai_button")
@@ -231,7 +232,7 @@ class D64AddEditPlantScreenComposeTest {
             viewModel.addPlantUiState.value is AddPlantUiState.Confirmation
         }
 
-        composeRule.onNodeWithText("Власна назва вазона *")
+        composeRule.onNodeWithText(context.getString(R.string.add_plant_field_custom_name))
             .performScrollTo()
             .performTextReplacement("Повернутий Фікус")
         restorationTester.emulateSavedInstanceStateRestore()
@@ -305,7 +306,7 @@ class D64AddEditPlantScreenComposeTest {
                 state.identification.nameUk == "Монстера деліціоза"
         }
 
-        composeRule.onNodeWithText("Висока впевненість ШІ").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(context.getString(R.string.add_plant_badge_conf_high)).performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("Монстера деліціоза").assertCountEquals(2)
         composeRule.onNodeWithText("Monstera deliciosa").assertExists()
     }

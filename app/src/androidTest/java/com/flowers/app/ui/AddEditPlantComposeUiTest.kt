@@ -12,6 +12,7 @@ import androidx.compose.ui.test.runComposeUiTest
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.flowers.app.R
 import com.flowers.app.data.image.ImageProcessor
 import com.flowers.app.data.local.FlowersDatabase
 import com.flowers.app.data.local.Migrations
@@ -93,11 +94,11 @@ class AddEditPlantComposeUiTest {
         }
 
         // Перевіряємо наявність заголовка та трьох основних кнопок додавання
-        onNodeWithText("Нова рослина").assertIsDisplayed()
-        onNodeWithText("Додавання рослини за фото").assertIsDisplayed()
-        onNodeWithText("Камера").assertIsDisplayed()
-        onNodeWithText("Галерея").assertIsDisplayed()
-        onNodeWithText("Ввести дані вручну без фото").assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.add_plant_title_new)).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.add_plant_source_title)).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.add_plant_camera)).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.add_plant_gallery)).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.add_plant_manual_no_photo)).assertIsDisplayed()
     }
 
     @Test
@@ -127,13 +128,13 @@ class AddEditPlantComposeUiTest {
         }
 
         // Натискаємо кнопку введення вручну
-        onNodeWithText("Ввести дані вручну без фото").performClick()
+        onNodeWithText(context.getString(R.string.add_plant_manual_no_photo)).performClick()
 
         // Перевіряємо форму підтвердження та створення
-        onNodeWithText("Підтвердження рослини").assertIsDisplayed()
-        onNodeWithText("Власна назва вазона *").assertIsDisplayed()
-        onNodeWithText("Зберегти в мої рослини").performScrollTo().assertIsDisplayed()
-        onNodeWithText("Скасувати").performScrollTo().assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.add_plant_title_confirm)).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.add_plant_field_custom_name)).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.add_plant_save_cta)).performScrollTo().assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.today_water_dialog_cancel)).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -164,13 +165,13 @@ class AddEditPlantComposeUiTest {
         }
 
         // Переходимо у форму вручну
-        onNodeWithText("Ввести дані вручну без фото").performClick()
+        onNodeWithText(context.getString(R.string.add_plant_manual_no_photo)).performClick()
 
         // Замінюємо назву у полі
-        onNodeWithText("Власна назва вазона *").performTextReplacement("Мій кімнатний плющ")
+        onNodeWithText(context.getString(R.string.add_plant_field_custom_name)).performTextReplacement("Мій кімнатний плющ")
 
         // Натискаємо "Зберегти в мої рослини"
-        onNodeWithText("Зберегти в мої рослини").performScrollTo().performClick()
+        onNodeWithText(context.getString(R.string.add_plant_save_cta)).performScrollTo().performClick()
 
         // Очікуємо збереження
         waitUntil(timeoutMillis = 5000) {
@@ -216,15 +217,15 @@ class AddEditPlantComposeUiTest {
         }
 
         // Входимо у форму
-        onNodeWithText("Ввести дані вручну без фото").performClick()
-        onNodeWithText("Підтвердження рослини").assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.add_plant_manual_no_photo)).performClick()
+        onNodeWithText(context.getString(R.string.add_plant_title_confirm)).assertIsDisplayed()
 
         // Натискаємо "Скасувати"
-        onNodeWithText("Скасувати").performScrollTo().performClick()
+        onNodeWithText(context.getString(R.string.today_water_dialog_cancel)).performScrollTo().performClick()
 
         // Перевіряємо, що повернулися до початкового екрана
-        onNodeWithText("Камера").assertIsDisplayed()
-        onNodeWithText("Галерея").assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.add_plant_camera)).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.add_plant_gallery)).assertIsDisplayed()
         assertEquals(AddPlantUiState.Idle, viewModel.addPlantUiState.value)
     }
 }

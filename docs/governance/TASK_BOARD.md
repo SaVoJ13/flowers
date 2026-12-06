@@ -453,4 +453,6 @@
   - [ ] **`P0.1-PR2` (`feat/p0-1-pr2-settings-today-plants`) — ОЧІКУЄ QA ТА CI.** Локалізовано `SettingsScreen`, `TodayScreen`, `PlantsListScreen` у 5 мовах + `<plurals>`, видалено `Locale("uk")`, оновлено `settings_privacy_body`, `463/463` JVM PASS, `bundleRelease`/`assembleDebug` PASS, `21/21` Compose PASS (`0 PLN`).
   - [x] **`P0.1-PR2` (PR #81) — MERGED (2026-12-06).** PR #81 злито в `main` (`29e85d9`, `QA Verified`, CI `47625492280` PASS).
   - [ ] **`P0.1-PR3` (`feat/p0-1-pr3-plant-detail-add-edit`) — ОЧІКУЄ QA ТА CI.** `RoomLocationLocalizer`, `PlantsViewModel` (`ROOM_ALL`), `PlantDetailScreen` у 5 мовах, усунуто `Locale("uk")`, `463/463` JVM PASS, `bundleRelease`/`assembleDebug` PASS, `17/17` Compose PASS (`0 PLN`).
+  - [x] **`P0.1-PR3` (PR #82) — MERGED (2026-12-06).** PR #82 злито в `main` (`3987044`, `QA Verified`, CI `47626633951` PASS).
+  - [ ] **`P0.1-PR4` (`feat/p0-1-pr4-add-edit-catalog`) — ОЧІКУЄ QA ТА CI.** Локалізовано `AddEditPlantScreen` (78 літералів, `FlowRow` для `320dp`/`fontScale 2.0`, `RoomLocationLocalizer`) і `CatalogScreen` (23 літерали) у 5 мовах, `463/463` JVM PASS, `bundleRelease`/`assembleDebug` PASS, `13/13` Compose PASS (`0 PLN`).
 - [ ] **`P0-2`..`P0-4` (Токсичність/`SafetyNotice`, `AiReportButton`+`firestore.rules`, R8/ProGuard) — ЧЕКАЄ ПІСЛЯ `P0.1`.

@@ -698,3 +698,9 @@
 - **Виконано (`feat/p0-1-pr3-plant-detail-add-edit`):** створено `RoomLocationLocalizer.kt` (зворотно-сумісний переклад 5 стандартних кімнат без зміни Room), переведено `PlantsViewModel` на маркер `ROOM_ALL` (і прибрано `"Всі"` з `PlantsListScreen`), повністю локалізовано `PlantDetailScreen.kt` (усі 32 рядки, усунуто `Locale("uk")`, додано `overflow = TextOverflow.Ellipsis`), оновлено `D63`/`D65`/`SoilCheckAndNavigationComposeTest` і `LocaleResourcesParityTest`.
 - **Перевірки:** `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `17/17` Compose PASS (`D63` 3/3, `D65` 5/5, `D7LocaleSmokeComposeTest` 5/5, `SoilCheckAndNavigationComposeTest` 4/4 на `api28_flowers`, `0 PLN`).
 - **Статус:** очікує незалежної QA, `Android CI` та злиття PR `P0.1-PR3` у `main`, далі — `AddEditPlantScreen` + `CatalogScreen`.
+
+### 2026-12-06 09:28 — `P0.1-PR4`: міграція `AddEditPlantScreen` та `CatalogScreen` (`feat/p0-1-pr4-add-edit-catalog`) (append-only)
+- **Факт PR #82 (`P0.1-PR3`):** злито в `main` (`3987044`, `QA Verified`, CI `47626633951` PASS).
+- **Виконано (`feat/p0-1-pr4-add-edit-catalog`):** перенесено всі hardcoded UI-рядки `AddEditPlantScreen.kt` (78 літералів) і `CatalogScreen.kt` (23 літерали) у 5 `strings.xml`, додано `FlowRow` для чіпів кімнат та освітлення + `defaultMinSize` / `verticalScroll` для `320dp` та `fontScale 2.0`, підключено `RoomLocationLocalizer`, оновлено `D64AddEditPlantScreenComposeTest`, `AddEditPlantComposeUiTest` і `LocaleResourcesParityTest`.
+- **Перевірки:** `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `13/13` Compose PASS (`D64` 4/4, `AddEditPlantComposeUiTest` 4/4, `D7LocaleSmokeComposeTest` 5/5 на `api28_flowers`, `0 PLN`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття PR `P0.1-PR4` у `main`, далі — `PlantDiagnosisScreen` + `AiDisclaimer` + `AiReportButton` + ViewModel/Service/Prompts.

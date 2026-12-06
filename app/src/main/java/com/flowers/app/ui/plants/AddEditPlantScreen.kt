@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -63,6 +65,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import com.flowers.app.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -159,10 +163,10 @@ private fun AddPlantPhotoFlowContent(
                 title = {
                     Text(
                         when (addPlantState) {
-                            is AddPlantUiState.Confirmation -> "Підтвердження рослини"
-                            is AddPlantUiState.AnalyzingWithAi -> "Розпізнавання..."
-                            is AddPlantUiState.ProcessingPhoto -> "Обробка фото..."
-                            else -> "Нова рослина"
+                            is AddPlantUiState.Confirmation -> stringResource(R.string.add_plant_title_confirm)
+                            is AddPlantUiState.AnalyzingWithAi -> stringResource(R.string.add_plant_title_recognizing)
+                            is AddPlantUiState.ProcessingPhoto -> stringResource(R.string.add_plant_title_processing)
+                            else -> stringResource(R.string.add_plant_title_new)
                         }
                     )
                 },
@@ -176,7 +180,10 @@ private fun AddPlantPhotoFlowContent(
                             }
                         }
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.chat_navigate_back)
+                        )
                     }
                 }
             )
@@ -204,16 +211,16 @@ private fun AddPlantPhotoFlowContent(
 
                 is AddPlantUiState.ProcessingPhoto -> {
                     ProgressStateView(
-                        title = "Оптимізація фотографії...",
-                        subtitle = "Масштабуємо зображення та видаляємо метадані для безпеки",
+                        title = stringResource(R.string.add_plant_processing_title),
+                        subtitle = stringResource(R.string.add_plant_processing_subtitle),
                         onCancel = { viewModel.resetAddPlantFlow(discardPhoto = true) }
                     )
                 }
 
                 is AddPlantUiState.AnalyzingWithAi -> {
                     ProgressStateView(
-                        title = "ШІ розпізнає вид рослини...",
-                        subtitle = "Аналізуємо габітус, визначаємо вимоги до світла та ґрунту",
+                        title = stringResource(R.string.add_plant_analyzing_title),
+                        subtitle = stringResource(R.string.add_plant_analyzing_subtitle),
                         onCancel = { viewModel.resetAddPlantFlow(discardPhoto = true) }
                     )
                 }
@@ -221,11 +228,11 @@ private fun AddPlantPhotoFlowContent(
                 is AddPlantUiState.NotAPlantError -> {
                     ErrorStateView(
                         icon = Icons.Default.Warning,
-                        title = "Рослину не виявлено",
+                        title = stringResource(R.string.add_plant_not_plant_title),
                         message = state.message,
-                        primaryButtonText = "Спробувати інше фото",
+                        primaryButtonText = stringResource(R.string.add_plant_try_other_photo),
                         onPrimaryClick = { viewModel.resetAddPlantFlow(discardPhoto = true) },
-                        secondaryButtonText = "Заповнити дані вручну",
+                        secondaryButtonText = stringResource(R.string.add_plant_fill_manually),
                         onSecondaryClick = { viewModel.onManualEntryRequested(state.photoFile) }
                     )
                 }
@@ -245,7 +252,7 @@ private fun AddPlantPhotoFlowContent(
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             FlowersOutlinedPillButton(
-                                text = "Спробувати інше фото",
+                                text = stringResource(R.string.add_plant_try_other_photo),
                                 onClick = { viewModel.resetAddPlantFlow(discardPhoto = true) },
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -253,11 +260,11 @@ private fun AddPlantPhotoFlowContent(
                     } else {
                         ErrorStateView(
                             icon = Icons.Default.Warning,
-                            title = "Помилка розпізнавання ШІ",
+                            title = stringResource(R.string.add_plant_ai_error_title),
                             message = state.message,
-                            primaryButtonText = "Заповнити дані вручну",
+                            primaryButtonText = stringResource(R.string.add_plant_fill_manually),
                             onPrimaryClick = { viewModel.onManualEntryRequested(state.photoFile) },
-                            secondaryButtonText = "Спробувати інше фото",
+                            secondaryButtonText = stringResource(R.string.add_plant_try_other_photo),
                             onSecondaryClick = { viewModel.resetAddPlantFlow(discardPhoto = true) }
                         )
                     }
@@ -327,13 +334,13 @@ private fun AddPlantSourceSelection(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "Додавання рослини за фото",
+                    text = stringResource(R.string.add_plant_source_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
                 Text(
-                    text = "Фото зберігається локально на пристрої. Розпізнавання AI — лише за вашим бажанням.",
+                    text = stringResource(R.string.add_plant_source_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                 )
@@ -348,26 +355,26 @@ private fun AddPlantSourceSelection(
                 onClick = onCameraClick,
                 modifier = Modifier
                     .weight(1f)
-                    .height(130.dp),
+                    .defaultMinSize(minHeight = 130.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
                         .padding(16.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
                         imageVector = Icons.Default.CameraAlt,
-                        contentDescription = "Камера",
+                        contentDescription = stringResource(R.string.add_plant_camera),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(36.dp)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Камера",
+                        text = stringResource(R.string.add_plant_camera),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -378,26 +385,26 @@ private fun AddPlantSourceSelection(
                 onClick = onGalleryClick,
                 modifier = Modifier
                     .weight(1f)
-                    .height(130.dp),
+                    .defaultMinSize(minHeight = 130.dp),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Column(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
                         .padding(16.dp),
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(
                         imageVector = Icons.Default.PhotoLibrary,
-                        contentDescription = "Галерея",
+                        contentDescription = stringResource(R.string.add_plant_gallery),
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(36.dp)
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Галерея",
+                        text = stringResource(R.string.add_plant_gallery),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -409,7 +416,9 @@ private fun AddPlantSourceSelection(
 
         TextButton(
             onClick = onManualClick,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
         ) {
             Icon(
                 imageVector = Icons.Default.Edit,
@@ -418,7 +427,7 @@ private fun AddPlantSourceSelection(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "Ввести дані вручну без фото",
+                text = stringResource(R.string.add_plant_manual_no_photo),
                 style = MaterialTheme.typography.bodyLarge
             )
         }
@@ -437,6 +446,7 @@ private fun ProgressStateView(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -459,8 +469,11 @@ private fun ProgressStateView(
             modifier = Modifier.padding(horizontal = 16.dp)
         )
         Spacer(modifier = Modifier.height(32.dp))
-        OutlinedButton(onClick = onCancel) {
-            Text("Скасувати")
+        OutlinedButton(
+            onClick = onCancel,
+            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+        ) {
+            Text(stringResource(R.string.today_water_dialog_cancel))
         }
     }
 }
@@ -481,6 +494,7 @@ private fun ErrorStateView(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -507,7 +521,9 @@ private fun ErrorStateView(
         Spacer(modifier = Modifier.height(28.dp))
         Button(
             onClick = onPrimaryClick,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text(primaryButtonText)
@@ -515,7 +531,9 @@ private fun ErrorStateView(
         Spacer(modifier = Modifier.height(10.dp))
         OutlinedButton(
             onClick = onSecondaryClick,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp),
             shape = RoundedCornerShape(12.dp)
         ) {
             Text(secondaryButtonText)
@@ -548,16 +566,17 @@ private fun PlantConfirmationForm(
     val isSaving by viewModel.isSaving.collectAsState()
     var hasSwitchedToAlternative by rememberSaveable { mutableStateOf(false) }
 
+    val defaultPlantName = stringResource(R.string.add_plant_default_name)
     val initialDraft = remember(state) { if (state.isOfflineFallback) viewModel.pendingDraft else null }
     var customName by rememberSaveable {
         mutableStateOf(
             initialDraft?.customName?.takeIf { it.isNotBlank() }
-                ?: state.identification.nameUk.ifBlank { "Мій вазон" }
+                ?: state.identification.nameUk.ifBlank { defaultPlantName }
         )
     }
     var speciesName by rememberSaveable { mutableStateOf(initialDraft?.speciesName ?: state.identification.nameUk) }
     var botanicalName by rememberSaveable { mutableStateOf(initialDraft?.botanicalName ?: state.identification.nameLatin) }
-    var roomLocation by rememberSaveable { mutableStateOf(initialDraft?.roomLocation ?: "Вітальня") }
+    var roomLocation by rememberSaveable { mutableStateOf(initialDraft?.roomLocation ?: RoomLocationLocalizer.DEFAULT_ROOM_KEY) }
     var lightLevel by rememberSaveable { mutableStateOf(initialDraft?.lightLevel ?: state.identification.lightLevel) }
     var checkIntervalDays by rememberSaveable {
         mutableFloatStateOf((initialDraft?.checkIntervalDays ?: state.identification.defaultCheckIntervalDays).toFloat())
@@ -592,7 +611,7 @@ private fun PlantConfirmationForm(
         )
     }
 
-    val commonRooms = listOf("Вітальня", "Спальня", "Кухня", "Балкон", "Кабінет")
+    val commonRooms = RoomLocationLocalizer.standardRooms
 
     Column(
         modifier = Modifier
@@ -607,7 +626,7 @@ private fun PlantConfirmationForm(
         if (state.photoFile != null && state.photoFile.exists() && state.photoFile.isFile && state.photoFile.length() > 0) {
             AsyncImage(
                 model = state.photoFile,
-                contentDescription = "Фото рослини",
+                contentDescription = stringResource(R.string.add_plant_photo_cd),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(210.dp)
@@ -629,7 +648,7 @@ private fun PlantConfirmationForm(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Визначити вид через AI")
+                    Text(stringResource(R.string.add_plant_identify_ai))
                 }
             }
         }
@@ -645,7 +664,7 @@ private fun PlantConfirmationForm(
         if (state.identification.alternativeSpecies.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Схожі варіанти виду (натисніть для вибору):",
+                    text = stringResource(R.string.add_plant_candidates_title),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -661,7 +680,7 @@ private fun PlantConfirmationForm(
                             onClick = {
                                 if (speciesName != alt) {
                                     speciesName = alt
-                                    if (customName == state.identification.nameUk || customName == "Мій вазон") {
+                                    if (customName == state.identification.nameUk || customName == defaultPlantName) {
                                         customName = alt
                                     }
                                     // Безпека: при виборі іншого виду скидаємо залежні рекомендації попереднього виду
@@ -695,7 +714,7 @@ private fun PlantConfirmationForm(
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
-                                text = "Обрано альтернативний вид: рекомендації попереднього виду скинуто для безпеки. Будь ласка, вкажіть або перевірте умови догляду.",
+                                text = stringResource(R.string.add_plant_candidate_reset_note),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
@@ -709,8 +728,8 @@ private fun PlantConfirmationForm(
         OutlinedTextField(
             value = customName,
             onValueChange = { customName = it },
-            label = { Text("Власна назва вазона *") },
-            placeholder = { Text("Напр. Монстера на підвіконні") },
+            label = { Text(stringResource(R.string.add_plant_field_custom_name)) },
+            placeholder = { Text(stringResource(R.string.add_plant_field_custom_name_hint)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
@@ -723,14 +742,14 @@ private fun PlantConfirmationForm(
             OutlinedTextField(
                 value = speciesName,
                 onValueChange = { speciesName = it },
-                label = { Text("Вид (укр.)") },
+                label = { Text(stringResource(R.string.add_plant_field_species)) },
                 modifier = Modifier.weight(1f),
                 singleLine = true
             )
             OutlinedTextField(
                 value = botanicalName,
                 onValueChange = { botanicalName = it },
-                label = { Text("Латиною") },
+                label = { Text(stringResource(R.string.add_plant_field_latin)) },
                 modifier = Modifier.weight(1f),
                 singleLine = true
             )
@@ -738,65 +757,57 @@ private fun PlantConfirmationForm(
 
         // 6. Розташування (кімната)
         Text(
-            text = "Розташування (кімната):",
+            text = stringResource(R.string.add_plant_field_room),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold
         )
-        Row(
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            commonRooms.take(3).forEach { room ->
+            commonRooms.forEach { room ->
                 FilterChip(
                     selected = roomLocation == room,
                     onClick = { roomLocation = room },
-                    label = { Text(room) }
-                )
-            }
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            commonRooms.drop(3).forEach { room ->
-                FilterChip(
-                    selected = roomLocation == room,
-                    onClick = { roomLocation = room },
-                    label = { Text(room) }
+                    label = { Text(RoomLocationLocalizer.localizedRoomName(room)) }
                 )
             }
         }
 
         // 7. Освітлення
         Text(
-            text = "Освітлення:",
+            text = stringResource(R.string.add_plant_field_light),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold
         )
-        Row(
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             FilterChip(
                 selected = lightLevel == "SHADE",
                 onClick = { lightLevel = "SHADE" },
-                label = { Text("Тінь") }
+                label = { Text(stringResource(R.string.light_level_shade)) }
             )
             FilterChip(
                 selected = lightLevel == "INDIRECT",
                 onClick = { lightLevel = "INDIRECT" },
-                label = { Text("Розсіяне світло") }
+                label = { Text(stringResource(R.string.light_level_indirect)) }
             )
             FilterChip(
                 selected = lightLevel == "DIRECT",
                 onClick = { lightLevel = "DIRECT" },
-                label = { Text("Пряме сонце") }
+                label = { Text(stringResource(R.string.light_level_direct)) }
             )
         }
 
         // 8. Інтервал перевірки ґрунту
         Text(
-            text = "Інтервал перевірки ґрунту: ${checkIntervalDays.toInt()} дн.",
+            text = stringResource(R.string.add_plant_interval_label, checkIntervalDays.toInt()),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold
         )
@@ -820,25 +831,25 @@ private fun PlantConfirmationForm(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Поради щодо догляду:",
+                        text = stringResource(R.string.add_plant_care_tips_title),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
                     if (wateringAdvice.isNotBlank()) {
                         Text(
-                            text = "Полив: $wateringAdvice",
+                            text = stringResource(R.string.add_plant_care_watering, wateringAdvice),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     if (soilType.isNotBlank()) {
                         Text(
-                            text = "Ґрунт: $soilType",
+                            text = stringResource(R.string.add_plant_care_soil, soilType),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     if (toxicityInfo.isNotBlank() && toxicityInfo != "UNKNOWN") {
                         Text(
-                            text = "Безпека: $toxicityInfo",
+                            text = stringResource(R.string.add_plant_care_safety, toxicityInfo),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -874,7 +885,7 @@ private fun PlantConfirmationForm(
             shape = RoundedCornerShape(999.dp)
         ) {
             Text(
-                text = if (isSaving) "Збереження..." else "Зберегти в мої рослини",
+                text = if (isSaving) stringResource(R.string.add_plant_saving) else stringResource(R.string.add_plant_save_cta),
                 style = MaterialTheme.typography.titleMedium
             )
         }
@@ -887,7 +898,7 @@ private fun PlantConfirmationForm(
                 .defaultMinSize(minHeight = 48.dp),
             shape = RoundedCornerShape(999.dp)
         ) {
-            Text("Скасувати")
+            Text(stringResource(R.string.today_water_dialog_cancel))
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -902,31 +913,31 @@ private fun ConfidenceBadge(
 ) {
     val (text, containerColor, contentColor, icon) = when {
         isAlternative -> Quadruple(
-            "Ручний вибір (альтернативний вид)",
+            stringResource(R.string.add_plant_badge_manual_alt),
             MaterialTheme.colorScheme.secondaryContainer,
             MaterialTheme.colorScheme.onSecondaryContainer,
             Icons.Default.Info
         )
         isOffline -> Quadruple(
-            "Ручне введення (офлайн)",
+            stringResource(R.string.add_plant_badge_manual_offline),
             MaterialTheme.colorScheme.surfaceVariant,
             MaterialTheme.colorScheme.onSurfaceVariant,
             Icons.Default.Info
         )
         confidence.equals("HIGH", ignoreCase = true) -> Quadruple(
-            "Висока впевненість ШІ",
+            stringResource(R.string.add_plant_badge_conf_high),
             MaterialTheme.colorScheme.primaryContainer,
             MaterialTheme.colorScheme.onPrimaryContainer,
             Icons.Default.CheckCircle
         )
         confidence.equals("MEDIUM", ignoreCase = true) -> Quadruple(
-            "Середня впевненість ШІ — перевірте назву",
+            stringResource(R.string.add_plant_badge_conf_medium),
             MaterialTheme.colorScheme.secondaryContainer,
             MaterialTheme.colorScheme.onSecondaryContainer,
             Icons.Default.Warning
         )
         else -> Quadruple(
-            "Низька впевненість ШІ",
+            stringResource(R.string.add_plant_badge_conf_low),
             MaterialTheme.colorScheme.errorContainer,
             MaterialTheme.colorScheme.onErrorContainer,
             Icons.Default.Info
@@ -975,7 +986,7 @@ private fun EditPlantContent(
 
     var customName by remember { mutableStateOf("") }
     var selectedSpecies by remember { mutableStateOf<CatalogPlantEntity?>(null) }
-    var roomLocation by remember { mutableStateOf("Вітальня") }
+    var roomLocation by remember { mutableStateOf(RoomLocationLocalizer.DEFAULT_ROOM_KEY) }
     var lightLevel by remember { mutableStateOf("INDIRECT") }
     var checkIntervalDays by remember { mutableFloatStateOf(7f) }
     var isExpanded by remember { mutableStateOf(false) }
@@ -994,15 +1005,18 @@ private fun EditPlantContent(
         }
     }
 
-    val commonRooms = listOf("Вітальня", "Спальня", "Кухня", "Балкон", "Кабінет")
+    val commonRooms = RoomLocationLocalizer.standardRooms
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Редагувати рослину") },
+                title = { Text(stringResource(R.string.edit_plant_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.chat_navigate_back)
+                        )
                     }
                 }
             )
@@ -1019,7 +1033,7 @@ private fun EditPlantContent(
             OutlinedTextField(
                 value = customName,
                 onValueChange = { customName = it },
-                label = { Text("Власна назва вазона *") },
+                label = { Text(stringResource(R.string.add_plant_field_custom_name)) },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -1033,8 +1047,8 @@ private fun EditPlantContent(
                     value = selectedSpecies?.let { "${it.nameUk} (${it.nameLatin})" } ?: "",
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Ботанічний вид із каталогу") },
-                    placeholder = { Text("Оберіть вид із каталогу (необов'язково)") },
+                    label = { Text(stringResource(R.string.edit_plant_species_label)) },
+                    placeholder = { Text(stringResource(R.string.edit_plant_species_placeholder)) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isExpanded) },
                     modifier = Modifier
                         .menuAnchor(MenuAnchorType.PrimaryNotEditable)
@@ -1045,7 +1059,7 @@ private fun EditPlantContent(
                     onDismissRequest = { isExpanded = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("Немає в списку / Свій вид") },
+                        text = { Text(stringResource(R.string.edit_plant_species_custom)) },
                         onClick = {
                             selectedSpecies = null
                             isExpanded = false
@@ -1068,63 +1082,55 @@ private fun EditPlantContent(
             }
 
             Text(
-                text = "Розташування (кімната):",
+                text = stringResource(R.string.add_plant_field_room),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
-            Row(
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                commonRooms.take(3).forEach { room ->
+                commonRooms.forEach { room ->
                     FilterChip(
                         selected = roomLocation == room,
                         onClick = { roomLocation = room },
-                        label = { Text(room) }
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                commonRooms.drop(3).forEach { room ->
-                    FilterChip(
-                        selected = roomLocation == room,
-                        onClick = { roomLocation = room },
-                        label = { Text(room) }
+                        label = { Text(RoomLocationLocalizer.localizedRoomName(room)) }
                     )
                 }
             }
 
             Text(
-                text = "Освітлення:",
+                text = stringResource(R.string.add_plant_field_light),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
-            Row(
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FilterChip(
                     selected = lightLevel == "SHADE",
                     onClick = { lightLevel = "SHADE" },
-                    label = { Text("Тінь") }
+                    label = { Text(stringResource(R.string.light_level_shade)) }
                 )
                 FilterChip(
                     selected = lightLevel == "INDIRECT",
                     onClick = { lightLevel = "INDIRECT" },
-                    label = { Text("Розсіяне світло") }
+                    label = { Text(stringResource(R.string.light_level_indirect)) }
                 )
                 FilterChip(
                     selected = lightLevel == "DIRECT",
                     onClick = { lightLevel = "DIRECT" },
-                    label = { Text("Пряме сонце") }
+                    label = { Text(stringResource(R.string.light_level_direct)) }
                 )
             }
 
             Text(
-                text = "Інтервал перевірки ґрунту: ${checkIntervalDays.toInt()} дн.",
+                text = stringResource(R.string.add_plant_interval_label, checkIntervalDays.toInt()),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -1156,11 +1162,11 @@ private fun EditPlantContent(
                 enabled = customName.isNotBlank() && !isSaving,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
+                    .defaultMinSize(minHeight = 52.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
                 Text(
-                    text = if (isSaving) "Збереження..." else "Зберегти зміни",
+                    text = if (isSaving) stringResource(R.string.add_plant_saving) else stringResource(R.string.edit_plant_save_cta),
                     style = MaterialTheme.typography.titleMedium
                 )
             }

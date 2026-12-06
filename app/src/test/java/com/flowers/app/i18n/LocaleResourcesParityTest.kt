@@ -25,7 +25,12 @@ class LocaleResourcesParityTest {
         "room_bedroom",
         "room_kitchen",
         "room_balcony",
-        "plant_detail_event_skip"
+        "plant_detail_event_skip",
+        "add_plant_camera",
+        "add_plant_gallery",
+        "add_plant_field_species",
+        "add_plant_care_watering",
+        "catalog_clear_cd"
     )
 
     private data class LocaleResources(

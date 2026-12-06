@@ -1161,3 +1161,12 @@
   - Оновлено `D63`, `D65`, `SoilCheckAndNavigationComposeTest` і `LocaleResourcesParityTest`.
   - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `17/17` Compose PASS (`api28_flowers`).
 - **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 09:28 — `P0.1-PR4`: `AddEditPlantScreen` та `CatalogScreen` (`feat/p0-1-pr4-add-edit-catalog`)
+- **Гілка:** `feat/p0-1-pr4-add-edit-catalog` від `main` (`3987044`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #82` (`3987044`, `QA Verified`, CI `47626633951` PASS).
+  - Локалізовано `AddEditPlantScreen.kt` (78 літералів → 5 мов, `FlowRow` для кімнат та освітлення, `defaultMinSize` / `verticalScroll` для `320dp` / `fontScale 2.0`, `RoomLocationLocalizer`) та `CatalogScreen.kt` (23 літерали → 5 мов).
+  - Оновлено `D64AddEditPlantScreenComposeTest.kt`, `AddEditPlantComposeUiTest.kt` та `LocaleResourcesParityTest.kt`.
+  - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `13/13` Compose PASS (`api28_flowers`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.

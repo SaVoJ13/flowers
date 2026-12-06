@@ -704,3 +704,9 @@
 - **Виконано (`feat/p0-1-pr4-add-edit-catalog`):** перенесено всі hardcoded UI-рядки `AddEditPlantScreen.kt` (78 літералів) і `CatalogScreen.kt` (23 літерали) у 5 `strings.xml`, додано `FlowRow` для чіпів кімнат та освітлення + `defaultMinSize` / `verticalScroll` для `320dp` та `fontScale 2.0`, підключено `RoomLocationLocalizer`, оновлено `D64AddEditPlantScreenComposeTest`, `AddEditPlantComposeUiTest` і `LocaleResourcesParityTest`.
 - **Перевірки:** `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `13/13` Compose PASS (`D64` 4/4, `AddEditPlantComposeUiTest` 4/4, `D7LocaleSmokeComposeTest` 5/5 на `api28_flowers`, `0 PLN`).
 - **Статус:** очікує незалежної QA, `Android CI` та злиття PR `P0.1-PR4` у `main`, далі — `PlantDiagnosisScreen` + `AiDisclaimer` + `AiReportButton` + ViewModel/Service/Prompts.
+
+### 2026-12-06 09:40 — `P0.1-PR5`: міграція `PlantDiagnosisScreen`, `AiDisclaimer`, `AiReportButton` (`feat/p0-1-pr5-diagnosis-components`) (append-only)
+- **Факт PR #83 (`P0.1-PR4`):** злито в `main` (`52989fe`, `QA Verified`, CI `47628016146` PASS).
+- **Виконано (`feat/p0-1-pr5-diagnosis-components`):** перенесено всі hardcoded UI-рядки `PlantDiagnosisScreen.kt` (49 літералів), `AiDisclaimer.kt` (`AiDisclaimerText`/`SafetyNotice` + `48.dp` touch target ASPCA), `AiReportButton.kt` (усі рядки діалогу + `ReportReason` + `48.dp` touch targets) у 5 `strings.xml`, оновлено `CatalogScreen.kt` (`R.string.ai_privacy_hint`), `D66DiagnosisAndChatComposeTest.kt` та `PhotoDiagnosisComposeTest.kt`.
+- **Перевірки:** `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `17/17` Compose PASS (`D66` 6/6, `PhotoDiagnosisComposeTest` 6/6, `D7LocaleSmokeComposeTest` 5/5 на `api28_flowers`, `0 PLN`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття PR `P0.1-PR5` у `main`, далі — фінальний крок `P0.1` (`ViewModel`/`Repository`/`Backup`/`Service`/`AiPrompt` + скріншоти 5 мов × 6 екранів).

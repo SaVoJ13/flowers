@@ -17,6 +17,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.flowers.app.R
 import com.flowers.app.data.image.AndroidImageDecoderEngine
 import com.flowers.app.data.image.ImageProcessor
 import com.flowers.app.data.local.FlowersDatabase
@@ -150,7 +151,7 @@ class PhotoDiagnosisComposeTest {
         assertEquals(DiagnosisMode.MANUAL_SYMPTOMS, viewModel.uiState.value.mode)
 
         // Повертаємося до вибору способу
-        onNodeWithText("Змінити спосіб").performClick()
+        onNodeWithText(context.getString(R.string.diagnosis_change_mode)).performClick()
         assertEquals(DiagnosisMode.MODE_SELECTION, viewModel.uiState.value.mode)
         onNodeWithTag("card_photo_diagnosis").assertIsDisplayed()
     }
@@ -254,7 +255,7 @@ class PhotoDiagnosisComposeTest {
 
         onNodeWithTag("photo_diagnosis_probable_cause").assertIsDisplayed()
         onNodeWithText("Павутинний кліщ").assertIsDisplayed()
-        onNodeWithText("Альтернативні можливі причини:", substring = true).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.diagnosis_alt_causes_title), substring = true).assertIsDisplayed()
         onNodeWithText("Сухе повітря від батареї", substring = true).assertIsDisplayed()
         onNodeWithText("Ізолюйте вазон від інших кімнатних рослин.", substring = true)
             .performScrollTo()

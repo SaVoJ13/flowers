@@ -246,7 +246,7 @@ fun CatalogScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = AiTexts.PRIVACY_HINT,
+                        text = stringResource(R.string.ai_privacy_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

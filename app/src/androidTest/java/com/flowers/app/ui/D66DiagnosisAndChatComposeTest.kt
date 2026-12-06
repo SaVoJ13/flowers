@@ -99,8 +99,9 @@ class D66DiagnosisAndChatComposeTest {
                 }
             }
 
+            val photoModeTitle = context.getString(R.string.diagnosis_photo_mode_title)
             waitUntil(timeoutMillis = 5000L) {
-                onAllNodesWithText("Діагностика за фото (ШІ)").fetchSemanticsNodes().isNotEmpty()
+                onAllNodesWithText(photoModeTitle).fetchSemanticsNodes().isNotEmpty()
             }
             onAllNodesWithText("📸", substring = true).assertCountEquals(0)
             onAllNodesWithText("📋", substring = true).assertCountEquals(0)
@@ -113,9 +114,9 @@ class D66DiagnosisAndChatComposeTest {
             val firstSymptom = firstCategory.symptoms.first()
             onNodeWithText(firstSymptom.name_uk).performScrollTo().performClick()
 
-            onNodeWithText("Ймовірна причина:").performScrollTo().assertIsDisplayed()
-            onNodeWithText("Покроковий план дій:").performScrollTo().assertIsDisplayed()
-            onNodeWithText("Зберегти результат у журнал")
+            onNodeWithText(context.getString(R.string.diagnosis_probable_cause)).performScrollTo().assertIsDisplayed()
+            onNodeWithText(context.getString(R.string.diagnosis_action_plan)).performScrollTo().assertIsDisplayed()
+            onNodeWithText(context.getString(R.string.diagnosis_save_to_journal))
                 .performScrollTo()
                 .assertHeightIsAtLeast(48.dp)
             onAllNodesWithText("🔍", substring = true).assertCountEquals(0)
@@ -233,7 +234,7 @@ class D66DiagnosisAndChatComposeTest {
             }
 
             onNodeWithText("Перелив ґрунту").assertIsDisplayed()
-            onNodeWithText("Безпечний план першої допомоги:").performScrollTo().assertIsDisplayed()
+            onNodeWithText(context.getString(R.string.diagnosis_safe_first_aid)).performScrollTo().assertIsDisplayed()
             onNodeWithText("Орієнтовна оцінка ШІ").performScrollTo().assertIsDisplayed()
             onNodeWithTag("btn_save_diagnosis").performScrollTo().assertHeightIsAtLeast(48.dp)
             onNodeWithTag("btn_retry_photo").performScrollTo().assertHeightIsAtLeast(48.dp)
@@ -247,6 +248,7 @@ class D66DiagnosisAndChatComposeTest {
 
     @Test
     fun aiDisclaimerAndSafetyNoticeRenderWithoutDecorativeEmojis() = runComposeUiTest {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
         setContent {
             FlowersTheme(darkTheme = true) {
                 Column {
@@ -257,9 +259,9 @@ class D66DiagnosisAndChatComposeTest {
             }
         }
 
-        onNodeWithText(AiTexts.DISCLAIMER).assertIsDisplayed()
-        onNodeWithText(AiTexts.TOXIC_WARNING).assertIsDisplayed()
-        onNodeWithText(AiTexts.SAFETY_NOT_VERIFIED).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.ai_disclaimer)).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.ai_toxic_warning)).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.ai_safety_not_verified)).assertIsDisplayed()
         onAllNodesWithText("🤖", substring = true).assertCountEquals(0)
         onAllNodesWithText("🐾", substring = true).assertCountEquals(0)
     }
@@ -323,7 +325,7 @@ class D66DiagnosisAndChatComposeTest {
             }
         }
 
-        onNodeWithText(AiTexts.DISCLAIMER).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.ai_disclaimer)).assertIsDisplayed()
         onNodeWithText("Немає підключення до інтернету.").assertIsDisplayed()
         onNodeWithTag("input_chat_message").assertTextContains("Моя чернетка питання")
         onNodeWithTag("btn_retry_42").assertHeightIsAtLeast(48.dp)

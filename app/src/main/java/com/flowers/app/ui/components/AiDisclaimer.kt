@@ -6,9 +6,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.flowers.app.R
 
 /** Тексти й правила показу ШІ-дисклеймера (TASK-026). */
 object AiTexts {
@@ -30,7 +33,7 @@ object AiTexts {
 @Composable
 fun AiDisclaimerText(modifier: Modifier = Modifier) {
     Text(
-        text = AiTexts.DISCLAIMER,
+        text = stringResource(R.string.ai_disclaimer),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
@@ -48,19 +51,19 @@ fun SafetyNotice(toxic: Boolean, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
         if (toxic) {
             Text(
-                text = AiTexts.TOXIC_WARNING,
+                text = stringResource(R.string.ai_toxic_warning),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.error
             )
         } else {
             Text(
-                text = AiTexts.SAFETY_NOT_VERIFIED,
+                text = stringResource(R.string.ai_safety_not_verified),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Text(
-            text = AiTexts.SAFETY_ADVICE,
+            text = stringResource(R.string.ai_safety_advice),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -72,12 +75,13 @@ fun SafetyNotice(toxic: Boolean, modifier: Modifier = Modifier) {
                     // Немає браузера: тихо ігноруємо, текст поради лишається видимим.
                 }
             },
-            contentPadding = PaddingValues(0.dp)
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
         ) {
-            Text(AiTexts.ASPCA_LABEL, style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.ai_aspca_label), style = MaterialTheme.typography.labelSmall)
         }
         Text(
-            text = AiTexts.ASPCA_HINT,
+            text = stringResource(R.string.ai_aspca_hint),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

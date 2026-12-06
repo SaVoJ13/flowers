@@ -137,4 +137,9 @@
     <string name="plant_detail_back_to_plants">Zur Pflanzenliste</string>
     <string name="settings_app_check_protected">Geschützt durch Firebase App Check</string>
     <string name="plant_detail_ask_ai">KI fragen</string>
+    <string name="settings_language_title">App-Sprache</string>
+    <string name="settings_language_system">Systemsprache</string>
+    <string name="settings_language_change">Ändern</string>
+    <string name="settings_language_dialog_title">Sprache wählen</string>
+    <string name="settings_language_cancel">Abbrechen</string>
 </resources>

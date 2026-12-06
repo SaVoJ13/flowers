@@ -137,4 +137,9 @@
     <string name="plant_detail_back_to_plants">До списку рослин</string>
     <string name="settings_app_check_protected">Захищено Firebase App Check</string>
     <string name="plant_detail_ask_ai">Запитати AI</string>
+    <string name="settings_language_title">Мова застосунку</string>
+    <string name="settings_language_system">Системна</string>
+    <string name="settings_language_change">Змінити</string>
+    <string name="settings_language_dialog_title">Оберіть мову</string>
+    <string name="settings_language_cancel">Скасувати</string>
 </resources>

@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,8 +26,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,6 +37,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -80,12 +84,17 @@ import java.util.Locale
 @Composable
 fun SettingsScreen(
     userPreferences: UserPreferences,
-    backupViewModel: BackupViewModel? = null
+    backupViewModel: BackupViewModel? = null,
+    onApplyLanguage: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var notificationsEnabled by remember { mutableStateOf(userPreferences.notificationsEnabled) }
+    var selectedLanguageTag by remember {
+        mutableStateOf(AppLanguageManager.getCurrentLanguageTag(context, userPreferences))
+    }
+    var showLanguageDialog by remember { mutableStateOf(false) }
     var hasNotificationPermission by remember {
         mutableStateOf(NotificationHelper.hasNotificationPermission(context))
     }
@@ -146,6 +155,62 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // 1. Language Card
+            val currentLanguageOption = AppLanguageManager.options.firstOrNull { it.tag == selectedLanguageTag }
+                ?: AppLanguageManager.options.first()
+            val currentLanguageLabel = currentLanguageOption.nativeLabel
+                ?: stringResource(R.string.settings_language_system)
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clickable { showLanguageDialog = true }
+                    .testTag("settings_language_row"),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null,
+                elevation = CardDefaults.cardElevation(defaultElevation = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.dp else 2.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Language,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = stringResource(R.string.settings_language_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = currentLanguageLabel,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = { showLanguageDialog = true },
+                        shape = RoundedCornerShape(999.dp),
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.settings_language_change))
+                    }
+                }
+            }
+
             // 2. AI Generator Info Card (Firebase App Check)
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -307,6 +372,66 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showLanguageDialog) {
+        AlertDialog(
+            onDismissRequest = { showLanguageDialog = false },
+            shape = RoundedCornerShape(24.dp),
+            title = {
+                Text(text = stringResource(R.string.settings_language_dialog_title))
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AppLanguageManager.options.forEach { option ->
+                        val optionLabel = option.nativeLabel
+                            ?: stringResource(R.string.settings_language_system)
+                        val optionTagKey = option.tag.ifBlank { "system" }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clickable {
+                                    selectedLanguageTag = option.tag
+                                    showLanguageDialog = false
+                                    if (onApplyLanguage != null) {
+                                        onApplyLanguage(option.tag)
+                                    } else {
+                                        AppLanguageManager.setAppLanguage(
+                                            context = context,
+                                            userPreferences = userPreferences,
+                                            tag = option.tag
+                                        )
+                                    }
+                                }
+                                .padding(horizontal = 4.dp, vertical = 6.dp)
+                                .testTag("language_option_$optionTagKey"),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = selectedLanguageTag == option.tag,
+                                onClick = null
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Text(
+                                text = optionLabel,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(
+                    onClick = { showLanguageDialog = false },
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text(stringResource(R.string.settings_language_cancel))
+                }
+            }
+        )
     }
 }
 

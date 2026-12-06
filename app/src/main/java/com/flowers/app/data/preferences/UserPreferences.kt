@@ -24,11 +24,16 @@ class UserPreferences private constructor(private val prefs: SharedPreferences) 
         get() = prefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_NOTIFICATIONS_ENABLED, value).apply()
 
+    var appLanguageTag: String
+        get() = prefs.getString(KEY_APP_LANGUAGE_TAG, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_APP_LANGUAGE_TAG, value).apply()
+
     companion object {
         private const val PREFS_NAME = "flowers_user_preferences"
         private const val KEY_IS_PREMIUM = "key_is_premium"
         private const val KEY_GEMINI_API_KEY = "key_gemini_api_key"
         const val KEY_NOTIFICATIONS_ENABLED = "key_notifications_enabled"
+        const val KEY_APP_LANGUAGE_TAG = "key_app_language_tag"
 
         internal fun createForTesting(prefs: SharedPreferences): UserPreferences =
             UserPreferences(prefs)

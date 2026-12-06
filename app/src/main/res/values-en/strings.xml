@@ -204,4 +204,37 @@
     <string name="plants_search_empty_body">No plants found for \"%1$s\".</string>
     <string name="plants_filter_empty_body">Try resetting the filter or selecting another room.</string>
     <string name="plants_empty_body">Add your first plant — by photo or manually — to track soil moisture.</string>
+    <string name="room_living_room">Living room</string>
+    <string name="room_bedroom">Bedroom</string>
+    <string name="room_kitchen">Kitchen</string>
+    <string name="room_balcony">Balcony</string>
+    <string name="room_office">Office</string>
+
+    <string name="plants_error_process_photo">Failed to process photo.</string>
+
+    <string name="plant_detail_title_fallback">Plant card</string>
+    <string name="plant_detail_edit_cd">Edit</string>
+    <string name="plant_detail_delete_cd">Delete</string>
+    <string name="plant_detail_not_found">Plant not found</string>
+    <string name="plant_detail_soil_check_title">Soil check</string>
+    <string name="plant_detail_soil_dry_water">Soil is dry — Water</string>
+    <string name="plant_detail_soil_still_moist_2d">Still moist (2 days)</string>
+    <string name="plant_detail_delete_title">Delete plant?</string>
+    <string name="plant_detail_delete_body">Are you sure you want to delete \"%1$s\" and its entire care history? This action cannot be undone.</string>
+    <string name="plant_detail_delete_confirm">Delete</string>
+    <string name="plant_detail_check_today">Check soil today</string>
+    <string name="plant_detail_next_check_in_days">Next check in %1$d d</string>
+    <string name="plant_detail_interval_every_days">Every %1$d d</string>
+    <string name="plant_detail_pods_title">Species care tips</string>
+    <string name="plant_detail_history_title">Care history (%1$d)</string>
+    <string name="plant_detail_history_empty">History is still empty. Log soil checks, watering, or run diagnostics.</string>
+    <string name="plant_detail_diagnose">Diagnostics</string>
+    <string name="plant_detail_event_water">Watered</string>
+    <string name="plant_detail_event_delay">Check snoozed</string>
+    <string name="plant_detail_event_skip">Skipped</string>
+    <string name="plant_detail_event_check_state">Symptom check</string>
+    <string name="plant_detail_event_health_check">AI photo diagnosis</string>
+    <string name="plant_detail_event_other">Care</string>
+    <string name="plant_detail_event_photo_cd">Issue photo</string>
+    <string name="plant_detail_event_photo_missing">Photo unavailable on this device</string>
 </resources>

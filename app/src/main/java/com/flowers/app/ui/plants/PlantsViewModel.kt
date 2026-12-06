@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.flowers.app.R
 import com.flowers.app.data.image.ImageProfile
 import com.flowers.app.data.image.ImageProcessor
 import com.flowers.app.data.local.entity.CareEventEntity
@@ -31,8 +32,8 @@ import java.io.File
 
 data class PlantsListUiState(
     val plants: List<PlantEntity> = emptyList(),
-    val rooms: List<String> = listOf("Всі"),
-    val selectedRoom: String = "Всі"
+    val rooms: List<String> = listOf(PlantsViewModel.ROOM_ALL),
+    val selectedRoom: String = PlantsViewModel.ROOM_ALL
 )
 
 data class PlantDetailUiState(
@@ -83,7 +84,7 @@ class PlantsViewModel(
     private val imageProcessorProvider: ((Context) -> ImageProcessor)? = null
 ) : ViewModel() {
 
-    private val _selectedRoom = MutableStateFlow("Всі")
+    private val _selectedRoom = MutableStateFlow(ROOM_ALL)
     private val _addPlantUiState = MutableStateFlow<AddPlantUiState>(AddPlantUiState.Idle)
     val addPlantUiState: StateFlow<AddPlantUiState> = _addPlantUiState.asStateFlow()
 
@@ -104,8 +105,8 @@ class PlantsViewModel(
         repository.getAllActivePlants(),
         _selectedRoom
     ) { allPlants, selectedRoom ->
-        val rooms = listOf("Всі") + allPlants.map { it.roomLocation }.distinct().sorted()
-        val filtered = if (selectedRoom == "Всі") allPlants else allPlants.filter { it.roomLocation == selectedRoom }
+        val rooms = listOf(ROOM_ALL) + allPlants.map { it.roomLocation }.distinct().sorted()
+        val filtered = if (selectedRoom == ROOM_ALL) allPlants else allPlants.filter { it.roomLocation == selectedRoom }
         PlantsListUiState(
             plants = filtered,
             rooms = rooms,
@@ -201,7 +202,7 @@ class PlantsViewModel(
                 if (!isActive) return@launch
                 _addPlantUiState.value = AddPlantUiState.ErrorFallback(
                     photoFile = null,
-                    message = error?.message ?: "Не вдалося обробити фотографію.",
+                    message = error?.message ?: context.getString(R.string.plants_error_process_photo),
                     isOffline = false
                 )
                 return@launch
@@ -451,6 +452,10 @@ class PlantsViewModel(
                 _processingActionPlantIds.update { it - plantId }
             }
         }
+    }
+
+    companion object {
+        const val ROOM_ALL = "__ALL__"
     }
 
     class Factory(

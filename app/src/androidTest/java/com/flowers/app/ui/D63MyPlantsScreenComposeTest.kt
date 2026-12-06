@@ -25,6 +25,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.flowers.app.R
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.ui.plants.PlantsListContent
+import com.flowers.app.ui.plants.PlantsViewModel
+import com.flowers.app.ui.plants.RoomLocationLocalizer
 import com.flowers.app.ui.theme.FlowersTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -57,8 +59,8 @@ class D63MyPlantsScreenComposeTest {
             FlowersTheme(darkTheme = false) {
                 PlantsListContent(
                     plants = emptyList(),
-                    rooms = listOf("Всі"),
-                    selectedRoom = "Всі",
+                    rooms = listOf(PlantsViewModel.ROOM_ALL),
+                    selectedRoom = PlantsViewModel.ROOM_ALL,
                     onRoomSelected = {},
                     onNavigateToAddPlant = { addClicked = true },
                     onNavigateToPlantDetail = {}
@@ -81,8 +83,8 @@ class D63MyPlantsScreenComposeTest {
                 Box(modifier = Modifier.width(393.dp)) {
                     PlantsListContent(
                         plants = plants,
-                        rooms = listOf("Всі", "Вітальня", "Спальня"),
-                        selectedRoom = "Всі",
+                        rooms = listOf(PlantsViewModel.ROOM_ALL, "Вітальня", "Спальня"),
+                        selectedRoom = PlantsViewModel.ROOM_ALL,
                         onRoomSelected = {},
                         onNavigateToAddPlant = {},
                         onNavigateToPlantDetail = { clickedPlantId = it }
@@ -94,8 +96,8 @@ class D63MyPlantsScreenComposeTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         onNodeWithText(context.resources.getQuantityString(R.plurals.plants_count_label, 5, 5)).assertIsDisplayed()
         onNodeWithContentDescription(context.getString(R.string.photo_missing_placeholder)).assertIsDisplayed()
-        onNodeWithText("Вітальня • ${context.getString(R.string.plants_status_check_today)}").assertIsDisplayed()
-        onAllNodesWithText("Спальня • ${context.getString(R.string.plants_status_check_in_days, 3)}")[0].assertIsDisplayed()
+        onNodeWithText("${RoomLocationLocalizer.displayName(context, "Вітальня")} • ${context.getString(R.string.plants_status_check_today)}").assertIsDisplayed()
+        onAllNodesWithText("${RoomLocationLocalizer.displayName(context, "Спальня")} • ${context.getString(R.string.plants_status_check_in_days, 3)}")[0].assertIsDisplayed()
         onNodeWithTag("plant_card_1").assertIsDisplayed().performClick()
         assertEquals(1L, clickedPlantId)
 
@@ -123,8 +125,8 @@ class D63MyPlantsScreenComposeTest {
                     Box(modifier = Modifier.width(320.dp)) {
                         PlantsListContent(
                             plants = plants,
-                            rooms = listOf("Всі", "Вітальня", "Спальня"),
-                            selectedRoom = "Всі",
+                            rooms = listOf(PlantsViewModel.ROOM_ALL, "Вітальня", "Спальня"),
+                            selectedRoom = PlantsViewModel.ROOM_ALL,
                             onRoomSelected = {},
                             onNavigateToAddPlant = {},
                             onNavigateToPlantDetail = {}

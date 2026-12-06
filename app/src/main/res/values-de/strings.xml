@@ -204,4 +204,37 @@
     <string name="plants_search_empty_body">Keine Pflanzen für „%1$s“ gefunden.</string>
     <string name="plants_filter_empty_body">Filter zurücksetzen oder einen anderen Raum wählen.</string>
     <string name="plants_empty_body">Fügen Sie Ihre erste Pflanze hinzu — per Foto oder manuell — um das Substrat zu prüfen.</string>
+    <string name="room_living_room">Wohnzimmer</string>
+    <string name="room_bedroom">Schlafzimmer</string>
+    <string name="room_kitchen">Küche</string>
+    <string name="room_balcony">Balkon</string>
+    <string name="room_office">Arbeitszimmer</string>
+
+    <string name="plants_error_process_photo">Foto konnte nicht verarbeitet werden.</string>
+
+    <string name="plant_detail_title_fallback">Pflanzenkarte</string>
+    <string name="plant_detail_edit_cd">Bearbeiten</string>
+    <string name="plant_detail_delete_cd">Löschen</string>
+    <string name="plant_detail_not_found">Pflanze nicht gefunden</string>
+    <string name="plant_detail_soil_check_title">Bodenprüfung</string>
+    <string name="plant_detail_soil_dry_water">Substrat trocken — Gießen</string>
+    <string name="plant_detail_soil_still_moist_2d">Noch feucht (2 Tage)</string>
+    <string name="plant_detail_delete_title">Pflanze löschen?</string>
+    <string name="plant_detail_delete_body">Möchten Sie „%1$s“ und das gesamte Pflegeprotokoll wirklich löschen? Diese Aktion kann nicht rückgängig gemacht werden.</string>
+    <string name="plant_detail_delete_confirm">Löschen</string>
+    <string name="plant_detail_check_today">Boden heute prüfen</string>
+    <string name="plant_detail_next_check_in_days">Nächste Prüfung in %1$d T.</string>
+    <string name="plant_detail_interval_every_days">Alle %1$d T.</string>
+    <string name="plant_detail_pods_title">Pflegetipps zur Art</string>
+    <string name="plant_detail_history_title">Pflegeprotokoll (%1$d)</string>
+    <string name="plant_detail_history_empty">Das Protokoll ist noch leer. Erfassen Sie Bodenprüfungen, Gießen oder Diagnosen.</string>
+    <string name="plant_detail_diagnose">Diagnose</string>
+    <string name="plant_detail_event_water">Gegossen</string>
+    <string name="plant_detail_event_delay">Prüfung verschoben</string>
+    <string name="plant_detail_event_skip">Übersprungen</string>
+    <string name="plant_detail_event_check_state">Symptomanalyse</string>
+    <string name="plant_detail_event_health_check">KI-Fotodiagnose</string>
+    <string name="plant_detail_event_other">Pflege</string>
+    <string name="plant_detail_event_photo_cd">Schadensfoto</string>
+    <string name="plant_detail_event_photo_missing">Foto auf diesem Gerät nicht verfügbar</string>
 </resources>

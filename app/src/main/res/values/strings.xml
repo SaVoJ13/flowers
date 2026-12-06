@@ -210,4 +210,37 @@
     <string name="plants_search_empty_body">За запитом «%1$s» рослин не знайдено.</string>
     <string name="plants_filter_empty_body">Спробуйте скинути фільтр або обрати іншу кімнату.</string>
     <string name="plants_empty_body">Додайте першу рослину — з фото або вручну, щоб відстежувати стан ґрунту.</string>
+    <string name="room_living_room">Вітальня</string>
+    <string name="room_bedroom">Спальня</string>
+    <string name="room_kitchen">Кухня</string>
+    <string name="room_balcony">Балкон</string>
+    <string name="room_office">Кабінет</string>
+
+    <string name="plants_error_process_photo">Не вдалося обробити фотографію.</string>
+
+    <string name="plant_detail_title_fallback">Картка рослини</string>
+    <string name="plant_detail_edit_cd">Редагувати</string>
+    <string name="plant_detail_delete_cd">Видалити</string>
+    <string name="plant_detail_not_found">Рослину не знайдено</string>
+    <string name="plant_detail_soil_check_title">Перевірка ґрунту</string>
+    <string name="plant_detail_soil_dry_water">Ґрунт сухий — Полити</string>
+    <string name="plant_detail_soil_still_moist_2d">Ще вологий (на 2 дні)</string>
+    <string name="plant_detail_delete_title">Видалити рослину?</string>
+    <string name="plant_detail_delete_body">Ви дійсно бажаєте видалити «%1$s» та всю історію догляду? Цю дію неможливо скасувати.</string>
+    <string name="plant_detail_delete_confirm">Видалити</string>
+    <string name="plant_detail_check_today">Перевірка ґрунту сьогодні</string>
+    <string name="plant_detail_next_check_in_days">Наступна перевірка через %1$d дн.</string>
+    <string name="plant_detail_interval_every_days">Кожні %1$d дн.</string>
+    <string name="plant_detail_pods_title">Навчальні поди виду</string>
+    <string name="plant_detail_history_title">Історія догляду (%1$d)</string>
+    <string name="plant_detail_history_empty">Історія ще порожня. Відмічайте перевірку ґрунту, полив або проводьте діагностику.</string>
+    <string name="plant_detail_diagnose">Діагностика</string>
+    <string name="plant_detail_event_water">Полив проведено</string>
+    <string name="plant_detail_event_delay">Перевірку відкладено</string>
+    <string name="plant_detail_event_skip">Пропущено</string>
+    <string name="plant_detail_event_check_state">Аналіз стану (симптоми)</string>
+    <string name="plant_detail_event_health_check">Фото-діагностика ШІ</string>
+    <string name="plant_detail_event_other">Догляд</string>
+    <string name="plant_detail_event_photo_cd">Фото ураження</string>
+    <string name="plant_detail_event_photo_missing">Фото недоступне на цьому пристрої</string>
 </resources>

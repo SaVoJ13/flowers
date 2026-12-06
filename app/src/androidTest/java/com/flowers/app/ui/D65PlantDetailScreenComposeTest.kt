@@ -39,6 +39,7 @@ import com.flowers.app.data.repository.FlowersRepositoryImpl
 import com.flowers.app.ui.plants.PlantDetailContent
 import com.flowers.app.ui.plants.PlantDetailScreen
 import com.flowers.app.ui.plants.PlantsViewModel
+import com.flowers.app.ui.plants.RoomLocationLocalizer
 import com.flowers.app.ui.theme.FlowersTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -112,17 +113,22 @@ class D65PlantDetailScreenComposeTest {
         onNodeWithText(missingPhotoText).assertIsDisplayed()
         onNodeWithText(addPhotoText).assertHeightIsAtLeast(48.dp).performClick()
         onNodeWithText("Маммілярія Бокасана дуже довга назва").performScrollTo().assertIsDisplayed()
-        onNodeWithText("Вітальня • ${context.getString(R.string.light_level_indirect)} • Кожні 14 дн.").performScrollTo().assertIsDisplayed()
+        onNodeWithText(
+            "${RoomLocationLocalizer.displayName(context, "Вітальня")} • ${context.getString(R.string.light_level_indirect)} • ${context.getString(R.string.plant_detail_interval_every_days, 14)}"
+        ).performScrollTo().assertIsDisplayed()
         onNodeWithText(context.getString(R.string.today_due_action_check_soil)).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
         onNodeWithTag("btn_ask_ai_chat").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
         onNodeWithText(context.getString(R.string.plant_detail_ask_ai)).assertIsDisplayed()
 
-        onNodeWithTag("plant_detail_list").performScrollToNode(hasText("Історія догляду (2)"))
-        onNodeWithText("Історія догляду (2)").assertIsDisplayed()
-        onNodeWithTag("plant_detail_list").performScrollToNode(hasText("Полив проведено"))
-        onNodeWithText("Полив проведено").assertIsDisplayed()
-        onNodeWithTag("plant_detail_list").performScrollToNode(hasText("Перевірку відкладено"))
-        onNodeWithText("Перевірку відкладено").assertIsDisplayed()
+        val historyTitle = context.getString(R.string.plant_detail_history_title, 2)
+        val waterTitle = context.getString(R.string.plant_detail_event_water)
+        val delayTitle = context.getString(R.string.plant_detail_event_delay)
+        onNodeWithTag("plant_detail_list").performScrollToNode(hasText(historyTitle))
+        onNodeWithText(historyTitle).assertIsDisplayed()
+        onNodeWithTag("plant_detail_list").performScrollToNode(hasText(waterTitle))
+        onNodeWithText(waterTitle).assertIsDisplayed()
+        onNodeWithTag("plant_detail_list").performScrollToNode(hasText(delayTitle))
+        onNodeWithText(delayTitle).assertIsDisplayed()
         onNodeWithTag("plant_detail_list").performScrollToNode(hasText("Ґрунт вологий"))
         onNodeWithText("Ґрунт вологий").assertIsDisplayed()
 
@@ -173,9 +179,11 @@ class D65PlantDetailScreenComposeTest {
             }
 
             onAllNodesWithText(missingPhotoText).assertCountEquals(0)
-            onNodeWithText("Вітальня • ${context.getString(R.string.light_level_shade)} • Кожні 7 дн.").assertIsDisplayed()
+            onNodeWithText(
+                "${RoomLocationLocalizer.displayName(context, "Вітальня")} • ${context.getString(R.string.light_level_shade)} • ${context.getString(R.string.plant_detail_interval_every_days, 7)}"
+            ).assertIsDisplayed()
             onNodeWithText(context.getString(R.string.today_due_action_check_soil)).assertIsDisplayed()
-            onNodeWithText("Діагностика").assertIsDisplayed().performClick()
+            onNodeWithText(context.getString(R.string.plant_detail_diagnose)).assertIsDisplayed().performClick()
             onNodeWithText(context.getString(R.string.plant_detail_ask_ai)).assertIsDisplayed()
             assertTrue(diagnosisClicked)
         } finally {
@@ -228,8 +236,8 @@ class D65PlantDetailScreenComposeTest {
 
                 // 1. S07 -> Snooze 2 days
                 onNodeWithText(checkSoilText).performClick()
-                onNodeWithText("Перевірка ґрунту").assertIsDisplayed()
-                onNodeWithText("Ще вологий (на 2 дні)").performClick()
+                onNodeWithText(context.getString(R.string.plant_detail_soil_check_title)).assertIsDisplayed()
+                onNodeWithText(context.getString(R.string.plant_detail_soil_still_moist_2d)).performClick()
 
                 waitUntil(timeoutMillis = 5000L) {
                     runBlocking {
@@ -242,9 +250,9 @@ class D65PlantDetailScreenComposeTest {
 
                 // 2. S07 -> S08 -> Water now
                 onNodeWithText(checkSoilText).performClick()
-                onNodeWithText("Ґрунт сухий — Полити").performClick()
-                onNodeWithText("Підтвердження поливу").assertIsDisplayed()
-                onNodeWithText("Так, я полив(ла)").performClick()
+                onNodeWithText(context.getString(R.string.plant_detail_soil_dry_water)).performClick()
+                onNodeWithText(context.getString(R.string.today_water_dialog_title)).assertIsDisplayed()
+                onNodeWithText(context.getString(R.string.today_water_dialog_confirm)).performClick()
 
                 waitUntil(timeoutMillis = 5000L) {
                     runBlocking {

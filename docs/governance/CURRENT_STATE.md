@@ -680,3 +680,9 @@
 - **Рішення:** затверджено `OWNER APPROVED — D8 RELEASE CANDIDATE REMEDIATION PLAN` (`NO-GO` до закриття `P0.1`–`P0-4`, `0 PLN`).
 - **Виконано (`docs/p0-1-l10n-inventory`):** проведено повний скан 86 `.kt` файлів (43 файли, 788 кириличних літералів), складено класифікацію A/B/C/D/E та план 5 контрольованих PR у `docs/design/P0_1_L10N_INVENTORY.md`.
 - **Статус:** перехід до виконання `P0.1-PR1` (тест паритету 5 `strings.xml`, `AppLanguageManager`, `FlowersApplication`, `DailyReminderWorker`, `NotificationHelper`).
+
+### 2026-12-06 08:48 — `P0.1-PR1`: інфраструктура локалізації, `<plurals>`, `LocaleResourcesParityTest`, Worker/Channel (`feat/p0-1-pr1-l10n-infra`) (append-only)
+- **Факт PR #79:** інвентаризацію `P0.1` злито в `main` (`8abee76`, `QA Verified`, CI `47623906376` PASS).
+- **Виконано (`feat/p0-1-pr1-l10n-infra`):** додано `LocaleResourcesParityTest.kt` (паритет 5 `strings.xml`, `<plurals>`, format args, перевірка на порожні значення/fallback), `notification_*` у 5 мовах + `<plurals name="notification_reminder_many">`, локалізацію `DailyReminderWorker` та `NotificationHelper`, `FlowersApplication.attachBaseContext`, скидання `Locale.setDefault` і оновлення каналу сповіщень у `AppLanguageManager`.
+- **Перевірки:** `463/463` JVM PASS (`testDebugUnitTest`), `bundleRelease` PASS, `assembleDebug` PASS (`0 PLN`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття PR `P0.1-PR1` у `main`, далі — `P0.1-PR2` (`SettingsScreen`, `TodayScreen`, `PlantsListScreen`).

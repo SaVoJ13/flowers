@@ -1133,3 +1133,12 @@
   - Злито `PR #78` у `main` (`b45872d`, `QA Verified`, CI `47580860511` PASS, `462/462` JVM PASS).
   - Проведено автоматичну інвентаризацію 86 `.kt` файлів: 43 файли, 788 кириличних літералів, класифікованих на A/B/C/D/E у `docs/design/P0_1_L10N_INVENTORY.md`, із планом 5 контрольованих PR (`P0.1-PR1`..`PR5`).
 - **Статус:** завершено інвентаризацію `P0.1`; наступний крок — коміт/PR інвентаризації або реалізація `P0.1-PR1`. `0 PLN`.
+
+### Сесія 2026-12-06 08:48 — `P0.1-PR1`: інфраструктура локалізації, `LocaleResourcesParityTest`, Worker/Channel (`feat/p0-1-pr1-l10n-infra`)
+- **Гілка:** `feat/p0-1-pr1-l10n-infra` від `main` (`8abee76`).
+- **Зміни:**
+  - Додано `LocaleResourcesParityTest.kt` (валідація всіх 5 `strings.xml` + `<plurals>` + format args + fallback).
+  - Додано `notification_*` та `<plurals name="notification_reminder_many">` у 5 локалях, локалізовано `DailyReminderWorker.kt` (зі збереженням overload для `DailyReminderWorkerTest`) та `NotificationHelper.kt`.
+  - Оновлено `AppLanguageManager.kt` (скидання `Locale.setDefault`, `getActiveLanguageTag`, оновлення каналу сповіщень) та `FlowersApplication.attachBaseContext`.
+  - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS.
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.

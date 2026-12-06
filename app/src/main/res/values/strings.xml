@@ -142,4 +142,15 @@
     <string name="settings_language_change">Змінити</string>
     <string name="settings_language_dialog_title">Оберіть мову</string>
     <string name="settings_language_cancel">Скасувати</string>
+    <string name="notification_channel_name">Нагадування про перевірку ґрунту</string>
+    <string name="notification_channel_desc">Локальні нагадування перевірити вологість ґрунту кімнатних рослин</string>
+    <string name="notification_reminder_title">Час перевірити ґрунт</string>
+    <string name="notification_reminder_single">Час перевірити ґрунт у %1$s</string>
+    <string name="notification_reminder_two">Час перевірити ґрунт у %1$s та %2$s</string>
+    <plurals name="notification_reminder_many">
+        <item quantity="one">Час перевірити ґрунт у %1$s та ще %2$d рослини</item>
+        <item quantity="few">Час перевірити ґрунт у %1$s та ще %2$d рослин</item>
+        <item quantity="many">Час перевірити ґрунт у %1$s та ще %2$d рослин</item>
+        <item quantity="other">Час перевірити ґрунт у %1$s та ще %2$d рослин</item>
+    </plurals>
 </resources>

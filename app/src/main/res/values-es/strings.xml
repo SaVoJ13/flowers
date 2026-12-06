@@ -142,4 +142,13 @@
     <string name="settings_language_change">Cambiar</string>
     <string name="settings_language_dialog_title">Elegir idioma</string>
     <string name="settings_language_cancel">Cancelar</string>
+    <string name="notification_channel_name">Recordatorios de revisión del sustrato</string>
+    <string name="notification_channel_desc">Recordatorios locales para comprobar la humedad del sustrato de tus plantas</string>
+    <string name="notification_reminder_title">Hora de revisar el sustrato</string>
+    <string name="notification_reminder_single">Hora de revisar el sustrato de %1$s</string>
+    <string name="notification_reminder_two">Hora de revisar el sustrato de %1$s y %2$s</string>
+    <plurals name="notification_reminder_many">
+        <item quantity="one">Hora de revisar el sustrato de %1$s y %2$d planta más</item>
+        <item quantity="other">Hora de revisar el sustrato de %1$s y %2$d plantas más</item>
+    </plurals>
 </resources>

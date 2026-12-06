@@ -142,4 +142,13 @@
     <string name="settings_language_change">Change</string>
     <string name="settings_language_dialog_title">Choose language</string>
     <string name="settings_language_cancel">Cancel</string>
+    <string name="notification_channel_name">Soil check reminders</string>
+    <string name="notification_channel_desc">Local reminders to check soil moisture for your houseplants</string>
+    <string name="notification_reminder_title">Time to check soil</string>
+    <string name="notification_reminder_single">Time to check soil for %1$s</string>
+    <string name="notification_reminder_two">Time to check soil for %1$s and %2$s</string>
+    <plurals name="notification_reminder_many">
+        <item quantity="one">Time to check soil for %1$s and %2$d more plant</item>
+        <item quantity="other">Time to check soil for %1$s and %2$d more plants</item>
+    </plurals>
 </resources>

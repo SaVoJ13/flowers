@@ -142,4 +142,13 @@
     <string name="settings_language_change">Ändern</string>
     <string name="settings_language_dialog_title">Sprache wählen</string>
     <string name="settings_language_cancel">Abbrechen</string>
+    <string name="notification_channel_name">Erinnerungen zur Bodenprüfung</string>
+    <string name="notification_channel_desc">Lokale Erinnerungen zur Überprüfung der Bodenfeuchtigkeit von Zimmerpflanzen</string>
+    <string name="notification_reminder_title">Zeit für den Bodencheck</string>
+    <string name="notification_reminder_single">Zeit für den Bodencheck bei %1$s</string>
+    <string name="notification_reminder_two">Zeit für den Bodencheck bei %1$s und %2$s</string>
+    <plurals name="notification_reminder_many">
+        <item quantity="one">Zeit für den Bodencheck bei %1$s und %2$d weiterer Pflanze</item>
+        <item quantity="other">Zeit für den Bodencheck bei %1$s und %2$d weiteren Pflanzen</item>
+    </plurals>
 </resources>

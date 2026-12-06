@@ -11,11 +11,11 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.flowers.app.MainActivity
+import com.flowers.app.R
 
 object NotificationHelper {
 
     const val CHANNEL_ID = "flowers_care_reminders"
-    const val CHANNEL_NAME = "Нагадування про перевірку ґрунту"
     const val NOTIFICATION_ID = 1001
 
     /**
@@ -36,8 +36,12 @@ object NotificationHelper {
     fun createNotificationChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val importance = NotificationManager.IMPORTANCE_DEFAULT
-            val channel = NotificationChannel(CHANNEL_ID, CHANNEL_NAME, importance).apply {
-                description = "Локальні нагадування перевірити вологість ґрунту кімнатних рослин"
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.notification_channel_name),
+                importance
+            ).apply {
+                description = context.getString(R.string.notification_channel_desc)
             }
             val notificationManager =
                 context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager

@@ -743,3 +743,11 @@
   - Оновлено `AiReportTest.kt` та `firestore-rules-test/rules.test.mjs`.
 - **Перевірки:** `464/464` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `44/44` Compose PASS (`D66` 6/6, `PhotoDiagnosisComposeTest` 6/6, `PlantChatComposeTest` 32/32 на `api28_flowers`), `install -r` на `RZCX326349A` — Success (`0 PLN`).
 - **Статус:** очікує незалежної QA, `Android CI` та злиття `P0-3` у `main`, далі — `P0-4` (R8/ProGuard) та крок Власника для деплою `firestore.rules`.
+
+### 2026-12-06 11:18 — `P0-4`: R8/ProGuard у release-збірці (`feat/p0-4-r8-proguard`) (append-only)
+- **Факт PR #87 (`P0-3`):** злито в `main` (`e55fc08`, `QA Verified`, CI `47636263931` PASS); блокувальник `P0-3` закрито (деплой `firestore.rules` залишається за Власником).
+- **Виконано (`feat/p0-4-r8-proguard`):**
+  - `app/build.gradle.kts`: увімкнено `isMinifyEnabled = true` і `isShrinkResources = true` у `buildTypes.release`.
+  - `app/proguard-rules.pro`: додано keep-правила для `Signature`/`*Annotation*`, Gson (`TypeToken`, `@SerializedName`), моделей `data.backup.**`, `data.local.**` (Room), `data.remote.**` (AI DTO), `data.report.**`, `domain.**` (`SymptomTreeRoot`) і `ListenableWorker`.
+- **Перевірки:** `464/464` JVM PASS, `bundleRelease` PASS (AAB 8 012 036 байт / ~7.64 МБ проти ~17.77 МБ до R8), `assembleRelease` PASS (APK 4 104 852 байт / ~3.91 МБ), `lintVitalRelease` PASS, smoke-запуск `app-release.apk` на `api28_flowers` (`mCurrentFocus` `MainActivity`, 0 `AndroidRuntime:E`; `0 PLN`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття `P0-4` у `main`, далі — фінальний D8 Owner Report.

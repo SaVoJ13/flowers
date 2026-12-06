@@ -1210,3 +1210,12 @@
   - Субагент `firestore-rules-author` оновив `firestore.rules` (`d.feature in ['plant_card', 'plant_chat', 'photo_diagnosis']`); оновлено `AiReportTest.kt` та `firestore-rules-test/rules.test.mjs`.
   - Пройдено `464/464` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `44/44` Compose PASS (`D66` 6/6, `PhotoDiagnosisComposeTest` 6/6, `PlantChatComposeTest` 32/32 на `api28_flowers`), `install -r` на `RZCX326349A`.
 - **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; деплой `firestore.rules` залишається за Власником; `0 PLN`.
+
+### Сесія 2026-12-06 11:18 — `P0-4`: R8/ProGuard у release-збірці (`feat/p0-4-r8-proguard`)
+- **Гілка:** `feat/p0-4-r8-proguard` від `main` (`e55fc08`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #87` (`e55fc08`, `QA Verified`, CI `47636263931` PASS) та закриття `P0-3`.
+  - У `app/build.gradle.kts` увімкнено `isMinifyEnabled = true` та `isShrinkResources = true` для `release`.
+  - У `app/proguard-rules.pro` додано keep-правила для Gson (`TypeToken`, `@SerializedName`), `data.backup.**`, `data.local.**`, `data.remote.**`, `data.report.**`, `domain.**` та `ListenableWorker`.
+  - Пройдено `464/464` JVM PASS, `bundleRelease` PASS (8 012 036 Б), `assembleRelease` PASS (4 104 852 Б), `lintVitalRelease` PASS, smoke-запуск `app-release.apk` на `api28_flowers` (`0` `AndroidRuntime:E`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.

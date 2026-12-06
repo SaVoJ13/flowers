@@ -731,3 +731,15 @@
   - Оновлено `AiPromptTest.kt` та `GeminiPlantServiceTest.kt`.
 - **Перевірки:** `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `19/19` Compose PASS (`D64` 4/4, `D65` 5/5, `D7LocaleSmokeComposeTest` 6/6, `AddEditPlantComposeUiTest` 4/4 на `api28_flowers`, `0 PLN`).
 - **Статус:** очікує незалежної QA, `Android CI` та злиття `P0-2` у `main`, далі — `P0-3` (`AiReportButton` у `PlantChatScreen` та `PlantDiagnosisScreen` + `firestore.rules`).
+
+### 2026-12-06 11:02 — `P0-3`: скарги на відповіді ШІ в Chat/Diagnosis та `firestore.rules` (`feat/p0-3-ai-report-firestore-rules`) (append-only)
+- **Факт PR #86 (`P0-2`):** злито в `main` (`68ed349`, `QA Verified`, CI `47635043107` PASS); блокувальник `P0-2` закрито.
+- **Виконано (`feat/p0-3-ai-report-firestore-rules`):**
+  - `AiReport.kt`: додано константи `FEATURE_PLANT_CHAT = "plant_chat"`, `FEATURE_PHOTO_DIAGNOSIS = "photo_diagnosis"` та фабрики `forChatMessage(...)` / `forDiagnosis(...)`.
+  - `AiReportButton.kt`: додано перевантаження `AiReportButton(feature, plantQuery, responseText, ...)` зі спільним `AiReportDialog`.
+  - `PlantChatScreen.kt`: додано `AiReportButton` під кожну надіслану репліку `MODEL` (`btn_report_chat_<id>`).
+  - `PlantDiagnosisScreen.kt`: додано `AiReportButton` під результат фото-діагностики (`btn_report_diagnosis`).
+  - `firestore.rules` (через субагента `firestore-rules-author`): розширено `validReport` на `d.feature in ['plant_card', 'plant_chat', 'photo_diagnosis']` (потребує деплою Власником у Firebase Console / CLI, правила не деплоєно автоматично).
+  - Оновлено `AiReportTest.kt` та `firestore-rules-test/rules.test.mjs`.
+- **Перевірки:** `464/464` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `44/44` Compose PASS (`D66` 6/6, `PhotoDiagnosisComposeTest` 6/6, `PlantChatComposeTest` 32/32 на `api28_flowers`), `install -r` на `RZCX326349A` — Success (`0 PLN`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття `P0-3` у `main`, далі — `P0-4` (R8/ProGuard) та крок Власника для деплою `firestore.rules`.

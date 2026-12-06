@@ -476,6 +476,7 @@ fun PlantDiagnosisScreen(
                             PhotoDiagnosisResultView(
                                 photoFile = step.photoFile,
                                 diagnosis = step.diagnosis,
+                                plantName = uiState.plant?.customName ?: "",
                                 isSaving = uiState.isSaving,
                                 saveErrorMessage = uiState.saveErrorMessage,
                                 onSaveToHistory = { viewModel.savePhotoDiagnosisToHistory(onSaved = onNavigateBack) },
@@ -791,6 +792,7 @@ fun PlantDiagnosisScreen(
 fun PhotoDiagnosisResultView(
     photoFile: File,
     diagnosis: PlantHealthDiagnosisResponse,
+    plantName: String = "",
     isSaving: Boolean,
     saveErrorMessage: String? = null,
     onSaveToHistory: () -> Unit,
@@ -1052,11 +1054,22 @@ fun PhotoDiagnosisResultView(
             }
         }
 
-        // 6. Попередження
+        // 6. Попередження + скарга на відповідь ШІ (P0-3)
         Text(
             text = diagnosis.preliminaryNotice,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        com.flowers.app.ui.components.AiReportButton(
+            feature = com.flowers.app.data.report.AiReport.FEATURE_PHOTO_DIAGNOSIS,
+            plantQuery = plantName,
+            responseText = buildString {
+                append(diagnosis.probableCause)
+                if (diagnosis.firstAidSteps.isNotEmpty()) {
+                    append("\n").append(diagnosis.firstAidSteps.joinToString("\n"))
+                }
+            },
+            modifier = Modifier.testTag("btn_report_diagnosis")
         )
 
         // 7. Кнопки збереження та повтору

@@ -1200,3 +1200,13 @@
   - Оновлено `AiPromptTest.kt` та `GeminiPlantServiceTest.kt`.
   - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `19/19` Compose PASS (`D64`, `D65`, `D7LocaleSmokeComposeTest`, `AddEditPlantComposeUiTest` на `api28_flowers`).
 - **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 11:02 — `P0-3`: скарги на відповіді ШІ в Chat і Diagnosis + `firestore.rules` (`feat/p0-3-ai-report-firestore-rules`)
+- **Гілка:** `feat/p0-3-ai-report-firestore-rules` від `main` (`68ed349`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #86` (`68ed349`, `QA Verified`, CI `47635043107` PASS) та закриття `P0-2`.
+  - У `AiReport.kt` та `AiReportButton.kt` додано підтримку `plant_chat` і `photo_diagnosis` (`forChatMessage`, `forDiagnosis`) зі спільним `AiReportDialog`.
+  - Додано `AiReportButton` у `PlantChatScreen.kt` (для відповідей `MODEL`) та `PlantDiagnosisScreen.kt` (у `PhotoDiagnosisResultView`).
+  - Субагент `firestore-rules-author` оновив `firestore.rules` (`d.feature in ['plant_card', 'plant_chat', 'photo_diagnosis']`); оновлено `AiReportTest.kt` та `firestore-rules-test/rules.test.mjs`.
+  - Пройдено `464/464` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `44/44` Compose PASS (`D66` 6/6, `PhotoDiagnosisComposeTest` 6/6, `PlantChatComposeTest` 32/32 на `api28_flowers`), `install -r` на `RZCX326349A`.
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; деплой `firestore.rules` залишається за Власником; `0 PLN`.

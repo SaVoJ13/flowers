@@ -53,6 +53,62 @@ object ReportTexts {
 /** Кнопка «Поскаржитися на відповідь ШІ» біля ШІ-картки (TASK-027). Не виводить із застосунку. */
 @Composable
 fun AiReportButton(plant: CatalogPlantEntity, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val app = context.applicationContext as FlowersApplication
+    AiReportButtonInternal(
+        modifier = modifier,
+        buildReport = { reason, comment, appVersion ->
+            val pods = runCatching { app.repository.getPodsForSpecies(plant.id).first() }
+                .getOrDefault(emptyList())
+            AiReport.forPlantCard(plant, pods, reason, comment, appVersion)
+        }
+    )
+}
+
+/** Кнопка «Поскаржитися на відповідь ШІ» для ШІ-чату та фото-діагностики (P0-3). */
+@Composable
+fun AiReportButton(
+    feature: String,
+    plantQuery: String,
+    responseText: String,
+    modifier: Modifier = Modifier
+) {
+    AiReportButtonInternal(
+        modifier = modifier,
+        buildReport = { reason, comment, appVersion ->
+            when (feature) {
+                AiReport.FEATURE_PLANT_CHAT -> AiReport.forChatMessage(
+                    plantName = plantQuery,
+                    responseText = responseText,
+                    reason = reason,
+                    comment = comment,
+                    appVersion = appVersion
+                )
+                AiReport.FEATURE_PHOTO_DIAGNOSIS -> AiReport.forDiagnosis(
+                    plantName = plantQuery,
+                    diagnosisSummary = responseText,
+                    reason = reason,
+                    comment = comment,
+                    appVersion = appVersion
+                )
+                else -> AiReport(
+                    plantQuery = plantQuery.trim().take(AiReport.MAX_PLANT_QUERY).ifEmpty { "?" },
+                    responseText = responseText.trim().take(AiReport.MAX_RESPONSE).ifEmpty { "?" },
+                    reason = reason,
+                    comment = comment.trim().take(AiReport.MAX_COMMENT),
+                    appVersion = appVersion.take(AiReport.MAX_APP_VERSION).ifEmpty { "?" },
+                    feature = feature
+                )
+            }
+        }
+    )
+}
+
+@Composable
+private fun AiReportButtonInternal(
+    buildReport: suspend (reason: ReportReason, comment: String, appVersion: String) -> AiReport,
+    modifier: Modifier = Modifier
+) {
     var open by remember { mutableStateOf(false) }
     TextButton(
         onClick = { open = true },
@@ -61,11 +117,14 @@ fun AiReportButton(plant: CatalogPlantEntity, modifier: Modifier = Modifier) {
     ) {
         Text(stringResource(R.string.report_button), style = MaterialTheme.typography.labelSmall)
     }
-    if (open) AiReportDialog(plant = plant, onDismiss = { open = false })
+    if (open) AiReportDialog(buildReport = buildReport, onDismiss = { open = false })
 }
 
 @Composable
-private fun AiReportDialog(plant: CatalogPlantEntity, onDismiss: () -> Unit) {
+private fun AiReportDialog(
+    buildReport: suspend (reason: ReportReason, comment: String, appVersion: String) -> AiReport,
+    onDismiss: () -> Unit
+) {
     val context = LocalContext.current
     val app = context.applicationContext as FlowersApplication
     val scope = rememberCoroutineScope()
@@ -152,9 +211,7 @@ private fun AiReportDialog(plant: CatalogPlantEntity, onDismiss: () -> Unit) {
                         sending = true
                         message = null
                         scope.launch {
-                            val pods = runCatching { app.repository.getPodsForSpecies(plant.id).first() }
-                                .getOrDefault(emptyList())
-                            val report = AiReport.forPlantCard(plant, pods, reason, comment, appVersion(context))
+                            val report = buildReport(reason, comment, appVersion(context))
                             when (val r = app.aiReportRepository.submit(docId, report)) {
                                 ReportResult.Sent -> sent = true
                                 ReportResult.Queued -> { queued = true; sent = true }

@@ -10,7 +10,7 @@ service cloud.firestore {
     function validReport(d) {
       return d.keys().hasOnly(['feature', 'plantQuery', 'responseText', 'reason', 'comment', 'appVersion', 'createdAt', 'expireAt'])
         && d.keys().hasAll(['feature', 'plantQuery', 'responseText', 'reason', 'appVersion', 'createdAt', 'expireAt'])
-        && d.feature == 'plant_card'
+        && d.feature in ['plant_card', 'plant_chat', 'photo_diagnosis']
         && d.plantQuery is string && d.plantQuery.size() >= 1 && d.plantQuery.size() <= 100
         && d.responseText is string && d.responseText.size() >= 1 && d.responseText.size() <= 4000
         && d.reason in ['wrong', 'dangerous', 'offensive', 'other']

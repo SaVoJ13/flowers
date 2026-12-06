@@ -559,10 +559,10 @@ fun PlantDetailContent(
             }
         }
 
-        // Care Pods Carousel (zero decorative emojis)
-        if (pods.isNotEmpty()) {
-            item {
-                Column {
+        // Care Pods Carousel + обов'язковий SafetyNotice (P0-2: навіть коли species == null або pods.isEmpty())
+        item {
+            Column {
+                if (pods.isNotEmpty()) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -579,14 +579,16 @@ fun PlantDetailContent(
                             color = MaterialTheme.colorScheme.onBackground
                         )
                     }
-                    species?.let { sp ->
-                        Spacer(modifier = Modifier.height(6.dp))
-                        if (speciesIsAi) {
-                            AiDisclaimerText()
-                            AiReportButton(sp)
-                        }
-                        SafetyNotice(toxic = !speciesIsAi && speciesToxic)
+                    Spacer(modifier = Modifier.height(6.dp))
+                }
+                species?.let { sp ->
+                    if (speciesIsAi) {
+                        AiDisclaimerText()
+                        AiReportButton(sp)
                     }
+                }
+                SafetyNotice(toxic = species != null && !speciesIsAi && speciesToxic)
+                if (pods.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(pods) { pod -> CarePodCard(pod = pod) }

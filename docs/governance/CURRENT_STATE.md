@@ -720,3 +720,14 @@
   - Розширено `D7LocaleSmokeComposeTest.kt` на `320dp` та `fontScale = 2.0f` для всіх 5 локалей, оновлено `SoilCheckAndNavigationComposeTest.kt`.
 - **Перевірки:** `463/463` JVM PASS (після фінальних правок), `bundleRelease` PASS, `assembleDebug` PASS, `SoilCheckAndNavigationComposeTest` (`4/4` PASS), `D7LocaleSmokeComposeTest` (`6/6` PASS, включно з `320dp` + `fontScale = 2.0f` для 5 мов), `169/170` повного `connectedDebugAndroidTest` (до оновлення `SoilCheckAndNavigationComposeTest` 1 тест і перед фінальними 2 правками UI; перезапуск процесу `am force-stop` і перегляд скріншотів 5 мов підтверджено на `api28_flowers`; `install -r` на `RZCX326349A` — Success; `0 PLN`).
 - **Статус:** очікує незалежної QA, `Android CI` та злиття `P0.1-PR6` у `main`, далі — `P0-2` (токсичність та `SafetyNotice`).
+
+### 2026-12-06 10:42 — `P0-2`: токсичність та обов'язковий `SafetyNotice` (`fix/p0-2-toxicity-safety-notice`) (append-only)
+- **Факт PR #85 (`P0.1-PR6`):** злито в `main` (`82cbc5a`, `QA Verified`, CI `47633240475` PASS); блокувальник `P0.1` закрито.
+- **Виконано (`fix/p0-2-toxicity-safety-notice`):**
+  - `AiPrompt.kt`: прибрано `toxicity_info` з `identifyPlantFromPhotoPrompt()` і `nonUkLanguageDirective`, додано пряму заборону згадки безпеки для тварин/дітей (ADR-014).
+  - `GeminiPlantService.kt`: `parseIdentificationResponse` завжди фіксує `toxicityInfo = "UNKNOWN"`.
+  - `AddEditPlantScreen.kt`: вилучено рендеринг ШІ-тексту токсичності (`add_plant_care_safety`), додано обов'язковий `SafetyNotice(toxic = false)` на екрані підтвердження.
+  - `PlantDetailScreen.kt`: винесено `SafetyNotice(toxic = species != null && !speciesIsAi && speciesToxic)` за межі `species?.let` і `if (pods.isNotEmpty())`, щоб попередження завжди відображалося без підтвердженого `speciesId`.
+  - Оновлено `AiPromptTest.kt` та `GeminiPlantServiceTest.kt`.
+- **Перевірки:** `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `19/19` Compose PASS (`D64` 4/4, `D65` 5/5, `D7LocaleSmokeComposeTest` 6/6, `AddEditPlantComposeUiTest` 4/4 на `api28_flowers`, `0 PLN`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття `P0-2` у `main`, далі — `P0-3` (`AiReportButton` у `PlantChatScreen` та `PlantDiagnosisScreen` + `firestore.rules`).

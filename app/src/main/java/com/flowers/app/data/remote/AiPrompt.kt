@@ -10,7 +10,7 @@ object AiPrompt {
             "ru" -> "Russian (Русский)"
             else -> return ""
         }
-        return "\nIMPORTANT LANGUAGE REQUIREMENT: Write all human-readable text values inside the JSON (plant common name in \"name_uk\", \"popular_name\", \"difficulty\", \"light\", \"soil_type\", \"care_tip\", \"description\", \"watering_advice\", \"toxicity_info\", \"alternative_species\", \"probable_cause\", \"visible_symptoms\", \"alternative_causes\", \"first_aid_steps\", \"follow_up_advice\", \"preliminary_notice\") strictly in $langName. Keep JSON keys, \"name_latin\", and enum tokens (HIGH, MEDIUM, LOW, SHADE, INDIRECT, DIRECT, UNKNOWN) unchanged."
+        return "\nIMPORTANT LANGUAGE REQUIREMENT: Write all human-readable text values inside the JSON (plant common name in \"name_uk\", \"popular_name\", \"difficulty\", \"light\", \"soil_type\", \"care_tip\", \"description\", \"watering_advice\", \"alternative_species\", \"probable_cause\", \"visible_symptoms\", \"alternative_causes\", \"first_aid_steps\", \"follow_up_advice\", \"preliminary_notice\") strictly in $langName. Keep JSON keys, \"name_latin\", and enum tokens (HIGH, MEDIUM, LOW, SHADE, INDIRECT, DIRECT, UNKNOWN) unchanged."
     }
 
     fun plantCareCard(plantQuery: String, language: String = "uk"): String = """
@@ -53,9 +53,9 @@ object AiPrompt {
           "default_check_interval_days": ціле число від 3 до 21 для базового інтервалу перевірки ґрунту,
           "watering_advice": "рекомендація щодо перевірки вологості ґрунту перед поливом для цього виду (1-2 речення)",
           "soil_type": "рекомендований тип ґрунту або субстрату українською мовою",
-          "toxicity_info": "коротка інформація про безпеку/токсичність для тварин, або UNKNOWN якщо немає достовірних даних",
           "alternative_species": ["1-3 можливих", "альтернативних види при середній або низькій впевненості"]
         }
+        Не згадуй безпеку рослини для тварин чи дітей ні в яких полях.
 
         Якщо на фото не рослина, поверни:
         {
@@ -69,7 +69,6 @@ object AiPrompt {
           "default_check_interval_days": 7,
           "watering_advice": "",
           "soil_type": "",
-          "toxicity_info": "UNKNOWN",
           "alternative_species": []
         }${nonUkLanguageDirective(language)}
     """.trimIndent()

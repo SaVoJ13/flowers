@@ -663,3 +663,14 @@
 - **Ризики / конфлікти:** Room/Backup/AI-контракти не зачеплені; API 35/36 емулятор не запускався; `0 PLN`.
 - **Наступний ОДИН крок:** оновити `app-debug.apk` на `RZCX326349A`, запушити PR #77, отримати `QA Verified` та зелений `Android CI`, злити PR #77 у `main`.
 - **Доповнення (Round 2 doc fixes):** `app-debug.apk` встановлено поверх на `RZCX326349A` (`adb -s RZCX326349A install -r`); виправлено `append-only` у `SESSION_LOG.md`, назву `D61ThemeAndSharedComponentsComposeTest` та статус пристрою в `D7_RELEASE_READINESS.md`.
+### 2026-12-06 — SESSION START — Codex — API 36 Internal Pilot unblock
+- **Допуск:** пряме доручення Власника «оновлюй» після відмови Google Play прийняти RC з `targetSdk 35`; недизайнерська релізна зміна, без зміни UI та без переходу до Production.
+- **Base:** `main` `8b8d985`, гілка `build/api-36-internal-pilot`; робоче дерево чисте, `origin/main` звірено через `git fetch`.
+- **Мета / PASS:** `compileSdk`/`targetSdk 36`, сумісний AGP, новий унікальний `versionCode`, `testDebugUnitTest`, `lintVitalRelease`, `bundleRelease`, перевірка підпису й SHA-256 нового AAB.
+- **Обмеження:** не публікувати в Production, не змінювати Firebase/App Check, не встановлювати на телефон без окремої фізичної перевірки Власника; `0 PLN`.
+
+### 2026-12-06 — SESSION END — Codex — API 36 Internal Pilot unblock
+- **Зміни:** без UI-змін; `compileSdk/targetSdk 36`, AGP `8.9.3`, `versionCode 2`, `versionName 1.0.1`; ADR-026 і governance синхронізовано.
+- **Докази:** `464/464` JVM PASS, `lintVitalRelease` PASS, `bundleRelease` PASS; release manifest `targetSdkVersion=36`; `jar verified`; AAB `7 993 138` Б, SHA-256 `BF4AEB01FA38C9D1F08EC248E2DB5C71A03C4300DD8A53CF2070441E98C3FEED`.
+- **Ризики / межі:** незалежна QA/CI ще не виконані; фізичний smoke/update поверх Room-даних не виконаний; тестувальники й native debug symbols у Play Console ще не налаштовані; Production `NO-GO`; `0 PLN`.
+- **Наступний ОДИН крок:** незалежна QA та зелений CI для `build/api-36-internal-pilot`, після чого замінити AAB у чернетці Internal testing.

@@ -60,7 +60,8 @@ data class BackupScreenUiState(
 class BackupViewModel(
     private val sessionManager: BackupSessionManager,
     private val coordinatorProvider: () -> BackupRestoreCoordinator,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val stringProvider: ((Int) -> String)? = null
 ) : ViewModel() {
 
     constructor(
@@ -70,8 +71,14 @@ class BackupViewModel(
     ) : this(
         sessionManager = sessionManager,
         coordinatorProvider = coordinatorProvider,
-        ioDispatcher = Dispatchers.IO
+        ioDispatcher = Dispatchers.IO,
+        stringProvider = { resId ->
+            com.flowers.app.ui.settings.AppLanguageManager.wrapContextWithSavedLocale(context).getString(resId)
+        }
     )
+
+    private fun resolveString(resId: Int, fallback: String): String =
+        stringProvider?.invoke(resId) ?: fallback
 
     private val _dialogState = MutableStateFlow<BackupDialogState>(BackupDialogState.None)
     val uiState: StateFlow<BackupScreenUiState> = combine(
@@ -180,7 +187,12 @@ class BackupViewModel(
                     val sizeBytes = sessionManager.queryUriSizeBytes(uri)
                     ensureActive()
                     val stream = sessionManager.uriGateway.openInputStream(uri)
-                        ?: throw IllegalStateException("Не вдалося відкрити вибраний файл")
+                        ?: throw IllegalStateException(
+                            resolveString(
+                                com.flowers.app.R.string.backup_err_open_read,
+                                "Не вдалося відкрити вибраний файл"
+                            )
+                        )
                     if (!isActive) {
                         runCatching { stream.close() }
                         ensureActive()
@@ -238,7 +250,10 @@ class BackupViewModel(
                             else -> {
                                 pendingRestoreUri = null
                                 _dialogState.value = BackupDialogState.InspectionError(
-                                    error.message ?: "Не вдалося перевірити резервну копію"
+                                    error.message ?: resolveString(
+                                        com.flowers.app.R.string.backup_err_verify,
+                                        "Не вдалося перевірити резервну копію"
+                                    )
                                 )
                             }
                         }
@@ -250,7 +265,10 @@ class BackupViewModel(
                 if (!isActive) return@launch
                 pendingRestoreUri = null
                 _dialogState.value = BackupDialogState.InspectionError(
-                    t.message ?: "Помилка читання резервної копії"
+                    t.message ?: resolveString(
+                        com.flowers.app.R.string.backup_err_read,
+                        "Помилка читання резервної копії"
+                    )
                 )
             } finally {
                 password?.fill('\u0000')

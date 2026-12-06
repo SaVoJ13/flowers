@@ -53,8 +53,11 @@ class StartupRecoveryCoordinator(
     private val scope: CoroutineScope,
     private val lock: BackupRestoreLock = BackupRestoreLock.global,
     private val recoverAction: suspend () -> RecoveryOutcome,
-    private val onReadyBackgroundWork: () -> Unit = {}
+    private val onReadyBackgroundWork: () -> Unit = {},
+    private val stringProvider: ((Int) -> String)? = null
 ) {
+    private fun resolveString(resId: Int, fallback: String): String =
+        stringProvider?.invoke(resId) ?: fallback
     private val _state = MutableStateFlow<StartupRecoveryState>(StartupRecoveryState.Ready)
     val state: StateFlow<StartupRecoveryState> = _state.asStateFlow()
 
@@ -67,7 +70,9 @@ class StartupRecoveryCoordinator(
             triggerReadyBackgroundWorkOnce()
             return
         }
-        lock.enterRecoveryBlockedMode("Триває перевірка попереднього відновлення даних")
+        lock.enterRecoveryBlockedMode(
+            resolveString(com.flowers.app.R.string.recovery_checking, "Триває перевірка попереднього відновлення даних")
+        )
         _state.value = StartupRecoveryState.Recovering
         retryRecovery()
     }
@@ -82,7 +87,10 @@ class StartupRecoveryCoordinator(
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                val reason = t.message ?: "Критична помилка відновлення бази даних"
+                val reason = t.message ?: resolveString(
+                    com.flowers.app.R.string.recovery_critical_db,
+                    "Критична помилка відновлення бази даних"
+                )
                 lock.enterRecoveryBlockedMode(reason)
                 _state.value = StartupRecoveryState.SafeMode(
                     SafeModeReason.CriticalJournalOrDbFailure(reason)
@@ -105,7 +113,10 @@ class StartupRecoveryCoordinator(
         if (!lock.isRecoveryBlocked()) return false
         val msg = overrideMessage
             ?: lock.getRecoveryBlockReason()
-            ?: "Відновлення не завершено: зміни даних тимчасово заблоковано"
+            ?: resolveString(
+                com.flowers.app.R.string.recovery_incomplete_blocked,
+                "Відновлення не завершено: зміни даних тимчасово заблоковано"
+            )
         val reason = when {
             insufficientSpaceRequiredBytes != null && insufficientSpaceAvailableBytes != null -> {
                 SafeModeReason.InsufficientSpace(

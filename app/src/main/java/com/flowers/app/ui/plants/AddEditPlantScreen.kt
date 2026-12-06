@@ -238,6 +238,10 @@ private fun AddPlantPhotoFlowContent(
                 }
 
                 is AddPlantUiState.ErrorFallback -> {
+                    val localizedMsg = com.flowers.app.data.remote.AiErrorMapper.localize(
+                        androidx.compose.ui.platform.LocalContext.current,
+                        state.message
+                    )
                     if (state.isOffline) {
                         Column(
                             modifier = Modifier
@@ -247,7 +251,7 @@ private fun AddPlantPhotoFlowContent(
                             verticalArrangement = Arrangement.Center
                         ) {
                             AiUnavailableBanner(
-                                reasonText = state.message,
+                                reasonText = localizedMsg,
                                 onContinueWithoutAi = { viewModel.onManualEntryRequested(state.photoFile) }
                             )
                             Spacer(modifier = Modifier.height(12.dp))
@@ -261,7 +265,7 @@ private fun AddPlantPhotoFlowContent(
                         ErrorStateView(
                             icon = Icons.Default.Warning,
                             title = stringResource(R.string.add_plant_ai_error_title),
-                            message = state.message,
+                            message = localizedMsg,
                             primaryButtonText = stringResource(R.string.add_plant_fill_manually),
                             onPrimaryClick = { viewModel.onManualEntryRequested(state.photoFile) },
                             secondaryButtonText = stringResource(R.string.add_plant_try_other_photo),

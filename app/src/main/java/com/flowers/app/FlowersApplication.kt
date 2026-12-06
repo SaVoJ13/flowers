@@ -65,7 +65,10 @@ class FlowersApplication : Application() {
             scope = applicationScope,
             lock = BackupRestoreLock.global,
             recoverAction = { backupRestoreCoordinator.recoverPendingOperationIfNeeded() },
-            onReadyBackgroundWork = { startReadyBackgroundWork() }
+            onReadyBackgroundWork = { startReadyBackgroundWork() },
+            stringProvider = { resId ->
+                AppLanguageManager.wrapContextWithSavedLocale(this).getString(resId)
+            }
         )
     }
 

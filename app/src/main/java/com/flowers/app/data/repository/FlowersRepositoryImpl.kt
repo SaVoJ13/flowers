@@ -53,7 +53,12 @@ class FlowersRepositoryImpl(
     private val carePodDao: CarePodDao,
     private val context: Context,
     private val chatMessageDao: ChatMessageDao? = null,
-    private val geminiPlantService: GeminiPlantService = GeminiPlantService(catalogDao, carePodDao, AndroidNetworkChecker(context)),
+    private val geminiPlantService: GeminiPlantService = GeminiPlantService(
+        catalogDao = catalogDao,
+        carePodDao = carePodDao,
+        networkChecker = AndroidNetworkChecker(context),
+        languageProvider = { com.flowers.app.ui.settings.AppLanguageManager.getActiveLanguageTag(context) }
+    ),
     private val chatAttachmentDao: ChatAttachmentDao? = null,
     private val chatPhotoManager: ChatPhotoManager = ChatPhotoManager(
         filesDir = runCatching { context.applicationContext?.filesDir ?: context.filesDir }.getOrNull()

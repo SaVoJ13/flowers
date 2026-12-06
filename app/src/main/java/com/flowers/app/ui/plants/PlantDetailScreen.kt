@@ -247,7 +247,8 @@ fun PlantDetailScreen(
     // S07: Soil Check modal before any watering mutation
     if (showSoilCheckDialog && uiState.plant != null) {
         val plant = uiState.plant!!
-        val advice = remember(plant) { SoilCheckAdvisor.getSoilCheckAdvice(plant) }
+        val soilContext = androidx.compose.ui.platform.LocalContext.current
+        val advice = remember(plant, soilContext) { SoilCheckAdvisor.getSoilCheckAdvice(soilContext, plant) }
         AlertDialog(
             onDismissRequest = { showSoilCheckDialog = false },
             shape = RoundedCornerShape(24.dp),

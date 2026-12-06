@@ -374,4 +374,39 @@
     <string name="diagnosis_safe_first_aid">Безпечний план першої допомоги:</string>
     <string name="diagnosis_recheck_title">Повторний огляд:</string>
     <string name="diagnosis_save_to_history">Зберегти результат в історію</string>
+    <string name="soil_advice_succulent">Ґрунт має повністю просохнути між перевірками. Уникайте застою води в піддоні.</string>
+    <string name="soil_advice_ficus">Перевірте ґрунт на глибину 3–5 см: фікус поливайте, коли верхній шар підсох, а глибше ще злегка вологий. Не допускайте ні застою води, ні сильного пересихання.</string>
+    <string name="soil_advice_aroid">Перевірте верхні 2–3 см ґрунту: поливайте лише тоді, коли верхній шар підсох.</string>
+    <string name="soil_advice_moisture">Ґрунт має залишатися помірно вологим, але без застою води. Не допускайте пересихання.</string>
+    <string name="soil_advice_fallback">Вид визначено не точно, тому перевірте вологість ґрунту вручну (пальцем або дерев\'яною шпажкою) і поливайте лише за потреби.</string>
+    <string name="soil_advice_light_direct">На прямому сонці ґрунт випаровує вологу швидше.</string>
+    <string name="soil_advice_light_shade">У затінку волога утримується довше — перевіряйте глибше.</string>
+    <string name="soil_advice_season_winter">(Взимку полив скорочують через повільніший ріст).</string>
+    <string name="soil_advice_season_summer">(У літню спеку ґрунт просихає швидше).</string>
+    <string name="soil_advice_season_spring">(Навесні рослина починає активний ріст).</string>
+    <string name="soil_advice_season_autumn">(Восени поступово зменшуйте частоту перевірок).</string>
+
+    <string name="ai_err_no_internet">Немає підключення до інтернету. Перевірте Wi-Fi або мобільні дані і спробуйте ще раз.</string>
+    <string name="ai_err_timeout">Запит до ШІ триває надто довго. Перевірте підключення до інтернету і спробуйте ще раз.</string>
+    <string name="ai_err_app_check">Помилка перевірки пристрою (App Check). Доступ тимчасово обмежено.</string>
+    <string name="ai_err_rate_limit">Безкоштовний ліміт ШІ-генерації зараз вичерпано. Спробуйте пізніше сьогодні або завтра. Решта функцій працює.</string>
+    <string name="ai_err_server">Сервіс ШІ тимчасово недоступний. Будь ласка, спробуйте пізніше.</string>
+    <string name="ai_err_unknown">Не вдалося згенерувати картку догляду. Перевірте назву рослини та підключення до інтернету і спробуйте ще раз.</string>
+
+    <string name="chat_err_empty_response">Отримано порожню або некоректну відповідь від ШІ-сервісу.</string>
+    <string name="chat_err_photo_missing">Прикріплений файл фото не знайдено на пристрої. Будь ласка, зробіть нове фото.</string>
+    <string name="chat_err_photo_corrupt">Не вдалося прочитати або декодувати фотографію. Будь ласка, виберіть інше фото.</string>
+    <string name="chat_err_photo_oom">Недостатньо оперативної пам\'яті для обробки фотографії.</string>
+
+    <string name="backup_err_open_write">Не вдалося відкрити файл для запису резервної копії</string>
+    <string name="backup_err_create">Не вдалося створити резервну копію</string>
+    <string name="backup_err_unexpected_create">Помилка під час створення резервної копії</string>
+    <string name="backup_err_restore">Помилка під час відновлення резервної копії</string>
+    <string name="backup_err_unexpected_restore">Несподівана помилка під час відновлення</string>
+    <string name="backup_err_open_read">Не вдалося відкрити вибраний файл</string>
+    <string name="backup_err_verify">Не вдалося перевірити резервну копію</string>
+    <string name="backup_err_read">Помилка читання резервної копії</string>
+    <string name="recovery_checking">Триває перевірка попереднього відновлення даних</string>
+    <string name="recovery_critical_db">Критична помилка відновлення бази даних</string>
+    <string name="recovery_incomplete_blocked">Відновлення не завершено: зміни даних тимчасово заблоковано</string>
 </resources>

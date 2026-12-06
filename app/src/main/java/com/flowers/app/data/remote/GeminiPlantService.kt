@@ -188,7 +188,9 @@ class GeminiPlantService(
     /**
      * Декодер локального JPEG-файла у Bitmap (підміняється в JVM unit-тестах, у production — BitmapFactory.decodeFile).
      */
-    private val chatBitmapDecoder: (File) -> Bitmap? = { file -> BitmapFactory.decodeFile(file.absolutePath) }
+    private val chatBitmapDecoder: (File) -> Bitmap? = { file -> BitmapFactory.decodeFile(file.absolutePath) },
+    /** Повертає активний код мови застосунку ("uk", "en", "de", "es", "ru") для формування ШІ-промптів. */
+    private val languageProvider: () -> String = { "uk" }
 ) {
     private val gson = Gson()
     private val plantChatMutexes = java.util.concurrent.ConcurrentHashMap<Long, kotlinx.coroutines.sync.Mutex>()
@@ -256,7 +258,7 @@ class GeminiPlantService(
             return@withContext GeneratePlantResult.Error(AiErrorMapper.MSG_NO_INTERNET)
         }
 
-        val prompt = AiPrompt.plantCareCard(trimmedQuery)
+        val prompt = AiPrompt.plantCareCard(trimmedQuery, languageProvider())
 
         try {
             val responseText = generateText(prompt) ?: ""
@@ -354,7 +356,7 @@ class GeminiPlantService(
             return@withContext IdentifyPlantResult.Error(AiErrorMapper.MSG_NO_INTERNET, isOffline = true)
         }
 
-        val prompt = AiPrompt.identifyPlantFromPhotoPrompt()
+        val prompt = AiPrompt.identifyPlantFromPhotoPrompt(languageProvider())
 
         try {
             val responseText = generateMultimodal(bitmap, prompt) ?: ""
@@ -479,7 +481,7 @@ class GeminiPlantService(
             }
         }
 
-        val prompt = AiPrompt.diagnosePlantHealthPrompt(plantSummary)
+        val prompt = AiPrompt.diagnosePlantHealthPrompt(plantSummary, languageProvider())
 
         try {
             val responseText = generateMultimodal(bitmap, prompt) ?: ""

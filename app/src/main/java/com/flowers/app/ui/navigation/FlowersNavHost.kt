@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -18,6 +19,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import java.util.Locale
 import com.flowers.app.FlowersApplication
+import com.flowers.app.ui.settings.AppLanguageManager
 import com.flowers.app.ui.backup.BackupViewModel
 import com.flowers.app.ui.backup.ReadOnlyPlantsPreview
 import com.flowers.app.ui.backup.SafeModeScreen
@@ -187,11 +189,12 @@ fun FlowersApp(application: FlowersApplication) {
                 )
             ) { backStackEntry ->
                 val plantId = backStackEntry.arguments?.getLong("plantId") ?: 0L
+                val context = LocalContext.current
                 val chatViewModel: ChatViewModel = viewModel(
                     factory = ChatViewModel.provideFactory(
                         plantId = plantId,
                         repository = repository,
-                        language = Locale.getDefault().language
+                        language = AppLanguageManager.getActiveLanguageTag(context)
                     )
                 )
                 PlantChatScreen(

@@ -8,6 +8,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -47,7 +49,18 @@ class D7LocaleSmokeComposeTest {
     @Test
     fun localeRuRendersDueCardAndAskAiWithoutTruncation() = verifyLocale("ru")
 
-    private fun verifyLocale(tag: String) = runComposeUiTest {
+    @Test
+    fun allLocalesRenderAt320dpAndFontScale20() {
+        listOf("uk", "en", "de", "es", "ru").forEach { tag ->
+            verifyLocale(tag = tag, widthDp = 320, fontScaleOverride = 2.0f)
+        }
+    }
+
+    private fun verifyLocale(
+        tag: String,
+        widthDp: Int = 393,
+        fontScaleOverride: Float? = null
+    ) {
         val baseContext = InstrumentationRegistry.getInstrumentation().targetContext
         val locale = Locale.forLanguageTag(tag)
         val localizedConfig = Configuration(baseContext.resources.configuration).apply {
@@ -70,14 +83,21 @@ class D7LocaleSmokeComposeTest {
             nextCheckDate = System.currentTimeMillis()
         )
 
-        setContent {
-            CompositionLocalProvider(
-                LocalConfiguration provides localizedConfig,
-                LocalContext provides localizedContext
-            ) {
-                FlowersTheme(darkTheme = false) {
-                    Box(modifier = Modifier.width(393.dp)) {
-                        Column {
+        runComposeUiTest {
+            setContent {
+                val baseDensity = LocalDensity.current
+                val effectiveDensity = if (fontScaleOverride != null) {
+                    Density(density = baseDensity.density, fontScale = fontScaleOverride)
+                } else {
+                    baseDensity
+                }
+                CompositionLocalProvider(
+                    LocalConfiguration provides localizedConfig,
+                    LocalContext provides localizedContext,
+                    LocalDensity provides effectiveDensity
+                ) {
+                    FlowersTheme(darkTheme = false) {
+                        Box(modifier = Modifier.width(widthDp.dp)) {
                             DuePlantCard(
                                 plant = samplePlant,
                                 isProcessing = false,
@@ -88,6 +108,31 @@ class D7LocaleSmokeComposeTest {
                                 onDiagnosisClicked = {},
                                 onCardClicked = {}
                             )
+                        }
+                    }
+                }
+            }
+            onNodeWithTag("water_button_10").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            onNodeWithTag("snooze_button_10").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            onNodeWithText(stillMoistText).assertIsDisplayed()
+            check(checkSoilText.isNotBlank())
+        }
+
+        runComposeUiTest {
+            setContent {
+                val baseDensity = LocalDensity.current
+                val effectiveDensity = if (fontScaleOverride != null) {
+                    Density(density = baseDensity.density, fontScale = fontScaleOverride)
+                } else {
+                    baseDensity
+                }
+                CompositionLocalProvider(
+                    LocalConfiguration provides localizedConfig,
+                    LocalContext provides localizedContext,
+                    LocalDensity provides effectiveDensity
+                ) {
+                    FlowersTheme(darkTheme = false) {
+                        Box(modifier = Modifier.width(widthDp.dp)) {
                             PlantDetailContent(
                                 plant = samplePlant,
                                 speciesNameUk = samplePlant.speciesName,
@@ -107,13 +152,8 @@ class D7LocaleSmokeComposeTest {
                     }
                 }
             }
+            onNodeWithText(askAiText).performScrollTo().assertIsDisplayed()
+            onNodeWithText(indirectLightText, substring = true).performScrollTo().assertIsDisplayed()
         }
-
-        onNodeWithTag("water_button_10").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        onNodeWithTag("snooze_button_10").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
-        onNodeWithText(stillMoistText).assertIsDisplayed()
-        onNodeWithText(askAiText).performScrollTo().assertIsDisplayed()
-        onNodeWithText(indirectLightText, substring = true).performScrollTo().assertIsDisplayed()
-        check(checkSoilText.isNotBlank())
     }
 }

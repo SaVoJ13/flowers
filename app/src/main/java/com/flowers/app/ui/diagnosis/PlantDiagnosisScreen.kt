@@ -484,10 +484,14 @@ fun PlantDiagnosisScreen(
                         }
 
                         is PhotoDiagnosisStep.Error -> {
+                            val localizedErrorMsg = com.flowers.app.data.remote.AiErrorMapper.localize(
+                                androidx.compose.ui.platform.LocalContext.current,
+                                step.message
+                            )
                             if (step.isOffline) {
                                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     AiUnavailableBanner(
-                                        reasonText = step.message,
+                                        reasonText = localizedErrorMsg,
                                         onContinueWithoutAi = { viewModel.selectMode(DiagnosisMode.MANUAL_SYMPTOMS) },
                                         modifier = Modifier.fillMaxWidth()
                                     )
@@ -527,7 +531,7 @@ fun PlantDiagnosisScreen(
                                         }
                                         Spacer(modifier = Modifier.height(8.dp))
                                         Text(
-                                            text = step.message,
+                                            text = localizedErrorMsg,
                                             style = MaterialTheme.typography.bodyMedium
                                         )
                                         Spacer(modifier = Modifier.height(16.dp))
@@ -767,7 +771,7 @@ fun PlantDiagnosisScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = uiState.disclaimer.ifBlank { stringResource(R.string.diagnosis_disclaimer_fallback) },
+                            text = stringResource(R.string.diagnosis_disclaimer_fallback),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

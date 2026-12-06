@@ -659,7 +659,9 @@ fun PlantChatContent(
                     pendingPhoto = uiState.pendingPhoto,
                     isPreparingPhoto = uiState.isPreparingPhoto,
                     isSending = uiState.isSending,
-                    photoErrorMessage = uiState.photoErrorMessage
+                    photoErrorMessage = uiState.photoErrorMessage?.let {
+                        com.flowers.app.data.remote.AiErrorMapper.localize(androidx.compose.ui.platform.LocalContext.current, it)
+                    }
                 )
             }
         }
@@ -688,7 +690,10 @@ fun PlantChatContent(
                 }
                 if (!uiState.errorMessage.isNullOrBlank()) {
                     AiUnavailableBanner(
-                        reasonText = uiState.errorMessage,
+                        reasonText = com.flowers.app.data.remote.AiErrorMapper.localize(
+                            androidx.compose.ui.platform.LocalContext.current,
+                            uiState.errorMessage
+                        ),
                         onContinueWithoutAi = onDismissError,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                     )

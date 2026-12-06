@@ -21,7 +21,11 @@ class LocaleResourcesParityTest {
         "chat_navigate_back",
         "backup_pw_prompt_file",
         "backup_pw_prompt_label",
-        "plants_status_check_in_days"
+        "plants_status_check_in_days",
+        "room_bedroom",
+        "room_kitchen",
+        "room_balcony",
+        "plant_detail_event_skip"
     )
 
     private data class LocaleResources(

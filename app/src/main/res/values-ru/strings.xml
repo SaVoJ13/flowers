@@ -210,4 +210,37 @@
     <string name="plants_search_empty_body">По запросу «%1$s» растений не найдено.</string>
     <string name="plants_filter_empty_body">Попробуйте сбросить фильтр или выбрать другую комнату.</string>
     <string name="plants_empty_body">Добавьте первое растение — с фото или вручную, чтобы отслеживать состояние грунта.</string>
+    <string name="room_living_room">Гостиная</string>
+    <string name="room_bedroom">Спальня</string>
+    <string name="room_kitchen">Кухня</string>
+    <string name="room_balcony">Балкон</string>
+    <string name="room_office">Кабинет</string>
+
+    <string name="plants_error_process_photo">Не удалось обработать фотографию.</string>
+
+    <string name="plant_detail_title_fallback">Карточка растения</string>
+    <string name="plant_detail_edit_cd">Редактировать</string>
+    <string name="plant_detail_delete_cd">Удалить</string>
+    <string name="plant_detail_not_found">Растение не найдено</string>
+    <string name="plant_detail_soil_check_title">Проверка грунта</string>
+    <string name="plant_detail_soil_dry_water">Грунт сухой — Полить</string>
+    <string name="plant_detail_soil_still_moist_2d">Ещё влажный (на 2 дня)</string>
+    <string name="plant_detail_delete_title">Удалить растение?</string>
+    <string name="plant_detail_delete_body">Вы действительно хотите удалить «%1$s» и всю историю ухода? Это действие нельзя отменить.</string>
+    <string name="plant_detail_delete_confirm">Удалить</string>
+    <string name="plant_detail_check_today">Проверка грунта сегодня</string>
+    <string name="plant_detail_next_check_in_days">Следующая проверка через %1$d дн.</string>
+    <string name="plant_detail_interval_every_days">Каждые %1$d дн.</string>
+    <string name="plant_detail_pods_title">Обучающие поды вида</string>
+    <string name="plant_detail_history_title">История ухода (%1$d)</string>
+    <string name="plant_detail_history_empty">История ещё пуста. Отмечайте проверку грунта, полив или проводите диагностику.</string>
+    <string name="plant_detail_diagnose">Диагностика</string>
+    <string name="plant_detail_event_water">Полив выполнен</string>
+    <string name="plant_detail_event_delay">Проверка отложена</string>
+    <string name="plant_detail_event_skip">Пропущено</string>
+    <string name="plant_detail_event_check_state">Анализ состояния (симптомы)</string>
+    <string name="plant_detail_event_health_check">Фото-диагностика ИИ</string>
+    <string name="plant_detail_event_other">Уход</string>
+    <string name="plant_detail_event_photo_cd">Фото повреждения</string>
+    <string name="plant_detail_event_photo_missing">Фото недоступно на этом устройстве</string>
 </resources>

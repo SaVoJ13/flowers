@@ -139,7 +139,7 @@ class SoilCheckAndNavigationComposeTest {
             viewModel.uiState.value.duePlants.isNotEmpty()
         }
 
-        onNodeWithText("Потребують перевірки ґрунту (1)").assertIsDisplayed()
+        onNodeWithText(context.getString(com.flowers.app.R.string.today_section_due, 1)).assertIsDisplayed()
         onNodeWithText("Монстера тестова").assertIsDisplayed()
         onNodeWithText("Перевірте верхні 2–3 см ґрунту", substring = true).assertIsDisplayed()
         onNodeWithTag("water_button_$insertedId").assertExists()
@@ -189,7 +189,7 @@ class SoilCheckAndNavigationComposeTest {
         waitUntil(timeoutMillis = 5_000) {
             viewModel.uiState.value.plantToConfirmWatering != null
         }
-        onNodeWithText("Підтвердження поливу").assertIsDisplayed()
+        onNodeWithText(context.getString(com.flowers.app.R.string.today_water_dialog_title)).assertIsDisplayed()
         onNodeWithTag("confirm_water_button").assertIsDisplayed()
 
         // 3. Підтверджуємо реальний полив

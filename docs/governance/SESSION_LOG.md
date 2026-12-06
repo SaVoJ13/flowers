@@ -1151,3 +1151,13 @@
   - Оновлено `D63MyPlantsScreenComposeTest.kt` та `SettingsScreenComposeTest.kt`.
   - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `21/21` Compose PASS (`api28_flowers`).
 - **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 09:12 — `P0.1-PR3`: `PlantDetailScreen`, `PlantsViewModel`, `RoomLocationLocalizer` (`feat/p0-1-pr3-plant-detail-add-edit`)
+- **Гілка:** `feat/p0-1-pr3-plant-detail-add-edit` від `main` (`29e85d9`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #81` (`29e85d9`, `QA Verified`, CI `47625492280` PASS).
+  - Створено `RoomLocationLocalizer.kt`, переведено `PlantsViewModel` на `ROOM_ALL` і `R.string.plants_error_process_photo`, прибрано `"Всі"` із `PlantsListScreen`.
+  - Локалізовано `PlantDetailScreen.kt` (усі 32 рядки, усунуто `Locale("uk")`, додано `overflow = TextOverflow.Ellipsis` у кнопках).
+  - Оновлено `D63`, `D65`, `SoilCheckAndNavigationComposeTest` і `LocaleResourcesParityTest`.
+  - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `17/17` Compose PASS (`api28_flowers`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.

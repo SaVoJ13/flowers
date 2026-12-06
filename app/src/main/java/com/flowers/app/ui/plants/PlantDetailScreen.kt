@@ -137,7 +137,10 @@ fun PlantDetailScreen(
         }
     }
 
-    val dateFormat = remember { SimpleDateFormat("d MMMM yyyy, HH:mm", Locale("uk")) }
+    val activeLocale = Locale.getDefault()
+    val dateFormat = remember(activeLocale.toLanguageTag()) {
+        SimpleDateFormat("d MMMM yyyy, HH:mm", activeLocale)
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -145,7 +148,7 @@ fun PlantDetailScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = uiState.plant?.customName ?: "Картка рослини",
+                        text = uiState.plant?.customName ?: stringResource(R.string.plant_detail_title_fallback),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -155,7 +158,10 @@ fun PlantDetailScreen(
                         onClick = onNavigateBack,
                         modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.chat_navigate_back)
+                        )
                     }
                 },
                 actions = {
@@ -165,7 +171,10 @@ fun PlantDetailScreen(
                                 onClick = { onNavigateToEdit(plantId) },
                                 modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                             ) {
-                                Icon(Icons.Default.Edit, contentDescription = "Редагувати")
+                                Icon(
+                                    Icons.Default.Edit,
+                                    contentDescription = stringResource(R.string.plant_detail_edit_cd)
+                                )
                             }
                         }
                         IconButton(
@@ -174,7 +183,7 @@ fun PlantDetailScreen(
                         ) {
                             Icon(
                                 Icons.Default.Delete,
-                                contentDescription = "Видалити",
+                                contentDescription = stringResource(R.string.plant_detail_delete_cd),
                                 tint = MaterialTheme.colorScheme.error
                             )
                         }
@@ -201,7 +210,7 @@ fun PlantDetailScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Рослину не знайдено", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.plant_detail_not_found), style = MaterialTheme.typography.titleLarge)
                     Spacer(modifier = Modifier.height(16.dp))
                     FlowersPrimaryPillButton(
                         text = stringResource(R.string.plant_detail_back_to_plants),
@@ -242,7 +251,7 @@ fun PlantDetailScreen(
         AlertDialog(
             onDismissRequest = { showSoilCheckDialog = false },
             shape = RoundedCornerShape(24.dp),
-            title = { Text("Перевірка ґрунту") },
+            title = { Text(stringResource(R.string.plant_detail_soil_check_title)) },
             text = { Text(advice) },
             confirmButton = {
                 Button(
@@ -253,7 +262,7 @@ fun PlantDetailScreen(
                     shape = PillShape,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
-                    Text("Ґрунт сухий — Полити")
+                    Text(stringResource(R.string.plant_detail_soil_dry_water))
                 }
             },
             dismissButton = {
@@ -265,7 +274,7 @@ fun PlantDetailScreen(
                     shape = PillShape,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
-                    Text("Ще вологий (на 2 дні)")
+                    Text(stringResource(R.string.plant_detail_soil_still_moist_2d))
                 }
             }
         )
@@ -329,10 +338,10 @@ fun PlantDetailScreen(
         AlertDialog(
             onDismissRequest = { showWaterConfirmDialog = false },
             shape = RoundedCornerShape(24.dp),
-            title = { Text("Підтвердження поливу") },
+            title = { Text(stringResource(R.string.today_water_dialog_title)) },
             text = {
                 Text(
-                    "Ґрунт сухий і рослину «${plant.customName}» дійсно щойно полито?\n\nФіксуйте подію лише після фактичного фізичного поливу."
+                    stringResource(R.string.today_water_dialog_body, plant.customName)
                 )
             },
             confirmButton = {
@@ -344,7 +353,7 @@ fun PlantDetailScreen(
                     shape = PillShape,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
-                    Text("Так, я полив(ла)")
+                    Text(stringResource(R.string.today_water_dialog_confirm))
                 }
             },
             dismissButton = {
@@ -353,7 +362,7 @@ fun PlantDetailScreen(
                     shape = PillShape,
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
-                    Text("Скасувати")
+                    Text(stringResource(R.string.today_water_dialog_cancel))
                 }
             }
         )
@@ -363,10 +372,10 @@ fun PlantDetailScreen(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             shape = RoundedCornerShape(24.dp),
-            title = { Text("Видалити рослину?") },
+            title = { Text(stringResource(R.string.plant_detail_delete_title)) },
             text = {
                 Text(
-                    "Ви дійсно бажаєте видалити «${uiState.plant!!.customName}» та всю історію догляду? Цю дію неможливо скасувати."
+                    stringResource(R.string.plant_detail_delete_body, uiState.plant!!.customName)
                 )
             },
             confirmButton = {
@@ -379,7 +388,7 @@ fun PlantDetailScreen(
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text("Видалити")
+                    Text(stringResource(R.string.plant_detail_delete_confirm))
                 }
             },
             dismissButton = {
@@ -387,7 +396,7 @@ fun PlantDetailScreen(
                     onClick = { showDeleteDialog = false },
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
-                    Text("Скасувати")
+                    Text(stringResource(R.string.today_water_dialog_cancel))
                 }
             }
         )
@@ -424,10 +433,14 @@ fun PlantDetailContent(
 
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
-    val statusText = remember(plant.nextCheckDate, today) {
+    val diffDays = remember(plant.nextCheckDate, today) {
         val targetDate = Instant.ofEpochMilli(plant.nextCheckDate).atZone(zone).toLocalDate()
-        val diffDays = ChronoUnit.DAYS.between(today, targetDate)
-        if (diffDays <= 0L) "Перевірка ґрунту сьогодні" else "Наступна перевірка через $diffDays дн."
+        ChronoUnit.DAYS.between(today, targetDate)
+    }
+    val statusText = if (diffDays <= 0L) {
+        stringResource(R.string.plant_detail_check_today)
+    } else {
+        stringResource(R.string.plant_detail_next_check_in_days, diffDays)
     }
 
     LazyColumn(
@@ -486,8 +499,10 @@ fun PlantDetailContent(
                         else -> plant.lightLevel
                     }
                     Spacer(modifier = Modifier.height(6.dp))
+                    val localizedRoom = RoomLocationLocalizer.localizedRoomName(plant.roomLocation)
+                    val intervalText = stringResource(R.string.plant_detail_interval_every_days, plant.checkIntervalDays)
                     Text(
-                        text = "${plant.roomLocation} • $lightLabel • Кожні ${plant.checkIntervalDays} дн.",
+                        text = "$localizedRoom • $lightLabel • $intervalText",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -558,7 +573,7 @@ fun PlantDetailContent(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = "Навчальні поди виду",
+                            text = stringResource(R.string.plant_detail_pods_title),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onBackground
                         )
@@ -582,7 +597,7 @@ fun PlantDetailContent(
         // Care History Timeline
         item {
             Text(
-                text = "Історія догляду (${events.size})",
+                text = stringResource(R.string.plant_detail_history_title, events.size),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground
             )
@@ -592,7 +607,7 @@ fun PlantDetailContent(
             item {
                 FlowersSurfaceCard {
                     Text(
-                        text = "Історія ще порожня. Відмічайте перевірку ґрунту, полив або проводьте діагностику.",
+                        text = stringResource(R.string.plant_detail_history_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)
@@ -618,7 +633,12 @@ private fun DiagnosisPillButton(onClick: () -> Unit, modifier: Modifier = Modifi
     ) {
         Icon(Icons.Default.MedicalServices, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.width(6.dp))
-        Text("Діагностика", maxLines = 1, softWrap = false)
+        Text(
+            text = stringResource(R.string.plant_detail_diagnose),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -637,7 +657,8 @@ private fun AskAiPillButton(onClick: () -> Unit, modifier: Modifier = Modifier) 
         Text(
             text = stringResource(R.string.plant_detail_ask_ai),
             maxLines = 1,
-            softWrap = false
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -647,14 +668,14 @@ fun CareEventItem(
     event: CareEventEntity,
     dateFormat: SimpleDateFormat
 ) {
-    val dateString = remember(event.timestamp) { dateFormat.format(Date(event.timestamp)) }
+    val dateString = remember(event.timestamp, dateFormat) { dateFormat.format(Date(event.timestamp)) }
     val (icon, title) = when (event.eventType) {
-        "WATER" -> Icons.Default.WaterDrop to "Полив проведено"
-        "DELAY" -> Icons.Default.Schedule to "Перевірку відкладено"
-        "SKIP" -> Icons.Default.SkipNext to "Пропущено"
-        "CHECK_STATE" -> Icons.Default.MedicalServices to "Аналіз стану (симптоми)"
-        "HEALTH_CHECK" -> Icons.Default.CameraAlt to "Фото-діагностика ШІ"
-        else -> Icons.Default.Eco to "Догляд"
+        "WATER" -> Icons.Default.WaterDrop to stringResource(R.string.plant_detail_event_water)
+        "DELAY" -> Icons.Default.Schedule to stringResource(R.string.plant_detail_event_delay)
+        "SKIP" -> Icons.Default.SkipNext to stringResource(R.string.plant_detail_event_skip)
+        "CHECK_STATE" -> Icons.Default.MedicalServices to stringResource(R.string.plant_detail_event_check_state)
+        "HEALTH_CHECK" -> Icons.Default.CameraAlt to stringResource(R.string.plant_detail_event_health_check)
+        else -> Icons.Default.Eco to stringResource(R.string.plant_detail_event_other)
     }
 
     FlowersSurfaceCard {
@@ -676,7 +697,7 @@ fun CareEventItem(
                         Spacer(modifier = Modifier.height(10.dp))
                         AsyncImage(
                             model = event.photoUri,
-                            contentDescription = "Фото ураження",
+                            contentDescription = stringResource(R.string.plant_detail_event_photo_cd),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(140.dp)
@@ -688,7 +709,7 @@ fun CareEventItem(
                         Spacer(modifier = Modifier.height(10.dp))
                         AsyncImage(
                             model = resolution.file,
-                            contentDescription = "Фото ураження",
+                            contentDescription = stringResource(R.string.plant_detail_event_photo_cd),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(140.dp)
@@ -699,7 +720,7 @@ fun CareEventItem(
                     resolution is PhotoPathResolution.Missing -> {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Фото недоступне на цьому пристрої",
+                            text = stringResource(R.string.plant_detail_event_photo_missing),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

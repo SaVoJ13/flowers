@@ -204,4 +204,37 @@
     <string name="plants_search_empty_body">No se encontraron plantas para «%1$s».</string>
     <string name="plants_filter_empty_body">Prueba a restablecer el filtro o elegir otra habitación.</string>
     <string name="plants_empty_body">Añade tu primera planta — con foto o manualmente — para seguir el estado del sustrato.</string>
+    <string name="room_living_room">Salón</string>
+    <string name="room_bedroom">Dormitorio</string>
+    <string name="room_kitchen">Cocina</string>
+    <string name="room_balcony">Balcón</string>
+    <string name="room_office">Despacho</string>
+
+    <string name="plants_error_process_photo">No se pudo procesar la foto.</string>
+
+    <string name="plant_detail_title_fallback">Ficha de planta</string>
+    <string name="plant_detail_edit_cd">Editar</string>
+    <string name="plant_detail_delete_cd">Eliminar</string>
+    <string name="plant_detail_not_found">Planta no encontrada</string>
+    <string name="plant_detail_soil_check_title">Revisión del sustrato</string>
+    <string name="plant_detail_soil_dry_water">Sustrato seco — Regar</string>
+    <string name="plant_detail_soil_still_moist_2d">Aún húmedo (2 días)</string>
+    <string name="plant_detail_delete_title">¿Eliminar planta?</string>
+    <string name="plant_detail_delete_body">¿Seguro que quieres eliminar «%1$s» y todo su historial de cuidados? Esta acción no se puede deshacer.</string>
+    <string name="plant_detail_delete_confirm">Eliminar</string>
+    <string name="plant_detail_check_today">Revisar sustrato hoy</string>
+    <string name="plant_detail_next_check_in_days">Próxima revisión en %1$d d</string>
+    <string name="plant_detail_interval_every_days">Cada %1$d d</string>
+    <string name="plant_detail_pods_title">Consejos de la especie</string>
+    <string name="plant_detail_history_title">Historial de cuidados (%1$d)</string>
+    <string name="plant_detail_history_empty">El historial aún está vacío. Registra revisiones, riegos o diagnósticos.</string>
+    <string name="plant_detail_diagnose">Diagnóstico</string>
+    <string name="plant_detail_event_water">Regada</string>
+    <string name="plant_detail_event_delay">Revisión pospuesta</string>
+    <string name="plant_detail_event_skip">Omitida</string>
+    <string name="plant_detail_event_check_state">Análisis de síntomas</string>
+    <string name="plant_detail_event_health_check">Diagnóstico IA por foto</string>
+    <string name="plant_detail_event_other">Cuidado</string>
+    <string name="plant_detail_event_photo_cd">Foto del problema</string>
+    <string name="plant_detail_event_photo_missing">Foto no disponible en este dispositivo</string>
 </resources>

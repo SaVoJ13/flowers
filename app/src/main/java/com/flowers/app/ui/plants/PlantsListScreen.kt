@@ -200,7 +200,11 @@ fun PlantsListContent(
                 ) {
                     items(rooms) { room ->
                         val selected = selectedRoom == room
-                        val roomLabel = if (room == "Всі") stringResource(R.string.plants_filter_all) else room
+                        val roomLabel = if (room == PlantsViewModel.ROOM_ALL) {
+                            stringResource(R.string.plants_filter_all)
+                        } else {
+                            RoomLocationLocalizer.localizedRoomName(room)
+                        }
                         FilterChip(
                             selected = selected,
                             onClick = { onRoomSelected(room) },
@@ -216,15 +220,15 @@ fun PlantsListContent(
             }
 
             if (filteredPlants.isEmpty()) {
-                val isFiltered = selectedRoom != "Всі" || searchQuery.isNotBlank()
+                val isFiltered = selectedRoom != PlantsViewModel.ROOM_ALL || searchQuery.isNotBlank()
                 EmptyPlantsState(
                     isFiltered = isFiltered,
                     searchQuery = searchQuery,
-                    selectedRoom = selectedRoom,
+                    selectedRoom = RoomLocationLocalizer.localizedRoomName(selectedRoom),
                     onAddPlantClicked = onNavigateToAddPlant,
                     onResetFiltersClicked = {
                         searchQuery = ""
-                        onRoomSelected("Всі")
+                        onRoomSelected(PlantsViewModel.ROOM_ALL)
                     }
                 )
             } else {
@@ -356,7 +360,7 @@ fun PlantGridCard(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 StatusDotWithLabel(
-                    label = "${plant.roomLocation} • $statusText",
+                    label = "${RoomLocationLocalizer.localizedRoomName(plant.roomLocation)} • $statusText",
                     dotColor = MaterialTheme.colorScheme.primary
                 )
             }

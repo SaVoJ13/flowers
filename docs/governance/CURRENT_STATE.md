@@ -692,3 +692,9 @@
 - **Виконано (`feat/p0-1-pr2-settings-today-plants`):** перенесено всі hardcoded UI-рядки `SettingsScreen.kt` (у т.ч. оновлено `settings_privacy_body` під Flowers 2.0), `TodayScreen.kt` (у т.ч. `overflow = TextOverflow.Ellipsis` та видалення обох `Locale("uk")`), `PlantsListScreen.kt` у 5 `strings.xml` + `<plurals>` (`today_hero_due_attention`, `plants_count_label`), оновлено `D63MyPlantsScreenComposeTest` та `SettingsScreenComposeTest`.
 - **Перевірки:** `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `21/21` Compose PASS (`D62` 4/4, `D63` 3/3, `D67` 7/7, `D7LocaleSmokeComposeTest` 5/5, `SettingsScreenComposeTest` 2/2 на `api28_flowers`, `0 PLN`).
 - **Статус:** очікує незалежної QA, `Android CI` та злиття PR `P0.1-PR2` у `main`, далі — `P0.1-PR3`.
+
+### 2026-12-06 09:12 — `P0.1-PR3`: міграція `PlantDetailScreen`, `PlantsViewModel`, `RoomLocationLocalizer` (`feat/p0-1-pr3-plant-detail-add-edit`) (append-only)
+- **Факт PR #81 (`P0.1-PR2`):** злито в `main` (`29e85d9`, `QA Verified`, CI `47625492280` PASS).
+- **Виконано (`feat/p0-1-pr3-plant-detail-add-edit`):** створено `RoomLocationLocalizer.kt` (зворотно-сумісний переклад 5 стандартних кімнат без зміни Room), переведено `PlantsViewModel` на маркер `ROOM_ALL` (і прибрано `"Всі"` з `PlantsListScreen`), повністю локалізовано `PlantDetailScreen.kt` (усі 32 рядки, усунуто `Locale("uk")`, додано `overflow = TextOverflow.Ellipsis`), оновлено `D63`/`D65`/`SoilCheckAndNavigationComposeTest` і `LocaleResourcesParityTest`.
+- **Перевірки:** `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `17/17` Compose PASS (`D63` 3/3, `D65` 5/5, `D7LocaleSmokeComposeTest` 5/5, `SoilCheckAndNavigationComposeTest` 4/4 на `api28_flowers`, `0 PLN`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття PR `P0.1-PR3` у `main`, далі — `AddEditPlantScreen` + `CatalogScreen`.

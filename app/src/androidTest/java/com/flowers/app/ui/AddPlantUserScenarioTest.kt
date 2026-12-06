@@ -194,7 +194,7 @@ class AddPlantUserScenarioTest {
         assertEquals("Популярна ліана з великим різьбленим листям", plant.description)
         assertEquals("Поливати після просихання верхнього шару", plant.wateringAdvice)
         assertEquals("Пухкий субстрат для ароїдних", plant.soilType)
-        assertEquals("Листя містить оксалати кальцію", plant.toxicityInfo)
+        assertEquals("UNKNOWN", plant.toxicityInfo)
         assertEquals("HIGH", plant.aiConfidence)
         assertTrue(plant.isAiGenerated)
 

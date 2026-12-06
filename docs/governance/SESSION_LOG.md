@@ -1170,3 +1170,12 @@
   - Оновлено `D64AddEditPlantScreenComposeTest.kt`, `AddEditPlantComposeUiTest.kt` та `LocaleResourcesParityTest.kt`.
   - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `13/13` Compose PASS (`api28_flowers`).
 - **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 09:40 — `P0.1-PR5`: `PlantDiagnosisScreen`, `AiDisclaimer`, `AiReportButton` (`feat/p0-1-pr5-diagnosis-components`)
+- **Гілка:** `feat/p0-1-pr5-diagnosis-components` від `main` (`52989fe`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #83` (`52989fe`, `QA Verified`, CI `47628016146` PASS).
+  - Локалізовано `PlantDiagnosisScreen.kt` (49 літералів → 5 мов), `AiDisclaimer.kt` (`AiDisclaimerText`/`SafetyNotice` + `48.dp`), `AiReportButton.kt` (`ReportReason`, діалог скарги + `48.dp`), оновлено `CatalogScreen.kt` (`R.string.ai_privacy_hint`).
+  - Оновлено `D66DiagnosisAndChatComposeTest.kt` і `PhotoDiagnosisComposeTest.kt`.
+  - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `17/17` Compose PASS (`api28_flowers`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.

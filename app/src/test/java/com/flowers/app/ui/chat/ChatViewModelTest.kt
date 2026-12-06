@@ -1998,5 +1998,35 @@ class ChatViewModelTest {
 
         assertFalse("Callback НЕ повинен викликатися при збої збереження фото в Room", failureCallbackFired)
     }
+
+    @Test
+    fun `all chat error results update uiState errorMessage and retry clears error`() = runTest {
+        val repo = FakeChatRepository()
+        repo.setPlant(testPlant)
+        val vm = ChatViewModel(plantId = 1L, repository = repo)
+        advanceUntilIdle()
+
+        val cases = listOf(
+            PlantChatResult.Timeout("Таймаут запиту") to "Таймаут запиту",
+            PlantChatResult.InvalidResponse("Порожня відповідь") to "Порожня відповідь",
+            PlantChatResult.ServiceError("Помилка App Check") to "Помилка App Check"
+        )
+
+        for ((result, expectedMsg) in cases) {
+            repo.chatResult = result
+            vm.sendMessage("Питання")
+            advanceUntilIdle()
+            assertEquals(expectedMsg, vm.uiState.value.errorMessage)
+            val failedMsg = vm.uiState.value.messages.last()
+            assertEquals(MessageStatus.ERROR, failedMsg.status)
+
+            // Retry має очистити errorMessage та успішно доставити повідомлення
+            repo.chatResult = PlantChatResult.Success("Успішна відповідь")
+            vm.retryMessage(failedMsg.id)
+            advanceUntilIdle()
+            assertNull(vm.uiState.value.errorMessage)
+            assertEquals(MessageStatus.SENT, vm.uiState.value.messages.last().status)
+        }
+    }
 }
 

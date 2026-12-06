@@ -190,7 +190,11 @@ class GeminiPlantService(
      */
     private val chatBitmapDecoder: (File) -> Bitmap? = { file -> BitmapFactory.decodeFile(file.absolutePath) },
     /** Повертає активний код мови застосунку ("uk", "en", "de", "es", "ru") для формування ШІ-промптів. */
-    private val languageProvider: () -> String = { "uk" }
+    private val languageProvider: () -> String = { "uk" },
+    /** Безпечна preflight-перевірка App Check перед запитом до Gemini (не логує токен). */
+    private val appCheckPreflight: suspend () -> com.flowers.app.data.security.AppCheckPreflightResult = {
+        com.flowers.app.data.security.AppCheckPreflight.check()
+    }
 ) {
     private val gson = Gson()
     private val plantChatMutexes = java.util.concurrent.ConcurrentHashMap<Long, kotlinx.coroutines.sync.Mutex>()
@@ -804,6 +808,8 @@ class GeminiPlantService(
             val imageHeight = runCatching { bitmapForRequest?.height ?: 0 }.getOrDefault(0)
                 .let { if (it > 0) it else if (imageFile != null) PlantChatTokenEstimator.DEFAULT_PHOTO_DIMENSION_PX else 0 }
 
+            appCheckPreflight()
+
             val rawGenResponse = kotlinx.coroutines.withTimeout(20_000L) {
                 val multimodalGenerator = generateChatMultimodal
                 when {
@@ -886,6 +892,12 @@ class GeminiPlantService(
     }
 
     private fun mapChatError(e: Throwable): PlantChatResult {
+        runCatching {
+            android.util.Log.w(
+                "GeminiPlantService",
+                "Chat AI failed [${com.flowers.app.BuildConfig.BUILD_TYPE}/${com.flowers.app.BuildConfig.VERSION_NAME}]: ${AiErrorMapper.sanitizeDiagnostics(e)}"
+            )
+        }
         val errorMsg = AiErrorMapper.map(e)
         return when (errorMsg) {
             AiErrorMapper.MSG_TIMEOUT -> PlantChatResult.Timeout(errorMsg)

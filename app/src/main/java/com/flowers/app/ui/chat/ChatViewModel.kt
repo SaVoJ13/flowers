@@ -771,11 +771,13 @@ class ChatViewModel(
                     // Атомарна транзакція Room: USER -> SENT + вставка MODEL
                     repository.saveAssistantResponse(userMessageId, modelMessage)
                 } else {
+                    val emptyMsg = "Отримано порожню відповідь від ШІ-сервісу."
                     repository.updateChatMessageStatus(
                         userMessageId,
                         MessageStatus.ERROR,
-                        "Отримано порожню відповідь від ШІ-сервісу."
+                        emptyMsg
                     )
+                    _uiState.update { it.copy(errorMessage = emptyMsg) }
                 }
             }
             is PlantChatResult.Offline -> {
@@ -788,12 +790,15 @@ class ChatViewModel(
             }
             is PlantChatResult.Timeout -> {
                 repository.updateChatMessageStatus(userMessageId, MessageStatus.ERROR, result.message)
+                _uiState.update { it.copy(errorMessage = result.message) }
             }
             is PlantChatResult.InvalidResponse -> {
                 repository.updateChatMessageStatus(userMessageId, MessageStatus.ERROR, result.message)
+                _uiState.update { it.copy(errorMessage = result.message) }
             }
             is PlantChatResult.ServiceError -> {
                 repository.updateChatMessageStatus(userMessageId, MessageStatus.ERROR, result.message)
+                _uiState.update { it.copy(errorMessage = result.message) }
             }
         }
     }

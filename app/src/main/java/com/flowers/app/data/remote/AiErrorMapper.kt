@@ -54,6 +54,32 @@ object AiErrorMapper {
         }
     }
 
+    fun classifyCategory(e: Throwable): String {
+        val chain = flatten(e)
+        return when {
+            chain.any { isTimeout(it) } -> "TIMEOUT"
+            chain.any { isNetwork(it) } -> "NETWORK"
+            chain.any { hasAppCheckSignal(it) } -> "APP_CHECK_OR_ACCESS"
+            chain.any { hasQuotaSignal(it) } -> "RATE_LIMIT"
+            chain.any { hasServerSignal(it) } -> "SERVER"
+            else -> "UNKNOWN"
+        }
+    }
+
+    /**
+     * Формує санітизований діагностичний рядок по ланцюжку винятків (назви класів і HTTP-коди 4xx/5xx)
+     * без сирого тексту відповіді, токенів, промптів або персональних даних.
+     */
+    fun sanitizeDiagnostics(e: Throwable): String {
+        val chain = flatten(e)
+        val parts = chain.take(6).map { t ->
+            val cls = t.javaClass.simpleName.ifBlank { t.javaClass.name.substringAfterLast('.') }
+            val codeMatch = HTTP_CODE_REGEX.find(t.message.orEmpty())
+            if (codeMatch != null) "$cls[${codeMatch.value}]" else cls
+        }
+        return "cat=${classifyCategory(e)} chain=${parts.joinToString("->")}"
+    }
+
     fun localize(context: Context, message: String): String {
         val resId = when (message) {
             MSG_NO_INTERNET -> R.string.ai_err_no_internet
@@ -139,4 +165,5 @@ object AiErrorMapper {
 
     private val STATUS_403 = Regex("""(?<![\d.])403(?![\d.])""")
     private val STATUS_429 = Regex("""(?<![\d.])429(?![\d.])""")
+    private val HTTP_CODE_REGEX = Regex("""(?<![\d.])[45]\d{2}(?![\d.])""")
 }

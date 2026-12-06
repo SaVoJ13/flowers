@@ -141,7 +141,10 @@ class SoilCheckAndNavigationComposeTest {
 
         onNodeWithText(context.getString(com.flowers.app.R.string.today_section_due, 1)).assertIsDisplayed()
         onNodeWithText("Монстера тестова").assertIsDisplayed()
-        onNodeWithText("Перевірте верхні 2–3 см ґрунту", substring = true).assertIsDisplayed()
+        val expectedAdvice = com.flowers.app.ui.settings.AppLanguageManager
+            .wrapContextWithSavedLocale(context)
+            .getString(com.flowers.app.R.string.soil_advice_aroid)
+        onNodeWithText(expectedAdvice, substring = true).assertIsDisplayed()
         onNodeWithTag("water_button_$insertedId").assertExists()
         onNodeWithTag("snooze_button_$insertedId").assertExists()
     }

@@ -368,4 +368,39 @@
     <string name="diagnosis_safe_first_aid">Safe first-aid plan:</string>
     <string name="diagnosis_recheck_title">Follow-up check:</string>
     <string name="diagnosis_save_to_history">Save result to history</string>
+    <string name="soil_advice_succulent">Let the soil dry out completely between checks. Avoid standing water in the saucer.</string>
+    <string name="soil_advice_ficus">Check soil 3–5 cm deep: water your ficus when the top layer is dry while deeper soil is still slightly moist. Avoid both waterlogging and severe drought.</string>
+    <string name="soil_advice_aroid">Check the top 2–3 cm of soil: water only when the upper layer has dried.</string>
+    <string name="soil_advice_moisture">Keep the soil evenly moist without waterlogging. Do not let it dry out completely.</string>
+    <string name="soil_advice_fallback">Species is not confirmed, so check soil moisture manually (with a finger or wooden skewer) and water only when needed.</string>
+    <string name="soil_advice_light_direct">In direct sunlight, soil dries out faster.</string>
+    <string name="soil_advice_light_shade">In shade, moisture stays longer — check deeper.</string>
+    <string name="soil_advice_season_winter">(In winter, reduce watering due to slower growth).</string>
+    <string name="soil_advice_season_summer">(In summer heat, soil dries faster).</string>
+    <string name="soil_advice_season_spring">(In spring, active growth begins).</string>
+    <string name="soil_advice_season_autumn">(In autumn, gradually reduce check frequency).</string>
+
+    <string name="ai_err_no_internet">No internet connection. Check Wi-Fi or mobile data and try again.</string>
+    <string name="ai_err_timeout">AI request is taking too long. Check your internet connection and try again.</string>
+    <string name="ai_err_app_check">Device verification error (App Check). Access is temporarily restricted.</string>
+    <string name="ai_err_rate_limit">Free AI generation limit reached. Try again later today or tomorrow. All other features work normally.</string>
+    <string name="ai_err_server">AI service is temporarily unavailable. Please try again later.</string>
+    <string name="ai_err_unknown">Failed to generate care card. Check the plant name and internet connection and try again.</string>
+
+    <string name="chat_err_empty_response">Received an empty or invalid response from the AI service.</string>
+    <string name="chat_err_photo_missing">Attached photo file was not found on this device. Please take a new photo.</string>
+    <string name="chat_err_photo_corrupt">Could not read or decode the photo. Please choose another image.</string>
+    <string name="chat_err_photo_oom">Not enough memory to process this photo.</string>
+
+    <string name="backup_err_open_write">Could not open file to write backup</string>
+    <string name="backup_err_create">Failed to create backup</string>
+    <string name="backup_err_unexpected_create">Error while creating backup</string>
+    <string name="backup_err_restore">Error while restoring backup</string>
+    <string name="backup_err_unexpected_restore">Unexpected error during restore</string>
+    <string name="backup_err_open_read">Could not open selected file</string>
+    <string name="backup_err_verify">Failed to verify backup</string>
+    <string name="backup_err_read">Error reading backup</string>
+    <string name="recovery_checking">Checking previous data restore</string>
+    <string name="recovery_critical_db">Critical database recovery error</string>
+    <string name="recovery_incomplete_blocked">Restore incomplete: data edits are temporarily blocked</string>
 </resources>

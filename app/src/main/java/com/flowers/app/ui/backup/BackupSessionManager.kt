@@ -99,7 +99,8 @@ class BackupSessionManager(
     val uriGateway: BackupUriGateway,
     private val applicationScope: CoroutineScope,
     private val coordinatorProvider: () -> BackupRestoreCoordinator,
-    private val startupRecoveryCoordinator: StartupRecoveryCoordinator
+    private val startupRecoveryCoordinator: StartupRecoveryCoordinator,
+    private val stringProvider: ((Int) -> String)? = null
 ) {
     constructor(
         context: Context,
@@ -110,8 +111,14 @@ class BackupSessionManager(
         uriGateway = AndroidBackupUriGateway(context.applicationContext),
         applicationScope = applicationScope,
         coordinatorProvider = coordinatorProvider,
-        startupRecoveryCoordinator = startupRecoveryCoordinator
+        startupRecoveryCoordinator = startupRecoveryCoordinator,
+        stringProvider = { resId ->
+            com.flowers.app.ui.settings.AppLanguageManager.wrapContextWithSavedLocale(context).getString(resId)
+        }
     )
+
+    private fun resolveString(resId: Int, fallback: String): String =
+        stringProvider?.invoke(resId) ?: fallback
     private val _operationState = MutableStateFlow<BackupOperationState>(BackupOperationState.Idle)
     val operationState: StateFlow<BackupOperationState> = _operationState.asStateFlow()
 
@@ -136,7 +143,12 @@ class BackupSessionManager(
             var exportSucceeded = false
             try {
                 val out = uriGateway.openOutputStream(destinationUri)
-                    ?: throw IllegalStateException("Не вдалося відкрити файл для запису резервної копії")
+                    ?: throw IllegalStateException(
+                        resolveString(
+                            com.flowers.app.R.string.backup_err_open_write,
+                            "Не вдалося відкрити файл для запису резервної копії"
+                        )
+                    )
 
                 val result = out.use { stream ->
                     coordinatorProvider().exportBackup(
@@ -167,7 +179,10 @@ class BackupSessionManager(
                             uriGateway.deleteDocument(destinationUri)
                         }
                         _operationState.value = BackupOperationState.Error(
-                            error.message ?: "Не вдалося створити резервну копію"
+                            error.message ?: resolveString(
+                                com.flowers.app.R.string.backup_err_create,
+                                "Не вдалося створити резервну копію"
+                            )
                         )
                     }
                 )
@@ -178,7 +193,10 @@ class BackupSessionManager(
                     uriGateway.deleteDocument(destinationUri)
                 }
                 _operationState.value = BackupOperationState.Error(
-                    t.message ?: "Помилка під час створення резервної копії"
+                    t.message ?: resolveString(
+                        com.flowers.app.R.string.backup_err_unexpected_create,
+                        "Помилка під час створення резервної копії"
+                    )
                 )
             } finally {
                 password?.fill('\u0000')
@@ -231,7 +249,10 @@ class BackupSessionManager(
                             BackupOperationState.Idle
                         } else {
                             BackupOperationState.Error(
-                                error.message ?: "Помилка під час відновлення резервної копії"
+                                error.message ?: resolveString(
+                                    com.flowers.app.R.string.backup_err_restore,
+                                    "Помилка під час відновлення резервної копії"
+                                )
                             )
                         }
                     }
@@ -246,7 +267,10 @@ class BackupSessionManager(
                     BackupOperationState.Idle
                 } else {
                     BackupOperationState.Error(
-                        t.message ?: "Несподівана помилка під час відновлення"
+                        t.message ?: resolveString(
+                            com.flowers.app.R.string.backup_err_unexpected_restore,
+                            "Несподівана помилка під час відновлення"
+                        )
                     )
                 }
             }

@@ -411,9 +411,10 @@ fun DuePlantCard(
     onCardClicked: () -> Unit
 ) {
     var showMenu by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
 
-    val adaptiveAdvice = remember(plant) {
-        SoilCheckAdvisor.getSoilCheckAdvice(plant)
+    val adaptiveAdvice = remember(plant, context) {
+        SoilCheckAdvisor.getSoilCheckAdvice(context, plant)
     }
 
     FlowersSurfaceCard(
@@ -481,7 +482,7 @@ fun DuePlantCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     val speciesOrRoom = buildString {
-                        append(plant.roomLocation)
+                        append(com.flowers.app.ui.plants.RoomLocationLocalizer.displayName(context, plant.roomLocation))
                         val species = plant.speciesName ?: plant.botanicalName
                         if (!species.isNullOrBlank()) {
                             append(" • ")
@@ -743,8 +744,9 @@ fun UpcomingPlantCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                val upcomingContext = androidx.compose.ui.platform.LocalContext.current
                 Text(
-                    text = plant.roomLocation,
+                    text = com.flowers.app.ui.plants.RoomLocationLocalizer.displayName(upcomingContext, plant.roomLocation),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

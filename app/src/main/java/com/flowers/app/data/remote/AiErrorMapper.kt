@@ -1,5 +1,8 @@
 package com.flowers.app.data.remote
 
+import android.content.Context
+import com.flowers.app.R
+import com.flowers.app.ui.settings.AppLanguageManager
 import com.google.firebase.ai.type.APINotConfiguredException
 import com.google.firebase.ai.type.InvalidAPIKeyException
 import com.google.firebase.ai.type.PermissionMissingException
@@ -49,6 +52,26 @@ object AiErrorMapper {
             chain.any { hasServerSignal(it) } -> MSG_SERVER
             else -> MSG_UNKNOWN
         }
+    }
+
+    fun localize(context: Context, message: String): String {
+        val resId = when (message) {
+            MSG_NO_INTERNET -> R.string.ai_err_no_internet
+            MSG_TIMEOUT -> R.string.ai_err_timeout
+            MSG_APP_CHECK -> R.string.ai_err_app_check
+            MSG_RATE_LIMIT -> R.string.ai_err_rate_limit
+            MSG_SERVER -> R.string.ai_err_server
+            MSG_UNKNOWN -> R.string.ai_err_unknown
+            GeminiPlantService.MSG_CHAT_PHOTO_MISSING -> R.string.chat_err_photo_missing
+            GeminiPlantService.MSG_CHAT_PHOTO_CORRUPT -> R.string.chat_err_photo_corrupt
+            GeminiPlantService.MSG_CHAT_PHOTO_OOM -> R.string.chat_err_photo_oom
+            "Отримано порожню або некоректну відповідь від ШІ-сервісу.",
+            "Отримано порожню відповідь від ШІ-сервісу.",
+            "Отримано порожню відповідь від сервісу діагностики." -> R.string.chat_err_empty_response
+            "Не вдалося отримати відповідь від помічника. Перевірте підключення до інтернету та спробуйте ще раз." -> R.string.ai_err_no_internet
+            else -> return message
+        }
+        return AppLanguageManager.wrapContextWithSavedLocale(context).getString(resId)
     }
 
     /** Усі винятки ланцюжка (cause і suppressed), у ширину, без циклів, з обмеженням глибини. */

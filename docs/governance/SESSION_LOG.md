@@ -1179,3 +1179,13 @@
   - Оновлено `D66DiagnosisAndChatComposeTest.kt` і `PhotoDiagnosisComposeTest.kt`.
   - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `17/17` Compose PASS (`api28_flowers`).
 - **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 10:28 — `P0.1-PR6`: локалізація `AiPrompt`, `SoilCheckAdvisor`, `AiErrorMapper`, `Backup`, `NavHost` (`feat/p0-1-pr6-viewmodel-ai-domain`)
+- **Гілка:** `feat/p0-1-pr6-viewmodel-ai-domain` від `main` (`4636339`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #84` (`4636339`, `QA Verified`, CI `47628941705` PASS).
+  - Додано 35 5-мовних ключів (`soil_advice_*`, `ai_err_*`, `chat_err_*`, `backup_err_*`, `recovery_*`) у всі 5 `strings.xml`.
+  - `AiPrompt.kt`, `GeminiPlantService.kt`, `FlowersRepositoryImpl.kt`, `FlowersNavHost.kt` переведено на активну мову `AppLanguageManager.getActiveLanguageTag(context)`.
+  - Локалізовано `SoilCheckAdvisor.kt` + `TodayScreen.kt` (`RoomLocationLocalizer` для кімнат) + `PlantDetailScreen.kt`, `AiErrorMapper.kt` (`localize(context, msg)`) у `PlantChatScreen.kt`/`PlantDiagnosisScreen.kt`/`AddEditPlantScreen.kt`, `diagnosis_disclaimer_fallback` у `PlantDiagnosisScreen.kt`, а також `BackupSessionManager.kt`, `BackupViewModel.kt`, `StartupRecoveryCoordinator.kt`, `FlowersApplication.kt`.
+  - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `SoilCheckAndNavigationComposeTest` (`4/4` PASS), `D7LocaleSmokeComposeTest` (`6/6` PASS із `320dp` + `fontScale 2.0`), перевірено `process restart` (`am force-stop`), скріншоти 5 мов на `api28_flowers` та `install -r` на `RZCX326349A`.
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.

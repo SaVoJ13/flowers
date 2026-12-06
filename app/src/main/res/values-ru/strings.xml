@@ -374,4 +374,39 @@
     <string name="diagnosis_safe_first_aid">Безопасный план первой помощи:</string>
     <string name="diagnosis_recheck_title">Повторный осмотр:</string>
     <string name="diagnosis_save_to_history">Сохранить результат в историю</string>
+    <string name="soil_advice_succulent">Грунт должен полностью просохнуть между проверками. Избегайте застоя воды в поддоне.</string>
+    <string name="soil_advice_ficus">Проверьте грунт на глубину 3–5 см: поливайте фикус, когда верхний слой подсох, а глубже ещё слегка влажно. Не допускайте ни застоя воды, ни пересыхания.</string>
+    <string name="soil_advice_aroid">Проверьте верхние 2–3 см грунта: поливайте только тогда, когда верхний слой подсох.</string>
+    <string name="soil_advice_moisture">Грунт должен оставаться умеренно влажным без застоя воды. Не допускайте пересыхания.</string>
+    <string name="soil_advice_fallback">Вид определён не точно, поэтому проверьте влажность грунта вручную (пальцем или деревянной шпажкой) и поливайте только при необходимости.</string>
+    <string name="soil_advice_light_direct">На прямом солнце грунт испаряет влагу быстрее.</string>
+    <string name="soil_advice_light_shade">В тени влага удерживается дольше — проверяйте глубже.</string>
+    <string name="soil_advice_season_winter">(Зимой полив сокращают из-за замедления роста).</string>
+    <string name="soil_advice_season_summer">(В летнюю жару грунт просыхает быстрее).</string>
+    <string name="soil_advice_season_spring">(Весной растение начинает активный рост).</string>
+    <string name="soil_advice_season_autumn">(Осенью постепенно уменьшайте частоту проверок).</string>
+
+    <string name="ai_err_no_internet">Нет подключения к интернету. Проверьте Wi-Fi или мобильные данные и попробуйте снова.</string>
+    <string name="ai_err_timeout">Запрос к ИИ занимает слишком много времени. Проверьте подключение и попробуйте снова.</string>
+    <string name="ai_err_app_check">Ошибка проверки устройства (App Check). Доступ временно ограничен.</string>
+    <string name="ai_err_rate_limit">Бесплатный лимит ИИ-генерации сейчас исчерпан. Попробуйте позже сегодня или завтра. Остальные функции работают.</string>
+    <string name="ai_err_server">Сервис ИИ временно недоступен. Пожалуйста, попробуйте позже.</string>
+    <string name="ai_err_unknown">Не удалось создать карточку ухода. Проверьте название растения и подключение к интернету.</string>
+
+    <string name="chat_err_empty_response">Получен пустой или некорректный ответ от сервиса ИИ.</string>
+    <string name="chat_err_photo_missing">Прикреплённый файл фото не найден на устройстве. Пожалуйста, сделайте новое фото.</string>
+    <string name="chat_err_photo_corrupt">Не удалось прочитать или декодировать фотографию. Выберите другое фото.</string>
+    <string name="chat_err_photo_oom">Недостаточно оперативной памяти для обработки фотографии.</string>
+
+    <string name="backup_err_open_write">Не удалось открыть файл для записи резервной копии</string>
+    <string name="backup_err_create">Не удалось создать резервную копию</string>
+    <string name="backup_err_unexpected_create">Ошибка при создании резервной копии</string>
+    <string name="backup_err_restore">Ошибка при восстановлении резервной копии</string>
+    <string name="backup_err_unexpected_restore">Неожиданная ошибка при восстановлении</string>
+    <string name="backup_err_open_read">Не удалось открыть выбранный файл</string>
+    <string name="backup_err_verify">Не удалось проверить резервную копию</string>
+    <string name="backup_err_read">Ошибка чтения резервной копии</string>
+    <string name="recovery_checking">Идёт проверка предыдущего восстановления данных</string>
+    <string name="recovery_critical_db">Критическая ошибка восстановления базы данных</string>
+    <string name="recovery_incomplete_blocked">Восстановление не завершено: изменение данных временно заблокировано</string>
 </resources>

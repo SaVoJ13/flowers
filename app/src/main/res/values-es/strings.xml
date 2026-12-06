@@ -368,4 +368,39 @@
     <string name="diagnosis_safe_first_aid">Plan seguro de primeros auxilios:</string>
     <string name="diagnosis_recheck_title">Revisión de seguimiento:</string>
     <string name="diagnosis_save_to_history">Guardar resultado en el historial</string>
+    <string name="soil_advice_succulent">Deja que el sustrato se seque por completo entre revisiones. Evita el agua estancada en el plato.</string>
+    <string name="soil_advice_ficus">Revisa el sustrato a 3–5 cm: riega el ficus cuando la capa superior esté seca pero abajo siga algo húmedo. Evita encharcamientos y sequía extrema.</string>
+    <string name="soil_advice_aroid">Revisa los 2–3 cm superiores: riega solo cuando la capa superior se haya secado.</string>
+    <string name="soil_advice_moisture">Mantén el sustrato moderadamente húmedo sin encharcar. No dejes que se seque por completo.</string>
+    <string name="soil_advice_fallback">Especie no confirmada; comprueba la humedad manualmente (con el dedo o un palillo) y riega solo si hace falta.</string>
+    <string name="soil_advice_light_direct">Con sol directo, el sustrato se seca más rápido.</string>
+    <string name="soil_advice_light_shade">En sombra, la humedad dura más — revisa más profundo.</string>
+    <string name="soil_advice_season_winter">(En invierno reduce el riego por menor crecimiento).</string>
+    <string name="soil_advice_season_summer">(Con el calor de verano el sustrato se seca antes).</string>
+    <string name="soil_advice_season_spring">(En primavera comienza el crecimiento activo).</string>
+    <string name="soil_advice_season_autumn">(En otoño reduce gradualmente la frecuencia de revisión).</string>
+
+    <string name="ai_err_no_internet">Sin conexión a internet. Comprueba el Wi-Fi o los datos móviles e inténtalo de nuevo.</string>
+    <string name="ai_err_timeout">La solicitud a la IA tarda demasiado. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="ai_err_app_check">Error de verificación del dispositivo (App Check). Acceso restringido temporalmente.</string>
+    <string name="ai_err_rate_limit">Se alcanzó el límite gratuito de IA. Inténtalo más tarde hoy o mañana. El resto de funciones sigue activo.</string>
+    <string name="ai_err_server">El servicio de IA no está disponible temporalmente. Inténtalo más tarde.</string>
+    <string name="ai_err_unknown">No se pudo generar la ficha. Comprueba el nombre de la planta y la conexión.</string>
+
+    <string name="chat_err_empty_response">Se recibió una respuesta vacía o no válida del servicio de IA.</string>
+    <string name="chat_err_photo_missing">No se encontró el archivo de foto adjunto en el dispositivo. Toma una foto nueva.</string>
+    <string name="chat_err_photo_corrupt">No se pudo leer o decodificar la foto. Elige otra imagen.</string>
+    <string name="chat_err_photo_oom">No hay suficiente memoria para procesar la foto.</string>
+
+    <string name="backup_err_open_write">No se pudo abrir el archivo para escribir la copia</string>
+    <string name="backup_err_create">No se pudo crear la copia de seguridad</string>
+    <string name="backup_err_unexpected_create">Error al crear la copia de seguridad</string>
+    <string name="backup_err_restore">Error al restaurar la copia de seguridad</string>
+    <string name="backup_err_unexpected_restore">Error inesperado durante la restauración</string>
+    <string name="backup_err_open_read">No se pudo abrir el archivo seleccionado</string>
+    <string name="backup_err_verify">No se pudo verificar la copia de seguridad</string>
+    <string name="backup_err_read">Error al leer la copia de seguridad</string>
+    <string name="recovery_checking">Comprobando restauración de datos anterior</string>
+    <string name="recovery_critical_db">Error crítico al recuperar la base de datos</string>
+    <string name="recovery_incomplete_blocked">Restauración incompleta: edición bloqueada temporalmente</string>
 </resources>

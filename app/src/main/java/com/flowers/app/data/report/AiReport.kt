@@ -35,6 +35,8 @@ data class AiReport(
 
     companion object {
         const val FEATURE_PLANT_CARD = "plant_card"
+        const val FEATURE_PLANT_CHAT = "plant_chat"
+        const val FEATURE_PHOTO_DIAGNOSIS = "photo_diagnosis"
         const val MAX_PLANT_QUERY = 100
         const val MAX_RESPONSE = 4000
         const val MAX_COMMENT = 500
@@ -52,7 +54,40 @@ data class AiReport(
             responseText = cardText(plant, pods).take(MAX_RESPONSE),
             reason = reason,
             comment = comment.trim().take(MAX_COMMENT),
-            appVersion = appVersion.take(MAX_APP_VERSION).ifEmpty { "?" }
+            appVersion = appVersion.take(MAX_APP_VERSION).ifEmpty { "?" },
+            feature = FEATURE_PLANT_CARD
+        )
+
+        /** Збирає скаргу на репліку ШІ у персональному чаті. */
+        fun forChatMessage(
+            plantName: String,
+            responseText: String,
+            reason: ReportReason,
+            comment: String,
+            appVersion: String
+        ) = AiReport(
+            plantQuery = plantName.trim().take(MAX_PLANT_QUERY).ifEmpty { "?" },
+            responseText = responseText.trim().take(MAX_RESPONSE).ifEmpty { "?" },
+            reason = reason,
+            comment = comment.trim().take(MAX_COMMENT),
+            appVersion = appVersion.take(MAX_APP_VERSION).ifEmpty { "?" },
+            feature = FEATURE_PLANT_CHAT
+        )
+
+        /** Збирає скаргу на результат фото-діагностики ШІ. */
+        fun forDiagnosis(
+            plantName: String,
+            diagnosisSummary: String,
+            reason: ReportReason,
+            comment: String,
+            appVersion: String
+        ) = AiReport(
+            plantQuery = plantName.trim().take(MAX_PLANT_QUERY).ifEmpty { "?" },
+            responseText = diagnosisSummary.trim().take(MAX_RESPONSE).ifEmpty { "?" },
+            reason = reason,
+            comment = comment.trim().take(MAX_COMMENT),
+            appVersion = appVersion.take(MAX_APP_VERSION).ifEmpty { "?" },
+            feature = FEATURE_PHOTO_DIAGNOSIS
         )
 
         internal fun cardText(plant: CatalogPlantEntity, pods: List<CarePodEntity>): String = buildString {

@@ -748,6 +748,7 @@ fun PlantChatContent(
                         ) { item ->
                             ChatMessageBubble(
                                 item = item,
+                                plantName = uiState.plant?.customName ?: "",
                                 onPhotoClick = onPhotoClick,
                                 onRetryMessage = onRetryMessage
                             )
@@ -771,6 +772,7 @@ fun PlantChatContent(
 @Composable
 fun ChatMessageBubble(
     item: ChatMessageUiItem,
+    plantName: String = "",
     onPhotoClick: (Any) -> Unit,
     onRetryMessage: (Long) -> Unit,
     modifier: Modifier = Modifier
@@ -917,6 +919,16 @@ fun ChatMessageBubble(
                     }
                 }
             }
+        }
+
+        // Кнопка скарги на відповідь ШІ (P0-3)
+        if (!isUser && item.message.status == MessageStatus.SENT && item.message.content.isNotBlank()) {
+            com.flowers.app.ui.components.AiReportButton(
+                feature = com.flowers.app.data.report.AiReport.FEATURE_PLANT_CHAT,
+                plantQuery = plantName,
+                responseText = item.message.content,
+                modifier = Modifier.testTag("btn_report_chat_${item.message.id}")
+            )
         }
 
         // Блок помилки та кнопка Retry для невдалих повідомлень

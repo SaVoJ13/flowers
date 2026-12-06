@@ -1220,3 +1220,12 @@
   - Пройдено `464/464` JVM PASS, `bundleRelease` PASS (8 012 036 Б), `assembleRelease` PASS (4 104 852 Б), `lintVitalRelease` PASS, smoke-запуск `app-release.apk` на `api28_flowers` (`0` `AndroidRuntime:E`).
 - **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
   - **Доповнення `P0-4` (append-only):** додано `-keep class com.flowers.app.data.model.** { *; }` та `-keep class com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory { *; }`; перезібрано `bundleRelease` (8 027 431 Б) і `assembleRelease` (4 121 236 Б), перевірено `mapping.txt` і smoke-запуск `app-release.apk` на `api28_flowers` (`0` `AndroidRuntime:E`).
+
+### Сесія 2026-12-06 11:40 — `OWNER ACCEPTED — D8 RELEASE CANDIDATE` та план закритого пілоту (`docs/d8-closed-pilot-plan`)
+- **Гілка:** `docs/d8-closed-pilot-plan` від `main` (`d082724`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #88` (`d082724`, `QA Verified`, CI `47638054838` PASS) та закриття всіх 4 P0 (`P0.1`–`P0-4`).
+  - Зафіксовано live-перевірку `firestore.rules` у `flowers-e7b27` (`8/8` PASS) і видалення 3 тестових документів (`lm7Pe86m7r0AkZQKwinm`, `JFycT5kTMolFxx2W0UsP`, `sBDYA54kK0B2klq2ZL5f`) через Firebase CLI.
+  - Зафіксовано `versionCode = 1`, `versionName = 1.0.0`, `app-release.aab` SHA-256 `939CC2DEC179F1147F0A9762F513F36A1BB1F9F5E3A03D8A17A81D6E82C31A2E`.
+  - Створено `docs/release/D8_CLOSED_PILOT_PLAN.md` (Internal smoke → Closed Testing, заборона Production track, rollback-план, метрики пілоту, план P1 Release Readiness).
+- **Статус:** `OWNER ACCEPTED — D8 RELEASE CANDIDATE`; `0 PLN`.

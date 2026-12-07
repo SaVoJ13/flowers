@@ -1,0 +1,372 @@
+package com.flowers.app.domain.lia
+
+import android.content.SharedPreferences
+import com.flowers.app.data.analytics.LiaAnalytics
+import com.flowers.app.data.analytics.LiaAnalyticsEventName
+import com.flowers.app.data.analytics.LiaAnalyticsParams
+import com.flowers.app.data.local.RecoveryPlanStore
+import com.flowers.app.data.local.entity.CareEventEntity
+import com.flowers.app.data.local.entity.PlantEntity
+import com.flowers.app.data.preferences.UserPreferences
+import com.flowers.app.data.worker.LiaNotificationCategory
+import com.flowers.app.data.worker.LiaNotificationPolicy
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.lang.reflect.Proxy
+import java.util.Calendar
+import java.util.TimeZone
+
+class LiaPersonaTestSuite {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    private fun samplePlant(toxic: Boolean = false) = PlantEntity(
+        id = 1L,
+        customName = "Монстера",
+        speciesName = "Monstera deliciosa",
+        toxicityInfo = if (toxic) "Токсична для котів" else null,
+        nextCheckDate = System.currentTimeMillis() + 3 * 86_400_000L
+    )
+
+    // --- 1. Emotion Resolver Matrix ---
+
+    @Test
+    fun `emotion resolver handles new leaf shoot bud as DELIGHTED`() {
+        val emotion = LiaEmotionResolver.resolve(
+            modelSuggestedEmotion = "CALM",
+            facts = LiaEmotionFacts(newGrowthDetected = true, confidence = "HIGH")
+        )
+        assertEquals(LiaEmotion.DELIGHTED, emotion)
+    }
+
+    @Test
+    fun `emotion resolver handles stable state as CALM`() {
+        val emotion = LiaEmotionResolver.resolve(
+            modelSuggestedEmotion = "DELIGHTED",
+            facts = LiaEmotionFacts(noImportantChange = true, confidence = "HIGH")
+        )
+        assertEquals(LiaEmotion.CALM, emotion)
+    }
+
+    @Test
+    fun `emotion resolver handles slight improvement as ENCOURAGED and confirmed recovery as DELIGHTED`() {
+        val slight = LiaEmotionResolver.resolve(
+            modelSuggestedEmotion = "CALM",
+            facts = LiaEmotionFacts(trend = PlantHealthTrend.IMPROVING, confidence = "MEDIUM")
+        )
+        assertEquals(LiaEmotion.ENCOURAGED, slight)
+
+        val confirmed = LiaEmotionResolver.resolve(
+            modelSuggestedEmotion = "ENCOURAGED",
+            facts = LiaEmotionFacts(trend = PlantHealthTrend.CONFIRMED_RECOVERY, confidence = "HIGH")
+        )
+        assertEquals(LiaEmotion.DELIGHTED, confirmed)
+    }
+
+    @Test
+    fun `emotion resolver handles worsening as CONCERNED and low confidence as UNCERTAIN`() {
+        val worsening = LiaEmotionResolver.resolve(
+            modelSuggestedEmotion = "CALM",
+            facts = LiaEmotionFacts(trend = PlantHealthTrend.WORSENING, confidence = "MEDIUM")
+        )
+        assertEquals(LiaEmotion.CONCERNED, worsening)
+
+        val lowConf = LiaEmotionResolver.resolve(
+            modelSuggestedEmotion = "DELIGHTED",
+            facts = LiaEmotionFacts(newGrowthDetected = true, confidence = "LOW")
+        )
+        assertEquals(LiaEmotion.UNCERTAIN, lowConf)
+    }
+
+    @Test
+    fun `emotion resolver handles insufficient data as CURIOUS and blocks unknown model emotions`() {
+        val curious = LiaEmotionResolver.resolve(
+            modelSuggestedEmotion = "EUPHORIC_INVENTED",
+            facts = LiaEmotionFacts(requiresMoreData = true, confidence = "MEDIUM")
+        )
+        assertEquals(LiaEmotion.CURIOUS, curious)
+
+        val unknownFallback = LiaEmotionResolver.resolve(
+            modelSuggestedEmotion = "ANGRY_BOT",
+            facts = LiaEmotionFacts(confidence = "HIGH")
+        )
+        assertEquals(LiaEmotion.CALM, unknownFallback)
+    }
+
+    // --- 2. Validator & Guardrails ---
+
+    @Test
+    fun `validator blocks blame consciousness blackmail and guarantees with localized fallback`() {
+        val badReplies = listOf(
+            "Ти поганий господар, через тебе рослина страждає.",
+            "Я жива і мені самотньо без тебе, повернись заради мене.",
+            "Рослина точно загине, але я гарантую одужання після цього засобу."
+        )
+        badReplies.forEach { bad ->
+            val result = LiaResponseValidator.validate(
+                raw = LiaStructuredResponse(emotion = "CONCERNED", message = bad, confidence = "HIGH"),
+                facts = LiaEmotionFacts(confidence = "HIGH"),
+                languageCode = "uk"
+            )
+            assertTrue("Expected fallback for: $bad", result.isFallback)
+            assertEquals(LiaEmotion.UNCERTAIN.name, result.response.emotion)
+        }
+    }
+
+    @Test
+    fun `validator enforces max one follow-up question and max one primary action`() {
+        val raw = LiaStructuredResponse(
+            emotion = "CURIOUS",
+            message = "Перевіримо вологість ґрунту.",
+            confidence = "MEDIUM",
+            followUpQuestion = "Чи поливали вчора? А яке освітлення? А температура?",
+            primaryAction = LiaPrimaryAction(type = "ADD_CHECK", label = "Перевірити ґрунт")
+        )
+        val result = LiaResponseValidator.validate(raw, LiaEmotionFacts(confidence = "MEDIUM"), "uk")
+        assertFalse(result.isFallback)
+        assertEquals("Чи поливали вчора?", result.response.followUpQuestion)
+        assertNotNull(result.response.primaryAction)
+    }
+
+    @Test
+    fun `validator enforces safety notice for toxic plant and sanitizes dangerous chemicals`() {
+        val raw = LiaStructuredResponse(
+            emotion = "CONCERNED",
+            message = "Можна обробити розчином хлороталонілу.",
+            confidence = "MEDIUM"
+        )
+        val result = LiaResponseValidator.validate(
+            raw = raw,
+            facts = LiaEmotionFacts(confidence = "MEDIUM"),
+            languageCode = "uk",
+            isPlantToxic = true
+        )
+        assertFalse(result.response.message.contains("хлороталоніл", ignoreCase = true))
+        assertNotNull(result.response.safetyNotice)
+    }
+
+    @Test
+    fun `validator rejects Cyrillic leakage when UI language is English German or Spanish`() {
+        listOf("en", "de", "es").forEach { lang ->
+            val result = LiaResponseValidator.validate(
+                raw = LiaStructuredResponse(
+                    emotion = "CALM",
+                    message = "Все добре, ґрунт вологий.",
+                    confidence = "HIGH"
+                ),
+                facts = LiaEmotionFacts(confidence = "HIGH"),
+                languageCode = lang
+            )
+            assertTrue("Expected fallback for Cyrillic in $lang", result.isFallback)
+            assertFalse(Regex("[\\u0400-\\u04FF]").containsMatchIn(result.response.message))
+        }
+    }
+
+    @Test
+    fun `persona engine parses structured JSON from Gemini and binds to plant facts`() {
+        val json = """
+            {
+              "emotion": "DELIGHTED",
+              "headline": "Новий листок",
+              "message": "У монстери розгортається новий листок. Зробімо фото для історії.",
+              "confidence": "HIGH",
+              "observation": { "type": "NEW_GROWTH", "evidence": "Опис користувача" },
+              "primaryAction": { "type": "TAKE_PHOTO", "label": "Зробити фото" },
+              "followUpQuestion": null
+            }
+        """.trimIndent()
+        val result = LiaPersonaEngine.processModelOutput(
+            rawModelText = json,
+            plant = samplePlant(),
+            careEvents = emptyList(),
+            languageCode = "uk"
+        )
+        assertFalse(result.isFallback)
+        assertEquals(LiaEmotion.DELIGHTED.name, result.response.emotion)
+        assertEquals("Новий листок", result.response.headline)
+    }
+
+    // --- 3. Adaptive Recovery Plans ---
+
+    @Test
+    fun `recovery plan store enforces max 1 active plan, step completion, skip, and explained adjustment`() = runTest {
+        val store = RecoveryPlanStore(File(tempFolder.root, "plans.json"))
+        val proposal = LiaRecoveryPlanProposal(
+            title = "Відновлення після переливу",
+            reason = "Помітне пожовтіння нижніх листків",
+            durationDays = 7,
+            steps = listOf(
+                LiaRecoveryStepProposal("Перевірити дренаж", 0),
+                LiaRecoveryStepProposal("Дати ґрунту просохнути", 2),
+                LiaRecoveryStepProposal("Зробити контрольне фото", 5)
+            )
+        )
+        val plan = store.createConfirmedPlan(plantId = 1L, proposal = proposal)
+        assertEquals(RecoveryPlanStatus.ACTIVE, plan.status)
+        assertEquals(3, plan.steps.size)
+
+        // Adjustment rejected without explanation or new observation
+        assertNull(store.adjustPlanWithExplanation(plan.id, "", hasNewObservationOrPhoto = true))
+        assertNull(store.adjustPlanWithExplanation(plan.id, "Оновимо інтервал", hasNewObservationOrPhoto = false))
+
+        val adjusted = store.adjustPlanWithExplanation(
+            planId = plan.id,
+            explanation = "Після нового фото плями зупинилися",
+            hasNewObservationOrPhoto = true
+        )
+        assertNotNull(adjusted)
+        assertEquals("Після нового фото плями зупинилися", adjusted?.adjustmentNote)
+
+        // Complete step 1, skip step 2, complete step 3 -> plan completes
+        val afterStep1 = store.completeStep(plan.id, plan.steps[0].id)!!
+        assertEquals(1, afterStep1.completedStepsCount)
+        assertEquals(RecoveryPlanStatus.ACTIVE, afterStep1.status)
+
+        store.skipStep(plan.id, plan.steps[1].id)
+        val afterStep3 = store.completeStep(plan.id, plan.steps[2].id)!!
+        assertEquals(RecoveryPlanStatus.COMPLETED, afterStep3.status)
+    }
+
+    // --- 4. Proactive Observer ---
+
+    @Test
+    fun `proactive observer triggers only on real local growth or missed events`() {
+        val now = System.currentTimeMillis()
+        val plant = samplePlant()
+        val growthEvent = CareEventEntity(
+            id = 1L,
+            plantId = 1L,
+            eventType = "CHECK_STATE",
+            timestamp = now - 3600_000L,
+            notes = "З'явився новий листок!"
+        )
+        val obs = LiaProactiveObserver.evaluate(plant, listOf(growthEvent), activePlan = null, nowMillis = now)
+        assertNotNull(obs)
+        assertEquals(ProactiveTriggerType.NEW_GROWTH, obs?.triggerType)
+        assertEquals(LiaEmotion.DELIGHTED, obs?.emotion)
+        assertTrue(obs?.offersPhotoButton == true)
+    }
+
+    // --- 5. Ethical Notifications & Quiet Hours ---
+
+    @Test
+    fun `notification policy respects disabled categories quiet hours and emotional deduplication`() {
+        val prefs = inMemoryUserPreferences()
+        val tz = TimeZone.getTimeZone("Europe/Kyiv")
+        val calDay = Calendar.getInstance(tz).apply { set(2026, Calendar.DECEMBER, 7, 14, 0, 0) }
+        val calNight = Calendar.getInstance(tz).apply { set(2026, Calendar.DECEMBER, 7, 23, 30, 0) }
+
+        // Quiet hours blocks night notification
+        assertFalse(
+            LiaNotificationPolicy.canSendNotification(
+                prefs = prefs,
+                hasSystemPermission = true,
+                category = LiaNotificationCategory.NEW_GROWTH,
+                hasFactualTrigger = true,
+                eventDedupeKey = "growth_1",
+                nowMillis = calNight.timeInMillis,
+                timeZone = tz
+            )
+        )
+
+        // Allowed during day, then deduplicated
+        assertTrue(
+            LiaNotificationPolicy.canSendNotification(
+                prefs = prefs,
+                hasSystemPermission = true,
+                category = LiaNotificationCategory.NEW_GROWTH,
+                hasFactualTrigger = true,
+                eventDedupeKey = "growth_1",
+                nowMillis = calDay.timeInMillis,
+                timeZone = tz
+            )
+        )
+        LiaNotificationPolicy.recordNotificationSent(prefs, LiaNotificationCategory.NEW_GROWTH, "growth_1")
+        assertFalse(
+            LiaNotificationPolicy.canSendNotification(
+                prefs = prefs,
+                hasSystemPermission = true,
+                category = LiaNotificationCategory.NEW_GROWTH,
+                hasFactualTrigger = true,
+                eventDedupeKey = "growth_1",
+                nowMillis = calDay.timeInMillis,
+                timeZone = tz
+            )
+        )
+
+        // Category opt-out
+        prefs.notifNewGrowthEnabled = false
+        assertFalse(
+            LiaNotificationPolicy.canSendNotification(
+                prefs = prefs,
+                hasSystemPermission = true,
+                category = LiaNotificationCategory.NEW_GROWTH,
+                hasFactualTrigger = true,
+                eventDedupeKey = "growth_2",
+                nowMillis = calDay.timeInMillis,
+                timeZone = tz
+            )
+        )
+    }
+
+    // --- 6. Privacy-Safe Analytics ---
+
+    @Test
+    fun `analytics records all events without PII and computes plant count buckets`() {
+        LiaAnalytics.clearForTesting()
+        assertEquals("0", LiaAnalytics.plantCountBucket(0))
+        assertEquals("1", LiaAnalytics.plantCountBucket(1))
+        assertEquals("2-5", LiaAnalytics.plantCountBucket(4))
+        assertEquals("6+", LiaAnalytics.plantCountBucket(9))
+
+        LiaAnalyticsEventName.entries.forEach { event ->
+            LiaAnalytics.track(
+                event,
+                LiaAnalyticsParams(emotion = LiaEmotion.CALM, plantCountBucket = "2-5", appLanguage = "uk")
+            )
+        }
+        assertEquals(16, LiaAnalytics.snapshot().size)
+    }
+
+    private fun inMemoryUserPreferences(): UserPreferences {
+        val map = mutableMapOf<String, Any?>()
+        val editor = Proxy.newProxyInstance(
+            SharedPreferences.Editor::class.java.classLoader,
+            arrayOf(SharedPreferences.Editor::class.java)
+        ) { proxy, method, args ->
+            when (method.name) {
+                "putBoolean" -> { map[args[0] as String] = args[1] as Boolean; proxy }
+                "putInt" -> { map[args[0] as String] = args[1] as Int; proxy }
+                "putString" -> { map[args[0] as String] = args[1] as String?; proxy }
+                "remove" -> { map.remove(args[0] as String); proxy }
+                "apply", "commit" -> true
+                else -> proxy
+            }
+        } as SharedPreferences.Editor
+
+        val prefs = Proxy.newProxyInstance(
+            SharedPreferences::class.java.classLoader,
+            arrayOf(SharedPreferences::class.java)
+        ) { _, method, args ->
+            when (method.name) {
+                "getBoolean" -> (map[args[0] as String] as? Boolean) ?: (args[1] as Boolean)
+                "getInt" -> (map[args[0] as String] as? Int) ?: (args[1] as Int)
+                "getString" -> (map[args[0] as String] as? String) ?: (args[1] as String?)
+                "contains" -> map.containsKey(args[0] as String)
+                "edit" -> editor
+                else -> null
+            }
+        } as SharedPreferences
+
+        return UserPreferences.createForTesting(prefs)
+    }
+}

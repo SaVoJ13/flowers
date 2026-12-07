@@ -481,4 +481,32 @@
     <string name="plant_detail_growth_history">Growth history</string>
     <string name="plant_detail_growth_empty_title">No growth photos yet</string>
     <string name="plant_detail_growth_empty_body">Add your first photo to follow how your plant changes over time.</string>
+
+    <!-- LIA Persona Emotions, Proactive & Recovery Plans -->
+    <string name="lia_state_curious_cd">LIA is curious and suggests a closer observation</string>
+    <string name="lia_state_encouraged_cd">LIA sees an encouraging trend</string>
+    <string name="lia_state_thoughtful_cd">LIA is weighing possible causes</string>
+    <string name="lia_state_uncertain_cd">LIA needs more data for certainty</string>
+    <string name="lia_proactive_new_growth">It looks like there is new growth. Shall we take a photo to track it?</string>
+    <string name="lia_proactive_step_completed">Recovery step completed. Let us keep observing how the plant responds.</string>
+    <string name="lia_proactive_missed_check">It is a good moment for a calm soil and leaf check-in.</string>
+    <string name="lia_proactive_stale_photo">It has been a while since the last comparison photo. Take a new one?</string>
+    <string name="lia_proactive_check_due">A soil check is scheduled for today.</string>
+    <string name="lia_proactive_new_photo">New photo added to growth history.</string>
+    <string name="lia_proactive_take_photo">Take photo</string>
+    <string name="lia_proactive_later">Later</string>
+    <string name="lia_plan_propose_title">Create recovery plan</string>
+    <string name="lia_plan_accept">Confirm plan</string>
+    <string name="lia_plan_decline">Not now</string>
+    <string name="lia_plan_active_title">Recovery plan (%1$d/%2$d)</string>
+    <string name="lia_plan_finish_early">Finish plan</string>
+    <string name="lia_plan_skip_step">Skip</string>
+    <string name="lia_helpful_cd">Helpful reply</string>
+    <string name="lia_not_helpful_cd">Not helpful</string>
+    <string name="settings_lia_notif_categories">LIA notification categories</string>
+    <string name="settings_lia_notif_recovery">Recovery plan steps</string>
+    <string name="settings_lia_notif_photo">Control photo check-in</string>
+    <string name="settings_lia_notif_growth">New growth observations</string>
+    <string name="settings_lia_notif_post_action">Post-action check-in</string>
+    <string name="settings_lia_notif_quiet_hours">Quiet hours (22:00 – 08:00)</string>
 </resources>

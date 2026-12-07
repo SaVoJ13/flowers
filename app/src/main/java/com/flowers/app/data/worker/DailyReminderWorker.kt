@@ -91,7 +91,14 @@ class DailyReminderWorker(
                 }
             }
 
-            if (duePlants.isNotEmpty()) {
+            if (duePlants.isNotEmpty() && LiaNotificationPolicy.canSendNotification(
+                    prefs = userPreferences,
+                    hasSystemPermission = hasPermission,
+                    category = LiaNotificationCategory.ROUTINE_CARE,
+                    hasFactualTrigger = true,
+                    nowMillis = now
+                )
+            ) {
                 val localizedContext = AppLanguageManager.wrapContextWithSavedLocale(context)
                 val title = localizedContext.getString(R.string.notification_reminder_title)
                 val message = formatReminderMessage(localizedContext, duePlants.map { it.customName })

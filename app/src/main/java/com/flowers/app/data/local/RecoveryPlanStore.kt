@@ -1,0 +1,241 @@
+package com.flowers.app.data.local
+
+import com.flowers.app.domain.lia.LiaRecoveryPlanProposal
+import com.flowers.app.domain.lia.LiaRecoveryStepProposal
+import com.flowers.app.domain.lia.RecoveryPlan
+import com.flowers.app.domain.lia.RecoveryPlanStatus
+import com.flowers.app.domain.lia.RecoveryStep
+import com.flowers.app.domain.lia.RecoveryStepStatus
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.io.File
+import java.util.UUID
+
+/**
+ * Local atomic JSON store for adaptive LIA recovery plans.
+ * Enforces max 1 active plan per plant, 3-6 steps, and explained adjustments.
+ */
+class RecoveryPlanStore(
+    private val storageFile: File,
+    private val nowProvider: () -> Long = System::currentTimeMillis
+) {
+    private val gson = Gson()
+    private val mutex = Mutex()
+    private val plansFlow = MutableStateFlow(loadFromDisk())
+
+    fun observeActivePlan(plantId: Long): Flow<RecoveryPlan?> =
+        plansFlow.map { list ->
+            list.firstOrNull { it.plantId == plantId && it.status == RecoveryPlanStatus.ACTIVE }
+        }
+
+    fun observeAllPlansForPlant(plantId: Long): Flow<List<RecoveryPlan>> =
+        plansFlow.map { list ->
+            list.filter { it.plantId == plantId }.sortedByDescending { it.createdAtMillis }
+        }
+
+    suspend fun createConfirmedPlan(
+        plantId: Long,
+        proposal: LiaRecoveryPlanProposal
+    ): RecoveryPlan = mutex.withLock {
+        val now = nowProvider()
+        val boundedSteps = proposal.steps.take(6).ifEmpty {
+            listOf(
+                LiaRecoveryStepProposal("Check soil moisture", 0),
+                LiaRecoveryStepProposal("Check leaf undersides", 2),
+                LiaRecoveryStepProposal("Take follow-up photo", 5)
+            )
+        }
+        val normalizedSteps = if (boundedSteps.size < 3) {
+            boundedSteps + List(3 - boundedSteps.size) { idx ->
+                LiaRecoveryStepProposal(
+                    description = "Follow-up check ${idx + 1}",
+                    dayOffset = (idx + 1) * 2
+                )
+            }
+        } else {
+            boundedSteps
+        }
+
+        val steps = normalizedSteps.mapIndexed { index, step ->
+            RecoveryStep(
+                id = "${UUID.randomUUID().toString().take(8)}_$index",
+                description = step.description,
+                scheduledAtMillis = now + step.dayOffset.coerceAtLeast(0) * 86_400_000L,
+                condition = step.condition
+            )
+        }
+
+        val newPlan = RecoveryPlan(
+            id = UUID.randomUUID().toString(),
+            plantId = plantId,
+            title = proposal.title,
+            reason = proposal.reason,
+            durationDays = proposal.durationDays.coerceIn(2, 30),
+            createdAtMillis = now,
+            updatedAtMillis = now,
+            status = RecoveryPlanStatus.ACTIVE,
+            steps = steps
+        )
+
+        // Max 1 active plan per plant: archive any previous active plan cleanly
+        val updated = plansFlow.value.map { existing ->
+            if (existing.plantId == plantId && existing.status == RecoveryPlanStatus.ACTIVE) {
+                existing.copy(status = RecoveryPlanStatus.DISMISSED, updatedAtMillis = now)
+            } else {
+                existing
+            }
+        } + newPlan
+
+        persistLocked(updated)
+        newPlan
+    }
+
+    suspend fun completeStep(planId: String, stepId: String): RecoveryPlan? = mutex.withLock {
+        val now = nowProvider()
+        var result: RecoveryPlan? = null
+        val updated = plansFlow.value.map { plan ->
+            if (plan.id != planId) {
+                plan
+            } else {
+                val newSteps = plan.steps.map { step ->
+                    if (step.id == stepId) {
+                        step.copy(status = RecoveryStepStatus.COMPLETED, completedAtMillis = now)
+                    } else {
+                        step
+                    }
+                }
+                val nextStatus = if (newSteps.all { it.status != RecoveryStepStatus.PENDING }) {
+                    RecoveryPlanStatus.COMPLETED
+                } else {
+                    plan.status
+                }
+                plan.copy(
+                    steps = newSteps,
+                    status = nextStatus,
+                    updatedAtMillis = now
+                ).also { result = it }
+            }
+        }
+        persistLocked(updated)
+        result
+    }
+
+    suspend fun skipStep(planId: String, stepId: String): RecoveryPlan? = mutex.withLock {
+        val now = nowProvider()
+        var result: RecoveryPlan? = null
+        val updated = plansFlow.value.map { plan ->
+            if (plan.id != planId) {
+                plan
+            } else {
+                val newSteps = plan.steps.map { step ->
+                    if (step.id == stepId) step.copy(status = RecoveryStepStatus.SKIPPED) else step
+                }
+                val nextStatus = if (newSteps.all { it.status != RecoveryStepStatus.PENDING }) {
+                    RecoveryPlanStatus.COMPLETED
+                } else {
+                    plan.status
+                }
+                plan.copy(steps = newSteps, status = nextStatus, updatedAtMillis = now).also { result = it }
+            }
+        }
+        persistLocked(updated)
+        result
+    }
+
+    suspend fun rescheduleStep(planId: String, stepId: String, daysForward: Int): RecoveryPlan? = mutex.withLock {
+        val now = nowProvider()
+        var result: RecoveryPlan? = null
+        val updated = plansFlow.value.map { plan ->
+            if (plan.id != planId) {
+                plan
+            } else {
+                val newSteps = plan.steps.map { step ->
+                    if (step.id == stepId) {
+                        step.copy(
+                            scheduledAtMillis = now + daysForward.coerceAtLeast(1) * 86_400_000L
+                        )
+                    } else {
+                        step
+                    }
+                }
+                plan.copy(steps = newSteps, updatedAtMillis = now).also { result = it }
+            }
+        }
+        persistLocked(updated)
+        result
+    }
+
+    suspend fun finishPlanEarly(planId: String, reason: String? = null): RecoveryPlan? = mutex.withLock {
+        val now = nowProvider()
+        var result: RecoveryPlan? = null
+        val updated = plansFlow.value.map { plan ->
+            if (plan.id != planId) {
+                plan
+            } else {
+                plan.copy(
+                    status = RecoveryPlanStatus.COMPLETED,
+                    adjustmentNote = reason ?: plan.adjustmentNote,
+                    updatedAtMillis = now
+                ).also { result = it }
+            }
+        }
+        persistLocked(updated)
+        result
+    }
+
+    /**
+     * Adjusts an active plan only with an explicit explanation and new observation/photo evidence.
+     */
+    suspend fun adjustPlanWithExplanation(
+        planId: String,
+        explanation: String,
+        hasNewObservationOrPhoto: Boolean,
+        extraSteps: List<RecoveryStep> = emptyList()
+    ): RecoveryPlan? = mutex.withLock {
+        if (!hasNewObservationOrPhoto || explanation.isBlank()) return@withLock null
+        val now = nowProvider()
+        var result: RecoveryPlan? = null
+        val updated = plansFlow.value.map { plan ->
+            if (plan.id != planId || plan.status != RecoveryPlanStatus.ACTIVE) {
+                plan
+            } else {
+                val combinedSteps = (plan.steps + extraSteps).take(6)
+                plan.copy(
+                    adjustmentNote = explanation.trim(),
+                    steps = combinedSteps,
+                    updatedAtMillis = now
+                ).also { result = it }
+            }
+        }
+        persistLocked(updated)
+        result
+    }
+
+    suspend fun deletePlansForPlant(plantId: Long) = mutex.withLock {
+        persistLocked(plansFlow.value.filterNot { it.plantId == plantId })
+    }
+
+    private fun loadFromDisk(): List<RecoveryPlan> {
+        if (!storageFile.exists() || storageFile.length() == 0L) return emptyList()
+        return runCatching {
+            val type = object : TypeToken<List<RecoveryPlan>>() {}.type
+            gson.fromJson<List<RecoveryPlan>>(storageFile.readText(Charsets.UTF_8), type) ?: emptyList()
+        }.getOrDefault(emptyList())
+    }
+
+    private fun persistLocked(plans: List<RecoveryPlan>) {
+        storageFile.parentFile?.mkdirs()
+        val temp = File(storageFile.parentFile, "${storageFile.name}.tmp")
+        temp.writeText(gson.toJson(plans), Charsets.UTF_8)
+        if (!temp.renameTo(storageFile)) {
+            storageFile.writeText(gson.toJson(plans), Charsets.UTF_8)
+            temp.delete()
+        }
+        plansFlow.value = plans
+    }
+}

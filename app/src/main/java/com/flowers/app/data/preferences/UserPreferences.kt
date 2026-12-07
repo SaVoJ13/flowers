@@ -28,12 +28,59 @@ class UserPreferences private constructor(private val prefs: SharedPreferences) 
         get() = prefs.getString(KEY_APP_LANGUAGE_TAG, "") ?: ""
         set(value) = prefs.edit().putString(KEY_APP_LANGUAGE_TAG, value).apply()
 
+    // LIA ethical notification categories (each independently toggleable)
+    var notifRecoveryStepEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_RECOVERY_STEP, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_RECOVERY_STEP, value).apply()
+
+    var notifControlPhotoEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_CONTROL_PHOTO, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_CONTROL_PHOTO, value).apply()
+
+    var notifNewGrowthEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_NEW_GROWTH, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_NEW_GROWTH, value).apply()
+
+    var notifPostActionEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_POST_ACTION, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_POST_ACTION, value).apply()
+
+    var notifRoutineCareEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIF_ROUTINE_CARE, true)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIF_ROUTINE_CARE, value).apply()
+
+    // Quiet hours
+    var quietHoursEnabled: Boolean
+        get() = prefs.getBoolean(KEY_QUIET_HOURS_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_QUIET_HOURS_ENABLED, value).apply()
+
+    var quietStartHour: Int
+        get() = prefs.getInt(KEY_QUIET_START_HOUR, 22)
+        set(value) = prefs.edit().putInt(KEY_QUIET_START_HOUR, value.coerceIn(0, 23)).apply()
+
+    var quietEndHour: Int
+        get() = prefs.getInt(KEY_QUIET_END_HOUR, 8)
+        set(value) = prefs.edit().putInt(KEY_QUIET_END_HOUR, value.coerceIn(0, 23)).apply()
+
+    var lastEmotionalNotificationKey: String
+        get() = prefs.getString(KEY_LAST_EMOTIONAL_NOTIF_KEY, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_LAST_EMOTIONAL_NOTIF_KEY, value).apply()
+
     companion object {
         private const val PREFS_NAME = "flowers_user_preferences"
         private const val KEY_IS_PREMIUM = "key_is_premium"
         private const val KEY_GEMINI_API_KEY = "key_gemini_api_key"
         const val KEY_NOTIFICATIONS_ENABLED = "key_notifications_enabled"
         const val KEY_APP_LANGUAGE_TAG = "key_app_language_tag"
+        const val KEY_NOTIF_RECOVERY_STEP = "key_notif_recovery_step"
+        const val KEY_NOTIF_CONTROL_PHOTO = "key_notif_control_photo"
+        const val KEY_NOTIF_NEW_GROWTH = "key_notif_new_growth"
+        const val KEY_NOTIF_POST_ACTION = "key_notif_post_action"
+        const val KEY_NOTIF_ROUTINE_CARE = "key_notif_routine_care"
+        const val KEY_QUIET_HOURS_ENABLED = "key_quiet_hours_enabled"
+        const val KEY_QUIET_START_HOUR = "key_quiet_start_hour"
+        const val KEY_QUIET_END_HOUR = "key_quiet_end_hour"
+        const val KEY_LAST_EMOTIONAL_NOTIF_KEY = "key_last_emotional_notif_key"
 
         internal fun createForTesting(prefs: SharedPreferences): UserPreferences =
             UserPreferences(prefs)

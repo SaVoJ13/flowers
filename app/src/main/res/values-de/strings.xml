@@ -481,4 +481,32 @@
     <string name="plant_detail_growth_history">Wachstumsverlauf</string>
     <string name="plant_detail_growth_empty_title">Noch keine Wachstumsfotos</string>
     <string name="plant_detail_growth_empty_body">Füge das erste Foto hinzu, um die Entwicklung deiner Pflanze zu verfolgen.</string>
+
+    <!-- LIA Persona Emotions, Proactive & Recovery Plans -->
+    <string name="lia_state_curious_cd">LIA ist neugierig und schlägt eine genauere Beobachtung vor</string>
+    <string name="lia_state_encouraged_cd">LIA erkennt eine ermutigende Tendenz</string>
+    <string name="lia_state_thoughtful_cd">LIA wägt mehrere mögliche Ursachen ab</string>
+    <string name="lia_state_uncertain_cd">LIA benötigt mehr Daten für Sicherheit</string>
+    <string name="lia_proactive_new_growth">Es sieht nach neuem Wachstum aus. Sollen wir ein Foto zur Dokumentation machen?</string>
+    <string name="lia_proactive_step_completed">Planschritt erledigt. Beobachten wir weiter, wie die Pflanze reagiert.</string>
+    <string name="lia_proactive_missed_check">Ein guter Moment für eine ruhige Kontrolle von Erde und Blättern.</string>
+    <string name="lia_proactive_stale_photo">Das letzte Vergleichsfoto liegt etwas zurück. Neues Foto machen?</string>
+    <string name="lia_proactive_check_due">Für heute ist eine Erdkontrolle geplant.</string>
+    <string name="lia_proactive_new_photo">Neues Foto zum Wachstumsverlauf hinzugefügt.</string>
+    <string name="lia_proactive_take_photo">Foto machen</string>
+    <string name="lia_proactive_later">Später</string>
+    <string name="lia_plan_propose_title">Erholungsplan erstellen</string>
+    <string name="lia_plan_accept">Plan bestätigen</string>
+    <string name="lia_plan_decline">Nicht jetzt</string>
+    <string name="lia_plan_active_title">Erholungsplan (%1$d/%2$d)</string>
+    <string name="lia_plan_finish_early">Plan abschließen</string>
+    <string name="lia_plan_skip_step">Überspringen</string>
+    <string name="lia_helpful_cd">Hilfreiche Antwort</string>
+    <string name="lia_not_helpful_cd">Nicht hilfreich</string>
+    <string name="settings_lia_notif_categories">LIA-Benachrichtigungskategorien</string>
+    <string name="settings_lia_notif_recovery">Schritte im Erholungsplan</string>
+    <string name="settings_lia_notif_photo">Kontrollfoto-Erinnerung</string>
+    <string name="settings_lia_notif_growth">Beobachtung neuen Wachstums</string>
+    <string name="settings_lia_notif_post_action">Nachkontrolle nach Aktion</string>
+    <string name="settings_lia_notif_quiet_hours">Ruhezeiten (22:00 – 08:00)</string>
 </resources>

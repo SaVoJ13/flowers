@@ -489,4 +489,32 @@
     <string name="plant_detail_growth_history">История роста</string>
     <string name="plant_detail_growth_empty_title">Фотографий роста ещё нет</string>
     <string name="plant_detail_growth_empty_body">Добавьте первое фото, чтобы видеть, как меняется растение со временем.</string>
+
+    <!-- LIA Persona Emotions, Proactive & Recovery Plans -->
+    <string name="lia_state_curious_cd">Лия заинтересована и предлагает уточнить наблюдение</string>
+    <string name="lia_state_encouraged_cd">Лия видит обнадёживающую тенденцию</string>
+    <string name="lia_state_thoughtful_cd">Лия взвешивает несколько возможных причин</string>
+    <string name="lia_state_uncertain_cd">Лие не хватает данных для уверенного вывода</string>
+    <string name="lia_proactive_new_growth">Похоже, появился новый рост. Сделаем фото, чтобы сохранить прогресс?</string>
+    <string name="lia_proactive_step_completed">Шаг плана выполнен. Продолжим наблюдать за реакцией растения.</string>
+    <string name="lia_proactive_missed_check">Подходящее время спокойно проверить состояние грунта и листьев.</string>
+    <string name="lia_proactive_stale_photo">Давно не было контрольного фото для сравнения. Обновим?</string>
+    <string name="lia_proactive_check_due">На сегодня запланирована проверка грунта.</string>
+    <string name="lia_proactive_new_photo">Новое фото добавлено в историю роста.</string>
+    <string name="lia_proactive_take_photo">Сделать фото</string>
+    <string name="lia_proactive_later">Позже</string>
+    <string name="lia_plan_propose_title">Создать план восстановления</string>
+    <string name="lia_plan_accept">Подтвердить план</string>
+    <string name="lia_plan_decline">Не сейчас</string>
+    <string name="lia_plan_active_title">План восстановления (%1$d/%2$d)</string>
+    <string name="lia_plan_finish_early">Завершить план</string>
+    <string name="lia_plan_skip_step">Пропустить</string>
+    <string name="lia_helpful_cd">Полезный ответ</string>
+    <string name="lia_not_helpful_cd">Ответ не помог</string>
+    <string name="settings_lia_notif_categories">Категории уведомлений Лии</string>
+    <string name="settings_lia_notif_recovery">Шаги плана восстановления</string>
+    <string name="settings_lia_notif_photo">Контрольное фото</string>
+    <string name="settings_lia_notif_growth">Наблюдение за новым ростом</string>
+    <string name="settings_lia_notif_post_action">Проверка после действия</string>
+    <string name="settings_lia_notif_quiet_hours">Тихие часы (22:00 – 08:00)</string>
 </resources>

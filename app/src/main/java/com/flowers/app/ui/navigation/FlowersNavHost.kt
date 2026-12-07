@@ -233,7 +233,8 @@ fun FlowersApp(application: FlowersApplication) {
                     factory = LiaViewModel.provideFactory(
                         repository = repository,
                         language = AppLanguageManager.getActiveLanguageTag(context),
-                        initialPlantId = plantId
+                        initialPlantId = plantId,
+                        recoveryPlanStore = application.recoveryPlanStore
                     )
                 )
                 LiaScreen(

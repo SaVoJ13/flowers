@@ -8,10 +8,14 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.flowers.app.data.analytics.LiaAnalytics
+import com.flowers.app.data.analytics.LiaAnalyticsEventName
+import com.flowers.app.data.analytics.LiaAnalyticsParams
 import com.flowers.app.data.image.ChatPhotoAvailability
 import com.flowers.app.data.image.ChatPhotoException
 import com.flowers.app.data.image.ImageProcessingException
 import com.flowers.app.data.image.ImageSource
+import com.flowers.app.data.local.RecoveryPlanStore
 import com.flowers.app.data.local.entity.CareEventEntity
 import com.flowers.app.data.local.entity.ChatMessageEntity
 import com.flowers.app.data.local.entity.ChatMessageWithAttachments
@@ -21,11 +25,19 @@ import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.data.remote.AiErrorMapper
 import com.flowers.app.data.remote.PlantChatResult
 import com.flowers.app.data.repository.FlowersRepository
+import com.flowers.app.domain.lia.LiaEmotion
+import com.flowers.app.domain.lia.LiaPersonaEngine
+import com.flowers.app.domain.lia.LiaProactiveObserver
+import com.flowers.app.domain.lia.LiaRecoveryPlanProposal
+import com.flowers.app.domain.lia.ProactiveObservation
+import com.flowers.app.domain.lia.RecoveryPlan
+import com.flowers.app.domain.lia.RecoveryPlanStatus
 import com.flowers.app.ui.chat.ChatMessageUiItem
 import com.flowers.app.ui.chat.PendingChatPhoto
 import com.flowers.app.ui.chat.PendingChatPhotoOrigin
 import com.flowers.app.ui.components.ConfidenceLevel
 import com.flowers.app.ui.components.LiaPresenceState
+import com.flowers.app.ui.components.toPresenceState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -61,7 +73,9 @@ enum class LiaSuggestedAction {
 data class LiaReplyInsight(
     val confidence: ConfidenceLevel,
     val suggestedAction: LiaSuggestedAction?,
-    val isCaution: Boolean
+    val isCaution: Boolean,
+    val emotion: LiaEmotion = LiaEmotion.CALM,
+    val safetyNotice: String? = null
 )
 
 data class LiaUiState(
@@ -69,6 +83,10 @@ data class LiaUiState(
     val selectedPlant: PlantEntity? = null,
     val messageItems: List<ChatMessageUiItem> = emptyList(),
     val insightsByMessageId: Map<Long, LiaReplyInsight> = emptyMap(),
+    val proactiveObservation: ProactiveObservation? = null,
+    val activeRecoveryPlan: RecoveryPlan? = null,
+    val pendingPlanProposal: LiaRecoveryPlanProposal? = null,
+    val ratedMessageIds: Map<Long, Boolean> = emptyMap(),
     val draftText: String = "",
     val pendingPhoto: PendingChatPhoto? = null,
     val isSending: Boolean = false,
@@ -146,10 +164,17 @@ object LiaReplyAnalyzer {
             CHECK_SOIL_MARKERS.any { lower.contains(it) } -> LiaSuggestedAction.ADD_CHECK
             else -> LiaSuggestedAction.ADD_OBSERVATION
         }
+        val emotion = LiaEmotion.parseOrNull(
+            LiaPersonaEngine.parseStructuredOrPlain(replyText).emotion
+        ) ?: when {
+            isCaution || confidence == ConfidenceLevel.LOW -> LiaEmotion.CONCERNED
+            else -> LiaEmotion.CALM
+        }
         return LiaReplyInsight(
             confidence = confidence,
             suggestedAction = action,
-            isCaution = isCaution || confidence == ConfidenceLevel.LOW
+            isCaution = isCaution || confidence == ConfidenceLevel.LOW,
+            emotion = emotion
         )
     }
 }
@@ -160,7 +185,8 @@ class LiaViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val language: String = "uk",
     initialPlantId: Long? = null,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val recoveryPlanStore: RecoveryPlanStore? = null
 ) : ViewModel() {
 
     private val _selectedPlantId = MutableStateFlow(
@@ -177,6 +203,7 @@ class LiaViewModel(
 
     private var activeJob: Job? = null
     private var activeRequestToken: Long = 0L
+    private var latestCareEvents: List<CareEventEntity> = emptyList()
 
     init {
         if (initialPlantId != null && initialPlantId > 0L) {
@@ -207,7 +234,34 @@ class LiaViewModel(
                             isLoading = false
                         )
                     }
+                    LiaAnalytics.track(
+                        LiaAnalyticsEventName.LIA_OPENED,
+                        LiaAnalyticsParams(
+                            plantCountBucket = LiaAnalytics.plantCountBucket(plants.size),
+                            appLanguage = language
+                        )
+                    )
                 }
+        }
+
+        if (recoveryPlanStore != null) {
+            viewModelScope.launch {
+                _selectedPlantId.flatMapLatest { plantId ->
+                    if (plantId == null) flowOf(null) else recoveryPlanStore.observeActivePlan(plantId)
+                }.collect { plan ->
+                    _uiState.update { it.copy(activeRecoveryPlan = plan) }
+                    refreshProactiveObservation()
+                }
+            }
+        }
+
+        viewModelScope.launch {
+            _selectedPlantId.flatMapLatest { plantId ->
+                if (plantId == null) flowOf(emptyList()) else repository.getEventsForPlant(plantId)
+            }.catch { }.collect { events ->
+                latestCareEvents = events
+                refreshProactiveObservation()
+            }
         }
 
         viewModelScope.launch {
@@ -532,21 +586,79 @@ class LiaViewModel(
     ) {
         when (result) {
             is PlantChatResult.Success -> {
-                repository.saveAssistantResponse(
+                val plant = _uiState.value.selectedPlant ?: PlantEntity(id = plantId, customName = "")
+                val validated = LiaPersonaEngine.processModelOutput(
+                    rawModelText = result.reply,
+                    plant = plant,
+                    careEvents = latestCareEvents,
+                    languageCode = language
+                )
+                val structured = validated.response
+                val displayText = buildString {
+                    if (structured.headline.isNotBlank()) {
+                        append(structured.headline).append("\n")
+                    }
+                    append(structured.message)
+                    if (!structured.followUpQuestion.isNullOrBlank()) {
+                        append("\n\n").append(structured.followUpQuestion)
+                    }
+                }.trim()
+
+                val resolvedEmotion = LiaEmotion.parseOrNull(structured.emotion) ?: LiaEmotion.CALM
+                val confidenceLevel = when (structured.confidence.uppercase()) {
+                    "HIGH" -> ConfidenceLevel.HIGH
+                    "LOW" -> ConfidenceLevel.LOW
+                    else -> ConfidenceLevel.MEDIUM
+                }
+                val newMsgId = repository.saveAssistantResponse(
                     userMessageId = userMessageId,
                     modelMessage = ChatMessageEntity(
                         plantId = plantId,
                         role = MessageRole.MODEL,
-                        content = result.reply,
+                        content = displayText,
                         status = MessageStatus.SENT
                     )
                 )
-                val insight = LiaReplyAnalyzer.analyze(result.reply)
-                _uiState.update {
-                    it.copy(
+
+                LiaAnalytics.track(
+                    LiaAnalyticsEventName.LIA_EMOTION_RENDERED,
+                    LiaAnalyticsParams(
+                        emotion = resolvedEmotion,
+                        confidence = confidenceLevel,
+                        appLanguage = language
+                    )
+                )
+                if (resolvedEmotion == LiaEmotion.DELIGHTED) {
+                    LiaAnalytics.track(
+                        LiaAnalyticsEventName.LIA_GROWTH_DETECTED,
+                        LiaAnalyticsParams(emotion = resolvedEmotion, appLanguage = language)
+                    )
+                }
+                if (structured.photoSuggestion?.requested == true) {
+                    LiaAnalytics.track(
+                        LiaAnalyticsEventName.LIA_PHOTO_SUGGESTION_SHOWN,
+                        LiaAnalyticsParams(emotion = resolvedEmotion, appLanguage = language)
+                    )
+                }
+                if (structured.recoveryPlanProposal != null) {
+                    LiaAnalytics.track(
+                        LiaAnalyticsEventName.LIA_RECOVERY_PLAN_PROPOSED,
+                        LiaAnalyticsParams(emotion = resolvedEmotion, appLanguage = language)
+                    )
+                }
+
+                val insight = LiaReplyAnalyzer.analyze(displayText).copy(
+                    confidence = confidenceLevel,
+                    emotion = resolvedEmotion,
+                    safetyNotice = structured.safetyNotice
+                )
+                _uiState.update { state ->
+                    state.copy(
                         connectionIssue = LiaConnectionIssue.NONE,
                         errorMessage = null,
-                        liaState = if (insight.isCaution) LiaPresenceState.Caution else LiaPresenceState.Success
+                        pendingPlanProposal = structured.recoveryPlanProposal ?: state.pendingPlanProposal,
+                        insightsByMessageId = state.insightsByMessageId + (newMsgId to insight),
+                        liaState = resolvedEmotion.toPresenceState()
                     )
                 }
             }
@@ -661,6 +773,94 @@ class LiaViewModel(
         _uiState.update { it.copy(errorMessage = null, photoErrorMessage = null) }
     }
 
+    private fun refreshProactiveObservation() {
+        val plant = _uiState.value.selectedPlant ?: return
+        val observation = LiaProactiveObserver.evaluate(
+            plant = plant,
+            events = latestCareEvents,
+            activePlan = _uiState.value.activeRecoveryPlan
+        )
+        _uiState.update { it.copy(proactiveObservation = observation) }
+        if (observation != null && observation.offersPhotoButton) {
+            LiaAnalytics.track(
+                LiaAnalyticsEventName.LIA_PHOTO_SUGGESTION_SHOWN,
+                LiaAnalyticsParams(
+                    emotion = observation.emotion,
+                    triggerType = observation.triggerType,
+                    appLanguage = language
+                )
+            )
+        }
+    }
+
+    fun dismissProactiveObservation() {
+        _uiState.update { it.copy(proactiveObservation = null) }
+    }
+
+    fun acceptRecoveryPlanProposal() {
+        val plant = _uiState.value.selectedPlant ?: return
+        val proposal = _uiState.value.pendingPlanProposal ?: return
+        val store = recoveryPlanStore ?: return
+        viewModelScope.launch {
+            store.createConfirmedPlan(plant.id, proposal)
+            _uiState.update { it.copy(pendingPlanProposal = null) }
+            LiaAnalytics.track(
+                LiaAnalyticsEventName.LIA_RECOVERY_PLAN_ACCEPTED,
+                LiaAnalyticsParams(planStatus = RecoveryPlanStatus.ACTIVE, appLanguage = language)
+            )
+        }
+    }
+
+    fun dismissRecoveryPlanProposal() {
+        _uiState.update { it.copy(pendingPlanProposal = null) }
+    }
+
+    fun completeRecoveryStep(stepId: String) {
+        val plan = _uiState.value.activeRecoveryPlan ?: return
+        val store = recoveryPlanStore ?: return
+        viewModelScope.launch {
+            val updated = store.completeStep(plan.id, stepId)
+            LiaAnalytics.track(
+                LiaAnalyticsEventName.LIA_RECOVERY_STEP_COMPLETED,
+                LiaAnalyticsParams(planStatus = updated?.status, appLanguage = language)
+            )
+            if (updated?.status == RecoveryPlanStatus.COMPLETED) {
+                LiaAnalytics.track(
+                    LiaAnalyticsEventName.LIA_RECOVERY_PLAN_COMPLETED,
+                    LiaAnalyticsParams(planStatus = RecoveryPlanStatus.COMPLETED, appLanguage = language)
+                )
+            }
+        }
+    }
+
+    fun skipRecoveryStep(stepId: String) {
+        val plan = _uiState.value.activeRecoveryPlan ?: return
+        val store = recoveryPlanStore ?: return
+        viewModelScope.launch {
+            store.skipStep(plan.id, stepId)
+        }
+    }
+
+    fun finishRecoveryPlanEarly() {
+        val plan = _uiState.value.activeRecoveryPlan ?: return
+        val store = recoveryPlanStore ?: return
+        viewModelScope.launch {
+            store.finishPlanEarly(plan.id)
+            LiaAnalytics.track(
+                LiaAnalyticsEventName.LIA_RECOVERY_PLAN_COMPLETED,
+                LiaAnalyticsParams(planStatus = RecoveryPlanStatus.COMPLETED, appLanguage = language)
+            )
+        }
+    }
+
+    fun markReplyHelpful(messageId: Long, helpful: Boolean) {
+        _uiState.update { it.copy(ratedMessageIds = it.ratedMessageIds + (messageId to helpful)) }
+        LiaAnalytics.track(
+            if (helpful) LiaAnalyticsEventName.LIA_RESPONSE_HELPFUL else LiaAnalyticsEventName.LIA_RESPONSE_NOT_HELPFUL,
+            LiaAnalyticsParams(appLanguage = language)
+        )
+    }
+
     companion object {
         const val MAX_QUESTION_LENGTH = 500
         private const val KEY_SELECTED_PLANT_ID = "selected_plant_id"
@@ -669,7 +869,8 @@ class LiaViewModel(
         fun provideFactory(
             repository: FlowersRepository,
             language: String,
-            initialPlantId: Long? = null
+            initialPlantId: Long? = null,
+            recoveryPlanStore: RecoveryPlanStore? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
@@ -678,7 +879,8 @@ class LiaViewModel(
                     repository = repository,
                     savedStateHandle = savedStateHandle,
                     language = language,
-                    initialPlantId = initialPlantId
+                    initialPlantId = initialPlantId,
+                    recoveryPlanStore = recoveryPlanStore
                 ) as T
             }
         }

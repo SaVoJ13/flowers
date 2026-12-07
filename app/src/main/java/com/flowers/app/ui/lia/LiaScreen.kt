@@ -506,7 +506,7 @@ fun LiaScreen(
                 Surface(
                     onClick = {
                         showPhotoSourceSheet = false
-                        val dir = File(context.cacheDir, "chat_camera").apply { mkdirs() }
+                        val dir = File(context.cacheDir, "camera").apply { mkdirs() }
                         val session = cameraManager.prepareCapture(dir)
                         pendingCameraPath = session.file.absolutePath
                         val uri = runCatching {

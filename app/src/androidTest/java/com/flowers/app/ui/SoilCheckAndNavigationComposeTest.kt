@@ -86,6 +86,7 @@ class SoilCheckAndNavigationComposeTest {
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val todayLabel = context.getString(com.flowers.app.R.string.nav_today)
         val plantsLabel = context.getString(com.flowers.app.R.string.nav_plants)
+        val liaLabel = context.getString(com.flowers.app.R.string.nav_lia)
         val settingsLabel = context.getString(com.flowers.app.R.string.nav_settings)
         val catalogLabel = context.getString(com.flowers.app.R.string.nav_catalog)
 
@@ -96,8 +97,9 @@ class SoilCheckAndNavigationComposeTest {
 
         onNodeWithText(todayLabel).assertIsDisplayed()
         onNodeWithText(plantsLabel).assertIsDisplayed()
-        onNodeWithText(settingsLabel).assertIsDisplayed()
-        // Перевіряємо, що Довідник не присутній у BottomNavBar
+        onNodeWithText(liaLabel).assertIsDisplayed()
+        // Перевіряємо, що Налаштування та Довідник не присутні у BottomNavBar
+        onAllNodesWithText(settingsLabel).assertCountEquals(0)
         onAllNodesWithText(catalogLabel).assertCountEquals(0)
     }
 

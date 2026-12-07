@@ -30,7 +30,8 @@ class LocaleResourcesParityTest {
         "add_plant_gallery",
         "add_plant_field_species",
         "add_plant_care_watering",
-        "catalog_clear_cd"
+        "catalog_clear_cd",
+        "plant_detail_stat_watering"
     )
 
     private data class LocaleResources(

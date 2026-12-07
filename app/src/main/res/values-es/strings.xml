@@ -2,7 +2,8 @@
     <string name="app_name">Flowers</string>
     <string name="app_subtitle">Cuidado de plantas de interior</string>
     <string name="nav_today">Hoy</string>
-    <string name="nav_plants">Mis plantas</string>
+    <string name="nav_plants">Plantas</string>
+    <string name="nav_lia">LIA</string>
     <string name="nav_catalog">Catálogo</string>
     <string name="nav_settings">Ajustes</string>
 
@@ -403,4 +404,81 @@
     <string name="recovery_checking">Comprobando restauración de datos anterior</string>
     <string name="recovery_critical_db">Error crítico al recuperar la base de datos</string>
     <string name="recovery_incomplete_blocked">Restauración incompleta: edición bloqueada temporalmente</string>
+
+    <!-- Calm Coach & LIA -->
+    <string name="calm_profile_settings_cd">Ajustes de perfil</string>
+    <string name="calm_more_details">Más detalles</string>
+    <string name="calm_less_details">Mostrar menos</string>
+    <string name="calm_greeting_morning">Buenos días</string>
+    <string name="calm_greeting_day">Buenas tardes</string>
+    <string name="calm_greeting_evening">Buenas noches</string>
+    <string name="calm_today_my_plants">Mis plantas</string>
+    <string name="calm_today_status_ok">Todo bien</string>
+    <string name="calm_today_status_check">Revisión pendiente</string>
+    <string name="calm_today_fact_checked_recently">Revisada recientemente</string>
+    <string name="calm_today_fact_watered_days">Regada hace %1$d días</string>
+    <string name="calm_today_fact_ready_for_care">Lista para una revisión tranquila</string>
+    <string name="calm_today_action_title_check">Revisa el sustrato: %1$s</string>
+    <string name="calm_today_action_subtitle_check">Riega solo si la capa superior está seca</string>
+    <string name="calm_today_action_btn_checked">Revisado</string>
+    <string name="calm_today_action_title_all_calm">Todas tus plantas están tranquilas hoy</string>
+    <string name="calm_today_action_subtitle_all_calm">La próxima revisión sigue según lo previsto</string>
+    <string name="calm_today_action_btn_open_plant">Abrir planta</string>
+    <string name="calm_today_empty_title">Añade tu primera planta</string>
+    <string name="calm_today_empty_subtitle">Haz una foto y LIA preparará un plan de cuidado tranquilo</string>
+
+    <!-- LIA Avatar & Screen -->
+    <string name="lia_state_idle_cd">LIA está tranquila y lista para ayudar</string>
+    <string name="lia_state_thinking_cd">LIA está pensando</string>
+    <string name="lia_state_success_cd">LIA preparó una recomendación</string>
+    <string name="lia_state_caution_cd">LIA señala una precaución</string>
+    <string name="lia_state_offline_cd">LIA está sin conexión ahora</string>
+    <string name="lia_title">LIA</string>
+    <plurals name="lia_knows_plants_count">
+        <item quantity="one">Conoce tu %1$d planta</item>
+        <item quantity="other">Conoce tus %1$d plantas</item>
+    </plurals>
+    <string name="lia_knows_no_plants">Lista para conocer tus plantas</string>
+    <string name="lia_select_plant">Elige una planta</string>
+    <string name="lia_change_plant_cd">Cambiar planta</string>
+    <string name="lia_input_placeholder">Pregunta a LIA…</string>
+    <string name="lia_empty_title">Charla tranquila con LIA</string>
+    <string name="lia_empty_subtitle">Elige una planta y pregunta sobre riego, luz o cambios en las hojas.</string>
+    <string name="lia_no_plants_title">Añade una planta primero</string>
+    <string name="lia_no_plants_subtitle">Añade al menos una planta para que LIA use su historial de cuidados.</string>
+    <string name="lia_quick_yellow_leaves">Hojas amarillas</string>
+    <string name="lia_quick_check_light">Revisar luz</string>
+    <string name="lia_quick_care_plan">Plan de cuidado</string>
+    <string name="lia_confidence_high">Confianza alta</string>
+    <string name="lia_confidence_medium">Confianza media</string>
+    <string name="lia_confidence_low">Confianza baja</string>
+    <string name="lia_action_add_check">Añadir revisión</string>
+    <string name="lia_action_remind_later">Recordar más tarde</string>
+    <string name="lia_action_add_observation">Añadir observación</string>
+    <string name="lia_action_photo_diagnosis">Ir al diagnóstico por foto</string>
+    <string name="lia_action_done_snackbar">Guardado en el historial de cuidados</string>
+    <string name="lia_offline_banner">Sin conexión a internet. El historial está disponible y LIA responderá cuando vuelvas a conectarte.</string>
+    <string name="lia_rate_limit_banner">Se alcanzó el límite gratuito por ahora. Inténtalo más tarde.</string>
+    <string name="lia_unavailable_banner">LIA no está disponible temporalmente. Inténtalo más tarde.</string>
+
+    <!-- Calm Coach Plant Detail -->
+    <string name="plant_detail_menu_cd">Menú de la planta</string>
+    <string name="plant_detail_add_observation">Añadir observación</string>
+    <string name="plant_detail_observation_sheet_title">¿Qué quieres registrar?</string>
+    <string name="plant_detail_obs_soil_check">Revisar sustrato o regar</string>
+    <string name="plant_detail_obs_photo_diag">Diagnóstico por foto</string>
+    <string name="plant_detail_obs_ask_lia">Preguntar a LIA</string>
+    <string name="plant_detail_stat_watering">Riego</string>
+    <string name="plant_detail_stat_light">Luz</string>
+    <string name="plant_detail_stat_humidity">Humedad</string>
+    <string name="plant_detail_stat_watering_on_time">Al día</string>
+    <string name="plant_detail_stat_watering_due">Revisión pendiente</string>
+    <string name="plant_detail_stat_light_ok">Suficiente</string>
+    <string name="plant_detail_stat_humidity_comfort">Agradable</string>
+    <string name="plant_detail_lia_insight_title">Resumen tranquilo de LIA</string>
+    <string name="plant_detail_lia_insight_stable">Crecimiento estable. No hace falta cambiar el cuidado.</string>
+    <string name="plant_detail_lia_insight_due">Revisa con calma la capa superior del sustrato antes de regar.</string>
+    <string name="plant_detail_growth_history">Historial de crecimiento</string>
+    <string name="plant_detail_growth_empty_title">Aún no hay fotos de crecimiento</string>
+    <string name="plant_detail_growth_empty_body">Añade la primera foto para ver cómo evoluciona tu planta con el tiempo.</string>
 </resources>

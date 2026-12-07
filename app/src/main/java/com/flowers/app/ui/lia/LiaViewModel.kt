@@ -1,0 +1,686 @@
+package com.flowers.app.ui.lia
+
+import android.content.Context
+import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.CreationExtras
+import com.flowers.app.data.image.ChatPhotoAvailability
+import com.flowers.app.data.image.ChatPhotoException
+import com.flowers.app.data.image.ImageProcessingException
+import com.flowers.app.data.image.ImageSource
+import com.flowers.app.data.local.entity.CareEventEntity
+import com.flowers.app.data.local.entity.ChatMessageEntity
+import com.flowers.app.data.local.entity.ChatMessageWithAttachments
+import com.flowers.app.data.local.entity.MessageRole
+import com.flowers.app.data.local.entity.MessageStatus
+import com.flowers.app.data.local.entity.PlantEntity
+import com.flowers.app.data.remote.AiErrorMapper
+import com.flowers.app.data.remote.PlantChatResult
+import com.flowers.app.data.repository.FlowersRepository
+import com.flowers.app.ui.chat.ChatMessageUiItem
+import com.flowers.app.ui.chat.PendingChatPhoto
+import com.flowers.app.ui.chat.PendingChatPhotoOrigin
+import com.flowers.app.ui.components.ConfidenceLevel
+import com.flowers.app.ui.components.LiaPresenceState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onEmpty
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+
+enum class LiaConnectionIssue {
+    NONE,
+    OFFLINE,
+    RATE_LIMIT,
+    APP_CHECK_OR_API,
+    UNAVAILABLE
+}
+
+enum class LiaSuggestedAction {
+    ADD_CHECK,
+    REMIND_LATER,
+    ADD_OBSERVATION,
+    OPEN_PHOTO_DIAGNOSIS
+}
+
+data class LiaReplyInsight(
+    val confidence: ConfidenceLevel,
+    val suggestedAction: LiaSuggestedAction?,
+    val isCaution: Boolean
+)
+
+data class LiaUiState(
+    val plants: List<PlantEntity> = emptyList(),
+    val selectedPlant: PlantEntity? = null,
+    val messageItems: List<ChatMessageUiItem> = emptyList(),
+    val insightsByMessageId: Map<Long, LiaReplyInsight> = emptyMap(),
+    val draftText: String = "",
+    val pendingPhoto: PendingChatPhoto? = null,
+    val isSending: Boolean = false,
+    val isLoading: Boolean = true,
+    val connectionIssue: LiaConnectionIssue = LiaConnectionIssue.NONE,
+    val errorMessage: String? = null,
+    val photoErrorMessage: String? = null,
+    val actionFeedbackMessageId: Long? = null,
+    val liaState: LiaPresenceState = LiaPresenceState.Idle
+) {
+    val totalPlantCount: Int get() = plants.size
+    val hasPendingPhoto: Boolean get() = pendingPhoto != null
+}
+
+object LiaReplyAnalyzer {
+    private val LOW_CONFIDENCE_MARKERS = listOf(
+        "не впевнен", "складно сказати", "недостатньо даних", "нечітк",
+        "not sure", "uncertain", "unclear", "hard to tell", "insufficient",
+        "unsicher", "unklar", "schwer zu sagen",
+        "no estoy segura", "incierto", "poco claro",
+        "не уверен", "сложно сказать", "недостаточно данных"
+    )
+
+    private val MEDIUM_CONFIDENCE_MARKERS = listOf(
+        "можливо", "ймовірно", "схоже на", "попередньо",
+        "maybe", "likely", "probably", "possibly", "might be",
+        "vielleicht", "wahrscheinlich", "vermutlich",
+        "posiblemente", "probablemente", "parece",
+        "возможно", "вероятно", "похоже на"
+    )
+
+    private val CAUTION_MARKERS = listOf(
+        "токсич", "отруйн", "небезпеч", "фахівц", "спеціаліст",
+        "toxic", "poison", "danger", "specialist", "vet", "pediatric",
+        "giftig", "toxisch", "fachmann", "tierarzt",
+        "tóxic", "venenos", "peligro", "especialista",
+        "токсич", "ядовит", "опасн", "специалист"
+    )
+
+    private val PHOTO_DIAGNOSIS_MARKERS = listOf(
+        "фото-діагностик", "діагностик", "знімок", "листя", "плям", "шкідник",
+        "photo diagnosis", "take a photo", "clearer photo", "spots", "pests",
+        "fotodiagnose", "foto", "flecken", "schädlinge",
+        "diagnóstico por foto", "manchas", "plagas",
+        "фото-диагностик", "пятн", "вредител"
+    )
+
+    private val REMIND_LATER_MARKERS = listOf(
+        "через 2 дні", "через два дні", "пізніше", "не поливаємо", "вологим",
+        "in 2 days", "in two days", "later", "still moist", "do not water today",
+        "in 2 tagen", "später", "noch feucht", "nicht gießen",
+        "en 2 días", "más tarde", "todavía húmedo", "no regar hoy",
+        "через 2 дня", "через два дня", "позже", "не поливаем", "влажным"
+    )
+
+    private val CHECK_SOIL_MARKERS = listOf(
+        "перевір", "ґрунт", "полив", "полит",
+        "check", "soil", "water",
+        "prüfe", "erde", "gießen",
+        "revisa", "sustrato", "riego",
+        "проверь", "грунт", "полив"
+    )
+
+    fun analyze(replyText: String): LiaReplyInsight {
+        val lower = replyText.lowercase()
+        val isCaution = CAUTION_MARKERS.any { lower.contains(it) }
+        val confidence = when {
+            LOW_CONFIDENCE_MARKERS.any { lower.contains(it) } -> ConfidenceLevel.LOW
+            MEDIUM_CONFIDENCE_MARKERS.any { lower.contains(it) } -> ConfidenceLevel.MEDIUM
+            else -> ConfidenceLevel.HIGH
+        }
+        val action = when {
+            REMIND_LATER_MARKERS.any { lower.contains(it) } -> LiaSuggestedAction.REMIND_LATER
+            PHOTO_DIAGNOSIS_MARKERS.any { lower.contains(it) } -> LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS
+            CHECK_SOIL_MARKERS.any { lower.contains(it) } -> LiaSuggestedAction.ADD_CHECK
+            else -> LiaSuggestedAction.ADD_OBSERVATION
+        }
+        return LiaReplyInsight(
+            confidence = confidence,
+            suggestedAction = action,
+            isCaution = isCaution || confidence == ConfidenceLevel.LOW
+        )
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LiaViewModel(
+    private val repository: FlowersRepository,
+    private val savedStateHandle: SavedStateHandle,
+    private val language: String = "uk",
+    initialPlantId: Long? = null,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+) : ViewModel() {
+
+    private val _selectedPlantId = MutableStateFlow(
+        initialPlantId?.takeIf { it > 0L }
+            ?: savedStateHandle.get<Long>(KEY_SELECTED_PLANT_ID)?.takeIf { it > 0L }
+    )
+
+    private val _uiState = MutableStateFlow(
+        LiaUiState(
+            draftText = savedStateHandle.get<String>(KEY_DRAFT_TEXT).orEmpty()
+        )
+    )
+    val uiState: StateFlow<LiaUiState> = _uiState.asStateFlow()
+
+    private var activeJob: Job? = null
+    private var activeRequestToken: Long = 0L
+
+    init {
+        if (initialPlantId != null && initialPlantId > 0L) {
+            savedStateHandle[KEY_SELECTED_PLANT_ID] = initialPlantId
+        }
+        observePlantsAndMessages()
+    }
+
+    private fun observePlantsAndMessages() {
+        viewModelScope.launch {
+            repository.getAllActivePlants()
+                .catch { e ->
+                    _uiState.update { it.copy(errorMessage = e.message, isLoading = false) }
+                }
+                .collect { plants ->
+                    val currentId = _selectedPlantId.value
+                    val resolved = plants.firstOrNull { it.id == currentId } ?: plants.firstOrNull()
+                    if (resolved != null && resolved.id != currentId) {
+                        _selectedPlantId.value = resolved.id
+                        savedStateHandle[KEY_SELECTED_PLANT_ID] = resolved.id
+                    } else if (resolved == null) {
+                        _selectedPlantId.value = null
+                    }
+                    _uiState.update {
+                        it.copy(
+                            plants = plants,
+                            selectedPlant = resolved,
+                            isLoading = false
+                        )
+                    }
+                }
+        }
+
+        viewModelScope.launch {
+            _selectedPlantId.flatMapLatest { plantId ->
+                if (plantId == null) {
+                    flowOf(emptyList())
+                } else {
+                    try {
+                        repository.recoverStaleSendingMessages(plantId)
+                    } catch (ce: CancellationException) {
+                        throw ce
+                    } catch (_: Exception) {
+                    }
+                    repository.getChatMessagesWithAttachments(plantId)
+                        .onEmpty {
+                            repository.getChatMessages(plantId).collect { plain ->
+                                applyMessages(
+                                    plain.map { ChatMessageWithAttachments(it, emptyList()) }
+                                )
+                            }
+                        }
+                }
+            }.catch { e ->
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }.collect { items ->
+                applyMessages(items)
+            }
+        }
+    }
+
+    private suspend fun applyMessages(items: List<ChatMessageWithAttachments>) {
+        val currentPlantId = _selectedPlantId.value
+        val uiItems = withContext(ioDispatcher) {
+            items.map { item ->
+                val availability = item.primaryPhoto?.let { attachment ->
+                    resolvePhotoAvailability(attachment.filePath, currentPlantId)
+                }
+                ChatMessageUiItem(item = item, photoAvailability = availability)
+            }
+        }
+        val insights = uiItems
+            .filter { it.message.role == MessageRole.MODEL && it.message.status == MessageStatus.SENT }
+            .associate { it.message.id to LiaReplyAnalyzer.analyze(it.message.content) }
+
+        val lastModelInsight = uiItems
+            .lastOrNull { it.message.role == MessageRole.MODEL && it.message.status == MessageStatus.SENT }
+            ?.let { insights[it.message.id] }
+
+        _uiState.update { state ->
+            val computedLiaState = when {
+                state.isSending -> LiaPresenceState.Thinking
+                state.connectionIssue == LiaConnectionIssue.OFFLINE -> LiaPresenceState.Offline
+                state.connectionIssue != LiaConnectionIssue.NONE -> LiaPresenceState.Caution
+                lastModelInsight?.isCaution == true -> LiaPresenceState.Caution
+                lastModelInsight != null -> LiaPresenceState.Success
+                else -> LiaPresenceState.Idle
+            }
+            state.copy(
+                messageItems = uiItems,
+                insightsByMessageId = insights,
+                liaState = computedLiaState
+            )
+        }
+    }
+
+    private fun resolvePhotoAvailability(rawPath: String, plantId: Long?): ChatPhotoAvailability {
+        return try {
+            repository.checkChatPhotoAvailability(rawPath, expectedPlantId = plantId)
+        } catch (_: UnsupportedOperationException) {
+            val file = File(rawPath)
+            if (file.exists() && file.isFile && file.canRead() && file.length() > 0L) {
+                ChatPhotoAvailability.Available(file, file.canonicalPath, file.length())
+            } else {
+                ChatPhotoAvailability.Missing(rawPath, "Missing")
+            }
+        } catch (e: ChatPhotoException.SecurityViolation) {
+            ChatPhotoAvailability.InvalidPath(rawPath, e)
+        } catch (e: Exception) {
+            ChatPhotoAvailability.Missing(rawPath, e.message ?: "Missing")
+        }
+    }
+
+    fun selectPlant(plantId: Long) {
+        if (_uiState.value.isSending) return
+        _selectedPlantId.value = plantId
+        savedStateHandle[KEY_SELECTED_PLANT_ID] = plantId
+        val matched = _uiState.value.plants.firstOrNull { it.id == plantId }
+        _uiState.update {
+            it.copy(
+                selectedPlant = matched,
+                connectionIssue = LiaConnectionIssue.NONE,
+                errorMessage = null
+            )
+        }
+    }
+
+    fun updateDraftText(text: String) {
+        val clipped = text.take(MAX_QUESTION_LENGTH)
+        savedStateHandle[KEY_DRAFT_TEXT] = clipped
+        _uiState.update { it.copy(draftText = clipped) }
+    }
+
+    fun attachPhoto(file: File, origin: PendingChatPhotoOrigin = PendingChatPhotoOrigin.CAMERA) {
+        if (_uiState.value.isSending) return
+        if (!file.exists() || !file.isFile || !file.canRead() || file.length() <= 0L) {
+            _uiState.update { it.copy(photoErrorMessage = "Photo unavailable") }
+            return
+        }
+        val pending = PendingChatPhoto(
+            source = ImageSource.FromFile(file),
+            origin = origin,
+            previewFile = file,
+            displayName = file.name
+        )
+        _uiState.update {
+            it.copy(pendingPhoto = pending, photoErrorMessage = null, errorMessage = null)
+        }
+    }
+
+    fun attachPhoto(uri: Uri, context: Context, origin: PendingChatPhotoOrigin = PendingChatPhotoOrigin.GALLERY) {
+        if (_uiState.value.isSending) return
+        val appContext = context.applicationContext ?: context
+        val source = ImageSource.ContentUri(uri) { target -> appContext.contentResolver.openInputStream(target) }
+        val pending = PendingChatPhoto(
+            source = source,
+            origin = origin,
+            previewUri = uri,
+            displayName = uri.toString()
+        )
+        _uiState.update {
+            it.copy(pendingPhoto = pending, photoErrorMessage = null, errorMessage = null)
+        }
+    }
+
+    fun removeAttachedPhoto() {
+        _uiState.update { it.copy(pendingPhoto = null, photoErrorMessage = null) }
+    }
+
+    fun sendQuickPrompt(prompt: String) {
+        updateDraftText(prompt)
+        sendMessage()
+    }
+
+    fun sendMessage(onMessageSavedLocally: (() -> Unit)? = null) {
+        val plant = _uiState.value.selectedPlant ?: return
+        val trimmedText = _uiState.value.draftText.trim()
+        val pending = _uiState.value.pendingPhoto
+        if (trimmedText.isEmpty() && pending == null) return
+        if (_uiState.value.isSending) return
+
+        val boundedText = trimmedText.take(MAX_QUESTION_LENGTH)
+        val requestToken = ++activeRequestToken
+
+        _uiState.update {
+            it.copy(
+                isSending = true,
+                errorMessage = null,
+                photoErrorMessage = null,
+                connectionIssue = LiaConnectionIssue.NONE,
+                liaState = LiaPresenceState.Thinking
+            )
+        }
+
+        activeJob = viewModelScope.launch {
+            var userMsgId: Long? = null
+            try {
+                repository.withChatSending(plant.id) {
+                    val savedAttachmentPath: String?
+                    if (pending != null) {
+                        val saved = repository.saveUserMessageWithPhoto(
+                            plantId = plant.id,
+                            content = boundedText,
+                            photoSource = pending.source
+                        )
+                        val item = saved.getOrThrow()
+                        userMsgId = item.message.id
+                        savedAttachmentPath = item.primaryPhoto?.filePath
+                    } else {
+                        val userMessage = ChatMessageEntity(
+                            plantId = plant.id,
+                            role = MessageRole.USER,
+                            content = boundedText,
+                            status = MessageStatus.SENDING
+                        )
+                        userMsgId = repository.insertChatMessage(userMessage)
+                        savedAttachmentPath = null
+                    }
+
+                    savedStateHandle[KEY_DRAFT_TEXT] = ""
+                    _uiState.update { it.copy(draftText = "", pendingPhoto = null) }
+                    onMessageSavedLocally?.invoke()
+
+                    val result = if (savedAttachmentPath != null) {
+                        repository.withChatPhotoInUse(savedAttachmentPath, expectedPlantId = plant.id) { photoFile ->
+                            repository.sendPlantChatMessage(
+                                plantId = plant.id,
+                                userQuestion = boundedText,
+                                language = language,
+                                currentMessageId = userMsgId
+                            )
+                        }
+                    } else {
+                        repository.sendPlantChatMessage(
+                            plantId = plant.id,
+                            userQuestion = boundedText,
+                            language = language,
+                            currentMessageId = userMsgId
+                        )
+                    }
+
+                    handleChatResult(plant.id, userMsgId!!, result)
+                }
+            } catch (ce: CancellationException) {
+                userMsgId?.let { id ->
+                    runCatching { repository.updateChatMessageStatus(id, MessageStatus.ERROR, AiErrorMapper.MSG_SERVER) }
+                }
+                throw ce
+            } catch (e: ImageProcessingException) {
+                if (requestToken == activeRequestToken) {
+                    _uiState.update { it.copy(photoErrorMessage = e.message, liaState = LiaPresenceState.Caution) }
+                }
+            } catch (e: Exception) {
+                userMsgId?.let { id ->
+                    val errText = e.message ?: AiErrorMapper.MSG_SERVER
+                    runCatching { repository.updateChatMessageStatus(id, MessageStatus.ERROR, errText) }
+                }
+                if (requestToken == activeRequestToken) {
+                    _uiState.update {
+                        it.copy(
+                            connectionIssue = LiaConnectionIssue.UNAVAILABLE,
+                            errorMessage = e.message,
+                            liaState = LiaPresenceState.Caution
+                        )
+                    }
+                }
+            } finally {
+                if (requestToken == activeRequestToken) {
+                    _uiState.update { state ->
+                        val fallbackLiaState = if (state.liaState == LiaPresenceState.Thinking) {
+                            LiaPresenceState.Idle
+                        } else {
+                            state.liaState
+                        }
+                        state.copy(isSending = false, liaState = fallbackLiaState)
+                    }
+                }
+            }
+        }
+    }
+
+    fun retryMessage(messageId: Long) {
+        val plant = _uiState.value.selectedPlant ?: return
+        if (_uiState.value.isSending) return
+        val item = _uiState.value.messageItems.firstOrNull { it.message.id == messageId } ?: return
+        if (item.message.role != MessageRole.USER || item.message.status != MessageStatus.ERROR) return
+
+        val requestToken = ++activeRequestToken
+        _uiState.update {
+            it.copy(
+                isSending = true,
+                errorMessage = null,
+                connectionIssue = LiaConnectionIssue.NONE,
+                liaState = LiaPresenceState.Thinking
+            )
+        }
+
+        activeJob = viewModelScope.launch {
+            try {
+                repository.withChatSending(plant.id) {
+                    val began = repository.beginChatMessageRetry(messageId, plant.id)
+                    if (!began) return@withChatSending
+
+                    val photoPath = item.primaryPhoto?.filePath
+                    val result = if (photoPath != null) {
+                        repository.withChatPhotoInUse(photoPath, expectedPlantId = plant.id) {
+                            repository.sendPlantChatMessage(
+                                plantId = plant.id,
+                                userQuestion = item.message.content,
+                                language = language,
+                                currentMessageId = messageId
+                            )
+                        }
+                    } else {
+                        repository.sendPlantChatMessage(
+                            plantId = plant.id,
+                            userQuestion = item.message.content,
+                            language = language,
+                            currentMessageId = messageId
+                        )
+                    }
+
+                    handleChatResult(plant.id, messageId, result)
+                }
+            } catch (ce: CancellationException) {
+                runCatching { repository.updateChatMessageStatus(messageId, MessageStatus.ERROR, AiErrorMapper.MSG_SERVER) }
+                throw ce
+            } catch (e: Exception) {
+                runCatching {
+                    repository.updateChatMessageStatus(messageId, MessageStatus.ERROR, e.message ?: AiErrorMapper.MSG_SERVER)
+                }
+                if (requestToken == activeRequestToken) {
+                    _uiState.update {
+                        it.copy(
+                            connectionIssue = LiaConnectionIssue.UNAVAILABLE,
+                            errorMessage = e.message,
+                            liaState = LiaPresenceState.Caution
+                        )
+                    }
+                }
+            } finally {
+                if (requestToken == activeRequestToken) {
+                    _uiState.update { it.copy(isSending = false) }
+                }
+            }
+        }
+    }
+
+    private suspend fun handleChatResult(
+        plantId: Long,
+        userMessageId: Long,
+        result: PlantChatResult
+    ) {
+        when (result) {
+            is PlantChatResult.Success -> {
+                repository.saveAssistantResponse(
+                    userMessageId = userMessageId,
+                    modelMessage = ChatMessageEntity(
+                        plantId = plantId,
+                        role = MessageRole.MODEL,
+                        content = result.reply,
+                        status = MessageStatus.SENT
+                    )
+                )
+                val insight = LiaReplyAnalyzer.analyze(result.reply)
+                _uiState.update {
+                    it.copy(
+                        connectionIssue = LiaConnectionIssue.NONE,
+                        errorMessage = null,
+                        liaState = if (insight.isCaution) LiaPresenceState.Caution else LiaPresenceState.Success
+                    )
+                }
+            }
+            is PlantChatResult.Offline -> {
+                repository.updateChatMessageStatus(userMessageId, MessageStatus.ERROR, result.message)
+                _uiState.update {
+                    it.copy(
+                        connectionIssue = LiaConnectionIssue.OFFLINE,
+                        errorMessage = result.message,
+                        liaState = LiaPresenceState.Offline
+                    )
+                }
+            }
+            is PlantChatResult.RateLimited -> {
+                repository.updateChatMessageStatus(userMessageId, MessageStatus.ERROR, result.message)
+                _uiState.update {
+                    it.copy(
+                        connectionIssue = LiaConnectionIssue.RATE_LIMIT,
+                        errorMessage = result.message,
+                        liaState = LiaPresenceState.Caution
+                    )
+                }
+            }
+            is PlantChatResult.Timeout -> {
+                repository.updateChatMessageStatus(userMessageId, MessageStatus.ERROR, result.message)
+                _uiState.update {
+                    it.copy(
+                        connectionIssue = LiaConnectionIssue.UNAVAILABLE,
+                        errorMessage = result.message,
+                        liaState = LiaPresenceState.Caution
+                    )
+                }
+            }
+            is PlantChatResult.InvalidResponse -> {
+                repository.updateChatMessageStatus(userMessageId, MessageStatus.ERROR, result.message)
+                _uiState.update {
+                    it.copy(
+                        connectionIssue = LiaConnectionIssue.UNAVAILABLE,
+                        errorMessage = result.message,
+                        liaState = LiaPresenceState.Caution
+                    )
+                }
+            }
+            is PlantChatResult.ServiceError -> {
+                repository.updateChatMessageStatus(userMessageId, MessageStatus.ERROR, result.message)
+                val issue = if (result.message == AiErrorMapper.MSG_APP_CHECK) {
+                    LiaConnectionIssue.APP_CHECK_OR_API
+                } else {
+                    LiaConnectionIssue.UNAVAILABLE
+                }
+                _uiState.update {
+                    it.copy(
+                        connectionIssue = issue,
+                        errorMessage = result.message,
+                        liaState = LiaPresenceState.Caution
+                    )
+                }
+            }
+        }
+    }
+
+    fun executeSuggestedAction(
+        messageId: Long,
+        action: LiaSuggestedAction,
+        onOpenPhotoDiagnosis: (Long) -> Unit,
+        onActionLogged: () -> Unit
+    ) {
+        val plant = _uiState.value.selectedPlant ?: return
+        if (action == LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS) {
+            onOpenPhotoDiagnosis(plant.id)
+            return
+        }
+        viewModelScope.launch {
+            when (action) {
+                LiaSuggestedAction.ADD_CHECK -> {
+                    repository.logCareEvent(
+                        CareEventEntity(
+                            plantId = plant.id,
+                            eventType = "CHECK_STATE",
+                            notes = "LIA check-in"
+                        )
+                    )
+                }
+                LiaSuggestedAction.REMIND_LATER -> {
+                    repository.snoozePlant(plant, days = 2)
+                }
+                LiaSuggestedAction.ADD_OBSERVATION -> {
+                    repository.logCareEvent(
+                        CareEventEntity(
+                            plantId = plant.id,
+                            eventType = "CHECK_STATE",
+                            notes = "LIA observation"
+                        )
+                    )
+                }
+                LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS -> Unit
+            }
+            _uiState.update { it.copy(actionFeedbackMessageId = messageId) }
+            onActionLogged()
+        }
+    }
+
+    fun clearHistory() {
+        val plant = _uiState.value.selectedPlant ?: return
+        if (_uiState.value.isSending) return
+        viewModelScope.launch {
+            repository.clearChatHistory(plant.id)
+        }
+    }
+
+    fun dismissError() {
+        _uiState.update { it.copy(errorMessage = null, photoErrorMessage = null) }
+    }
+
+    companion object {
+        const val MAX_QUESTION_LENGTH = 500
+        private const val KEY_SELECTED_PLANT_ID = "selected_plant_id"
+        private const val KEY_DRAFT_TEXT = "lia_draft_text"
+
+        fun provideFactory(
+            repository: FlowersRepository,
+            language: String,
+            initialPlantId: Long? = null
+        ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+                val savedStateHandle = extras.createSavedStateHandle()
+                return LiaViewModel(
+                    repository = repository,
+                    savedStateHandle = savedStateHandle,
+                    language = language,
+                    initialPlantId = initialPlantId
+                ) as T
+            }
+        }
+    }
+}

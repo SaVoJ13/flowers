@@ -4,10 +4,8 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Eco
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Eco
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -19,20 +17,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.flowers.app.R
 import com.flowers.app.ui.navigation.Screen
+import com.flowers.app.ui.theme.CalmCoachColors
 
 /**
- * Three-tab bottom navigation specification for Flowers 2.0 Hybrid A+C (D3).
- * Catalog is intentionally excluded from bottom navigation.
+ * Three-tab bottom navigation: Today, Plants, LIA.
+ * Settings is accessed via the top-right ProfileButton on Today.
  */
 sealed class BottomNavItem(
     val screen: Screen,
     @StringRes val titleRes: Int,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
+    val selectedIcon: ImageVector? = null,
+    val unselectedIcon: ImageVector? = null,
+    val isLia: Boolean = false
 ) {
     object Today : BottomNavItem(
         screen = Screen.Today,
@@ -48,11 +49,10 @@ sealed class BottomNavItem(
         unselectedIcon = Icons.Outlined.Eco
     )
 
-    object Settings : BottomNavItem(
-        screen = Screen.Settings,
-        titleRes = R.string.nav_settings,
-        selectedIcon = Icons.Filled.Settings,
-        unselectedIcon = Icons.Outlined.Settings
+    object Lia : BottomNavItem(
+        screen = Screen.Lia,
+        titleRes = R.string.nav_lia,
+        isLia = true
     )
 }
 
@@ -64,7 +64,7 @@ fun BottomNavBar(
     val items = listOf(
         BottomNavItem.Today,
         BottomNavItem.Plants,
-        BottomNavItem.Settings
+        BottomNavItem.Lia
     )
 
     val navBackStackEntry = navController.currentBackStackEntryAsState()
@@ -72,16 +72,19 @@ fun BottomNavBar(
 
     NavigationBar(
         modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surfaceVariant
+        containerColor = calmCardSurfaceColor(),
+        tonalElevation = 2.dp
     ) {
         items.forEach { item ->
-            val selected = currentRoute == item.screen.route
+            val selected = currentRoute == item.screen.route ||
+                (item.isLia && currentRoute?.startsWith("lia") == true)
             val title = stringResource(item.titleRes)
             NavigationBarItem(
                 selected = selected,
                 onClick = {
-                    if (currentRoute != item.screen.route) {
-                        navController.navigate(item.screen.route) {
+                    val targetRoute = if (item.isLia) Screen.Lia.createRoute() else item.screen.route
+                    if (!selected) {
+                        navController.navigate(targetRoute) {
                             popUpTo(Screen.Today.route) { saveState = true }
                             launchSingleTop = true
                             restoreState = true
@@ -89,10 +92,21 @@ fun BottomNavBar(
                     }
                 },
                 icon = {
-                    Icon(
-                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                        contentDescription = title
-                    )
+                    if (item.isLia) {
+                        LiaAvatar(
+                            state = if (selected) LiaPresenceState.Idle else LiaPresenceState.Idle,
+                            size = 24.dp,
+                            showHalo = selected
+                        )
+                    } else {
+                        val icon = if (selected) item.selectedIcon else item.unselectedIcon
+                        if (icon != null) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = title
+                            )
+                        }
+                    }
                 },
                 label = {
                     Text(
@@ -102,9 +116,9 @@ fun BottomNavBar(
                     )
                 },
                 colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedIconColor = calmForestColor(),
                     selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    indicatorColor = calmSageContainerColor(),
                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )

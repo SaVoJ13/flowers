@@ -1,0 +1,1101 @@
+package com.flowers.app.ui.lia
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ListAlt
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import coil.compose.AsyncImage
+import com.flowers.app.R
+import com.flowers.app.data.local.entity.MessageRole
+import com.flowers.app.data.local.entity.MessageStatus
+import com.flowers.app.data.local.entity.PlantEntity
+import com.flowers.app.data.remote.AiErrorMapper
+import com.flowers.app.data.report.AiReport
+import com.flowers.app.ui.chat.ChatCameraCaptureManager
+import com.flowers.app.ui.chat.ChatMessageUiItem
+import com.flowers.app.ui.chat.PendingChatPhotoOrigin
+import com.flowers.app.ui.components.AiDisclaimerText
+import com.flowers.app.ui.components.AiReportButton
+import com.flowers.app.ui.components.ConfidenceBadge
+import com.flowers.app.ui.components.FlowersPrimaryPillButton
+import com.flowers.app.ui.components.LiaAvatar
+import com.flowers.app.ui.components.LiaPresenceState
+import com.flowers.app.ui.components.PlantContextSelector
+import com.flowers.app.ui.components.SafetyNotice
+import com.flowers.app.ui.components.calmCardSurfaceColor
+import com.flowers.app.ui.components.calmForestColor
+import com.flowers.app.ui.components.calmMutedSurfaceColor
+import com.flowers.app.ui.components.calmSageContainerColor
+import com.flowers.app.ui.components.rememberResolvedPlantPhoto
+import com.flowers.app.ui.theme.CalmCoachColors
+import kotlinx.coroutines.launch
+import java.io.File
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LiaScreen(
+    viewModel: LiaViewModel,
+    onNavigateToAddPlant: () -> Unit,
+    onNavigateToDiagnosis: (Long) -> Unit
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+
+    var showPlantPickerSheet by remember { mutableStateOf(false) }
+    var showPhotoSourceSheet by remember { mutableStateOf(false) }
+    var showClearHistoryDialog by remember { mutableStateOf(false) }
+    var pendingCameraPath by rememberSaveable { mutableStateOf<String?>(null) }
+    val cameraManager = remember { ChatCameraCaptureManager() }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            cameraManager.cleanUpActiveSession()
+        }
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            viewModel.attachPhoto(uri, context, PendingChatPhotoOrigin.GALLERY)
+        }
+    }
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        val path = pendingCameraPath
+        pendingCameraPath = null
+        if (success && !path.isNullOrBlank()) {
+            val file = File(path)
+            if (file.exists() && file.length() > 0L) {
+                viewModel.attachPhoto(file, PendingChatPhotoOrigin.CAMERA)
+            }
+        } else if (!path.isNullOrBlank()) {
+            File(path).delete()
+        }
+    }
+
+    LaunchedEffect(uiState.messageItems.size) {
+        if (uiState.messageItems.isNotEmpty()) {
+            listState.animateScrollToItem(uiState.messageItems.lastIndex)
+        }
+    }
+
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val backgroundColor = if (isDark) CalmCoachColors.DarkBackground else CalmCoachColors.WarmIvoryBackground
+    val actionDoneMsg = stringResource(R.string.lia_action_done_snackbar)
+
+    Scaffold(
+        containerColor = backgroundColor,
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = innerPadding.calculateBottomPadding())
+                .imePadding()
+        ) {
+            // Top LIA Header
+            LiaHeaderSection(
+                totalPlantCount = uiState.totalPlantCount,
+                liaState = uiState.liaState,
+                selectedPlant = uiState.selectedPlant,
+                hasMessages = uiState.messageItems.isNotEmpty(),
+                onSelectPlantClick = {
+                    if (uiState.plants.isNotEmpty()) {
+                        showPlantPickerSheet = true
+                    }
+                },
+                onClearHistoryClick = { showClearHistoryDialog = true }
+            )
+
+            // Connection / Error banner (Offline, Rate limit, App Check / API error, Unavailable)
+            if (uiState.connectionIssue != LiaConnectionIssue.NONE) {
+                LiaConnectionIssueBanner(
+                    issue = uiState.connectionIssue,
+                    rawErrorMessage = uiState.errorMessage,
+                    onDismiss = { viewModel.dismissError() },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
+
+            // Main content: No plants OR Chat timeline
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                when {
+                    uiState.isLoading -> {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    }
+
+                    uiState.plants.isEmpty() -> {
+                        LiaNoPlantsEmptyState(onAddPlantClick = onNavigateToAddPlant)
+                    }
+
+                    uiState.messageItems.isEmpty() -> {
+                        LiaEmptyConversationState(selectedPlant = uiState.selectedPlant)
+                    }
+
+                    else -> {
+                        LazyColumn(
+                            state = listState,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("lia_messages_list"),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(uiState.messageItems, key = { it.message.id }) { item ->
+                                val insight = uiState.insightsByMessageId[item.message.id]
+                                val plantName = uiState.selectedPlant?.customName.orEmpty()
+                                val hasToxicityNotice = !uiState.selectedPlant?.toxicityInfo.isNullOrBlank()
+
+                                if (item.message.role == MessageRole.USER) {
+                                    LiaUserMessageBubble(
+                                        item = item,
+                                        onRetryClick = { viewModel.retryMessage(item.message.id) }
+                                    )
+                                } else {
+                                    LiaAssistantCard(
+                                        item = item,
+                                        insight = insight,
+                                        plantName = plantName,
+                                        showSafetyNotice = hasToxicityNotice && (insight?.isCaution == true),
+                                        isToxic = uiState.selectedPlant?.toxicityInfo?.contains("токсич", ignoreCase = true) == true ||
+                                            uiState.selectedPlant?.toxicityInfo?.contains("toxic", ignoreCase = true) == true,
+                                        actionCompleted = uiState.actionFeedbackMessageId == item.message.id,
+                                        onActionClick = { action ->
+                                            viewModel.executeSuggestedAction(
+                                                messageId = item.message.id,
+                                                action = action,
+                                                onOpenPhotoDiagnosis = onNavigateToDiagnosis,
+                                                onActionLogged = {
+                                                    scope.launch {
+                                                        snackbarHostState.showSnackbar(actionDoneMsg)
+                                                    }
+                                                }
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Disclaimer + Quick prompts + Input bar when at least one plant exists
+            if (uiState.plants.isNotEmpty()) {
+                val quickYellow = stringResource(R.string.lia_quick_yellow_leaves)
+                val quickLight = stringResource(R.string.lia_quick_check_light)
+                val quickPlan = stringResource(R.string.lia_quick_care_plan)
+
+                AiDisclaimerText(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
+                )
+
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.testTag("lia_quick_prompts")
+                ) {
+                    item {
+                        LiaQuickPromptChip(
+                            icon = Icons.Default.Eco,
+                            label = quickYellow,
+                            enabled = !uiState.isSending,
+                            onClick = { viewModel.sendQuickPrompt(quickYellow) }
+                        )
+                    }
+                    item {
+                        LiaQuickPromptChip(
+                            icon = Icons.Default.WbSunny,
+                            label = quickLight,
+                            enabled = !uiState.isSending,
+                            onClick = { viewModel.sendQuickPrompt(quickLight) }
+                        )
+                    }
+                    item {
+                        LiaQuickPromptChip(
+                            icon = Icons.AutoMirrored.Filled.ListAlt,
+                            label = quickPlan,
+                            enabled = !uiState.isSending,
+                            onClick = { viewModel.sendQuickPrompt(quickPlan) }
+                        )
+                    }
+                }
+
+                // Pending photo preview chip
+                val pendingPhoto = uiState.pendingPhoto
+                if (pendingPhoto != null) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = calmSageContainerColor(),
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                AsyncImage(
+                                    model = pendingPhoto.previewFile ?: pendingPhoto.previewUri,
+                                    contentDescription = stringResource(R.string.chat_photo_preview_desc),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                )
+                                Text(
+                                    text = stringResource(R.string.chat_add_photo),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                            IconButton(
+                                onClick = { viewModel.removeAttachedPhoto() },
+                                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = stringResource(R.string.chat_remove_photo)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Input bar
+                LiaInputBar(
+                    text = uiState.draftText,
+                    onTextChange = { viewModel.updateDraftText(it) },
+                    isSending = uiState.isSending,
+                    canSend = (uiState.draftText.isNotBlank() || uiState.hasPendingPhoto) && !uiState.isSending,
+                    onAttachPhotoClick = { showPhotoSourceSheet = true },
+                    onSendClick = {
+                        keyboardController?.hide()
+                        focusManager.clearFocus()
+                        viewModel.sendMessage()
+                    }
+                )
+            }
+        }
+    }
+
+    // Plant Context Selector Sheet
+    if (showPlantPickerSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showPlantPickerSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.lia_select_plant),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                uiState.plants.forEach { plant ->
+                    val isSelected = plant.id == uiState.selectedPlant?.id
+                    val photoModel = rememberResolvedPlantPhoto(plant.photoUri)
+                    Surface(
+                        onClick = {
+                            viewModel.selectPlant(plant.id)
+                            showPlantPickerSheet = false
+                        },
+                        shape = RoundedCornerShape(16.dp),
+                        color = if (isSelected) calmSageContainerColor() else calmMutedSurfaceColor(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)
+                            .defaultMinSize(minHeight = 56.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(calmCardSurfaceColor()),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (photoModel != null) {
+                                    AsyncImage(
+                                        model = photoModel,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Eco,
+                                        contentDescription = null,
+                                        tint = calmForestColor()
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = plant.customName,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (!plant.speciesName.isNullOrBlank()) {
+                                    Text(
+                                        text = plant.speciesName,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            if (isSelected) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = calmForestColor()
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+        }
+    }
+
+    // Photo source sheet (Camera or Gallery)
+    if (showPhotoSourceSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showPhotoSourceSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.chat_add_photo),
+                    style = MaterialTheme.typography.titleLarge
+                )
+                Surface(
+                    onClick = {
+                        showPhotoSourceSheet = false
+                        val dir = File(context.cacheDir, "chat_camera").apply { mkdirs() }
+                        val session = cameraManager.prepareCapture(dir)
+                        pendingCameraPath = session.file.absolutePath
+                        val uri = runCatching {
+                            FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.fileprovider",
+                                session.file
+                            )
+                        }.getOrNull()
+                        if (uri != null) {
+                            cameraLauncher.launch(uri)
+                        }
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    color = calmMutedSurfaceColor(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 52.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(Icons.Default.PhotoCamera, contentDescription = null, tint = calmForestColor())
+                        Text(stringResource(R.string.chat_take_photo), style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+                Surface(
+                    onClick = {
+                        showPhotoSourceSheet = false
+                        galleryLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    color = calmMutedSurfaceColor(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 52.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = calmForestColor())
+                        Text(stringResource(R.string.chat_choose_gallery), style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+        }
+    }
+
+    if (showClearHistoryDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearHistoryDialog = false },
+            shape = RoundedCornerShape(24.dp),
+            title = { Text(stringResource(R.string.chat_clear_dialog_title)) },
+            text = { Text(stringResource(R.string.chat_clear_dialog_message)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showClearHistoryDialog = false
+                        viewModel.clearHistory()
+                    },
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text(stringResource(R.string.chat_clear_dialog_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showClearHistoryDialog = false },
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) {
+                    Text(stringResource(R.string.chat_dialog_cancel))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun LiaHeaderSection(
+    totalPlantCount: Int,
+    liaState: LiaPresenceState,
+    selectedPlant: PlantEntity?,
+    hasMessages: Boolean,
+    onSelectPlantClick: () -> Unit,
+    onClearHistoryClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            LiaAvatar(
+                state = liaState,
+                size = 76.dp,
+                showHalo = true,
+                modifier = Modifier.align(Alignment.Center)
+            )
+            if (hasMessages) {
+                IconButton(
+                    onClick = onClearHistoryClick,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteOutline,
+                        contentDescription = stringResource(R.string.chat_clear_history),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+        Text(
+            text = stringResource(R.string.lia_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        val knowsText = if (totalPlantCount > 0) {
+            pluralStringResource(R.plurals.lia_knows_plants_count, totalPlantCount, totalPlantCount)
+        } else {
+            stringResource(R.string.lia_knows_no_plants)
+        }
+        Text(
+            text = knowsText,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        if (totalPlantCount > 0) {
+            Spacer(modifier = Modifier.height(10.dp))
+            PlantContextSelector(
+                selectedPlant = selectedPlant,
+                onClick = onSelectPlantClick
+            )
+        }
+    }
+}
+
+@Composable
+private fun LiaConnectionIssueBanner(
+    issue: LiaConnectionIssue,
+    rawErrorMessage: String?,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val text = when (issue) {
+        LiaConnectionIssue.OFFLINE -> stringResource(R.string.lia_offline_banner)
+        LiaConnectionIssue.RATE_LIMIT -> stringResource(R.string.lia_rate_limit_banner)
+        LiaConnectionIssue.APP_CHECK_OR_API -> rawErrorMessage?.let { AiErrorMapper.localize(context, it) }
+            ?: stringResource(R.string.ai_err_app_check)
+        LiaConnectionIssue.UNAVAILABLE -> rawErrorMessage?.let { AiErrorMapper.localize(context, it) }
+            ?: stringResource(R.string.lia_unavailable_banner)
+        LiaConnectionIssue.NONE -> ""
+    }
+    val icon = if (issue == LiaConnectionIssue.OFFLINE) Icons.Default.CloudOff else Icons.Default.ErrorOutline
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    val containerColor = if (issue == LiaConnectionIssue.APP_CHECK_OR_API) {
+        MaterialTheme.colorScheme.errorContainer
+    } else if (isDark) {
+        CalmCoachColors.DarkCautionAmberContainer
+    } else {
+        CalmCoachColors.CautionAmberContainer
+    }
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = containerColor,
+        modifier = modifier
+            .fillMaxWidth()
+            .testTag("lia_connection_banner")
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface)
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            ) {
+                Icon(Icons.Default.Close, contentDescription = null)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiaNoPlantsEmptyState(onAddPlantClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(R.string.lia_no_plants_title),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.lia_no_plants_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(20.dp))
+        FlowersPrimaryPillButton(
+            text = stringResource(R.string.today_add_button),
+            onClick = onAddPlantClick
+        )
+    }
+}
+
+@Composable
+private fun LiaEmptyConversationState(selectedPlant: PlantEntity?) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = stringResource(R.string.lia_empty_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = selectedPlant?.let {
+                "${it.customName}: ${stringResource(R.string.lia_empty_subtitle)}"
+            } ?: stringResource(R.string.lia_empty_subtitle),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun LiaUserMessageBubble(
+    item: ChatMessageUiItem,
+    onRetryClick: () -> Unit
+) {
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.End
+    ) {
+        Surface(
+            shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 6.dp),
+            color = calmSageContainerColor(),
+            modifier = Modifier.widthIn(max = 300.dp)
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                if (item.hasPhoto && item.isPhotoAvailable) {
+                    AsyncImage(
+                        model = File(item.primaryPhoto!!.filePath),
+                        contentDescription = stringResource(R.string.chat_message_photo_content_desc),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                    )
+                    if (item.message.content.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                    }
+                }
+                if (item.message.content.isNotBlank()) {
+                    Text(
+                        text = item.message.content,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+
+        if (item.message.status == MessageStatus.SENDING) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 1.5.dp)
+                Text(
+                    text = stringResource(R.string.chat_status_sending),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else if (item.message.status == MessageStatus.ERROR) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                val localizedErr = item.message.errorMessage?.let { AiErrorMapper.localize(context, it) }
+                    ?: stringResource(R.string.chat_status_error)
+                Text(
+                    text = localizedErr,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                TextButton(
+                    onClick = onRetryClick,
+                    modifier = Modifier
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("lia_retry_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(stringResource(R.string.chat_retry))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiaAssistantCard(
+    item: ChatMessageUiItem,
+    insight: LiaReplyInsight?,
+    plantName: String,
+    showSafetyNotice: Boolean,
+    isToxic: Boolean,
+    actionCompleted: Boolean,
+    onActionClick: (LiaSuggestedAction) -> Unit
+) {
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = calmCardSurfaceColor()),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (isDark) 0.dp else 1.5.dp),
+        border = if (isDark) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else BorderStroke(0.5.dp, CalmCoachColors.SoftDivider),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .defaultMinSize(minHeight = 96.dp)
+                    .background(calmForestColor().copy(alpha = 0.7f))
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.Top,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = calmSageContainerColor(),
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            LiaAvatar(
+                                state = if (insight?.isCaution == true) LiaPresenceState.Caution else LiaPresenceState.Idle,
+                                size = 26.dp,
+                                showHalo = false
+                            )
+                        }
+                    }
+                    Text(
+                        text = item.message.content,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                if (insight != null) {
+                    ConfidenceBadge(level = insight.confidence)
+                }
+
+                if (showSafetyNotice) {
+                    SafetyNotice(toxic = isToxic)
+                }
+
+                val action = insight?.suggestedAction
+                if (action != null) {
+                    val (actionIcon, actionLabelRes) = when (action) {
+                        LiaSuggestedAction.ADD_CHECK -> Icons.Default.CalendarToday to R.string.lia_action_add_check
+                        LiaSuggestedAction.REMIND_LATER -> Icons.Default.Schedule to R.string.lia_action_remind_later
+                        LiaSuggestedAction.ADD_OBSERVATION -> Icons.Default.Add to R.string.lia_action_add_observation
+                        LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS -> Icons.Default.CameraAlt to R.string.lia_action_photo_diagnosis
+                    }
+                    Button(
+                        onClick = { onActionClick(action) },
+                        enabled = !actionCompleted || action == LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS,
+                        shape = RoundedCornerShape(999.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = CalmCoachColors.DeepForestGreen,
+                            contentColor = Color.White
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("lia_suggested_action_button")
+                    ) {
+                        Icon(
+                            imageVector = if (actionCompleted && action != LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS) Icons.Default.Check else actionIcon,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(actionLabelRes),
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                AiReportButton(
+                    feature = AiReport.FEATURE_PLANT_CHAT,
+                    plantQuery = plantName,
+                    responseText = item.message.content
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiaQuickPromptChip(
+    icon: ImageVector,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(16.dp),
+        color = calmMutedSurfaceColor(),
+        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = calmForestColor(),
+                modifier = Modifier.size(16.dp)
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun LiaInputBar(
+    text: String,
+    onTextChange: (String) -> Unit,
+    isSending: Boolean,
+    canSend: Boolean,
+    onAttachPhotoClick: () -> Unit,
+    onSendClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = calmCardSurfaceColor(),
+        shadowElevation = 2.dp,
+        border = BorderStroke(0.5.dp, CalmCoachColors.SoftDivider),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = onAttachPhotoClick,
+                enabled = !isSending,
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .testTag("lia_attach_photo_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CameraAlt,
+                    contentDescription = stringResource(R.string.chat_add_photo),
+                    tint = calmForestColor()
+                )
+            }
+
+            OutlinedTextField(
+                value = text,
+                onValueChange = onTextChange,
+                placeholder = {
+                    Text(
+                        text = stringResource(R.string.lia_input_placeholder),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                singleLine = false,
+                maxLines = 4,
+                keyboardOptions = KeyboardOptions(
+                    capitalization = KeyboardCapitalization.Sentences,
+                    imeAction = ImeAction.Send
+                ),
+                keyboardActions = KeyboardActions(
+                    onSend = { if (canSend) onSendClick() }
+                ),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = Color.Transparent,
+                    unfocusedBorderColor = Color.Transparent,
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("lia_input_field")
+            )
+
+            Surface(
+                onClick = { if (canSend) onSendClick() },
+                enabled = canSend,
+                shape = CircleShape,
+                color = if (canSend) CalmCoachColors.DeepForestGreen else calmMutedSurfaceColor(),
+                modifier = Modifier
+                    .size(48.dp)
+                    .testTag("lia_send_button")
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (isSending) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = calmForestColor()
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Send,
+                            contentDescription = stringResource(R.string.chat_send_button),
+                            tint = if (canSend) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

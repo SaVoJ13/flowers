@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
@@ -85,7 +86,8 @@ import java.util.Locale
 fun SettingsScreen(
     userPreferences: UserPreferences,
     backupViewModel: BackupViewModel? = null,
-    onApplyLanguage: ((String) -> Unit)? = null
+    onApplyLanguage: ((String) -> Unit)? = null,
+    onNavigateBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -143,6 +145,21 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold
                     )
+                },
+                navigationIcon = {
+                    if (onNavigateBack != null) {
+                        androidx.compose.material3.IconButton(
+                            onClick = onNavigateBack,
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .testTag("settings_back_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.chat_navigate_back)
+                            )
+                        }
+                    }
                 }
             )
         }

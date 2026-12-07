@@ -89,7 +89,7 @@ object AppLanguageManager {
         val selected = getCurrentLanguageTag(context, UserPreferences(context))
         if (selected.isNotBlank()) return selected
         val systemTag = normalizeTag(Locale.getDefault().language)
-        return if (systemTag.isNotBlank()) systemTag else "uk"
+        return if (systemTag.isNotBlank()) systemTag else "en"
     }
 
     fun wrapContextWithSavedLocale(base: Context): Context {

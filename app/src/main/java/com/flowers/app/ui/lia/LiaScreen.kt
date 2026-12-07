@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -88,6 +90,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -193,23 +196,27 @@ fun LiaScreen(
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val backgroundColor = if (isDark) CalmCoachColors.DarkBackground else CalmCoachColors.WarmIvoryBackground
     val actionDoneMsg = stringResource(R.string.lia_action_done_snackbar)
+    val density = LocalDensity.current
+    val isImeVisible = WindowInsets.ime.getBottom(density) > 0
 
     Scaffold(
         containerColor = backgroundColor,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(bottom = innerPadding.calculateBottomPadding())
+                .padding(innerPadding)
                 .imePadding()
         ) {
-            // Top LIA Header
+            // Top LIA Header (compact when keyboard is open so input + messages stay visible)
             LiaHeaderSection(
                 totalPlantCount = uiState.totalPlantCount,
                 liaState = uiState.liaState,
                 selectedPlant = uiState.selectedPlant,
                 hasMessages = uiState.messageItems.isNotEmpty(),
+                compact = isImeVisible,
                 onSelectPlantClick = {
                     if (uiState.plants.isNotEmpty()) {
                         showPlantPickerSheet = true
@@ -644,6 +651,7 @@ private fun LiaHeaderSection(
     liaState: LiaPresenceState,
     selectedPlant: PlantEntity?,
     hasMessages: Boolean,
+    compact: Boolean = false,
     onSelectPlantClick: () -> Unit,
     onClearHistoryClick: () -> Unit
 ) {
@@ -651,54 +659,81 @@ private fun LiaHeaderSection(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 16.dp, vertical = if (compact) 4.dp else 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            LiaAvatar(
-                state = liaState,
-                size = 76.dp,
-                showHalo = true,
-                modifier = Modifier.align(Alignment.Center)
-            )
-            if (hasMessages) {
-                IconButton(
-                    onClick = onClearHistoryClick,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+        if (compact) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.DeleteOutline,
-                        contentDescription = stringResource(R.string.chat_clear_history),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    LiaAvatar(state = liaState, size = 32.dp, showHalo = false)
+                    Text(
+                        text = stringResource(R.string.lia_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+                if (totalPlantCount > 0) {
+                    PlantContextSelector(
+                        selectedPlant = selectedPlant,
+                        onClick = onSelectPlantClick
                     )
                 }
             }
-        }
-        Text(
-            text = stringResource(R.string.lia_title),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onBackground
-        )
-        val knowsText = if (totalPlantCount > 0) {
-            pluralStringResource(R.plurals.lia_knows_plants_count, totalPlantCount, totalPlantCount)
         } else {
-            stringResource(R.string.lia_knows_no_plants)
-        }
-        Text(
-            text = knowsText,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        if (totalPlantCount > 0) {
-            Spacer(modifier = Modifier.height(10.dp))
-            PlantContextSelector(
-                selectedPlant = selectedPlant,
-                onClick = onSelectPlantClick
+            Box(modifier = Modifier.fillMaxWidth()) {
+                LiaAvatar(
+                    state = liaState,
+                    size = 76.dp,
+                    showHalo = true,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+                if (hasMessages) {
+                    IconButton(
+                        onClick = onClearHistoryClick,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = stringResource(R.string.chat_clear_history),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            Text(
+                text = stringResource(R.string.lia_title),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
             )
+            val knowsText = if (totalPlantCount > 0) {
+                pluralStringResource(R.plurals.lia_knows_plants_count, totalPlantCount, totalPlantCount)
+            } else {
+                stringResource(R.string.lia_knows_no_plants)
+            }
+            Text(
+                text = knowsText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            if (totalPlantCount > 0) {
+                Spacer(modifier = Modifier.height(10.dp))
+                PlantContextSelector(
+                    selectedPlant = selectedPlant,
+                    onClick = onSelectPlantClick
+                )
+            }
         }
     }
 }

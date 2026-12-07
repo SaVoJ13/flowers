@@ -1,5 +1,7 @@
 package com.flowers.app.ui.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -84,6 +86,7 @@ fun FlowersApp(application: FlowersApplication) {
         currentRoute?.startsWith("lia") == true
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (showBottomBar) {
                 BottomNavBar(navController = navController)
@@ -93,7 +96,9 @@ fun FlowersApp(application: FlowersApplication) {
         NavHost(
             navController = navController,
             startDestination = Screen.Today.route,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
         ) {
             // Today Screen
             composable(Screen.Today.route) {

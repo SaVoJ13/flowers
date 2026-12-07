@@ -509,4 +509,8 @@
     <string name="settings_lia_notif_growth">Beobachtung neuen Wachstums</string>
     <string name="settings_lia_notif_post_action">Nachkontrolle nach Aktion</string>
     <string name="settings_lia_notif_quiet_hours">Ruhezeiten (22:00 – 08:00)</string>
+    <string name="lia_greeting_due">Hallo! Bei %1$s steht heute eine ruhige Erdkontrolle an. Wie sieht sie heute aus?</string>
+    <string name="lia_greeting_watered_recent">Bei %1$s ist alles ruhig — vor %2$d Tagen gegossen. Möchtest du etwas zu Licht oder Blättern fragen?</string>
+    <string name="lia_greeting_calm">Ich habe das Profil von %1$s im Blick. Was fällt dir heute an Blättern oder Erde auf?</string>
+    <string name="lia_thinking_plant">Ich schaue mir den Verlauf von %1$s an…</string>
 </resources>

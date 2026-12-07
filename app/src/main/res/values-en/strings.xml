@@ -509,4 +509,8 @@
     <string name="settings_lia_notif_growth">New growth observations</string>
     <string name="settings_lia_notif_post_action">Post-action check-in</string>
     <string name="settings_lia_notif_quiet_hours">Quiet hours (22:00 – 08:00)</string>
+    <string name="lia_greeting_due">Hi! It is time for a calm soil check on %1$s. How is it looking today?</string>
+    <string name="lia_greeting_watered_recent">Things look steady with %1$s — watered %2$d days ago. Want to check anything about light or leaves?</string>
+    <string name="lia_greeting_calm">I have %1$s\'s profile right here. What are you noticing on its leaves or soil today?</string>
+    <string name="lia_thinking_plant">Checking %1$s\'s history…</string>
 </resources>

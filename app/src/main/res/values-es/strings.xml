@@ -509,4 +509,8 @@
     <string name="settings_lia_notif_growth">Observación de nuevo brote</string>
     <string name="settings_lia_notif_post_action">Revisión tras acción</string>
     <string name="settings_lia_notif_quiet_hours">Horas de silencio (22:00 – 08:00)</string>
+    <string name="lia_greeting_due">¡Hola! Hoy toca revisar con calma el sustrato de %1$s. ¿Cómo la ves hoy?</string>
+    <string name="lia_greeting_watered_recent">Todo va tranquilo con %1$s — regada hace %2$d días. ¿Quieres revisar algo sobre luz u hojas?</string>
+    <string name="lia_greeting_calm">Tengo presente la ficha de %1$s. ¿Qué notas hoy en sus hojas o en el sustrato?</string>
+    <string name="lia_thinking_plant">Revisando el historial de %1$s…</string>
 </resources>

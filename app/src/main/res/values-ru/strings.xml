@@ -517,4 +517,8 @@
     <string name="settings_lia_notif_growth">Наблюдение за новым ростом</string>
     <string name="settings_lia_notif_post_action">Проверка после действия</string>
     <string name="settings_lia_notif_quiet_hours">Тихие часы (22:00 – 08:00)</string>
+    <string name="lia_greeting_due">Привет! У %1$s как раз пришло время спокойно проверить грунт. Как она сегодня выглядит?</string>
+    <string name="lia_greeting_watered_recent">С %1$s всё спокойно — полив был %2$d дн. назад. Хочешь уточнить что-то о свете или листьях?</string>
+    <string name="lia_greeting_calm">Я рядом и помню карточку %1$s. Расскажи, что замечаешь на листьях или в грунте?</string>
+    <string name="lia_thinking_plant">Просматриваю историю %1$s…</string>
 </resources>

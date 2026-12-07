@@ -111,6 +111,7 @@ import com.flowers.app.data.local.entity.MessageStatus
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.data.remote.AiErrorMapper
 import com.flowers.app.data.report.AiReport
+import com.flowers.app.domain.ReminderCalculator
 import com.flowers.app.ui.chat.ChatCameraCaptureManager
 import com.flowers.app.ui.chat.ChatMessageUiItem
 import com.flowers.app.ui.chat.PendingChatPhotoOrigin
@@ -336,6 +337,14 @@ fun LiaScreen(
                                                 }
                                             )
                                         }
+                                    )
+                                }
+                            }
+
+                            if (uiState.isSending) {
+                                item(key = "lia_thinking_indicator") {
+                                    LiaThinkingIndicator(
+                                        plantName = uiState.selectedPlant?.customName.orEmpty()
                                     )
                                 }
                             }
@@ -825,28 +834,93 @@ private fun LiaNoPlantsEmptyState(onAddPlantClick: () -> Unit) {
 
 @Composable
 private fun LiaEmptyConversationState(selectedPlant: PlantEntity?) {
+    val greetingText = if (selectedPlant != null) {
+        val isDue = ReminderCalculator.isDue(selectedPlant.nextCheckDate)
+        val lastWatered = selectedPlant.lastWateredDate
+        when {
+            isDue -> stringResource(R.string.lia_greeting_due, selectedPlant.customName)
+            lastWatered != null -> {
+                val days = java.util.concurrent.TimeUnit.MILLISECONDS.toDays(
+                    (System.currentTimeMillis() - lastWatered).coerceAtLeast(0L)
+                ).toInt()
+                stringResource(R.string.lia_greeting_watered_recent, selectedPlant.customName, days)
+            }
+            else -> stringResource(R.string.lia_greeting_calm, selectedPlant.customName)
+        }
+    } else {
+        stringResource(R.string.lia_empty_subtitle)
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = stringResource(R.string.lia_empty_title),
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = selectedPlant?.let {
-                "${it.customName}: ${stringResource(R.string.lia_empty_subtitle)}"
-            } ?: stringResource(R.string.lia_empty_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = calmCardSurfaceColor(),
+            border = BorderStroke(0.5.dp, CalmCoachColors.SoftDivider),
+            shadowElevation = 1.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(16.dp),
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = calmSageContainerColor(),
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        LiaAvatar(
+                            state = if (selectedPlant != null && ReminderCalculator.isDue(selectedPlant.nextCheckDate)) {
+                                LiaPresenceState.Curious
+                            } else {
+                                LiaPresenceState.Idle
+                            },
+                            size = 28.dp,
+                            showHalo = false
+                        )
+                    }
+                }
+                Text(
+                    text = greetingText,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiaThinkingIndicator(plantName: String) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = calmMutedSurfaceColor(),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            LiaAvatar(state = LiaPresenceState.Thinking, size = 28.dp, showHalo = false)
+            Text(
+                text = if (plantName.isNotBlank()) {
+                    stringResource(R.string.lia_thinking_plant, plantName)
+                } else {
+                    stringResource(R.string.lia_state_thinking_cd)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -1005,7 +1079,9 @@ private fun LiaAssistantCard(
                     SafetyNotice(toxic = isToxic)
                 }
 
-                val action = insight?.suggestedAction
+                val action = insight?.suggestedAction?.takeIf {
+                    it != LiaSuggestedAction.ADD_OBSERVATION
+                }
                 if (action != null) {
                     val (actionIcon, actionLabelRes) = when (action) {
                         LiaSuggestedAction.ADD_CHECK -> Icons.Default.CalendarToday to R.string.lia_action_add_check
@@ -1049,7 +1125,8 @@ private fun LiaAssistantCard(
                     AiReportButton(
                         feature = AiReport.FEATURE_PLANT_CHAT,
                         plantQuery = plantName,
-                        responseText = item.message.content
+                        responseText = item.message.content,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(

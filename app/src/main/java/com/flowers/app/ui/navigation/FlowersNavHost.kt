@@ -172,7 +172,12 @@ fun FlowersApp(application: FlowersApplication) {
                     viewModel = plantsViewModel,
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToDiagnosis = { id -> navController.navigate(Screen.PlantDiagnosis.createRoute(id)) },
-                    onNavigateToChat = { id -> navController.navigate(Screen.PlantChat.createRoute(id)) },
+                    onNavigateToChat = { id ->
+                        navController.navigate(Screen.Lia.createRoute(id)) {
+                            popUpTo(Screen.Today.route) { saveState = true }
+                            launchSingleTop = true
+                        }
+                    },
                     onNavigateToEdit = { id -> navController.navigate(Screen.AddPlant.createRoute(id)) }
                 )
             }

@@ -108,8 +108,10 @@ class MultimodalPlantChatIntegrationTest {
         val events = CopyOnWriteArrayList<CareEventEntity>()
         override fun getEventsForPlant(plantId: Long): Flow<List<CareEventEntity>> = emptyFlow()
         override fun getRecentEvents(): Flow<List<CareEventEntity>> = emptyFlow()
-        override suspend fun getRecentEventsForPlant(plantId: Long, limit: Int): List<CareEventEntity> =
-            events.filter { it.plantId == plantId }.sortedByDescending { it.timestamp }.take(limit)
+        override suspend fun getRecentEventsForPlant(plantId: Long, limit: Int, eventType: String?): List<CareEventEntity> =
+            events.filter { it.plantId == plantId && (eventType == null || it.eventType == eventType) }
+                .sortedByDescending { it.timestamp }
+                .take(limit)
         override suspend fun getLastWateringEvent(plantId: Long): CareEventEntity? =
             events.filter { it.plantId == plantId && it.eventType == "WATER" }.maxByOrNull { it.timestamp }
         override suspend fun insertEvent(event: CareEventEntity): Long {
@@ -745,6 +747,32 @@ class MultimodalPlantChatIntegrationTest {
             assertFalse("Plant 1 prompt must not leak Plant 2 data", callPlant1.userPrompt.contains("Фікус Еластика"))
             assertFalse("Plant 2 prompt must not leak Plant 1 data", callPlant2.userPrompt.contains("Монстера Делікатесна"))
         }
+    }
+
+    @Test
+    fun `a watering question retrieves an older watering for the selected plant only`() = runBlocking {
+        val repo = createRepository(
+            multimodalHandler = { sys, user, bmp ->
+                capturedCalls.add(CapturedChatCall(sys, user, bmp != null, emptyList()))
+                RawChatGenerationResponse(text = "Відповідь готова")
+            }
+        )
+        careEventDao.events.clear()
+        careEventDao.events.add(CareEventEntity(id = 1, plantId = 1, eventType = "WATER", timestamp = 1000, notes = "Примітка про давній полив"))
+        careEventDao.events.add(CareEventEntity(id = 2, plantId = 2, eventType = "WATER", timestamp = 2000, notes = "Полив іншої рослини"))
+        repeat(15) { i ->
+            careEventDao.events.add(CareEventEntity(id = i + 3L, plantId = 1, eventType = "DELAY", timestamp = 3000L + i, notes = "Перевірка $i"))
+        }
+
+        assertTrue(repo.sendPlantChatMessage(1L, "Коли востаннє поливали?", "uk", null) is PlantChatResult.Success)
+        val prompt = capturedCalls.single().userPrompt
+        assertTrue(prompt.contains("Примітка про давній полив"))
+        assertFalse(prompt.contains("Полив іншої рослини"))
+        assertFalse(prompt.contains("Перевірка 0"))
+
+        capturedCalls.clear()
+        assertTrue(repo.sendPlantChatMessage(1L, "Де їй краще стояти?", "uk", null) is PlantChatResult.Success)
+        assertFalse(capturedCalls.single().userPrompt.contains("Примітка про давній полив"))
     }
 
     // 16. Відсутність повторної відправки старих фото з історії

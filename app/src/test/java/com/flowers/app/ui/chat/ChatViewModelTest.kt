@@ -1388,7 +1388,7 @@ class ChatViewModelTest {
         val careEventDao = object : CareEventDao {
             override fun getEventsForPlant(plantId: Long): Flow<List<CareEventEntity>> = emptyFlow()
             override fun getRecentEvents(): Flow<List<CareEventEntity>> = emptyFlow()
-            override suspend fun getRecentEventsForPlant(plantId: Long, limit: Int): List<CareEventEntity> = emptyList()
+            override suspend fun getRecentEventsForPlant(plantId: Long, limit: Int, eventType: String?): List<CareEventEntity> = emptyList()
             override suspend fun getLastWateringEvent(plantId: Long): CareEventEntity? = null
             override suspend fun insertEvent(event: CareEventEntity): Long = 1L
         }

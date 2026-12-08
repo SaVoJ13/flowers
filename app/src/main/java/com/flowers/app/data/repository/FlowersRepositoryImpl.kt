@@ -67,6 +67,8 @@ class FlowersRepositoryImpl(
     private val transactionRunner: (suspend (suspend () -> Unit) -> Unit)? = null,
     private val backupLock: BackupRestoreLock = BackupRestoreLock.global
 ) : FlowersRepository {
+    suspend fun sendLiaConversation(prompt: com.flowers.app.domain.PlantChatPrompt):
+        com.flowers.app.data.remote.PlantChatResult = geminiPlantService.sendPlantChatMessage(prompt)
 
     override val userPreferences: UserPreferences by lazy { UserPreferences(context) }
     private var cachedSymptomTree: SymptomTreeRoot? = null

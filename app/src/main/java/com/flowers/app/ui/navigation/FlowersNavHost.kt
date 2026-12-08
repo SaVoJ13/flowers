@@ -35,6 +35,9 @@ import com.flowers.app.ui.components.BottomNavBar
 import com.flowers.app.ui.diagnosis.DiagnosisViewModel
 import com.flowers.app.ui.diagnosis.PlantDiagnosisScreen
 import com.flowers.app.ui.lia.LiaScreen
+import com.flowers.app.ui.lia.LiaSpaceScreen
+import com.flowers.app.ui.lia.LiaGeneralChatScreen
+import com.flowers.app.ui.lia.LiaSpaceViewModel
 import com.flowers.app.ui.lia.LiaViewModel
 import com.flowers.app.ui.plants.AddEditPlantScreen
 import com.flowers.app.ui.plants.PlantDetailScreen
@@ -224,6 +227,25 @@ fun FlowersApp(application: FlowersApplication) {
                         }
                     }
                 )
+            }
+
+            composable(Screen.LiaSpace.route) {
+                val language = AppLanguageManager.getActiveLanguageTag(LocalContext.current)
+                val model: LiaSpaceViewModel = viewModel(factory = LiaSpaceViewModel.factory(application, null, language))
+                LiaSpaceScreen(
+                    viewModel = model,
+                    onNewChat = { navController.navigate(Screen.LiaGeneralChat.createRoute(java.util.UUID.randomUUID().toString())) },
+                    onOpenChat = { chat ->
+                        chat.plantId?.let { navController.navigate(Screen.Lia.createRoute(it)) }
+                            ?: chat.conversationId?.let { navController.navigate(Screen.LiaGeneralChat.createRoute(it)) }
+                    }
+                )
+            }
+            composable(Screen.LiaGeneralChat.route) { entry ->
+                val id = requireNotNull(entry.arguments?.getString("conversationId"))
+                val language = AppLanguageManager.getActiveLanguageTag(LocalContext.current)
+                val model: LiaSpaceViewModel = viewModel(factory = LiaSpaceViewModel.factory(application, id, language))
+                LiaGeneralChatScreen(id, model, onBack = { navController.popBackStack() })
             }
 
             // LIA Personal Care Assistant Screen

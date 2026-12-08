@@ -521,4 +521,12 @@
     <string name="lia_greeting_watered_recent">С %1$s всё спокойно — полив был %2$d дн. назад. Хочешь уточнить что-то о свете или листьях?</string>
     <string name="lia_greeting_calm">Я рядом и помню карточку %1$s. Расскажи, что замечаешь на листьях или в грунте?</string>
     <string name="lia_thinking_plant">Просматриваю историю %1$s…</string>
+    <string name="lia_space_new_chat">Новый разговор</string>
+    <string name="lia_space_chats">Разговоры</string>
+    <string name="lia_space_empty">Здесь появятся твои разговоры с Лией.</string>
+    <string name="lia_space_back">Назад к разговорам</string>
+    <string name="lia_space_add_context">Добавить контекст</string>
+    <string name="lia_space_remove_context">Убрать контекст</string>
+    <string name="lia_space_choose_context">Какой разговор использовать Лие?</string>
+    <string name="lia_space_empty_source">В этом разговоре больше нет доступных сообщений.</string>
 </resources>

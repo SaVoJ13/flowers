@@ -1,0 +1,148 @@
+package com.flowers.app.ui.lia
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.flowers.app.FlowersApplication
+import com.flowers.app.data.backup.BackupRestoreLock
+import com.flowers.app.data.local.entity.MessageRole
+import com.flowers.app.data.local.entity.MessageStatus
+import com.flowers.app.data.local.dao.LiaConversationMessage
+import com.flowers.app.data.remote.AiErrorMapper
+import com.flowers.app.data.remote.PlantChatResult
+import com.flowers.app.domain.lia.LiaContextLine
+import com.flowers.app.domain.lia.LiaConversationContext
+import com.flowers.app.domain.lia.LiaEmotionFacts
+import com.flowers.app.domain.lia.LiaPersonaEngine
+import com.flowers.app.domain.lia.LiaResponseValidator
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import java.util.UUID
+
+internal data class LiaSpaceChat(
+    val title: String,
+    val excerpt: String,
+    val timestamp: Long,
+    val plantId: Long? = null,
+    val conversationId: String? = null
+)
+
+internal class LiaSpaceViewModel(
+    private val application: FlowersApplication,
+    private val conversationId: String?,
+    private val language: String
+) : ViewModel() {
+    private val dao = application.database.liaConversationDao()
+    val chats = combine(dao.observePlantChats(), dao.observeConversations()) { plants, general ->
+        (plants.map { LiaSpaceChat(it.title, it.excerpt, it.timestamp, plantId = it.plantId) } +
+            general.map { LiaSpaceChat(it.title, it.excerpt, it.timestamp, conversationId = it.conversationId) })
+            .sortedByDescending { it.timestamp }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val messages = conversationId?.let(dao::observeMessages)
+        ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        ?: MutableStateFlow(emptyList())
+    val draft = MutableStateFlow("")
+    val source = MutableStateFlow<LiaSpaceChat?>(null)
+    val chooseSource = MutableStateFlow(false)
+    val busy = MutableStateFlow(false)
+    val error = MutableStateFlow<String?>(null)
+    val sourceUnavailable = MutableStateFlow(false)
+
+    fun send() {
+        val id = conversationId ?: return
+        val question = draft.value.trim()
+        if (question.isEmpty() || busy.value) return
+        val available = chats.value.filter { it.conversationId != id }
+        val selected = source.value
+        if (selected == null && LiaConversationContext.asksForPriorChat(question)) {
+            val match = available.singleOrNull { LiaConversationContext.matchesTitle(question, it.title) }
+            if (match == null) {
+                chooseSource.value = true
+            } else {
+                source.value = match
+                sourceUnavailable.value = false
+            }
+            return
+        }
+        busy.value = true
+        error.value = null
+        sourceUnavailable.value = false
+        viewModelScope.launch {
+            try {
+                val current = dao.recentMessages(id, 4)
+                    .map { LiaContextLine(it.role, it.content) }
+                val imported = when {
+                    selected?.plantId != null -> application.database.chatMessageDao()
+                        .getMessages(selected.plantId).filter { it.status == MessageStatus.SENT }
+                        .map { LiaContextLine(it.role, it.content) }
+                    selected?.conversationId != null -> dao.observeMessages(selected.conversationId).first()
+                        .map { LiaContextLine(it.role, it.content) }
+                    else -> emptyList()
+                }
+                if (selected != null && imported.isEmpty()) {
+                    sourceUnavailable.value = true
+                    source.value = null
+                    return@launch
+                }
+                val prompt = LiaConversationContext.build(question, language, current, selected?.title, imported)
+                when (val result = application.repository.sendLiaConversation(prompt)) {
+                    is PlantChatResult.Success -> {
+                        val parsed = LiaPersonaEngine.parseStructuredOrPlain(result.reply)
+                        val reply = LiaResponseValidator.validate(
+                            parsed, LiaEmotionFacts(confidence = parsed.confidence), language
+                        ).response.message
+                        val timestamp = System.currentTimeMillis()
+                        val turnId = UUID.randomUUID().toString()
+                        BackupRestoreLock.global.withWriteLock {
+                            dao.insertTurn(listOf(
+                                LiaConversationMessage("$turnId-user", id, MessageRole.USER, question, timestamp),
+                                LiaConversationMessage("$turnId-lia", id, MessageRole.MODEL, reply, timestamp + 1)
+                            ))
+                        }
+                        draft.value = ""
+                        source.value = null
+                    }
+                    is PlantChatResult.Offline -> error.value = result.message
+                    is PlantChatResult.RateLimited -> error.value = result.message
+                    is PlantChatResult.Timeout -> error.value = result.message
+                    is PlantChatResult.InvalidResponse -> error.value = result.message
+                    is PlantChatResult.ServiceError -> error.value = result.message
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error.value = AiErrorMapper.MSG_SERVER
+            } finally {
+                busy.value = false
+            }
+        }
+    }
+
+    fun deleteConversation(onDeleted: () -> Unit) {
+        val id = conversationId ?: return
+        if (busy.value) return
+        busy.value = true
+        viewModelScope.launch {
+            try {
+                BackupRestoreLock.global.withWriteLock { dao.deleteConversation(id) }
+                onDeleted()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                error.value = AiErrorMapper.MSG_SERVER
+            } finally {
+                busy.value = false
+            }
+        }
+    }
+
+    companion object {
+        fun factory(application: FlowersApplication, conversationId: String?, language: String) =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                    LiaSpaceViewModel(application, conversationId, language) as T
+            }
+    }
+}

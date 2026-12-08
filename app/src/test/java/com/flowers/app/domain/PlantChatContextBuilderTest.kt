@@ -90,7 +90,10 @@ class PlantChatContextBuilderTest {
         assertTrue(fullText.contains("Записи в журналі догляду відсутні."))
         assertTrue(fullText.contains("Попередній діалог відсутній."))
         assertTrue(fullText.contains("Чому сохнуть кінчики листя?"))
-        assertFalse("Не повинно містити вигаданої дати", fullText.contains("1970-") || fullText.contains("2026-"))
+        assertFalse(
+            "Паспорт та порожній журнал не повинні містити вигаданої дати",
+            Regex("""\d{4}-\d{2}-\d{2}""").containsMatchIn(prompt.userPrompt)
+        )
     }
 
     @Test

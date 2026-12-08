@@ -162,7 +162,7 @@ object LiaReplyAnalyzer {
             REMIND_LATER_MARKERS.any { lower.contains(it) } -> LiaSuggestedAction.REMIND_LATER
             PHOTO_DIAGNOSIS_MARKERS.any { lower.contains(it) } -> LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS
             CHECK_SOIL_MARKERS.any { lower.contains(it) } -> LiaSuggestedAction.ADD_CHECK
-            else -> LiaSuggestedAction.ADD_OBSERVATION
+            else -> null
         }
         val emotion = LiaEmotion.parseOrNull(
             LiaPersonaEngine.parseStructuredOrPlain(replyText).emotion

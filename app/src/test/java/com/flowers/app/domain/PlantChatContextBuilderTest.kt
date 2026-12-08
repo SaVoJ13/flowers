@@ -90,7 +90,10 @@ class PlantChatContextBuilderTest {
         assertTrue(fullText.contains("Записи в журналі догляду відсутні."))
         assertTrue(fullText.contains("Попередній діалог відсутній."))
         assertTrue(fullText.contains("Чому сохнуть кінчики листя?"))
-        assertFalse("Не повинно містити вигаданої дати", fullText.contains("1970-") || fullText.contains("2026-"))
+        assertFalse(
+            "Паспорт та порожній журнал не повинні містити вигаданої дати",
+            Regex("""\d{4}-\d{2}-\d{2}""").containsMatchIn(prompt.userPrompt)
+        )
     }
 
     @Test
@@ -118,6 +121,23 @@ class PlantChatContextBuilderTest {
         assertFalse("Контекст plant1 не повинен містити назву plant2", text1.contains("Сансевієрія"))
         assertFalse("Контекст plant1 не повинен містити події plant2", text1.contains("Секретний полив"))
         assertFalse("Контекст plant1 не повинен містити репліки plant2", text1.contains("Секретне повідомлення"))
+    }
+
+    @Test
+    fun `current date comes from device timezone and not the care history`() {
+        val instant = java.time.Instant.parse("2026-12-08T23:30:00Z")
+        val clock = java.time.Clock.fixed(instant, java.time.ZoneId.of("Europe/Warsaw"))
+        val prompt = PlantChatContextBuilder.buildPrompt(
+            plant = testPlant(id = 1L),
+            careEvents = listOf(event(plantId = 1L, type = "WATER", ts = instant.toEpochMilli())),
+            chatHistory = emptyList(),
+            userQuestion = "А сьогодні який день?",
+            clock = clock
+        )
+
+        assertTrue(prompt.systemInstruction.contains("2026-12-09 (WEDNESDAY)"))
+        assertFalse(prompt.userPrompt.contains("2026-12-09 (WEDNESDAY)"))
+        assertTrue(prompt.estimatedChars <= PlantChatContextBuilder.MAX_TOTAL_PROMPT_CHARS)
     }
 
     @Test

@@ -30,6 +30,7 @@ import com.flowers.app.data.remote.DiagnosePlantHealthResult
 import com.flowers.app.data.remote.GeminiPlantService
 import com.flowers.app.data.remote.GeneratePlantResult
 import com.flowers.app.data.remote.IdentifyPlantResult
+import com.flowers.app.domain.PlantChatContextBuilder
 import com.flowers.app.domain.ReminderCalculator
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -682,8 +683,12 @@ class FlowersRepositoryImpl(
 
             val careEvents = careEventDao.getRecentEventsForPlant(
                 plantId,
-                limit = com.flowers.app.domain.PlantChatContextBuilder.MAX_CARE_EVENTS
+                limit = PlantChatContextBuilder.MAX_CARE_EVENTS
             )
+            val historicalCareEvent = PlantChatContextBuilder.careEventTypeForQuestion(userQuestion)?.let { type ->
+                careEvents.firstOrNull { it.eventType == type }
+                    ?: careEventDao.getRecentEventsForPlant(plantId, limit = 1, eventType = type).firstOrNull()
+            }
             val chatHistory = chatMessageDao?.getLastSentMessages(
                 plantId,
                 limit = com.flowers.app.domain.PlantChatContextBuilder.MAX_CHAT_MESSAGES
@@ -710,7 +715,8 @@ class FlowersRepositoryImpl(
                 language = language,
                 currentMessageId = currentMessageId,
                 photoMessageIds = historyPhotoMessageIds,
-                hasCurrentPhoto = hasCurrentPhoto
+                hasCurrentPhoto = hasCurrentPhoto,
+                historicalCareEvent = historicalCareEvent
             )
 
             // 4. Виконання запиту:

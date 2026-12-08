@@ -773,6 +773,14 @@ class MultimodalPlantChatIntegrationTest {
         capturedCalls.clear()
         assertTrue(repo.sendPlantChatMessage(1L, "Де їй краще стояти?", "uk", null) is PlantChatResult.Success)
         assertFalse(capturedCalls.single().userPrompt.contains("Примітка про давній полив"))
+
+        capturedCalls.clear()
+        careEventDao.events.removeAll { it.eventType == "DELAY" }
+        repeat(9) { i ->
+            careEventDao.events.add(CareEventEntity(id = i + 3L, plantId = 1, eventType = "DELAY", timestamp = 3000L + i, notes = "довга нотатка ".repeat(11)))
+        }
+        assertTrue(repo.sendPlantChatMessage(1L, "Коли востаннє поливали?", "uk", null) is PlantChatResult.Success)
+        assertTrue(capturedCalls.single().userPrompt.contains("Примітка про давній полив"))
     }
 
     // 16. Відсутність повторної відправки старих фото з історії

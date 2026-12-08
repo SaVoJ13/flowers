@@ -683,9 +683,10 @@ class FlowersRepositoryImpl(
                 plantId,
                 limit = PlantChatContextBuilder.MAX_CARE_EVENTS
             )
-            val historicalCareEvent = PlantChatContextBuilder.careEventTypeForQuestion(userQuestion)
-                ?.takeUnless { type -> careEvents.any { it.eventType == type } }
-                ?.let { type -> careEventDao.getRecentEventsForPlant(plantId, limit = 1, eventType = type).firstOrNull() }
+            val historicalCareEvent = PlantChatContextBuilder.careEventTypeForQuestion(userQuestion)?.let { type ->
+                careEvents.firstOrNull { it.eventType == type }
+                    ?: careEventDao.getRecentEventsForPlant(plantId, limit = 1, eventType = type).firstOrNull()
+            }
             val chatHistory = chatMessageDao?.getLastSentMessages(
                 plantId,
                 limit = com.flowers.app.domain.PlantChatContextBuilder.MAX_CHAT_MESSAGES

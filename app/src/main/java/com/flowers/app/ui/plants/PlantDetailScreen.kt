@@ -895,7 +895,7 @@ fun PlantDetailContent(
         if (events.isNotEmpty()) {
             item {
                 Text(
-                    text = stringResource(R.string.plant_detail_history_title),
+                    text = stringResource(R.string.plant_detail_history_title, events.size),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 16.dp)

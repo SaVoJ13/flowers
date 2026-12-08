@@ -12,9 +12,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -152,8 +154,10 @@ class D7LocaleSmokeComposeTest {
                     }
                 }
             }
-            onNodeWithTag("plant_detail_add_observation_button").performScrollTo().assertIsDisplayed()
-            onNodeWithTag("plant_detail_lia_insight").performScrollTo().assertIsDisplayed()
+            onNodeWithTag("plant_detail_list").performScrollToNode(hasTestTag("plant_detail_add_observation_button"))
+            onNodeWithTag("plant_detail_add_observation_button").assertIsDisplayed()
+            onNodeWithTag("plant_detail_list").performScrollToNode(hasTestTag("plant_detail_lia_insight"))
+            onNodeWithTag("plant_detail_lia_insight").assertIsDisplayed()
         }
     }
 }

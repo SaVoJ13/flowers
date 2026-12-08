@@ -106,8 +106,15 @@ internal fun LiaGeneralChatScreen(
         ) {
             items(messages, key = { it.id }) { message ->
                 val fromUser = message.role == MessageRole.USER
+                val colorScheme = MaterialTheme.colorScheme
+                val bubbleColor = if (fromUser) {
+                    colorScheme.secondaryContainer.copy(alpha = LIA_USER_BUBBLE_ALPHA)
+                } else {
+                    colorScheme.surface.copy(alpha = LIA_REPLY_CARD_ALPHA)
+                }
                 Surface(
-                    color = if (fromUser) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+                    color = bubbleColor,
+                    contentColor = if (fromUser) colorScheme.onSecondaryContainer else colorScheme.onSurface,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {

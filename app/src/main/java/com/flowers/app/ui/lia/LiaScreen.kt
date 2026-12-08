@@ -826,7 +826,7 @@ private fun LiaEmptyConversationState(selectedPlant: PlantEntity?) {
     ) {
         Surface(
             shape = RoundedCornerShape(22.dp),
-            color = calmCardSurfaceColor(),
+            color = calmCardSurfaceColor().copy(alpha = LIA_REPLY_CARD_ALPHA),
             border = BorderStroke(0.5.dp, CalmCoachColors.SoftDivider),
             shadowElevation = 1.dp,
             modifier = Modifier.fillMaxWidth()
@@ -902,7 +902,7 @@ private fun LiaUserMessageBubble(
     ) {
         Surface(
             shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 6.dp),
-            color = calmSageContainerColor(),
+            color = calmSageContainerColor().copy(alpha = LIA_USER_BUBBLE_ALPHA),
             modifier = Modifier.widthIn(max = 300.dp)
         ) {
             Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -993,7 +993,7 @@ private fun LiaAssistantCard(
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     Card(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = calmCardSurfaceColor()),
+        colors = CardDefaults.cardColors(containerColor = calmCardSurfaceColor().copy(alpha = LIA_REPLY_CARD_ALPHA)),
         elevation = CardDefaults.cardElevation(defaultElevation = if (isDark) 0.dp else 1.5.dp),
         border = if (isDark) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else BorderStroke(0.5.dp, CalmCoachColors.SoftDivider),
         modifier = Modifier.fillMaxWidth()

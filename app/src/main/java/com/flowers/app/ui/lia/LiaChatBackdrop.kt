@@ -14,6 +14,9 @@ import androidx.compose.ui.res.painterResource
 import com.flowers.app.R
 import com.flowers.app.ui.theme.CalmCoachColors
 
+internal const val LIA_USER_BUBBLE_ALPHA = 0.62f
+internal const val LIA_REPLY_CARD_ALPHA = 0.52f
+
 @Composable
 internal fun Modifier.liaChatBackdrop(): Modifier {
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f

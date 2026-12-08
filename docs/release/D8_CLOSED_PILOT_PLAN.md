@@ -91,9 +91,10 @@
 
 1. Локалізація бази знань: `CARE_PODS.json`, `CATALOG.json`, `SYMPTOM_DECISION_TREE.json` (із окремим ADR, якщо знадобиться зміна Room schema або мапінгу).
 2. Синхронізація `docs/privacy/PRIVACY_POLICY.md` та `docs/privacy/DATA_SAFETY.md` (12-місячне зберігання `reports`, 3 типи `feature`, актуальний статус монетизації).
-3. **Налаштування App Check enforcement для Cloud Firestore:**
-   - **Крок 1 (обов'язково першим):** увімкнути/перевірити режим **monitoring / metrics** у Firebase Console (без блокування запитів).
-   - **Крок 2:** переконатися на даних Internal / Closed testing, що production-signed збірка з Play Store отримує валідний Play Integrity App Check токен на всіх пристроях тестувальників.
-   - **Крок 3:** лише після підтвердження 100% валідних токенів увімкнути примусовий enforcement (інакше скарги реальних тестувальників відхилятимуться).
+3. **Налаштування App Check enforcement для Cloud Firestore — ✅ ВИКОНАНО (2026-12-08):**
+   - **Статус у Firebase Console (перевірено Власником 2026-12-08):**
+     - **Firebase AI Logic:** `Flowers (com.savoj.flowers)` — `Registered (Enforced)`.
+     - **Cloud Firestore:** `Enforced`. Метрики за 7 днів: 9 запитів — 1 `verified` (11%), 8 `Unverified: outdated client` (89%, усі 7 грудня на старих збірках до виправлення App Check); 0 `unknown origin`, 0 `invalid`. За 8 грудня на збірці `1.0.4` — **100% `verified`**.
+   - **Рішення Власника:** обидва (`Firebase AI Logic` і `Cloud Firestore`) залишаються `Enforced`. **Обов'язкова умова для Closed Testing:** усі тестувальники мають бути на версії **`>= 1.0.4`**.
 4. Повна перевірка на **API 35 і API 36** (edge-to-edge, notifications, photo picker, WorkManager).
 5. Повний **TalkBack та accessibility audit** (контрастність, `contentDescription`, порядок фокусу, `48dp` touch targets).

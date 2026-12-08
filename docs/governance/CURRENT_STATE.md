@@ -799,3 +799,11 @@
   - `PRIVACY_POLICY.md`, `PRIVACY_POLICY.en.md`, `DATA_SAFETY.md`: оновлено під `Paid Services` / DPA (дані не використовуються для покращення продуктів Google, фото без EXIF/GPS; у Data Safety `Collected = Так`, `Shared = Ні` за винятком постачальника послуг; підтримка TTL у Firestore на Blaze).
 - **Перевірки:** `493/493` JVM unit-тестів PASS (`0` failures/skipped), `lintDebug -x lintAnalyzeDebugAndroidTest` PASS.
 - **Статус:** очікує незалежної QA (`flash` субагент), PR/CI, перевірки на телефоні та злиття після підтвердження Власника; підготовлено покрокову інструкцію консольних запобіжників (`Service-level spend cap`, Cloud Billing alert, AI Logic rate limit, App Check enforcement, Firestore TTL `reports.expireAt`).
+
+### 2026-12-08 — Підтвердження App Check Enforcement, Firestore TTL та лімітів (перевірено Власником у консолях) (append-only)
+- **Ліміти та TTL:** Власник налаштував ліміти витрат і ввімкнув політику **Firestore TTL** для колекції `reports` за полем `expireAt` (доступно на тарифі `Blaze`).
+- **Статус App Check (перевірено Власником 2026-12-08 у Firebase Console):**
+  - **Firebase AI Logic:** `Flowers (com.savoj.flowers)` — `Registered (Enforced)`.
+  - **Cloud Firestore:** `Enforced`. Метрики за 7 днів: 9 запитів — 1 `verified` (11%), 8 `Unverified: outdated client` (89%; усі 7 грудня зі старих збірок до виправлення App Check); 0 `unknown origin`, 0 `invalid`. За 8 грудня на збірці `1.0.4` — **100% `verified`**.
+- **Рішення Власника:** обидва (`Firebase AI Logic` і `Cloud Firestore`) залишаються **`Enforced`**; нічого не змінюємо. Крок `App Check enforcement для Firestore` у `D8_CLOSED_PILOT_PLAN.md` виконано.
+- **Умова для Closed Testing:** усі тестувальники мають бути на версії **`>= 1.0.4`**.

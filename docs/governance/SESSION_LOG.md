@@ -1270,3 +1270,8 @@
   - `PRIVACY_POLICY.md`, `PRIVACY_POLICY.en.md`, `DATA_SAFETY.md`: оновлено під `Paid Services` / Google DPA (`Collected = Так`, `Shared = Ні`, фото без EXIF/GPS, підтримка TTL у Firestore на Blaze).
 - **Перевірки:** `./gradlew testDebugUnitTest lintDebug -x lintAnalyzeDebugAndroidTest --offline` — `BUILD SUCCESSFUL` (`493/493` JVM unit-тестів PASS, `0` failures/skipped).
 - **Статус:** очікує незалежної QA, PR/CI, перевірки на пристрої та злиття після підтвердження Власника; консольні дії не виконувались (підготовлено покрокову інструкцію для Власника).
+
+### Сесія 2026-12-08 (продовження) — Підтвердження App Check Enforcement (`1.0.4`) та Firestore TTL (append-only)
+- **Дії Власника у консолях:** налаштовано ліміти витрат; увімкнено **Firestore TTL** (`reports.expireAt`); перевірено **App Check** (`Firebase AI Logic` — `Registered (Enforced)`, `Cloud Firestore` — `Enforced`, 8 грудня на `1.0.4` — `100% verified`, 0 `unknown origin`, 0 `invalid`).
+- **Рішення:** залишити обидва `Enforced`; у `D8_CLOSED_PILOT_PLAN.md` зафіксовано виконання кроку «App Check enforcement для Firestore» та вимогу **`>= 1.0.4`** для всіх учасників Closed Testing.
+- **Оновлені документи:** `CURRENT_STATE.md`, `SESSION_LOG.md`, `docs/release/D8_CLOSED_PILOT_PLAN.md` (на гілці `feat/paid-gemini-billing-compliance`).

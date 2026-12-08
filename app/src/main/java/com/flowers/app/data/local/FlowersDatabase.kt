@@ -12,6 +12,8 @@ import com.flowers.app.data.local.dao.CarePodDao
 import com.flowers.app.data.local.dao.CatalogDao
 import com.flowers.app.data.local.dao.ChatAttachmentDao
 import com.flowers.app.data.local.dao.ChatMessageDao
+import com.flowers.app.data.local.dao.LiaConversationDao
+import com.flowers.app.data.local.dao.LiaConversationMessage
 import com.flowers.app.data.local.dao.PlantDao
 import com.flowers.app.data.local.entity.CareEventEntity
 import com.flowers.app.data.local.entity.CarePodEntity
@@ -32,9 +34,10 @@ import kotlinx.coroutines.launch
         CatalogPlantEntity::class,
         CarePodEntity::class,
         ChatMessageEntity::class,
-        ChatAttachmentEntity::class
+        ChatAttachmentEntity::class,
+        LiaConversationMessage::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = true
 )
 @TypeConverters(ChatConverters::class)
@@ -46,6 +49,7 @@ abstract class FlowersDatabase : RoomDatabase() {
     abstract fun carePodDao(): CarePodDao
     abstract fun chatMessageDao(): ChatMessageDao
     abstract fun chatAttachmentDao(): ChatAttachmentDao
+    abstract fun liaConversationDao(): LiaConversationDao
 
     companion object {
         @Volatile
@@ -62,7 +66,8 @@ abstract class FlowersDatabase : RoomDatabase() {
                         Migrations.MIGRATION_1_2,
                         Migrations.MIGRATION_2_3,
                         Migrations.MIGRATION_3_4,
-                        Migrations.MIGRATION_4_5
+                        Migrations.MIGRATION_4_5,
+                        Migrations.MIGRATION_5_6
                     )
                     .addCallback(PrepopulateCallback(context.applicationContext))
                     .build()

@@ -226,6 +226,7 @@ class RoomBackupRestoreInstrumentedTest {
 
     private suspend fun clearAllLiveData() {
         val writable = db.openHelper.writableDatabase
+        writable.execSQL("DELETE FROM lia_conversation_messages")
         writable.execSQL("DELETE FROM chat_attachments")
         writable.execSQL("DELETE FROM chat_messages")
         writable.execSQL("DELETE FROM care_events")
@@ -237,10 +238,19 @@ class RoomBackupRestoreInstrumentedTest {
     }
 
     @Test
-    fun encryptedExportAndRestore_onCleanAndPopulatedDb_preservesAllSixTablesIdsPhotosAndPrefs() = runBlocking {
+    fun encryptedExportAndRestore_preservesPlantDataAndGeneralLiaConversation() = runBlocking {
         val plantBytes = byteArrayOf(1, 2, 3, 4, 5, 6, 7)
         val chatBytes = byteArrayOf(9, 8, 7, 6, 5)
         seedRichCollection(plantId = 11L, plantName = "Монстера Альба", photoBytes = plantBytes, chatPhotoBytes = chatBytes)
+        val liaDao = db.liaConversationDao()
+        val generalMessage = com.flowers.app.data.local.dao.LiaConversationMessage(
+            id = "test-lia-message",
+            conversationId = "test-lia-conversation",
+            role = com.flowers.app.data.local.entity.MessageRole.USER,
+            content = "Що росте в тіні?",
+            timestamp = 42
+        )
+        liaDao.insertTurn(listOf(generalMessage))
         userPrefs.isPremium = false
         userPrefs.notificationsEnabled = false
 
@@ -273,6 +283,7 @@ class RoomBackupRestoreInstrumentedTest {
 
         assertEquals(2, cleanRestore.restoredCounts.catalogPlants)
         assertEquals(1, cleanRestore.restoredCounts.plants)
+        assertEquals(listOf(generalMessage), liaDao.recentMessages(generalMessage.conversationId, 4))
         assertEquals(3, cleanRestore.restoredPhotosCount)
 
         val restoredPlant = db.plantDao().getPlantById(11L)!!
@@ -302,6 +313,7 @@ class RoomBackupRestoreInstrumentedTest {
         assertFalse(File(filesDir, "plants/plant_99.jpg").exists())
         assertNotNull(db.plantDao().getPlantById(11L))
         assertEquals(1, db.chatAttachmentDao().getAttachmentsForMessage(301L).size)
+        assertEquals(listOf(generalMessage), liaDao.recentMessages(generalMessage.conversationId, 4))
         assertEquals("chat_photos/plant_11/chat_1.jpg", db.chatAttachmentDao().getAttachmentsForMessage(301L).first().filePath)
         assertFalse(RecoveryJournal(noBackupDir).hasPendingJournal())
     }

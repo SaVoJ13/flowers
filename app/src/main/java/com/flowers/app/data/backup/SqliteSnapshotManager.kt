@@ -245,7 +245,8 @@ class SqliteSnapshotManager(
                 "SELECT name FROM sqlite_master WHERE type = 'table'"
             ).mapNotNull { it.firstOrNull()?.toString() }.toSet()
 
-            for (requiredTable in ALL_TABLES) {
+            val requiredTables = if (dbVersion >= 6) ALL_TABLES + TABLE_LIA_CONVERSATION_MESSAGES else ALL_TABLES
+            for (requiredTable in requiredTables) {
                 if (!existingTables.contains(requiredTable)) {
                     throw BackupSnapshotException.CorruptedDatabase(
                         "У знімку бази даних відсутня обов'язкова таблиця: $requiredTable"
@@ -384,6 +385,20 @@ class SqliteSnapshotManager(
 
         liveDb.beginTransaction()
         try {
+            val hasLiaMessages = liveDb.query(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '$TABLE_LIA_CONVERSATION_MESSAGES'"
+            ).use { it.moveToFirst() }
+            if (hasLiaMessages) {
+                liveDb.execSQL("DELETE FROM $TABLE_LIA_CONVERSATION_MESSAGES")
+                for (row in normalizedStaged.liaConversationMessages) {
+                    liveDb.execSQL(
+                        "INSERT INTO $TABLE_LIA_CONVERSATION_MESSAGES (id, conversationId, role, content, timestamp) VALUES (?, ?, ?, ?, ?)",
+                        row.toTypedArray()
+                    )
+                }
+            } else {
+                check(normalizedStaged.liaConversationMessages.isEmpty())
+            }
             // Видалення в зворотному FK-порядку
             liveDb.execSQL("DELETE FROM $TABLE_CHAT_ATTACHMENTS")
             liveDb.execSQL("DELETE FROM $TABLE_CHAT_MESSAGES")
@@ -480,7 +495,15 @@ class SqliteSnapshotManager(
             plants = plants,
             careEvents = careEvents,
             chatMessages = chatMessages,
-            chatAttachments = chatAttachments
+            chatAttachments = chatAttachments,
+            liaConversationMessages = if (exec.rawQuery(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = '$TABLE_LIA_CONVERSATION_MESSAGES'"
+                ).isNotEmpty()
+            ) {
+                exec.rawQuery(
+                    "SELECT id, conversationId, role, content, timestamp FROM $TABLE_LIA_CONVERSATION_MESSAGES ORDER BY id"
+                )
+            } else emptyList()
         )
     }
 
@@ -572,6 +595,9 @@ class SqliteSnapshotManager(
         hashTable(digest, TABLE_CARE_EVENTS, data.careEvents)
         hashTable(digest, TABLE_CHAT_MESSAGES, data.chatMessages)
         hashTable(digest, TABLE_CHAT_ATTACHMENTS, data.chatAttachments)
+        if (data.liaConversationMessages.isNotEmpty()) {
+            hashTable(digest, TABLE_LIA_CONVERSATION_MESSAGES, data.liaConversationMessages)
+        }
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
 
@@ -797,12 +823,13 @@ class SqliteSnapshotManager(
         val plants: List<List<Any?>>,
         val careEvents: List<List<Any?>>,
         val chatMessages: List<List<Any?>>,
-        val chatAttachments: List<List<Any?>>
+        val chatAttachments: List<List<Any?>>,
+        val liaConversationMessages: List<List<Any?>> = emptyList()
     )
 
     companion object {
         const val MIN_SUPPORTED_DB_VERSION = 5
-        const val SUPPORTED_DB_VERSION = 5
+        const val SUPPORTED_DB_VERSION = 6
         private const val COPY_BUFFER_SIZE = 32 * 1024
         private const val MAX_CHECKPOINT_ATTEMPTS = 5
         private const val CHECKPOINT_RETRY_DELAY_MS = 50L
@@ -813,6 +840,7 @@ class SqliteSnapshotManager(
         const val TABLE_CARE_EVENTS = "care_events"
         const val TABLE_CHAT_MESSAGES = "chat_messages"
         const val TABLE_CHAT_ATTACHMENTS = "chat_attachments"
+        private const val TABLE_LIA_CONVERSATION_MESSAGES = "lia_conversation_messages"
 
         val ALL_TABLES = listOf(
             TABLE_CATALOG_PLANTS,

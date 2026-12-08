@@ -513,4 +513,12 @@
     <string name="lia_greeting_watered_recent">Todo va tranquilo con %1$s — regada hace %2$d días. ¿Quieres revisar algo sobre luz u hojas?</string>
     <string name="lia_greeting_calm">Tengo presente la ficha de %1$s. ¿Qué notas hoy en sus hojas o en el sustrato?</string>
     <string name="lia_thinking_plant">Revisando el historial de %1$s…</string>
+    <string name="lia_space_new_chat">Nueva conversación</string>
+    <string name="lia_space_chats">Conversaciones</string>
+    <string name="lia_space_empty">Aquí aparecerán tus conversaciones con LIA.</string>
+    <string name="lia_space_back">Volver a las conversaciones</string>
+    <string name="lia_space_add_context">Añadir contexto</string>
+    <string name="lia_space_remove_context">Quitar contexto</string>
+    <string name="lia_space_choose_context">¿Qué conversación debe usar LIA?</string>
+    <string name="lia_space_empty_source">Esta conversación ya no tiene mensajes disponibles.</string>
 </resources>

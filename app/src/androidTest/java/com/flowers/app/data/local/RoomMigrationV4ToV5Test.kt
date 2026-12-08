@@ -125,7 +125,8 @@ class RoomMigrationV4ToV5Test {
                 Migrations.MIGRATION_1_2,
                 Migrations.MIGRATION_2_3,
                 Migrations.MIGRATION_3_4,
-                Migrations.MIGRATION_4_5
+                Migrations.MIGRATION_4_5,
+                Migrations.MIGRATION_5_6
             )
             .build()
 
@@ -152,6 +153,8 @@ class RoomMigrationV4ToV5Test {
             val msgs2 = db.chatMessageDao().getMessages(2L)
             assertEquals(1, msgs2.size)
             assertEquals("Коли поливати?", msgs2[0].content)
+            assertTrue(db.liaConversationDao().observeConversations().first().isEmpty())
+            assertEquals(setOf(1L, 2L), db.liaConversationDao().observePlantChats().first().map { it.plantId }.toSet())
 
             // Перевіряємо збереження catalog_plants та care_pods
             val catalog = db.catalogDao().getCatalogPlantById("monstera_deliciosa")

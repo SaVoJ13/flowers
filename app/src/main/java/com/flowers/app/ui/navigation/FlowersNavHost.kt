@@ -1,10 +1,17 @@
 package com.flowers.app.ui.navigation
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -14,6 +21,12 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import java.util.Locale
 import com.flowers.app.FlowersApplication
+import com.flowers.app.ui.settings.AppLanguageManager
+import com.flowers.app.ui.backup.BackupViewModel
+import com.flowers.app.ui.backup.ReadOnlyPlantsPreview
+import com.flowers.app.ui.backup.SafeModeScreen
+import com.flowers.app.ui.backup.StartupRecoveryScreen
+import com.flowers.app.ui.backup.StartupRecoveryState
 import com.flowers.app.ui.catalog.CatalogScreen
 import com.flowers.app.ui.catalog.CatalogViewModel
 import com.flowers.app.ui.chat.ChatViewModel
@@ -21,6 +34,8 @@ import com.flowers.app.ui.chat.PlantChatScreen
 import com.flowers.app.ui.components.BottomNavBar
 import com.flowers.app.ui.diagnosis.DiagnosisViewModel
 import com.flowers.app.ui.diagnosis.PlantDiagnosisScreen
+import com.flowers.app.ui.lia.LiaScreen
+import com.flowers.app.ui.lia.LiaViewModel
 import com.flowers.app.ui.plants.AddEditPlantScreen
 import com.flowers.app.ui.plants.PlantDetailScreen
 import com.flowers.app.ui.plants.PlantsListScreen
@@ -31,19 +46,47 @@ import com.flowers.app.ui.today.TodayViewModel
 
 @Composable
 fun FlowersApp(application: FlowersApplication) {
+    val recoveryState by application.startupRecoveryCoordinator.state.collectAsState()
+    var showReadOnlyPlants by remember(recoveryState) { mutableStateOf(false) }
+
+    when (val state = recoveryState) {
+        StartupRecoveryState.Recovering -> {
+            StartupRecoveryScreen()
+            return
+        }
+
+        is StartupRecoveryState.SafeMode -> {
+            if (showReadOnlyPlants && state.reason.isDbReadable) {
+                ReadOnlyPlantsPreview(
+                    plantsFlow = application.database.plantDao().getAllActivePlants(),
+                    onNavigateBack = { showReadOnlyPlants = false }
+                )
+            } else {
+                SafeModeScreen(
+                    reason = state.reason,
+                    onRetryRecovery = { application.startupRecoveryCoordinator.retryRecovery() },
+                    onOpenReadOnlyPlants = { showReadOnlyPlants = true }
+                )
+            }
+            return
+        }
+
+        StartupRecoveryState.Ready -> Unit
+    }
+
     val navController = rememberNavController()
     val repository = application.repository
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    val showBottomBar = currentRoute in listOf(
-        Screen.Today.route,
-        Screen.Plants.route,
-        Screen.Settings.route
-    )
+    val showBottomBar = currentRoute == Screen.Today.route ||
+        currentRoute == Screen.Plants.route ||
+        currentRoute == Screen.Lia.route ||
+        currentRoute?.startsWith("lia") == true
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
             if (showBottomBar) {
                 BottomNavBar(navController = navController)
@@ -53,7 +96,9 @@ fun FlowersApp(application: FlowersApplication) {
         NavHost(
             navController = navController,
             startDestination = Screen.Today.route,
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
         ) {
             // Today Screen
             composable(Screen.Today.route) {
@@ -64,7 +109,14 @@ fun FlowersApp(application: FlowersApplication) {
                     viewModel = todayViewModel,
                     onNavigateToAddPlant = { navController.navigate(Screen.AddPlant.createRoute()) },
                     onNavigateToPlantDetail = { plantId -> navController.navigate(Screen.PlantDetail.createRoute(plantId)) },
-                    onNavigateToDiagnosis = { plantId -> navController.navigate(Screen.PlantDiagnosis.createRoute(plantId)) }
+                    onNavigateToDiagnosis = { plantId -> navController.navigate(Screen.PlantDiagnosis.createRoute(plantId)) },
+                    onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
+                    onNavigateToLia = { plantId ->
+                        navController.navigate(Screen.Lia.createRoute(plantId)) {
+                            popUpTo(Screen.Today.route) { saveState = true }
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
 
@@ -120,7 +172,13 @@ fun FlowersApp(application: FlowersApplication) {
                     viewModel = plantsViewModel,
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToDiagnosis = { id -> navController.navigate(Screen.PlantDiagnosis.createRoute(id)) },
-                    onNavigateToChat = { id -> navController.navigate(Screen.PlantChat.createRoute(id)) }
+                    onNavigateToChat = { id ->
+                        navController.navigate(Screen.Lia.createRoute(id)) {
+                            popUpTo(Screen.Today.route) { saveState = true }
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToEdit = { id -> navController.navigate(Screen.AddPlant.createRoute(id)) }
                 )
             }
 
@@ -149,11 +207,12 @@ fun FlowersApp(application: FlowersApplication) {
                 )
             ) { backStackEntry ->
                 val plantId = backStackEntry.arguments?.getLong("plantId") ?: 0L
+                val context = LocalContext.current
                 val chatViewModel: ChatViewModel = viewModel(
                     factory = ChatViewModel.provideFactory(
                         plantId = plantId,
                         repository = repository,
-                        language = Locale.getDefault().language
+                        language = AppLanguageManager.getActiveLanguageTag(context)
                     )
                 )
                 PlantChatScreen(
@@ -167,6 +226,39 @@ fun FlowersApp(application: FlowersApplication) {
                 )
             }
 
+            // LIA Personal Care Assistant Screen
+            composable(
+                route = Screen.Lia.route,
+                arguments = listOf(
+                    navArgument("plantId") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { backStackEntry ->
+                val plantId = backStackEntry.arguments?.getString("plantId")?.toLongOrNull()
+                val context = LocalContext.current
+                val liaViewModel: LiaViewModel = viewModel(
+                    factory = LiaViewModel.provideFactory(
+                        repository = repository,
+                        language = AppLanguageManager.getActiveLanguageTag(context),
+                        initialPlantId = plantId,
+                        recoveryPlanStore = application.recoveryPlanStore
+                    )
+                )
+                androidx.compose.runtime.LaunchedEffect(plantId) {
+                    if (plantId != null && plantId > 0L) {
+                        liaViewModel.selectPlant(plantId)
+                    }
+                }
+                LiaScreen(
+                    viewModel = liaViewModel,
+                    onNavigateToAddPlant = { navController.navigate(Screen.AddPlant.createRoute()) },
+                    onNavigateToDiagnosis = { id -> navController.navigate(Screen.PlantDiagnosis.createRoute(id)) }
+                )
+            }
+
             // Catalog Screen
             composable(Screen.Catalog.route) {
                 val catalogViewModel: CatalogViewModel = viewModel(
@@ -177,7 +269,18 @@ fun FlowersApp(application: FlowersApplication) {
 
             // Settings Screen
             composable(Screen.Settings.route) {
-                SettingsScreen(userPreferences = repository.userPreferences)
+                val backupViewModel: BackupViewModel = viewModel(
+                    factory = BackupViewModel.Factory(
+                        context = application,
+                        sessionManager = application.backupSessionManager,
+                        coordinatorProvider = { application.backupRestoreCoordinator }
+                    )
+                )
+                SettingsScreen(
+                    userPreferences = repository.userPreferences,
+                    backupViewModel = backupViewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
             }
         }
     }

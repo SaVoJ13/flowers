@@ -36,11 +36,12 @@ class AiPromptTest {
             "default_check_interval_days",
             "watering_advice",
             "soil_type",
-            "toxicity_info",
             "alternative_species"
         ).forEach { field ->
             assertTrue("missing field: $field", photoPrompt.contains("\"$field\""))
         }
+        assertFalse("toxicity_info must not be requested from AI", photoPrompt.contains("toxicity_info"))
+        assertTrue(photoPrompt.contains("Не згадуй безпеку рослини для тварин чи дітей"))
     }
 
     @Test

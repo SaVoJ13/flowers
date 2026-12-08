@@ -24,8 +24,9 @@ const reports = () => collection(db(), 'reports');
 
 test('валідна скарга з коментарем створюється', async () => { await assertSucceeds(addDoc(reports(), valid())); });
 test('валідна скарга без коментаря створюється', async () => { const d = valid(); delete d.comment; await assertSucceeds(addDoc(reports(), d)); });
-test('усі причини дозволені', async () => {
+test('усі причини та дозволені функції (plant_card, plant_chat, photo_diagnosis) приймаються', async () => {
   for (const r of ['wrong', 'dangerous', 'offensive', 'other']) await assertSucceeds(addDoc(reports(), { ...valid(), reason: r }));
+  for (const f of ['plant_card', 'plant_chat', 'photo_diagnosis']) await assertSucceeds(addDoc(reports(), { ...valid(), feature: f }));
 });
 test('межі довжини: рівно на межі проходить', async () => {
   await assertSucceeds(addDoc(reports(), { ...valid(), plantQuery: 'я'.repeat(100), responseText: 'я'.repeat(4000), comment: 'я'.repeat(500), appVersion: 'v'.repeat(32) }));

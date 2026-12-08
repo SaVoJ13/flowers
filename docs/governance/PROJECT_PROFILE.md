@@ -1,7 +1,7 @@
 # PROJECT PROFILE / ПРОФІЛЬ ПРОЄКТУ
 
 > Заповнює 🔧-параметри конституції (`docs/governance/CONSTITUTION.uk.md` / `docs/governance/CONSTITUTION.en.md`). Може лише заповнювати й **посилювати** правила, а не послаблювати.
-> Версія: 1.0 · Дата: 2026-11-18 · Конституція: 2.0 · Етап: Етап 0 (Аудит і governance)
+> Версія: 1.1 · Дата: 2026-12-04 · Конституція: 2.0 · Етап: Flowers 2.0 MVP реалізовано (перед релізом / редизайном Hybrid A+C)
 
 ---
 
@@ -9,7 +9,7 @@
 | Поле / Field | Значення / Value |
 |---|---|
 | Назва / Name | **Flowers** (робоча назва; догляд за кімнатними рослинами) |
-| Короткий опис / Short description | Легкий локальний Android-застосунок для догляду за кімнатними рослинами з гнучкими нагадуваннями перевірки, навчальними картками («подами») та інтерактивним аналізом стану без обов'язкової реєстрації і без серверних витрат. |
+| Короткий опис / Short description | Локальний Android-застосунок для догляду за кімнатними рослинами (персональна колекція, адаптивні перевірки ґрунту, фото-діагностика, персональний ШІ-чат, локальні зашифровані бекапи `.flwbak`) без обов'язкової реєстрації та з бюджетом 0 PLN. |
 | Ліцензія проєкту / Project licence | **Proprietary (All rights reserved)** (закритий комерційний код, рішення Власника від 2026-11-18) |
 | Головна гілка / Main branch | `main` |
 | Репозиторій / Repository | `https://github.com/SaVoJ13/flowers` |
@@ -41,12 +41,12 @@
 | **Агент підготовки Google Play** | `docs/store/` | Описи, промо-тексти, чеклисти вимог Play Console, чернетки метаданих | Дії в консолі Google Play (тільки Власник) |
 
 ## 5. Технології й середовище / Technology and environment
-- **Стек / Stack:** Kotlin, Jetpack Compose, Material 3, Room (SQLite), WorkManager, Coroutines/Flow, Android Architecture Components.
-- **Платформи / Platforms:** Android (орієнтовно minSdk 26, targetSdk 34/35 — фіналізується на Етапі 3).
-- **Комп'ютер Власника / Owner's computer:** Windows (10.0.26300), PowerShell, Android SDK (`C:\Users\cocro\AppData\Local\Android\Sdk`), Android Studio (JBR в `C:\Program Files\Android\Android Studio\jbr`).
-- **Пристрої для перевірки / Testing devices:** Емулятор Android (AVD) / фізичний пристрій через adb за наявності. За відсутності фізичного пристрою це прямо позначається у звітах як «не перевірено на фізичному пристрої».
-- **Підключені модулі / Modules:** Android, локальні сповіщення, локальна база даних Room.
-- **Заборонені технології / Restricted:** Платні хмарні сервери, платні ШІ-API, обов'язкова хмарна реєстрація користувачів.
+- **Стек / Stack:** Kotlin, Jetpack Compose, Material 3, Room v5 (SQLite), WorkManager, Coroutines/Flow, Coil, Firebase AI Logic (Gemini `gemini-3.5-flash-lite`), Firebase App Check (Play Integrity), Cloud Firestore (скарги), локальне шифрування `.flwbak` (PBKDF2 + AES-GCM).
+- **Платформи / Platforms:** Android (`applicationId: com.savoj.flowers`, `minSdk 26`, `compileSdk 36`, `targetSdk 36`, 5 мов: UK / EN / DE / RU / ES).
+- **Комп'ютер Власника / Owner's computer:** Windows (10.0.26300), PowerShell, Android SDK (`C:\Users\cocro\AppData\Local\Android\Sdk`), JDK 21 (`C:\Users\cocro\.jdks\jbr-21.0.11`, за `LESSONS.md` [L-004]/[L-007]).
+- **Пристрої для перевірки / Testing devices:** Емулятор Android (`small_phone` API 36, `api28_flowers` API 28) / фізичний Samsung Galaxy S24 Ultra (`RZCX326349A`) виключно за явним дозволом Власника. За відсутності перевірки на фізичному пристрої це прямо позначається у звітах.
+- **Підключені модулі / Modules:** Android, локальні сповіщення (`POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`), Room v5, Firebase AI Logic (Spark / 0 PLN), App Check, Cloud Firestore (`reports`), Android CI (`.github/workflows/android-ci.yml`).
+- **Заборонені технології / Restricted:** Платні хмарні сервери, платні тарифи (`Blaze` без дозволу Власника), обов'язкова хмарна реєстрація користувачів.
 
 ## 6. Ліцензії й сторонні компоненти / Licences and third-party components
 - **Файл реєстру / Register file:** `docs/THIRD_PARTY.md`.
@@ -81,7 +81,7 @@
 | Definition of Done | `docs/governance/DEFINITION_OF_DONE.md` |
 | Робочі правила агентів | `docs/governance/AGENTS.md` (або `AGENTS.md`) |
 | Ключові терміни проєкту (перевірка 5.5) | Flowers, Room, WorkManager, Поди, Підказки, Симптоми, QA Verified, Owner Approved, Конституція |
-| Обов'язкові CI-перевірки | `./gradlew test`, `./gradlew lint` (буде впроваджено при створенні Android-проєкту) |
+| Обов'язкові CI-перевірки | `./gradlew testDebugUnitTest`, `./gradlew bundleRelease` (`.github/workflows/android-ci.yml`), локально також `connectedDebugAndroidTest` на JDK 21 |
 
 ## 10. Посилення й винятки проєкту / Project-specific tightening
 1. **$0 серверних витрат:** Додаток працює на 100% локально (Room + WorkManager). Жодних обов'язкових хмарних бекендів і платних ШІ-API.

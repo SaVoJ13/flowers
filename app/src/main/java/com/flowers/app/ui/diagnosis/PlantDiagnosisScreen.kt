@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -61,12 +62,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import com.flowers.app.R
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import com.flowers.app.data.remote.PlantHealthDiagnosisResponse
+import com.flowers.app.ui.components.AiUnavailableBanner
 import java.io.File
+
+private val DiagnosisCardShape = RoundedCornerShape(20.dp)
+private val DiagnosisPillShape = RoundedCornerShape(999.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -123,10 +130,13 @@ fun PlantDiagnosisScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Аналіз стану рослини") },
+                title = { Text(stringResource(R.string.diagnosis_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.chat_navigate_back)
+                        )
                     }
                 }
             )
@@ -157,8 +167,9 @@ fun PlantDiagnosisScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
+                        val plantLabel = uiState.plant?.customName ?: stringResource(R.string.diagnosis_plant_fallback)
                         Text(
-                            text = "Діагностика: ${uiState.plant?.customName ?: "Вазон"}",
+                            text = stringResource(R.string.diagnosis_header, plantLabel),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -173,7 +184,7 @@ fun PlantDiagnosisScreen(
 
                     if (uiState.mode != DiagnosisMode.MODE_SELECTION) {
                         TextButton(onClick = { viewModel.resetToModeSelection() }) {
-                            Text("Змінити спосіб")
+                            Text(stringResource(R.string.diagnosis_change_mode))
                         }
                     }
                 }
@@ -183,7 +194,7 @@ fun PlantDiagnosisScreen(
                 // ----------------------------------------------------
                 if (uiState.mode == DiagnosisMode.MODE_SELECTION) {
                     Text(
-                        text = "Оберіть спосіб діагностики проблеми:",
+                        text = stringResource(R.string.diagnosis_choose_mode),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
@@ -195,7 +206,7 @@ fun PlantDiagnosisScreen(
                             .fillMaxWidth()
                             .testTag("card_photo_diagnosis")
                             .clickable { viewModel.selectMode(DiagnosisMode.PHOTO_DIAGNOSIS) },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = DiagnosisCardShape,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                     ) {
@@ -212,13 +223,13 @@ fun PlantDiagnosisScreen(
                             Spacer(modifier = Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "📸 Діагностика за фото (ШІ)",
+                                    text = stringResource(R.string.diagnosis_photo_mode_title),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Сфотографуйте уражений листок або стебло. ШІ оцінить причину, рівень впевненості та запропонує безпечний план дій.",
+                                    text = stringResource(R.string.diagnosis_photo_mode_desc),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -233,7 +244,7 @@ fun PlantDiagnosisScreen(
                             .fillMaxWidth()
                             .testTag("card_manual_diagnosis")
                             .clickable { viewModel.selectMode(DiagnosisMode.MANUAL_SYMPTOMS) },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = DiagnosisCardShape,
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                     ) {
@@ -250,13 +261,13 @@ fun PlantDiagnosisScreen(
                             Spacer(modifier = Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "📋 Ручний аналіз симптомів",
+                                    text = stringResource(R.string.diagnosis_manual_mode_title),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Покроковий вибір проявів (листя, стебло, ґрунт) за деревом ознак. Працює 100% офлайн без камери.",
+                                    text = stringResource(R.string.diagnosis_manual_mode_desc),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -274,7 +285,7 @@ fun PlantDiagnosisScreen(
                         is PhotoDiagnosisStep.PickPhoto -> {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = DiagnosisCardShape,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
                             ) {
                                 Column(
@@ -289,13 +300,13 @@ fun PlantDiagnosisScreen(
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Text(
-                                        text = "Зробіть фото ураженої частини рослини",
+                                        text = stringResource(R.string.diagnosis_take_photo_title),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        text = "Сфотографуйте пожовкле листя, плями або стебло зблизька при гарному освітленні.",
+                                        text = stringResource(R.string.diagnosis_take_photo_desc),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -323,24 +334,26 @@ fun PlantDiagnosisScreen(
                                             enabled = !uiState.isSaving,
                                             modifier = Modifier
                                                 .weight(1f)
+                                                .defaultMinSize(minHeight = 48.dp)
                                                 .testTag("btn_take_photo"),
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = DiagnosisPillShape
                                         ) {
                                             Icon(Icons.Default.CameraAlt, contentDescription = null)
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Камера")
+                                            Text(stringResource(R.string.add_plant_camera))
                                         }
 
                                         OutlinedButton(
                                             onClick = { galleryLauncher.launch("image/*") },
                                             modifier = Modifier
                                                 .weight(1f)
+                                                .defaultMinSize(minHeight = 48.dp)
                                                 .testTag("btn_pick_gallery"),
-                                            shape = RoundedCornerShape(12.dp)
+                                            shape = DiagnosisPillShape
                                         ) {
                                             Icon(Icons.Default.PhotoLibrary, contentDescription = null)
                                             Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Галерея")
+                                            Text(stringResource(R.string.add_plant_gallery))
                                         }
                                     }
                                 }
@@ -350,7 +363,7 @@ fun PlantDiagnosisScreen(
                         is PhotoDiagnosisStep.ProcessingPhoto -> {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = DiagnosisCardShape
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -360,7 +373,7 @@ fun PlantDiagnosisScreen(
                                 ) {
                                     CircularProgressIndicator()
                                     Spacer(modifier = Modifier.height(16.dp))
-                                    Text("Оптимізація фотографії...", style = MaterialTheme.typography.bodyLarge)
+                                    Text(stringResource(R.string.add_plant_processing_title), style = MaterialTheme.typography.bodyLarge)
                                 }
                             }
                         }
@@ -368,27 +381,27 @@ fun PlantDiagnosisScreen(
                         is PhotoDiagnosisStep.PreviewAndConfirm -> {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = DiagnosisCardShape
                             ) {
                                 Column(modifier = Modifier.padding(16.dp)) {
                                     Text(
-                                        text = "Попередній перегляд",
+                                        text = stringResource(R.string.diagnosis_preview_title),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Spacer(modifier = Modifier.height(10.dp))
                                     AsyncImage(
                                         model = step.photoFile,
-                                        contentDescription = "Обране фото",
+                                        contentDescription = stringResource(R.string.diagnosis_preview_cd),
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .height(240.dp)
-                                            .clip(RoundedCornerShape(12.dp)),
+                                            .clip(RoundedCornerShape(14.dp)),
                                         contentScale = ContentScale.Crop
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Text(
-                                        text = "Перевірте, чи чітко видно уражену ділянку рослини перед запуском аналізу.",
+                                        text = stringResource(R.string.diagnosis_preview_desc),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -398,23 +411,24 @@ fun PlantDiagnosisScreen(
                                         onClick = { viewModel.onConfirmAnalysis() },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .defaultMinSize(minHeight = 48.dp)
                                             .testTag("btn_confirm_analysis"),
-                                        shape = RoundedCornerShape(12.dp)
+                                        shape = DiagnosisPillShape
                                     ) {
-                                        Text("Аналізувати стан (ШІ)")
+                                        Text(stringResource(R.string.diagnosis_analyze_ai_cta))
                                     }
                                     Spacer(modifier = Modifier.height(8.dp))
                                     OutlinedButton(
                                         onClick = { viewModel.cancelActivePhotoOperation() },
                                         modifier = Modifier
                                             .fillMaxWidth()
+                                            .defaultMinSize(minHeight = 48.dp)
                                             .testTag("btn_cancel_photo"),
-                                        shape = RoundedCornerShape(12.dp)
+                                        shape = DiagnosisPillShape
                                     ) {
                                         Icon(Icons.Default.Close, contentDescription = null)
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Обрати інше фото")
+                                        Text(stringResource(R.string.diagnosis_choose_other_photo))
                                     }
                                 }
                             }
@@ -423,7 +437,7 @@ fun PlantDiagnosisScreen(
                         is PhotoDiagnosisStep.AnalyzingWithAi -> {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp)
+                                shape = DiagnosisCardShape
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -434,22 +448,25 @@ fun PlantDiagnosisScreen(
                                     CircularProgressIndicator()
                                     Spacer(modifier = Modifier.height(16.dp))
                                     Text(
-                                        text = "ШІ аналізує симптоми...",
+                                        text = stringResource(R.string.diagnosis_analyzing_title),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        text = "Визначаємо ймовірну причину та підбираємо безпечні кроки допомоги.",
+                                        text = stringResource(R.string.diagnosis_analyzing_desc),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     Spacer(modifier = Modifier.height(16.dp))
                                     OutlinedButton(
                                         onClick = { viewModel.cancelActivePhotoOperation() },
-                                        modifier = Modifier.testTag("btn_cancel_analysis")
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .testTag("btn_cancel_analysis"),
+                                        shape = DiagnosisPillShape
                                     ) {
-                                        Text("Скасувати")
+                                        Text(stringResource(R.string.today_water_dialog_cancel))
                                     }
                                 }
                             }
@@ -459,6 +476,7 @@ fun PlantDiagnosisScreen(
                             PhotoDiagnosisResultView(
                                 photoFile = step.photoFile,
                                 diagnosis = step.diagnosis,
+                                plantName = uiState.plant?.customName ?: "",
                                 isSaving = uiState.isSaving,
                                 saveErrorMessage = uiState.saveErrorMessage,
                                 onSaveToHistory = { viewModel.savePhotoDiagnosisToHistory(onSaved = onNavigateBack) },
@@ -467,49 +485,80 @@ fun PlantDiagnosisScreen(
                         }
 
                         is PhotoDiagnosisStep.Error -> {
-                            Card(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f))
-                            ) {
-                                Column(modifier = Modifier.padding(16.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            Icons.Default.Warning,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.error
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = "Не вдалося виконати діагностику",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.error
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    Text(
-                                        text = step.message,
-                                        style = MaterialTheme.typography.bodyMedium
+                            val localizedErrorMsg = com.flowers.app.data.remote.AiErrorMapper.localize(
+                                androidx.compose.ui.platform.LocalContext.current,
+                                step.message
+                            )
+                            if (step.isOffline) {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    AiUnavailableBanner(
+                                        reasonText = localizedErrorMsg,
+                                        onContinueWithoutAi = { viewModel.selectMode(DiagnosisMode.MANUAL_SYMPTOMS) },
+                                        modifier = Modifier.fillMaxWidth()
                                     )
-                                    Spacer(modifier = Modifier.height(16.dp))
-
-                                    Button(
+                                    OutlinedButton(
                                         onClick = { viewModel.cancelActivePhotoOperation() },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .testTag("btn_retry_error")
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .testTag("btn_retry_error"),
+                                        shape = DiagnosisPillShape
                                     ) {
                                         Icon(Icons.Default.Refresh, contentDescription = null)
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text("Спробувати інше фото")
+                                        Text(stringResource(R.string.add_plant_try_other_photo))
                                     }
-                                    Spacer(modifier = Modifier.height(8.dp))
-                                    OutlinedButton(
-                                        onClick = { viewModel.selectMode(DiagnosisMode.MANUAL_SYMPTOMS) },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text("Перейти до ручного вибору симптомів")
+                                }
+                            } else {
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = DiagnosisCardShape,
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f))
+                                ) {
+                                    Column(modifier = Modifier.padding(16.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                Icons.Default.Warning,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            Text(
+                                                text = stringResource(R.string.diagnosis_error_title),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Text(
+                                            text = localizedErrorMsg,
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                        Spacer(modifier = Modifier.height(16.dp))
+
+                                        Button(
+                                            onClick = { viewModel.cancelActivePhotoOperation() },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .defaultMinSize(minHeight = 48.dp)
+                                                .testTag("btn_retry_error"),
+                                            shape = DiagnosisPillShape
+                                        ) {
+                                            Icon(Icons.Default.Refresh, contentDescription = null)
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(stringResource(R.string.add_plant_try_other_photo))
+                                        }
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        OutlinedButton(
+                                            onClick = { viewModel.selectMode(DiagnosisMode.MANUAL_SYMPTOMS) },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .defaultMinSize(minHeight = 48.dp),
+                                            shape = DiagnosisPillShape
+                                        ) {
+                                            Text(stringResource(R.string.diagnosis_switch_to_manual))
+                                        }
                                     }
                                 }
                             }
@@ -523,7 +572,7 @@ fun PlantDiagnosisScreen(
                 if (uiState.mode == DiagnosisMode.MANUAL_SYMPTOMS) {
                     if (uiState.selectedCategory == null) {
                         Text(
-                            text = "Крок 1: Де ви помітили проблему?",
+                            text = stringResource(R.string.diagnosis_step1_title),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
@@ -534,7 +583,7 @@ fun PlantDiagnosisScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { viewModel.onCategorySelected(category) },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = DiagnosisCardShape,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                             ) {
@@ -561,13 +610,20 @@ fun PlantDiagnosisScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = "Крок 2: Оберіть симптом (${uiState.selectedCategory!!.name_uk})",
+                                text = stringResource(R.string.diagnosis_step2_title, uiState.selectedCategory!!.name_uk),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 8.dp)
                             )
-                            OutlinedButton(onClick = { viewModel.resetSelection() }) {
-                                Text("Змінити зону")
+                            OutlinedButton(
+                                onClick = { viewModel.resetSelection() },
+                                modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                                shape = DiagnosisPillShape
+                            ) {
+                                Text(stringResource(R.string.diagnosis_change_zone))
                             }
                         }
 
@@ -576,7 +632,7 @@ fun PlantDiagnosisScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { viewModel.onSymptomSelected(symptom) },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = DiagnosisCardShape,
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                             ) {
@@ -599,14 +655,14 @@ fun PlantDiagnosisScreen(
 
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = DiagnosisCardShape,
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
                             )
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    text = "🔍 Ймовірна причина:",
+                                    text = stringResource(R.string.diagnosis_probable_cause),
                                     style = MaterialTheme.typography.labelLarge,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -619,7 +675,7 @@ fun PlantDiagnosisScreen(
                                 if (result.contextNote != null) {
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
-                                        text = "⚡ ${result.contextNote}",
+                                        text = result.contextNote,
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.SemiBold
@@ -635,13 +691,13 @@ fun PlantDiagnosisScreen(
 
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
+                            shape = DiagnosisCardShape,
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    text = "📋 Покроковий план дій:",
+                                    text = stringResource(R.string.diagnosis_action_plan),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -674,23 +730,26 @@ fun PlantDiagnosisScreen(
                             enabled = !uiState.isSaving,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(50.dp),
-                            shape = RoundedCornerShape(14.dp)
+                                .defaultMinSize(minHeight = 48.dp),
+                            shape = DiagnosisPillShape
                         ) {
                             if (uiState.isSaving) {
                                 CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary)
                             } else {
                                 Icon(Icons.Default.BookmarkBorder, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Зберегти результат у журнал")
+                                Text(stringResource(R.string.diagnosis_save_to_journal))
                             }
                         }
 
                         OutlinedButton(
                             onClick = { viewModel.resetSelection() },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp),
+                            shape = DiagnosisPillShape
                         ) {
-                            Text("Почати нову перевірку")
+                            Text(stringResource(R.string.diagnosis_start_new))
                         }
                     }
                 }
@@ -698,7 +757,7 @@ fun PlantDiagnosisScreen(
                 // Загальний дисклеймер (завжди видимий унизу)
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = DiagnosisCardShape,
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                 ) {
                     Row(
@@ -713,7 +772,7 @@ fun PlantDiagnosisScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = uiState.disclaimer.ifBlank { "Аналіз є попередньою рекомендацією та не замінює очного огляду." },
+                            text = stringResource(R.string.diagnosis_disclaimer_fallback),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -733,6 +792,7 @@ fun PlantDiagnosisScreen(
 fun PhotoDiagnosisResultView(
     photoFile: File,
     diagnosis: PlantHealthDiagnosisResponse,
+    plantName: String = "",
     isSaving: Boolean,
     saveErrorMessage: String? = null,
     onSaveToHistory: () -> Unit,
@@ -742,18 +802,18 @@ fun PhotoDiagnosisResultView(
         // Фотографія ураження
         AsyncImage(
             model = photoFile,
-            contentDescription = "Фото ураження",
+            contentDescription = stringResource(R.string.plant_detail_event_photo_cd),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(200.dp)
-                .clip(RoundedCornerShape(16.dp)),
+                .height(160.dp)
+                .clip(DiagnosisCardShape),
             contentScale = ContentScale.Crop
         )
 
         // 1. Картка ймовірної причини з індикатором впевненості
         Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = DiagnosisCardShape,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
             )
@@ -765,16 +825,19 @@ fun PhotoDiagnosisResultView(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Ймовірна причина:",
+                        text = stringResource(R.string.diagnosis_probable_cause),
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 8.dp)
                     )
 
                     // Індикатор впевненості
                     val (badgeText, badgeColor) = when (diagnosis.confidence.uppercase()) {
-                        "HIGH" -> "Впевненість: Висока*" to MaterialTheme.colorScheme.primary
-                        "LOW" -> "Впевненість: Низька" to MaterialTheme.colorScheme.error
-                        else -> "Впевненість: Середня" to MaterialTheme.colorScheme.tertiary
+                        "HIGH" -> stringResource(R.string.diagnosis_confidence_high) to MaterialTheme.colorScheme.primary
+                        "LOW" -> stringResource(R.string.diagnosis_confidence_low) to MaterialTheme.colorScheme.error
+                        else -> stringResource(R.string.diagnosis_confidence_medium) to MaterialTheme.colorScheme.tertiary
                     }
 
                     Surface(
@@ -804,7 +867,7 @@ fun PhotoDiagnosisResultView(
                 if (diagnosis.confidence.equals("HIGH", ignoreCase = true)) {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "*Оцінка за фото є орієнтовною і не є клінічним діагнозом.",
+                        text = stringResource(R.string.diagnosis_confidence_footnote),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -816,13 +879,13 @@ fun PhotoDiagnosisResultView(
         if (diagnosis.visibleSymptoms.isNotEmpty()) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = DiagnosisCardShape,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "🔍 Помічені симптоми:",
+                        text = stringResource(R.string.diagnosis_observed_symptoms),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -844,7 +907,7 @@ fun PhotoDiagnosisResultView(
         if (diagnosis.alternativeCauses.isNotEmpty()) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = DiagnosisCardShape,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.35f)
                 )
@@ -859,7 +922,7 @@ fun PhotoDiagnosisResultView(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Альтернативні можливі причини:",
+                            text = stringResource(R.string.diagnosis_alt_causes_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -880,7 +943,7 @@ fun PhotoDiagnosisResultView(
         } else if (!diagnosis.confidence.equals("HIGH", ignoreCase = true)) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = DiagnosisCardShape,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
                 )
@@ -895,14 +958,14 @@ fun PhotoDiagnosisResultView(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Альтернативні пояснення:",
+                            text = stringResource(R.string.diagnosis_alt_explanations_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Надійні альтернативні причини не визначені ШІ. Рекомендуємо зробити додаткове чітке фото при кращому освітленні або скористатися ручним аналізом симптомів.",
+                        text = stringResource(R.string.diagnosis_alt_none),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -914,7 +977,7 @@ fun PhotoDiagnosisResultView(
         if (diagnosis.isSafetySanitized) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = DiagnosisCardShape,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
                 )
@@ -930,7 +993,7 @@ fun PhotoDiagnosisResultView(
                     )
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "Увага: первинні рекомендації ШІ містили потенційно небезпечні хімічні засоби. Їх було замінено на безпечні нейтральні дії до консультації з фахівцем.",
+                        text = stringResource(R.string.diagnosis_guardrail_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer
                     )
@@ -942,13 +1005,13 @@ fun PhotoDiagnosisResultView(
         if (diagnosis.firstAidSteps.isNotEmpty()) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
+                shape = DiagnosisCardShape,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "🛡️ Безпечний план першої допомоги:",
+                        text = stringResource(R.string.diagnosis_safe_first_aid),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -976,12 +1039,12 @@ fun PhotoDiagnosisResultView(
         if (diagnosis.followUpAdvice.isNotBlank()) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = DiagnosisCardShape,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
-                        text = "📅 Повторний огляд:",
+                        text = stringResource(R.string.diagnosis_recheck_title),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -991,11 +1054,22 @@ fun PhotoDiagnosisResultView(
             }
         }
 
-        // 6. Попередження
+        // 6. Попередження + скарга на відповідь ШІ (P0-3)
         Text(
-            text = "⚠️ ${diagnosis.preliminaryNotice}",
+            text = diagnosis.preliminaryNotice,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        com.flowers.app.ui.components.AiReportButton(
+            feature = com.flowers.app.data.report.AiReport.FEATURE_PHOTO_DIAGNOSIS,
+            plantQuery = plantName,
+            responseText = buildString {
+                append(diagnosis.probableCause)
+                if (diagnosis.firstAidSteps.isNotEmpty()) {
+                    append("\n").append(diagnosis.firstAidSteps.joinToString("\n"))
+                }
+            },
+            modifier = Modifier.testTag("btn_report_diagnosis")
         )
 
         // 7. Кнопки збереження та повтору
@@ -1004,23 +1078,23 @@ fun PhotoDiagnosisResultView(
             enabled = !isSaving,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(50.dp)
+                .defaultMinSize(minHeight = 48.dp)
                 .testTag("btn_save_diagnosis"),
-            shape = RoundedCornerShape(14.dp)
+            shape = DiagnosisPillShape
         ) {
             if (isSaving) {
                 CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary)
             } else {
                 Icon(Icons.Default.BookmarkBorder, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Зберегти результат в історію")
+                Text(stringResource(R.string.diagnosis_save_to_history))
             }
         }
 
         if (saveErrorMessage != null) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
+                shape = DiagnosisCardShape,
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f)
                 )
@@ -1045,10 +1119,11 @@ fun PhotoDiagnosisResultView(
             enabled = !isSaving,
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
                 .testTag("btn_retry_photo"),
-            shape = RoundedCornerShape(14.dp)
+            shape = DiagnosisPillShape
         ) {
-            Text("Спробувати інше фото")
+            Text(stringResource(R.string.add_plant_try_other_photo))
         }
     }
 }

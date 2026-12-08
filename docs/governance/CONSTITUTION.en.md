@@ -97,6 +97,16 @@ Agents do not remember previous sessions. **The project's memory lives only in r
 5. Files the card refers to.
 Do not start from a short chat message alone: check everything important in the files.
 
+### 5.2.1. Mandatory Flowers 2.0 plan reading (Owner's explicit instruction, 2026-12-04)
+
+For **Flowers 2.0**, **EVERY agent before EVERY session** (including independent QA, code or documentation changes, and parallel PRs) **must read in full** `docs/design/FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, including section 10's journal and latest entry, in addition to the files listed in 5.2 and `AGENTS.md`.
+
+Before taking any action, verify the current D0–D8 step, the Owner's explicit written **Owner Approved** decision for it, the current `main` and open PRs and dependencies. A missing plan, incomplete reading, or missing approval **stops work on the redesign**; only safe read-only verification and escalation to the Owner are permitted. Separate previously approved non-design tasks may continue if conflicts with the redesign are ruled out.
+
+At the **START and END of every session**, append (never overwrite) **SESSION START / SESSION END** records to the plan's section 10 journal; before finishing, update `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md`, and the active task card with exact changes, evidence, tests, risks, SHA/PR, and one next step.
+
+**Authorization and limits:** This subsection was added under the Owner's explicit authorization. It does **not** authorize stepping between D0–D8 gates, changes to approved constraints, any spending, merging UI PRs without approval, or other Owner-only actions under section 3.2. All other constitutional rules remain in force. In case of conflict, the Ukrainian constitution prevails.
+
 ### 5.3. During work
 After **every** commit or finished step, add an entry to the card's log. A session can break off at any moment.
 

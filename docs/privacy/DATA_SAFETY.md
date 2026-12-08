@@ -1,12 +1,12 @@
-# GOOGLE PLAY — DATA SAFETY: ПРОЄКТ ВІДПОВІДЕЙ (реліз 1.0, TASK-021-B)
+# GOOGLE PLAY — DATA SAFETY: ПРОЄКТ ВІДПОВІДЕЙ (актуалізовано під Flowers 2.0)
 
-> **Статус: ПРОПОЗИЦІЯ для Власника.** Форму Play Console заповнює і відправляє Власник; відповідальність за точність відповідей на ньому (і за Google: розробник сам вирішує, як відповісти). Складено за фактичним кодом збірки (INTERNET, Firebase AI Logic, App Check Play Integrity, Cloud Firestore для скарг) і рішеннями Власника: O-Q4 (назви рослин у Google = «shared»), O-Q6 (скарги 12 місяців, e-mail appvsdeveloper@gmail.com).
-> Звірено 2026-11-20 з посібником Firebase (`FIREBASE_DISCLOSURE_CHECK.md`); цитати перед відправкою форми перевіряє Власник.
+> **Статус: ПРОПОЗИЦІЯ для Власника (оновлено 2026-12-08).** Форму Play Console заповнює і відправляє Власник; відповідальність за точність відповідей на ньому. Складено за фактичним кодом (`INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED`, Firebase AI Logic, App Check Play Integrity, Cloud Firestore для скарг, локальна обробка фото, `data_extraction_rules.xml`, `.flwbak` SAF-бекап) і рішеннями Власника (O-Q4, O-Q6, ADR-019, ADR-021, ADR-027).
+> **Статус `RISK-02`: ЗАКРИТО (`ADR-027`, 2026-12-08).** Проєкт `flowers-e7b27` працює на **Gemini API Paid Tier 1** (передоплата `PREPAY`, Cloud Billing) та **Firebase Blaze**. За умовами `Gemini API Additional Terms of Service` (`Paid Services`) і `Cloud Data Processing Addendum` Google обробляє дані виключно як постачальник послуг за інструкціями розробника (без використання для покращення продуктів Google). За правилами Google Play Data Safety передача даних такому постачальнику послуг позначається як **Collected = Так, Shared = Ні**.
 
 ## 1. Загальні питання
 | Питання | Відповідь | Обґрунтування |
 |---|---|---|
-| Чи збирає або передає застосунок дані користувача? | **Так** | Назва рослини надсилається в Google (ШІ); скарги пишуться у Firestore; службові токени App Check/Firebase |
+| Чи збирає або передає застосунок дані користувача? | **Так** | Назва/запит рослини, контекст чату та вибрані користувачем фото надсилаються в Google (ШІ); скарги пишуться у Firestore; службові токени App Check/Firebase |
 | Усі дані передаються зашифрованим каналом? | **Так** | HTTPS (Firebase SDK) |
 | Чи є спосіб запросити видалення даних? | **Так** | e-mail appvsdeveloper@gmail.com (політика, п. 6); локальні дані видаляє сам користувач |
 | Чи дотримується застосунок політики «Families»? | Не застосовно | Цільова аудиторія 18+ |
@@ -15,16 +15,20 @@
 ## 2. Типи даних (пропонована розкладка)
 | Категорія Play | Тип | Збирається? | Передається (shared)? | Обов'язково? | Мета | Примітка |
 |---|---|---|---|---|---|---|
-| App activity | **Other user-generated content** (назва рослини, надіслана для генерації) | Так | **Так** (Google, умови безкоштовного рівня: покращення продуктів, перегляд людьми; рішення O-Q4) | Ні (функція ШІ необов'язкова) | App functionality | Постачальник: Google Gemini через Firebase AI Logic |
+| App activity | **Other user-generated content** (текст запитів до ШІ: назва рослини, повідомлення в чаті) | Так | **Ні** (Google як постачальник послуг на умовах `Paid Services` / DPA; дані не використовуються для покращення продуктів; `ADR-027`) | Ні (функція ШІ необов'язкова) | App functionality | Постачальник: Google Gemini через Firebase AI Logic |
+| Photos and videos | **Photos** (вибрані користувачем фото рослин, листя для діагностики або вкладення в чаті) | Так (коли користувач запускає ШІ-аналіз фото) | **Ні** (Google як постачальник послуг на умовах `Paid Services` / DPA; без використання для покращення продуктів; `ADR-027`) | Ні (лише за ініціативою користувача; без ШІ фото зберігаються тільки локально) | App functionality | Локально очищаються EXIF/GPS (`ImageProcessor`) до відправки |
 | App activity | **Other user-generated content** (текст картки, причина та коментар скарги) | Так | Ні (лише наша база Firestore, eur3) | Ні | App functionality (виправлення відповідей, безпека) | Зберігання 12 міс.; без ідентифікаторів користувача |
 | Device or other IDs | Ідентифікатор встановлення Firebase (FID), App ID, токен App Check (Play Integrity), user agent | **Так** (за посібником Firebase, див. `FIREBASE_DISCLOSURE_CHECK.md`) | **Ні** (Firebase як постачальник послуг) | Ні (збирається лише в необов'язкових функціях ШІ та скарги) | App functionality, Fraud prevention, security | Не пов'язується з особою; (див. `FIREBASE_DISCLOSURE_CHECK.md`) |
 | App info and performance | Crash logs / diagnostics | Ні (власних SDK немає; Android vitals збирає Google Play) | — | — | — | Crashlytics не використовується (рішення Власника Q-1.1-4) |
-| Personal info / Location / Financial / Health / Messages / Photos & videos / Audio / Files / Calendar / Contacts / Web browsing | — | **Ні** | — | — | — | Камера й галерея не використовуються; геолокація не запитується |
+| Personal info / Location / Financial / Health / Messages / Audio / Files / Calendar / Contacts / Web browsing | — | **Ні** | — | — | — | Геолокація не запитується; EXIF/GPS із фото видаляються локально |
 
 ## 3. Практики безпеки
 - Дані шифруються при передачі: **так**.
 - Запит на видалення: **так** (e-mail). Для скарг: видалення за точним текстом/часом (скарги не пов'язані з особою).
-- Локальні дані (рослини, журнал) не покидають пристрій, окрім можливого системного резервного копіювання Android Auto Backup (`allowBackup=true` у маніфесті) — це не збір розробником; рішення Власника (ADR-019 п.3): `allowBackup` лишається; правила виключення з резервного копіювання (лише база й налаштування) підготовлено в TASK-047 (PR #21, чекає перевірки Власником); до його злиття Auto Backup копіює дані застосунку за замовчуванням.
+- Локальні дані (рослини, журнал, історія чату, локальні фото) не покидають пристрій, окрім:
+  - системного `cloud-backup` (`backup_rules.xml` для Android ≤11 і `data_extraction_rules.xml` `<cloud-backup>` для Android 12+): копіює **лише** локальну базу даних Room (`flowers_database.db*`) і налаштування (`flowers_user_preferences.xml`) без фотографій;
+  - системного `device-transfer` (`data_extraction_rules.xml` `<device-transfer>` для Android 12+): при прямому перенесенні даних між пристроями також включає папки `plants/` і `chat_photos/` (кеш Coil та токени Firebase/App Check виключені);
+  - добровільного локального експорту/імпорту користувачем у зашифрований архів `.flwbak` (PBKDF2 + AES-GCM) через SAF, який не передається розробнику.
 
 ## 4. Інше для Play Console
 - Цільова аудиторія: **18+** (умова Gemini API); вікова анкета IARC; реклама: **ні**; вхід в акаунт для доступу: **ні**.

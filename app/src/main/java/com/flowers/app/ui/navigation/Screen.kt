@@ -15,6 +15,9 @@ sealed class Screen(val route: String) {
     object PlantChat : Screen("plant_chat/{plantId}") {
         fun createRoute(plantId: Long) = "plant_chat/$plantId"
     }
+    object Lia : Screen("lia?plantId={plantId}") {
+        fun createRoute(plantId: Long? = null) = if (plantId != null) "lia?plantId=$plantId" else "lia"
+    }
     object Catalog : Screen("catalog")
     object Settings : Screen("settings")
 }

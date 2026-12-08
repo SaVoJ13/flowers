@@ -2,6 +2,8 @@ package com.flowers.app.data.remote
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import com.flowers.app.data.backup.BackupRestoreLock
+import com.flowers.app.data.backup.RecoverySafeModeException
 import com.flowers.app.data.local.dao.CarePodDao
 import com.flowers.app.data.local.dao.CatalogDao
 import com.flowers.app.data.local.entity.CarePodEntity
@@ -186,7 +188,13 @@ class GeminiPlantService(
     /**
      * Декодер локального JPEG-файла у Bitmap (підміняється в JVM unit-тестах, у production — BitmapFactory.decodeFile).
      */
-    private val chatBitmapDecoder: (File) -> Bitmap? = { file -> BitmapFactory.decodeFile(file.absolutePath) }
+    private val chatBitmapDecoder: (File) -> Bitmap? = { file -> BitmapFactory.decodeFile(file.absolutePath) },
+    /** Повертає активний код мови застосунку ("uk", "en", "de", "es", "ru") для формування ШІ-промптів. */
+    private val languageProvider: () -> String = { "uk" },
+    /** Безпечна preflight-перевірка App Check перед запитом до Gemini (не логує токен). */
+    private val appCheckPreflight: suspend () -> com.flowers.app.data.security.AppCheckPreflightResult = {
+        com.flowers.app.data.security.AppCheckPreflight.check()
+    }
 ) {
     private val gson = Gson()
     private val plantChatMutexes = java.util.concurrent.ConcurrentHashMap<Long, kotlinx.coroutines.sync.Mutex>()
@@ -199,33 +207,52 @@ class GeminiPlantService(
         const val MSG_CHAT_PHOTO_OOM =
             "Недостатньо оперативної пам'яті для обробки фотографії."
 
+        /** Ліміт вихідних токенів для структурованих JSON-запитів (картка догляду, розпізнавання, діагностика) для контролю вартості. */
+        const val DEFAULT_MAX_OUTPUT_TOKENS = 1024
+
+        /** Ліміт вихідних токенів для персонального ШІ-чату (ADR-027 / контроль вартості). */
+        const val CHAT_MAX_OUTPUT_TOKENS = 800
+
         private val defaultModel by lazy {
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
                 modelName = GEMINI_MODEL,
                 generationConfig = generationConfig {
                     responseMimeType = "application/json"
                     temperature = 0.2f
+                    maxOutputTokens = DEFAULT_MAX_OUTPUT_TOKENS
                 }
             )
         }
 
         /**
-         * Конфігурація генерації для персонального чату на `gemini-3.5-flash-lite` (TASK-056 / PR №45).
+         * Конфігурація генерації для персонального чату на `gemini-3.5-flash-lite` (TASK-056 / PR №45 / TASK-057).
          * Застарілі параметри семплювання (`temperature`, `topP`, `topK`) вилучено згідно з офіційною
          * документацією Gemini 3.5 Flash-Lite (`gemini-api-guides/whats-new-gemini-3.6.md`).
+         * Задано `maxOutputTokens = CHAT_MAX_OUTPUT_TOKENS` для безпечного виведення відповідей і контролю вартості.
          */
         val chatGenerationConfig by lazy {
             generationConfig {
                 responseMimeType = "text/plain"
-                maxOutputTokens = 350
+                maxOutputTokens = CHAT_MAX_OUTPUT_TOKENS
             }
         }
 
-        private fun createChatGenerativeModel(sysInstruction: String) =
+        /**
+         * Створює об'єкт Content для системної інструкції з обов'язковою роллю "system".
+         * Стандартний білдер content {} у Firebase AI SDK за замовчуванням виставляє role = "user",
+         * що призводить до відхилення запиту бекендом Gemini з HTTP 400 Bad Request.
+         */
+        internal fun buildSystemInstructionContent(sysInstruction: String): com.google.firebase.ai.type.Content? {
+            return if (sysInstruction.isNotBlank()) {
+                content(role = "system") { text(sysInstruction) }
+            } else null
+        }
+
+        internal fun createChatGenerativeModel(sysInstruction: String) =
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
                 modelName = GEMINI_MODEL,
                 generationConfig = chatGenerationConfig,
-                systemInstruction = content { text(sysInstruction) }
+                systemInstruction = buildSystemInstructionContent(sysInstruction)
             )
     }
 
@@ -242,7 +269,7 @@ class GeminiPlantService(
             return@withContext GeneratePlantResult.Error(AiErrorMapper.MSG_NO_INTERNET)
         }
 
-        val prompt = AiPrompt.plantCareCard(trimmedQuery)
+        val prompt = AiPrompt.plantCareCard(trimmedQuery, languageProvider())
 
         try {
             val responseText = generateText(prompt) ?: ""
@@ -275,13 +302,19 @@ class GeminiPlantService(
                     icon = "psychology"
                 )
 
-                catalogDao.insertAll(listOf(catalogEntity))
-                carePodDao.insertAll(listOf(podEntity))
+                BackupRestoreLock.global.withWriteLock {
+                    catalogDao.insertAll(listOf(catalogEntity))
+                    carePodDao.insertAll(listOf(podEntity))
+                }
 
                 return@withContext GeneratePlantResult.Success(catalogEntity, podEntity)
             } else {
                 return@withContext GeneratePlantResult.Error("Не вдалося розпізнати відповідь ШІ для цієї рослини. Спробуйте уточнити назву.")
             }
+        } catch (e: RecoverySafeModeException) {
+            return@withContext GeneratePlantResult.Error(
+                e.message ?: "Застосунок у безпечному режимі відновлення: запис даних тимчасово заблоковано."
+            )
         } catch (e: Exception) {
             val errorMsg = AiErrorMapper.map(e)
             return@withContext GeneratePlantResult.Error(errorMsg)
@@ -334,7 +367,7 @@ class GeminiPlantService(
             return@withContext IdentifyPlantResult.Error(AiErrorMapper.MSG_NO_INTERNET, isOffline = true)
         }
 
-        val prompt = AiPrompt.identifyPlantFromPhotoPrompt()
+        val prompt = AiPrompt.identifyPlantFromPhotoPrompt(languageProvider())
 
         try {
             val responseText = generateMultimodal(bitmap, prompt) ?: ""
@@ -426,7 +459,7 @@ class GeminiPlantService(
                 confidence = sanitizedConfidence,
                 lightLevel = sanitizedLightLevel,
                 defaultCheckIntervalDays = sanitizedInterval,
-                toxicityInfo = parsed.toxicityInfo?.takeIf { it.isNotBlank() } ?: "UNKNOWN"
+                toxicityInfo = "UNKNOWN"
             )
         } catch (e: Exception) {
             e.printStackTrace()
@@ -459,7 +492,7 @@ class GeminiPlantService(
             }
         }
 
-        val prompt = AiPrompt.diagnosePlantHealthPrompt(plantSummary)
+        val prompt = AiPrompt.diagnosePlantHealthPrompt(plantSummary, languageProvider())
 
         try {
             val responseText = generateMultimodal(bitmap, prompt) ?: ""
@@ -782,6 +815,8 @@ class GeminiPlantService(
             val imageHeight = runCatching { bitmapForRequest?.height ?: 0 }.getOrDefault(0)
                 .let { if (it > 0) it else if (imageFile != null) PlantChatTokenEstimator.DEFAULT_PHOTO_DIMENSION_PX else 0 }
 
+            appCheckPreflight()
+
             val rawGenResponse = kotlinx.coroutines.withTimeout(20_000L) {
                 val multimodalGenerator = generateChatMultimodal
                 when {
@@ -864,6 +899,12 @@ class GeminiPlantService(
     }
 
     private fun mapChatError(e: Throwable): PlantChatResult {
+        runCatching {
+            android.util.Log.w(
+                "GeminiPlantService",
+                "Chat AI failed [${com.flowers.app.BuildConfig.BUILD_TYPE}/${com.flowers.app.BuildConfig.VERSION_NAME}]: ${AiErrorMapper.sanitizeDiagnostics(e)}"
+            )
+        }
         val errorMsg = AiErrorMapper.map(e)
         return when (errorMsg) {
             AiErrorMapper.MSG_TIMEOUT -> PlantChatResult.Timeout(errorMsg)

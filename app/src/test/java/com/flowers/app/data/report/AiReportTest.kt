@@ -56,6 +56,8 @@ class AiReportTest {
         val rules = java.io.File("../firestore.rules").readText()
         ReportReason.entries.forEach { assertTrue(it.code, rules.contains("'${it.code}'")) }
         assertTrue(rules.contains("'${AiReport.FEATURE_PLANT_CARD}'"))
+        assertTrue(rules.contains("'${AiReport.FEATURE_PLANT_CHAT}'"))
+        assertTrue(rules.contains("'${AiReport.FEATURE_PHOTO_DIAGNOSIS}'"))
         // Точні вирази (не підрядок: "<= 400" входить у "<= 4000").
         fun limit(field: String, n: Int) = Regex("""d\.$field\.size\(\) <= $n(?!\d)""").containsMatchIn(rules)
         assertTrue(limit("plantQuery", AiReport.MAX_PLANT_QUERY))
@@ -96,6 +98,32 @@ class AiReportTest {
         assertEquals(ReportResult.Sent, r)
         assertEquals(1, sink.started.size)
         assertEquals("plant_card", sink.started[0].second["feature"])
+    }
+
+    @Test
+    fun `chat and diagnosis reports set expected feature and truncate limits`() {
+        val chat = AiReport.forChatMessage(
+            plantName = " ",
+            responseText = "Відповідь чату " + "x".repeat(5000),
+            reason = ReportReason.DANGEROUS,
+            comment = "  небезпечно  ",
+            appVersion = "2.0.0"
+        ).toFields()
+        assertEquals("plant_chat", chat["feature"])
+        assertEquals("?", chat["plantQuery"])
+        assertEquals(AiReport.MAX_RESPONSE, (chat["responseText"] as String).length)
+
+        val diag = AiReport.forDiagnosis(
+            plantName = "Монстера",
+            diagnosisSummary = "Коренева гниль",
+            reason = ReportReason.WRONG,
+            comment = "",
+            appVersion = "2.0.0"
+        ).toFields()
+        assertEquals("photo_diagnosis", diag["feature"])
+        assertEquals("Монстера", diag["plantQuery"])
+        assertEquals("Коренева гниль", diag["responseText"])
+        assertFalse(diag.containsKey("comment"))
     }
 
     @Test

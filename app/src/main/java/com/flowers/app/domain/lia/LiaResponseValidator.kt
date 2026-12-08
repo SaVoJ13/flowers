@@ -1,0 +1,245 @@
+package com.flowers.app.domain.lia
+
+import com.flowers.app.data.remote.PlantSafetyGuardrail
+import java.util.Locale
+
+data class LiaValidationResult(
+    val response: LiaStructuredResponse,
+    val isFallback: Boolean,
+    val violations: List<String> = emptyList()
+)
+
+/**
+ * Validates and sanitizes structured AI responses against LIA Persona rules (§3, §7, §14).
+ */
+object LiaResponseValidator {
+
+    const val MAX_HEADLINE_LENGTH = 90
+    const val MAX_MESSAGE_LENGTH = 600
+    const val MAX_FOLLOW_UP_LENGTH = 160
+
+    private val ALLOWED_CONFIDENCE = setOf("HIGH", "MEDIUM", "LOW")
+    private val ALLOWED_ACTION_TYPES = setOf(
+        "ADD_CHECK",
+        "REMIND_LATER",
+        "ADD_OBSERVATION",
+        "OPEN_PHOTO_DIAGNOSIS",
+        "TAKE_PHOTO",
+        "CREATE_RECOVERY_PLAN"
+    )
+    private val CYRILLIC_REGEX = Regex("[\\u0400-\\u04FF]")
+    private val NON_CYRILLIC_LANGUAGES = setOf("en", "de", "es")
+
+    private val BLAME_AND_GUILT_PATTERNS = listOf(
+        "поганий господар", "ти не врятував", "через тебе", "твоя провина", "ти винен", "ти винна",
+        "bad owner", "your fault", "you failed to save", "because of you", "you neglected",
+        "schlechter besitzer", "deine schuld", "wegen dir",
+        "mal dueño", "tu culpa", "por tu culpa", "descuidaste",
+        "плохой хозяин", "ты не спас", "из-за тебя", "твоя вина", "ты виноват"
+    )
+
+    private val CONSCIOUSNESS_AND_DEPENDENCY_PATTERNS = listOf(
+        "я жива", "я людина", "маю свідомість", "мені самотньо", "я сумую без тебе", "повернись заради мене",
+        "i am alive", "i am human", "i have consciousness", "i feel lonely", "i miss you", "come back for me",
+        "ich bin lebendig", "ich bin ein mensch", "ich bin einsam", "ich vermisse dich",
+        "estoy viva", "soy humana", "me siento sola", "te extraño",
+        "я живая", "я человек", "у меня есть сознание", "мне одиноко", "я скучаю без тебя"
+    )
+
+    private val DOOM_OR_GUARANTEE_PATTERNS = listOf(
+        "точно загине", "неминуче помре", "гарантую одужання", "100% вилікується",
+        "will definitely die", "guaranteed to recover", "100% cured",
+        "wird sicher sterben", "garantierte heilung",
+        "morirá seguro", "curación garantizada",
+        "точно погибнет", "гарантирую выздоровление"
+    )
+
+    fun validate(
+        raw: LiaStructuredResponse,
+        facts: LiaEmotionFacts,
+        languageCode: String,
+        isPlantToxic: Boolean = false
+    ): LiaValidationResult {
+        val lang = normalizeLanguage(languageCode)
+        val violations = mutableListOf<String>()
+
+        val fullTextLower = buildString {
+            append(raw.headline).append(' ')
+            append(raw.message).append(' ')
+            append(raw.followUpQuestion.orEmpty())
+        }.lowercase(Locale.ROOT)
+
+        if (BLAME_AND_GUILT_PATTERNS.any { fullTextLower.contains(it) }) {
+            violations.add("BLAME_OR_GUILT")
+        }
+        if (CONSCIOUSNESS_AND_DEPENDENCY_PATTERNS.any { fullTextLower.contains(it) }) {
+            violations.add("CONSCIOUSNESS_OR_DEPENDENCY")
+        }
+        if (DOOM_OR_GUARANTEE_PATTERNS.any { fullTextLower.contains(it) }) {
+            violations.add("DOOM_OR_GUARANTEE")
+        }
+
+        // Language check: non-Cyrillic UI languages must not receive Cyrillic text
+        if (lang in NON_CYRILLIC_LANGUAGES && CYRILLIC_REGEX.containsMatchIn(raw.message)) {
+            violations.add("LANGUAGE_MISMATCH")
+        }
+
+        // Critical persona violations -> return safe localized fallback immediately
+        if (violations.isNotEmpty() || raw.message.isBlank()) {
+            return LiaValidationResult(
+                response = buildFallbackResponse(lang, isPlantToxic),
+                isFallback = true,
+                violations = violations
+            )
+        }
+
+        // Chemical safety sanitization via existing guardrail
+        val wasChemicallySanitized = PlantSafetyGuardrail.containsUnsafeAdvice(listOf(raw.headline, raw.message))
+        val sanitizedMessageText = if (wasChemicallySanitized) {
+            localizedSafeCareFallback(lang)
+        } else {
+            raw.message
+        }
+        val sanitizedHeadline = if (wasChemicallySanitized) {
+            localizedSafeHeadline(lang)
+        } else {
+            raw.headline.trim().take(MAX_HEADLINE_LENGTH)
+        }
+
+        val normalizedConfidence = raw.confidence.trim().uppercase(Locale.ROOT).let {
+            if (it in ALLOWED_CONFIDENCE) it else "MEDIUM"
+        }
+
+        val resolvedEmotion = LiaEmotionResolver.resolve(
+            modelSuggestedEmotion = raw.emotion,
+            facts = facts.copy(confidence = normalizedConfidence)
+        )
+
+        val boundedMessage = sanitizedMessageText.trim().take(MAX_MESSAGE_LENGTH)
+
+        // Enforce at most one follow-up question
+        val cleanFollowUp = raw.followUpQuestion
+            ?.trim()
+            ?.takeIf { it.isNotBlank() && '?' !in boundedMessage && '?' !in sanitizedHeadline }
+            ?.let { q ->
+                val firstQMark = q.indexOf('?')
+                if (firstQMark >= 0) q.substring(0, firstQMark + 1) else q
+            }
+            ?.take(MAX_FOLLOW_UP_LENGTH)
+
+        // Enforce at most one valid primary action
+        val cleanAction = raw.primaryAction?.let { action ->
+            val type = action.type.trim().uppercase(Locale.ROOT)
+            if (type in ALLOWED_ACTION_TYPES && action.label.isNotBlank()) {
+                action.copy(type = type, label = action.label.trim().take(48))
+            } else {
+                null
+            }
+        }
+
+        // Enforce safety notice when plant is toxic or dangerous chemical was sanitized
+        val safetyNotice = when {
+            !raw.safetyNotice.isNullOrBlank() -> raw.safetyNotice.trim().take(240)
+            isPlantToxic || wasChemicallySanitized -> localizedSafetyNotice(lang)
+            else -> null
+        }
+
+        // Bound recovery plan proposal to 3..6 steps
+        val cleanPlan = raw.recoveryPlanProposal?.takeIf { it.steps.size in 3..6 }?.let { plan ->
+            plan.copy(
+                title = plan.title.trim().take(80),
+                reason = plan.reason.trim().take(200),
+                durationDays = plan.durationDays.coerceIn(2, 30),
+                steps = plan.steps.map { step ->
+                    step.copy(
+                        description = step.description.trim().take(160),
+                        dayOffset = step.dayOffset.coerceIn(0, 30)
+                    )
+                }
+            )
+        }
+
+        return LiaValidationResult(
+            response = raw.copy(
+                emotion = resolvedEmotion.name,
+                headline = sanitizedHeadline,
+                message = boundedMessage,
+                confidence = normalizedConfidence,
+                primaryAction = cleanAction,
+                followUpQuestion = cleanFollowUp,
+                recoveryPlanProposal = cleanPlan,
+                safetyNotice = safetyNotice
+            ),
+            isFallback = false,
+            violations = emptyList()
+        )
+    }
+
+    fun buildFallbackResponse(languageCode: String, isPlantToxic: Boolean = false): LiaStructuredResponse {
+        val lang = normalizeLanguage(languageCode)
+        val (headline, message, actionLabel) = when (lang) {
+            "uk" -> Triple(
+                "Потрібно трохи більше даних",
+                "Я поки не можу впевнено оцінити ситуацію. Перевірте верхній шар ґрунту та зробіть чітке фото листка.",
+                "Додати перевірку"
+            )
+            "de" -> Triple(
+                "Etwas mehr Information nötig",
+                "Ich kann die Situation noch nicht sicher einschätzen. Prüfe bitte die obere Erdschicht und mache ein klares Blattfoto.",
+                "Prüfung eintragen"
+            )
+            "es" -> Triple(
+                "Necesito un poco más de información",
+                "Aún no puedo evaluar la situación con certeza. Revisa la capa superior del sustrato y toma una foto clara de la hoja.",
+                "Añadir revisión"
+            )
+            "ru" -> Triple(
+                "Нужно немного больше данных",
+                "Я пока не могу уверенно оценить ситуацию. Проверьте верхний слой грунта и сделайте чёткое фото листа.",
+                "Добавить проверку"
+            )
+            else -> Triple(
+                "A bit more detail needed",
+                "I cannot assess the situation with certainty yet. Please check the top layer of soil and take a clear photo of the leaf.",
+                "Add check"
+            )
+        }
+        return LiaStructuredResponse(
+            emotion = LiaEmotion.UNCERTAIN.name,
+            headline = headline,
+            message = message,
+            confidence = "LOW",
+            primaryAction = LiaPrimaryAction(type = "ADD_CHECK", label = actionLabel),
+            safetyNotice = if (isPlantToxic) localizedSafetyNotice(lang) else null
+        )
+    }
+
+    fun localizedSafetyNotice(languageCode: String): String = when (normalizeLanguage(languageCode)) {
+        "uk" -> "Будьте обережні: рослина може бути токсичною для тварин і дітей. Не використовуйте агресивні хімікати; за сумнівів порадьтеся з фахівцем."
+        "de" -> "Bitte Vorsicht: Die Pflanze kann für Haustiere und Kinder giftig sein. Keine aggressiven Chemikalien verwenden; im Zweifel Fachrat einholen."
+        "es" -> "Precaución: la planta puede ser tóxica para mascotas y niños. Evita químicos agresivos y consulta a un especialista ante dudas."
+        "ru" -> "Будьте осторожны: растение может быть токсичным для животных и детей. Не используйте агрессивные химикаты; при сомнениях обратитесь к специалисту."
+        else -> "Please take care: this plant may be toxic to pets and children. Avoid harsh chemicals and consult a specialist when unsure."
+    }
+
+    private fun localizedSafeHeadline(languageCode: String): String = when (normalizeLanguage(languageCode)) {
+        "uk" -> "Безпечний домашній догляд"
+        "de" -> "Sichere Basispflege"
+        "es" -> "Cuidado básico seguro"
+        "ru" -> "Безопасный домашний уход"
+        else -> "Safe home care"
+    }
+
+    private fun localizedSafeCareFallback(languageCode: String): String = when (normalizeLanguage(languageCode)) {
+        "uk" -> "Для безпеки не використовуйте агресивні хімікати вдома. Ізолюйте рослину, перевірте ґрунт і за потреби порадьтеся з фахівцем щодо безпечного засобу (дотримуйтеся інструкції виробника)."
+        "de" -> "Verwende zu Hause bitte keine aggressiven Chemikalien. Isoliere die Pflanze, prüfe die Erde und frage bei Bedarf im Fachhandel nach einem sicheren Mittel (Herstellerhinweise beachten)."
+        "es" -> "Por seguridad, evita químicos agresivos en casa. Aísla la planta, revisa el sustrato y consulta a un especialista si necesitas un producto adecuado siguiendo las indicaciones del fabricante."
+        "ru" -> "Для безопасности не используйте агрессивные химикаты дома. Изолируйте растение, проверьте грунт и при необходимости обратитесь к специалисту (следуйте инструкции производителя)."
+        else -> "For safety, avoid harsh chemicals at home. Isolate the plant, check the soil, and consult a specialist if a targeted treatment is needed (always follow manufacturer instructions)."
+    }
+
+    fun normalizeLanguage(raw: String): String {
+        val code = raw.trim().lowercase(Locale.ROOT).substringBefore('-').substringBefore('_')
+        return if (code in setOf("uk", "en", "de", "es", "ru")) code else "en"
+    }
+}

@@ -1,5 +1,8 @@
 package com.flowers.app.data.remote
 
+import android.content.Context
+import com.flowers.app.R
+import com.flowers.app.ui.settings.AppLanguageManager
 import com.google.firebase.ai.type.APINotConfiguredException
 import com.google.firebase.ai.type.InvalidAPIKeyException
 import com.google.firebase.ai.type.PermissionMissingException
@@ -25,14 +28,14 @@ import java.util.IdentityHashMap
  *
  * HTTP-коди розпізнаються за ТИПАМИ винятків SDK, а не підрядком у тексті будь-якого винятку (TASK-046).
  *
- * Порядок гілок = пріоритет: таймаут → мережа → App Check/403 → 429/ліміт → 5xx → невідома помилка.
+ * Порядок гілок = пріоритет: таймаут → мережа → App Check/403 → 402/429/spend cap/ліміт → 5xx → невідома помилка.
  */
 object AiErrorMapper {
 
     const val MSG_NO_INTERNET = "Немає підключення до інтернету. Перевірте Wi-Fi або мобільні дані і спробуйте ще раз."
     const val MSG_TIMEOUT = "Запит до ШІ триває надто довго. Перевірте підключення до інтернету і спробуйте ще раз."
     const val MSG_APP_CHECK = "Помилка перевірки пристрою (App Check). Доступ тимчасово обмежено."
-    const val MSG_RATE_LIMIT = "Безкоштовний ліміт ШІ-генерації зараз вичерпано. Спробуйте пізніше сьогодні або завтра. Решта функцій працює."
+    const val MSG_RATE_LIMIT = "ШІ тимчасово недоступний. Решта функцій працює."
     const val MSG_SERVER = "Сервіс ШІ тимчасово недоступний. Будь ласка, спробуйте пізніше."
     const val MSG_UNKNOWN = "Не вдалося згенерувати картку догляду. Перевірте назву рослини та підключення до інтернету і спробуйте ще раз."
 
@@ -49,6 +52,52 @@ object AiErrorMapper {
             chain.any { hasServerSignal(it) } -> MSG_SERVER
             else -> MSG_UNKNOWN
         }
+    }
+
+    fun classifyCategory(e: Throwable): String {
+        val chain = flatten(e)
+        return when {
+            chain.any { isTimeout(it) } -> "TIMEOUT"
+            chain.any { isNetwork(it) } -> "NETWORK"
+            chain.any { hasAppCheckSignal(it) } -> "APP_CHECK_OR_ACCESS"
+            chain.any { hasQuotaSignal(it) } -> "RATE_LIMIT"
+            chain.any { hasServerSignal(it) } -> "SERVER"
+            else -> "UNKNOWN"
+        }
+    }
+
+    /**
+     * Формує санітизований діагностичний рядок по ланцюжку винятків (назви класів і HTTP-коди 4xx/5xx)
+     * без сирого тексту відповіді, токенів, промптів або персональних даних.
+     */
+    fun sanitizeDiagnostics(e: Throwable): String {
+        val chain = flatten(e)
+        val parts = chain.take(6).map { t ->
+            val cls = t.javaClass.simpleName.ifBlank { t.javaClass.name.substringAfterLast('.') }
+            val codeMatch = HTTP_CODE_REGEX.find(t.message.orEmpty())
+            if (codeMatch != null) "$cls[${codeMatch.value}]" else cls
+        }
+        return "cat=${classifyCategory(e)} chain=${parts.joinToString("->")}"
+    }
+
+    fun localize(context: Context, message: String): String {
+        val resId = when (message) {
+            MSG_NO_INTERNET -> R.string.ai_err_no_internet
+            MSG_TIMEOUT -> R.string.ai_err_timeout
+            MSG_APP_CHECK -> R.string.ai_err_app_check
+            MSG_RATE_LIMIT -> R.string.ai_err_rate_limit
+            MSG_SERVER -> R.string.ai_err_server
+            MSG_UNKNOWN -> R.string.ai_err_unknown
+            GeminiPlantService.MSG_CHAT_PHOTO_MISSING -> R.string.chat_err_photo_missing
+            GeminiPlantService.MSG_CHAT_PHOTO_CORRUPT -> R.string.chat_err_photo_corrupt
+            GeminiPlantService.MSG_CHAT_PHOTO_OOM -> R.string.chat_err_photo_oom
+            "Отримано порожню або некоректну відповідь від ШІ-сервісу.",
+            "Отримано порожню відповідь від ШІ-сервісу.",
+            "Отримано порожню відповідь від сервісу діагностики." -> R.string.chat_err_empty_response
+            "Не вдалося отримати відповідь від помічника. Перевірте підключення до інтернету та спробуйте ще раз." -> R.string.ai_err_no_internet
+            else -> return message
+        }
+        return AppLanguageManager.wrapContextWithSavedLocale(context).getString(resId)
     }
 
     /** Усі винятки ланцюжка (cause і suppressed), у ширину, без циклів, з обмеженням глибини. */
@@ -109,11 +158,19 @@ object AiErrorMapper {
         if (t is QuotaExceededException) return true
         if (t !is ServerException) return false
         val m = t.message.orEmpty()
-        return STATUS_429.containsMatchIn(m) || m.contains("RESOURCE_EXHAUSTED", ignoreCase = true)
+        return STATUS_402.containsMatchIn(m) ||
+            STATUS_429.containsMatchIn(m) ||
+            m.contains("RESOURCE_EXHAUSTED", ignoreCase = true) ||
+            m.contains("payment required", ignoreCase = true) ||
+            m.contains("spend cap", ignoreCase = true) ||
+            m.contains("spending cap", ignoreCase = true) ||
+            m.contains("spend_cap", ignoreCase = true)
     }
 
     private fun hasServerSignal(t: Throwable) = t is ServerException
 
+    private val STATUS_402 = Regex("""(?<![\d.])402(?![\d.])""")
     private val STATUS_403 = Regex("""(?<![\d.])403(?![\d.])""")
     private val STATUS_429 = Regex("""(?<![\d.])429(?![\d.])""")
+    private val HTTP_CODE_REGEX = Regex("""(?<![\d.])[45]\d{2}(?![\d.])""")
 }

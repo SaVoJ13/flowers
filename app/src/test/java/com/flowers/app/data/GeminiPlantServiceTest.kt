@@ -109,7 +109,7 @@ class GeminiPlantServiceTest {
         assertEquals("HIGH", parsed.confidence)
         assertEquals("INDIRECT", parsed.lightLevel)
         assertEquals(8, parsed.defaultCheckIntervalDays)
-        assertEquals("Листя містить оксалати кальцію, тримати далі від тварин", parsed.toxicityInfo)
+        assertEquals("UNKNOWN", parsed.toxicityInfo)
         assertEquals(listOf("Філодендрон двійчастоперистий"), parsed.alternativeSpecies)
     }
 

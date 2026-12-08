@@ -70,9 +70,31 @@ class AiErrorMapperTest {
     @Test
     fun `rate limit text is the owner approved wording`() {
         assertEquals(
-            "Безкоштовний ліміт ШІ-генерації зараз вичерпано. Спробуйте пізніше сьогодні або завтра. Решта функцій працює.",
+            "ШІ тимчасово недоступний. Решта функцій працює.",
             AiErrorMapper.map(SdkExceptions.quota())
         )
+    }
+
+    @Test
+    fun `server exception with 402 or payment required or spend cap maps to temporary unavailable`() {
+        assertEquals(AiErrorMapper.MSG_RATE_LIMIT, AiErrorMapper.map(sdkServer("HTTP 402 Payment Required")))
+        assertEquals(AiErrorMapper.MSG_RATE_LIMIT, AiErrorMapper.map(sdkServer("Server returned code 402: prepaid balance exhausted")))
+        assertEquals(AiErrorMapper.MSG_RATE_LIMIT, AiErrorMapper.map(sdkServer("Request paused due to monthly spend cap")))
+        assertEquals(AiErrorMapper.MSG_RATE_LIMIT, AiErrorMapper.map(sdkServer("Spending cap reached")))
+        assertEquals(AiErrorMapper.MSG_RATE_LIMIT, AiErrorMapper.map(sdkServer("SPEND_CAP exceeded")))
+        assertEquals("RATE_LIMIT", AiErrorMapper.classifyCategory(sdkServer("HTTP 402")))
+    }
+
+    @Test
+    fun `priority 403 beats 402 and 402 beats 500`() {
+        assertEquals(AiErrorMapper.MSG_APP_CHECK, AiErrorMapper.map(sdkServer("403 402")))
+        assertEquals(AiErrorMapper.MSG_RATE_LIMIT, AiErrorMapper.map(sdkServer("402 500")))
+    }
+
+    @Test
+    fun `gemini plant service defines bounded maxOutputTokens for cost control`() {
+        assertEquals(1024, com.flowers.app.data.remote.GeminiPlantService.DEFAULT_MAX_OUTPUT_TOKENS)
+        assertEquals(800, com.flowers.app.data.remote.GeminiPlantService.CHAT_MAX_OUTPUT_TOKENS)
     }
 
     @Test
@@ -86,7 +108,7 @@ class AiErrorMapperTest {
 
     @Test
     fun `status digits in non-sdk exception text are ignored`() {
-        listOf("read 1500 bytes", "HTTP 500", "HTTP 403", "HTTP 429", "App Check failed", "quota", "RESOURCE_EXHAUSTED", "UNAVAILABLE")
+        listOf("read 1500 bytes", "HTTP 500", "HTTP 402", "HTTP 403", "HTTP 429", "spend cap", "App Check failed", "quota", "RESOURCE_EXHAUSTED", "UNAVAILABLE")
             .forEach { assertEquals(it, AiErrorMapper.MSG_UNKNOWN, AiErrorMapper.map(Exception(it))) }
     }
 
@@ -210,5 +232,17 @@ class AiErrorMapperTest {
         )
         assertEquals(all.size, all.toSet().size)
         all.forEach { assert(it.isNotBlank()) }
+    }
+
+    @Test
+    fun `sanitizeDiagnostics extracts category, class names, and http codes without leaking body or tokens`() {
+        val secretBody = "Bearer super_secret_token_12345"
+        val err = SdkExceptions.server("Error returned from API. code: 403 body: $secretBody")
+        val diag = AiErrorMapper.sanitizeDiagnostics(err)
+        assertEquals("APP_CHECK_OR_ACCESS", AiErrorMapper.classifyCategory(err))
+        assert(diag.contains("cat=APP_CHECK_OR_ACCESS"))
+        assert(diag.contains("ServerException[403]"))
+        assert(!diag.contains(secretBody))
+        assert(!diag.contains("super_secret"))
     }
 }

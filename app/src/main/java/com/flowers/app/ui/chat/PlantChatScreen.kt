@@ -12,27 +12,36 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -93,9 +102,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -107,6 +120,8 @@ import coil.compose.AsyncImage
 import com.flowers.app.R
 import com.flowers.app.data.local.entity.MessageRole
 import com.flowers.app.data.local.entity.MessageStatus
+import com.flowers.app.ui.components.AiDisclaimerText
+import com.flowers.app.ui.components.AiUnavailableBanner
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -521,12 +536,16 @@ fun PlantChatContent(
 ) {
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
     var hasInitialScrolled by remember { mutableStateOf(false) }
     var previousMessageCount by remember { mutableIntStateOf(uiState.messageItems.size) }
+    var userSentMessage by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Автоматичне прокручування вниз при нових повідомленнях (тільки якщо користувач уже внизу)
+    // Автоматичне позиціонування та прокручування списку:
+    // Відповідь асистента позиціонується на початку видимої зони, щоб бути в центрі уваги користувача
     LaunchedEffect(uiState.messageItems.size) {
         val currentCount = uiState.messageItems.size
         if (currentCount > 0) {
@@ -536,22 +555,21 @@ fun PlantChatContent(
             } else if (currentCount > previousMessageCount) {
                 val layoutInfo = listState.layoutInfo
                 val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-                val isAtBottom = !listState.canScrollForward || lastVisibleIndex >= layoutInfo.totalItemsCount - 2
-                if (isAtBottom) {
-                    listState.animateScrollToItem(currentCount)
+                val isNearBottom = !listState.canScrollForward || lastVisibleIndex >= layoutInfo.totalItemsCount - 3
+                val shouldScroll = userSentMessage || isNearBottom
+
+                if (shouldScroll) {
+                    val lastMessage = uiState.messageItems.lastOrNull()?.message
+                    // Прокручуємо безпосередньо до бульбашки відповіді (currentCount у LazyColumn),
+                    // щоб початок відповіді був у центрі уваги і користувач бачив її одразу без гортання
+                    listState.animateScrollToItem(index = currentCount, scrollOffset = 0)
+                    if (lastMessage?.role == MessageRole.MODEL) {
+                        userSentMessage = false
+                    }
                 }
             }
         }
         previousMessageCount = currentCount
-    }
-
-    // Відображення глобальної помилки (наприклад, мережа, тайм-аут, квота)
-    LaunchedEffect(uiState.errorMessage) {
-        val error = uiState.errorMessage
-        if (error != null) {
-            snackbarHostState.showSnackbar(message = error)
-            onDismissError()
-        }
     }
 
     Scaffold(
@@ -631,11 +649,9 @@ fun PlantChatContent(
                     inputText = inputText,
                     onInputTextChange = onInputTextChange,
                     onSendMessage = {
-                        coroutineScope.launch {
-                            if (uiState.messageItems.isNotEmpty()) {
-                                listState.animateScrollToItem(uiState.messageItems.size)
-                            }
-                        }
+                        userSentMessage = true
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
                         onSendMessage()
                     },
                     onAddPhotoClick = onAddPhotoClick,
@@ -643,7 +659,9 @@ fun PlantChatContent(
                     pendingPhoto = uiState.pendingPhoto,
                     isPreparingPhoto = uiState.isPreparingPhoto,
                     isSending = uiState.isSending,
-                    photoErrorMessage = uiState.photoErrorMessage
+                    photoErrorMessage = uiState.photoErrorMessage?.let {
+                        com.flowers.app.data.remote.AiErrorMapper.localize(androidx.compose.ui.platform.LocalContext.current, it)
+                    }
                 )
             }
         }
@@ -653,8 +671,35 @@ fun PlantChatContent(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .background(MaterialTheme.colorScheme.background)
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = {
+                            focusManager.clearFocus()
+                            keyboardController?.hide()
+                        }
+                    )
+                }
         ) {
-            when {
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (uiState.plant != null) {
+                    AiDisclaimerText(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
+                }
+                if (!uiState.errorMessage.isNullOrBlank()) {
+                    AiUnavailableBanner(
+                        reasonText = com.flowers.app.data.remote.AiErrorMapper.localize(
+                            androidx.compose.ui.platform.LocalContext.current,
+                            uiState.errorMessage
+                        ),
+                        onContinueWithoutAi = onDismissError,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
+                }
+                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                    when {
                 // Початкове завантаження
                 uiState.isLoading && uiState.plant == null && uiState.messageItems.isEmpty() -> {
                     Box(
@@ -703,6 +748,7 @@ fun PlantChatContent(
                         ) { item ->
                             ChatMessageBubble(
                                 item = item,
+                                plantName = uiState.plant?.customName ?: "",
                                 onPhotoClick = onPhotoClick,
                                 onRetryMessage = onRetryMessage
                             )
@@ -712,6 +758,8 @@ fun PlantChatContent(
                             Spacer(modifier = Modifier.height(16.dp))
                         }
                     }
+                }
+            }
                 }
             }
         }
@@ -724,6 +772,7 @@ fun PlantChatContent(
 @Composable
 fun ChatMessageBubble(
     item: ChatMessageUiItem,
+    plantName: String = "",
     onPhotoClick: (Any) -> Unit,
     onRetryMessage: (Long) -> Unit,
     modifier: Modifier = Modifier
@@ -742,10 +791,10 @@ fun ChatMessageBubble(
     ) {
         Surface(
             shape = RoundedCornerShape(
-                topStart = 16.dp,
-                topEnd = 16.dp,
-                bottomStart = if (isUser) 16.dp else 4.dp,
-                bottomEnd = if (isUser) 4.dp else 16.dp
+                topStart = 20.dp,
+                topEnd = 20.dp,
+                bottomStart = if (isUser) 20.dp else 6.dp,
+                bottomEnd = if (isUser) 6.dp else 20.dp
             ),
             color = if (isUser) {
                 MaterialTheme.colorScheme.primaryContainer
@@ -872,6 +921,16 @@ fun ChatMessageBubble(
             }
         }
 
+        // Кнопка скарги на відповідь ШІ (P0-3)
+        if (!isUser && item.message.status == MessageStatus.SENT && item.message.content.isNotBlank()) {
+            com.flowers.app.ui.components.AiReportButton(
+                feature = com.flowers.app.data.report.AiReport.FEATURE_PLANT_CHAT,
+                plantQuery = plantName,
+                responseText = item.message.content,
+                modifier = Modifier.testTag("btn_report_chat_${item.message.id}")
+            )
+        }
+
         // Блок помилки та кнопка Retry для невдалих повідомлень
         if (isUser && item.message.status == MessageStatus.ERROR) {
             Spacer(modifier = Modifier.height(4.dp))
@@ -888,10 +947,10 @@ fun ChatMessageBubble(
                 OutlinedButton(
                     onClick = { onRetryMessage(item.message.id) },
                     modifier = Modifier
-                        .height(32.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("btn_retry_${item.message.id}"),
-                    shape = RoundedCornerShape(16.dp),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    shape = RoundedCornerShape(999.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
@@ -932,8 +991,9 @@ fun ChatBottomComposer(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .imePadding(),
+            .windowInsetsPadding(
+                WindowInsets.navigationBars.union(WindowInsets.ime)
+            ),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 3.dp
     ) {
@@ -1068,7 +1128,18 @@ fun ChatBottomComposer(
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
                     ),
-                    maxLines = 4
+                    maxLines = 4,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Send
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onSend = {
+                            if (canSend) {
+                                onSendMessage()
+                            }
+                        }
+                    )
                 )
 
                 Spacer(modifier = Modifier.width(4.dp))
@@ -1187,8 +1258,10 @@ fun PlantDeletedState(
             Spacer(modifier = Modifier.height(24.dp))
             OutlinedButton(
                 onClick = onReturnToPlants,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.testTag("btn_return_to_plants")
+                shape = RoundedCornerShape(999.dp),
+                modifier = Modifier
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("btn_return_to_plants")
             ) {
                 Text(text = stringResource(R.string.chat_return_to_plants))
             }

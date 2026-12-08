@@ -7,7 +7,7 @@ permalink: /privacy/en/
 # PRIVACY POLICY — FLOWERS
 **App:** Flowers (Android, `com.savoj.flowers`) — houseplant care.
 
-**Last updated:** November 20, 2026 (effective date)
+**Last updated:** December 8, 2026 (updated for Gemini API Paid Tier 1 / Firebase Blaze)
 
 **Contact for privacy questions and deletion requests:** appvsdeveloper@gmail.com
 
@@ -17,21 +17,24 @@ permalink: /privacy/en/
 
 ## 1. In short
 - Your plants, care journal and reminders are stored **only on your phone**. We have no accounts and do not collect your name, e-mail, phone number or location.
-- The app uses the internet for **two user actions**: (a) when you ask it to create a care card with AI (the plant name is sent to Google); (b) when you tap the report button ("Поскаржитися на відповідь ШІ" in the Ukrainian-only 1.0 interface; the report is stored in our database). Firebase also performs technical app-integrity checks (section 3).
+- The app uses the internet for **two main user-initiated flows**: (a) when you run AI features — generating a care card by plant name, identifying a species from a photo, running leaf photo-diagnosis, or sending a message in the per-plant AI chat (your prompt, limited plant/care context, and any photo you choose to attach are sent to Google); (b) when you tap the report button (the report is stored in our database). Firebase also performs technical app-integrity checks (section 3).
 - There are no ads, analytics or tracking.
 
 ## 2. What is stored on your device
-Plants, watering dates and events, notes, settings, saved care cards (including AI-created ones). This data is not sent to us. You can delete it by removing a plant/entry in the app, clearing app data in Android settings, or uninstalling the app.
-**Android backup.** The app does not disable Android Auto Backup. If it is enabled on your phone, the system may store a copy of app data in your Google account under Google's rules; we have no access to it. You can turn it off in Android settings.
+Plants, watering dates and events, notes, settings, saved care cards (including AI-created ones), per-plant AI chat history, and locally optimized copies of plant/chat photos (`plants/`, `chat_photos/`). This data is not sent to us. You can delete it by removing a plant/chat/entry in the app, clearing app data in Android settings, or uninstalling the app.
+**Android backup and local encrypted archives.**
+- *Android Cloud Backup (`cloud-backup` / Android 11 and below):* backs up only the local Room database and preferences file (without photos) if Android Auto Backup is enabled on your device.
+- *Direct device-to-device transfer (`device-transfer`, Android 12+):* per `data_extraction_rules.xml`, the system may transfer the database, preferences, and local photo directories (`plants/` and `chat_photos/`) when migrating to a new device; we have no access to these copies.
+- *Local encrypted backup (`.flwbak`):* you can manually export and restore a password-protected local archive (database, preferences, and photos) via Android's Storage Access Framework (SAF); neither the password nor the archive is sent to our servers.
 
-**Photos and camera.** The app does not request access to the camera or gallery.
+**Photos, camera and gallery.** The app uses Android's system Photo Picker / gallery and system camera (`FileProvider`) only when you choose to add a plant photo, a diagnosis photo, or a chat photo. No `CAMERA` manifest permission is requested, and gallery originals are left untouched. Before saving locally or sending to AI, the app downscales the copy and **strips all EXIF/GPS metadata**.
 
-**Notifications.** The app can show local reminders (`POST_NOTIFICATIONS` permission); they are created on the device, without a server.
+**Notifications.** The app can show local reminders (`POST_NOTIFICATIONS` permission, plus `RECEIVE_BOOT_COMPLETED` to reschedule reminders after device reboot); they are created on the device, without a server.
 
-## 3. Creating a care card with AI (Google Gemini)
-When you search for a plant that is not in the catalog and start generation, the app sends **the plant name you typed** to Google services (Firebase AI Logic / Gemini Developer API) and receives the card text.
-- **Do not enter personal data** in the name field.
-- We use the service's **free tier**. Under Google's terms for the free tier, **Google may use requests and responses to improve its products, and human reviewers may read them**. See the Gemini API terms and Google's privacy policy.
+## 3. AI features (Google Gemini)
+When you voluntarily trigger care card generation by name, species identification from a photo, leaf photo-diagnosis, or per-plant AI chat, the app sends your text input, limited plant/care context (with local file paths sanitized), and any photo you chose to attach (stripped of EXIF/GPS) to Google services (Firebase AI Logic / Gemini Developer API).
+- **Do not enter personal data** in text fields and do not photograph unrelated objects or people.
+- AI features run on the **paid tier** (`Paid Services` / Gemini API Paid Tier 1 on Firebase Blaze). Under Google's `Gemini API Additional Terms of Service` and `Cloud Data Processing Addendum`, **Google processes submitted prompts, EXIF/GPS-stripped images, and responses solely as a service provider on our instructions and does NOT use them to improve its products or train models** (nor are they reviewed by human annotators for product improvement). See the Gemini API terms and Google's privacy policy.
 - To prevent abuse, Firebase App Check (Play Integrity) sends Google an **app/device integrity attestation token**; Firebase SDKs also create technical installation identifiers (Firebase installation ID). We do not link them to you.
 - AI output is **advice, not a guarantee** and may be inaccurate. Please verify it, especially for pet and child safety. For AI-created cards the app does not state whether a plant is safe or toxic.
 - The created card is stored only locally on your phone.
@@ -42,7 +45,7 @@ The report button ("Поскаржитися на відповідь ШІ") send
 - the text of the card you report and the plant name;
 - the reason you chose and your **optional comment** (do not put personal data in it);
 - the app version, time of the report and a technical end-of-retention date.
-There are no accounts, and your device or account identifiers are **not attached** to the report. Before sending (for example without internet) a report is temporarily kept on your phone in the Firestore queue and sent later; the recorded report time may be the delivery time. Only the developer can see reports, in the Firebase console. Purpose: fixing mistakes and improving the safety of answers. **Retention: up to 12 months.** Automatic deletion is not available on the free plan, so at least once every 12 months the developer manually deletes **all** reports created before the cleanup date; no report is therefore kept longer than 12 months. After a move to a paid Firebase plan deletion will become automatic.
+There are no accounts, and your device or account identifiers are **not attached** to the report. Before sending (for example without internet) a report is temporarily kept on your phone in the Firestore queue and sent later; the recorded report time may be the delivery time. Only the developer can see reports, in the Firebase console. Purpose: fixing mistakes and improving the safety of answers. **Retention: up to 12 months.** On the Firebase Blaze plan, automatic deletion via the `expireAt` field (Firestore TTL) is supported alongside periodic developer checks, so no report is kept longer than 12 months.
 Because a report is not linked to you, we can find and delete a specific one only if you give its exact text and approximate time.
 
 ## 5. What we do not do

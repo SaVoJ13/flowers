@@ -10,9 +10,14 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.flowers.app.R
 import com.flowers.app.data.image.AndroidImageDecoderEngine
 import com.flowers.app.data.image.ImageProcessor
 import com.flowers.app.data.local.FlowersDatabase
@@ -51,6 +56,18 @@ class PhotoDiagnosisComposeTest {
     private lateinit var testOutputDir: File
     private lateinit var testTempDir: File
     private lateinit var testCameraDir: File
+    private val viewModelStore = ViewModelStore()
+
+    private inline fun <reified T : ViewModel> trackViewModel(crossinline creator: () -> T): T {
+        val key = "test_${System.nanoTime()}_${T::class.java.name}"
+        return ViewModelProvider(
+            viewModelStore,
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <M : ViewModel> create(modelClass: Class<M>): M = creator() as M
+            }
+        )[key, T::class.java]
+    }
 
     @Before
     fun setUp() {
@@ -66,6 +83,9 @@ class PhotoDiagnosisComposeTest {
 
     @After
     fun tearDown() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            viewModelStore.clear()
+        }
         try {
             db.close()
         } catch (_: Exception) {}
@@ -110,7 +130,7 @@ class PhotoDiagnosisComposeTest {
             context = context
         )
 
-        val viewModel = DiagnosisViewModel(plantId, repository)
+        val viewModel = trackViewModel { DiagnosisViewModel(plantId, repository) }
 
         setContent {
             PlantDiagnosisScreen(
@@ -131,7 +151,7 @@ class PhotoDiagnosisComposeTest {
         assertEquals(DiagnosisMode.MANUAL_SYMPTOMS, viewModel.uiState.value.mode)
 
         // Повертаємося до вибору способу
-        onNodeWithText("Змінити спосіб").performClick()
+        onNodeWithText(context.getString(R.string.diagnosis_change_mode)).performClick()
         assertEquals(DiagnosisMode.MODE_SELECTION, viewModel.uiState.value.mode)
         onNodeWithTag("card_photo_diagnosis").assertIsDisplayed()
     }
@@ -188,11 +208,13 @@ class PhotoDiagnosisComposeTest {
             engine = AndroidImageDecoderEngine()
         )
 
-        val viewModel = DiagnosisViewModel(
-            plantId = plantId,
-            repository = repository,
-            imageProcessorProvider = { imageProcessor }
-        )
+        val viewModel = trackViewModel {
+            DiagnosisViewModel(
+                plantId = plantId,
+                repository = repository,
+                imageProcessorProvider = { imageProcessor }
+            )
+        }
 
         var navigatedBack = false
         setContent {
@@ -233,9 +255,11 @@ class PhotoDiagnosisComposeTest {
 
         onNodeWithTag("photo_diagnosis_probable_cause").assertIsDisplayed()
         onNodeWithText("Павутинний кліщ").assertIsDisplayed()
-        onNodeWithText("Альтернативні можливі причини:", substring = true).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.diagnosis_alt_causes_title), substring = true).assertIsDisplayed()
         onNodeWithText("Сухе повітря від батареї", substring = true).assertIsDisplayed()
-        onNodeWithText("Ізолюйте вазон від інших кімнатних рослин.", substring = true).assertIsDisplayed()
+        onNodeWithText("Ізолюйте вазон від інших кімнатних рослин.", substring = true)
+            .performScrollTo()
+            .assertIsDisplayed()
 
         // 4. Зберігаємо в історію
         onNodeWithTag("btn_save_diagnosis").performScrollTo().performClick()
@@ -275,11 +299,13 @@ class PhotoDiagnosisComposeTest {
             outputDirectory = testOutputDir,
             engine = AndroidImageDecoderEngine()
         )
-        val viewModel = DiagnosisViewModel(
-            plantId = plantId,
-            repository = repository,
-            imageProcessorProvider = { imageProcessor }
-        )
+        val viewModel = trackViewModel {
+            DiagnosisViewModel(
+                plantId = plantId,
+                repository = repository,
+                imageProcessorProvider = { imageProcessor }
+            )
+        }
 
         // 1. Імітуємо вибір фотографії з галереї та скасування
         val samplePhoto = createSampleBitmapFile(testTempDir, "temp_diag.jpg")
@@ -342,11 +368,13 @@ class PhotoDiagnosisComposeTest {
             outputDirectory = testOutputDir,
             engine = AndroidImageDecoderEngine()
         )
-        val viewModel = DiagnosisViewModel(
-            plantId = plantId,
-            repository = repository,
-            imageProcessorProvider = { imageProcessor }
-        )
+        val viewModel = trackViewModel {
+            DiagnosisViewModel(
+                plantId = plantId,
+                repository = repository,
+                imageProcessorProvider = { imageProcessor }
+            )
+        }
 
         viewModel.onPhotoSelected(
             uri = Uri.fromFile(cameraFile2),
@@ -406,11 +434,13 @@ class PhotoDiagnosisComposeTest {
             outputDirectory = testOutputDir,
             engine = AndroidImageDecoderEngine()
         )
-        val viewModel = DiagnosisViewModel(
-            plantId = plantId,
-            repository = repository,
-            imageProcessorProvider = { imageProcessor }
-        )
+        val viewModel = trackViewModel {
+            DiagnosisViewModel(
+                plantId = plantId,
+                repository = repository,
+                imageProcessorProvider = { imageProcessor }
+            )
+        }
 
         // Запуск обробки фото A (callback буде змодельовано пізніше)
         viewModel.onPhotoSelected(

@@ -751,6 +751,107 @@
   - Рекомендація для Phase B: GO (готово до встановлення після отримання дозволу Власника).
 
 
+### Сесія 036, TASK-057 (PR #49) та AUDIT FIX 01 (PR #50): Завершення та злиття (2026-12-01)
+- **Мета:** Завершити тестування та злиття PR №49 (`fix/task-057-chat-keyboard-and-gemini`), реалізувати та верифікувати AUDIT FIX 01 (`fix/audit-01-notifications`, PR №50) для системи щоденних нагадувань і злити його в `main` після підтвердження Власником на Samsung Galaxy S24 Ultra.
+- **Виконані роботи:**
+  1. **PR №49 (завершення TASK-057):** підтверджено фінальну збірку `dca3b224` на Samsung Galaxy S24 Ultra (`RZCX326349A`), CI PASS (`46442619637`), `QA Verified`. За дозволом Власника PR №49 злито в `main` стандартним merge комітом `6386e6a`.
+  2. **AUDIT FIX 01 (PR №50):**
+     - `UserPreferences.kt`: додано постійне збереження `notificationsEnabled` (`key_notifications_enabled`, за замовчуванням `true`).
+     - `ReminderScheduler.kt` та `NotificationHelper.kt`: винесено єдину логіку обчислення затримки, планування/скасування `WorkManager` (`syncSchedule`) та перевірки дозволу `POST_NOTIFICATIONS` на Android 13+.
+     - `DailyReminderWorker.kt`, `FlowersApplication.kt`, `BootReceiver.kt`: перевірка фактичного налаштування та дозволу перед показом сповіщень; коректна синхронізація при старті, `BOOT_COMPLETED` та `MY_PACKAGE_REPLACED`.
+     - `SettingsScreen.kt`: прив'язка перемикача до `UserPreferences` і дозволу Android 13+, системний запит `POST_NOTIFICATIONS`, пояснення й кнопка переходу в налаштування при відхиленні, оновлення на `ON_RESUME`, чесний підпис «Щодня вранці (орієнтовно о 09:00)» без зайвих системних дозволів.
+     - Додано тести: `UserPreferencesTest.kt`, `ReminderSchedulerTest.kt`, `SettingsScreenComposeTest.kt`.
+  3. **Оновлення PR №50 від `main`:** після злиття PR №49 гілку `fix/audit-01-notifications` оновлено від `origin/main` (HEAD `f9c21ab5b28b377e4d3635a14226b797dbc640a7`).
+- **Тестування та верифікація:**
+  - JVM unit-тести (`testDebugUnitTest` на JDK 21): **404 / 404 PASSED** (0 failed, 0 skipped).
+  - Збірки `assembleDebugAndroidTest` та `bundleRelease` на JDK 21: **BUILD SUCCESSFUL**.
+  - GitHub Actions CI: run `46648989115` (`Tests and release bundle`) — **pass** (1m 56s).
+  - Незалежний QA-аудит (модель Flash): **`QA Verified`**.
+  - Фізичне тестування Власником на Samsung Galaxy S24 Ultra (`RZCX326349A`): Власник підтвердив успішну роботу увімкнення/вимкнення сповіщень, запиту системного дозволу Android, збереження налаштувань після перезапуску та відсутність регресій у Gemini AI-чаті й клавіатурі.
+- **Злиття та статус:**
+  - За резолюцією `OWNER APPROVED — MERGE PR №50` злито в `main` стандартним merge комітом `3d7788b`.
+  - Локальну гілку `main` синхронізовано з `origin/main` (`3d7788b`).
+  - Конфігурації Firebase, Billing, Google Play Console не змінювалися; телефон дружини (S23 Ultra) у цій сесії для QA не використовувався. Дія `O-1` залишається відкритою.
+
+---
+
+### Сесія 036, продовження — AUDIT FIX 02 / Крок 1 (PR #51): Реалізація, тестування та злиття (2026-12-01)
+- **Мета:** Провести аудит резервного копіювання та відновлення (Варіант C), реалізувати виключно Крок 1 (`AppPhotoPathResolver`, `data_extraction_rules.xml`, сумісність із Room v5 та безперебійне відображення фотографій), верифікувати на Samsung Galaxy S24 Ultra та злити PR №51.
+- **Виконані роботи:**
+  1. Проведено повний аудит `data_extraction_rules.xml`, `backup_rules.xml`, шляхів збереження фото у Room v5 та ліміту 25 МБ Google Cloud Auto Backup; Власник затвердив гібридну архітектуру (**Варіант C**) та поетапну реалізацію (спершу Крок 1).
+  2. Створено [`AppPhotoPathResolver.kt`](app/src/main/java/com/flowers/app/data/image/AppPhotoPathResolver.kt): підтримка відносних шляхів (`plants/`, `chat_photos/plant_<id>/`), чинних абсолютних та cross-profile шляхів (`/data/user/<id>/<pkg>/files/...`, `/data/data/<pkg>/files/...`) із переприв'язкою до поточного `filesDir` та захистом від `..`, `.`, `\u0000`, symlinks і чужих каталогів.
+  3. Оновлено `ChatPhotoManager.kt` (`validateAndResolveFilePath` і `canonicalizePathSet` для `cleanupOrphanFiles`), `TodayScreen.kt` та `PlantDetailScreen.kt` (graceful placeholder/примітка при відсутніх фото).
+  4. Оновлено `data_extraction_rules.xml` (`cloud-backup` — лише БД та `flowers_user_preferences.xml`; `device-transfer` — БД, налаштування, `plants/` і `chat_photos/`) зі збереженням сумісності `backup_rules.xml` для Android 11 і нижче.
+  5. Створено `AppPhotoPathResolverTest.kt` (10 модульних тестів).
+- **Тестування та верифікація:**
+  - JVM unit-тести (`testDebugUnitTest` на JDK 21): **414 / 414 PASSED** (0 failed, 0 skipped).
+  - GitHub Actions CI: run `46662699592` (`Tests and release bundle`) — **pass** (1m 42s).
+  - Незалежний QA-аудит (модель Flash): **`QA Verified`** (коміт `8ac999455db509df737486609db303c3e323c045`).
+  - Фізичне тестування Власником на Samsung Galaxy S24 Ultra (`RZCX326349A`): підтверджено збереження існуючих фото, роботу додавання нової рослини за фото, фото-діагностику та AI-чат без регресій.
+- **Злиття та статус:**
+  - За резолюцією `OWNER APPROVED — MERGE PR №51` злито в `main` стандартним merge комітом `175e49a`.
+  - Локальний `main` синхронізовано з `origin/main` (`175e49a`).
+  - Перевірка реального перенесення між Android-пристроями (`device-transfer`) залишається **PENDING**.
+  - **Крок 2 (ZIP Backup & Restore)** не розпочинався і чекає окремого дозволу Власника. Телефон дружини (S23 Ultra) не використовувався. Дія `O-1` залишається відкритою.
+
+---
+
+### Сесія 037 — AUDIT FIX 02 / Крок 2 / PR-A (PR #52): Архітектура v1.2, реалізація ядра, безпекові виправлення та злиття (2026-12-01)
+- **Мета:** Спроєктувати архітектуру Backup & Restore (v1.0 → v1.1 → v1.2), реалізувати ізольоване ядро архівації та шифрування (PR-A / PR #52), усунути всі зауваження Власника й аудиту та злити PR №52 у `main` після схвалення Власником.
+- **Виконані роботи:**
+  1. Узгоджено та затверджено `Backup & Restore Architecture v1.2` (потоковий ZIP, chunked AES-256-GCM, PBKDF2WithHmacSHA256, захист від усічення/дублювання/підміни блоків, бюджет 0 PLN).
+  2. Реалізовано ізольоване ядро PR-A у гілці `feat/audit-02-backup-archive-core`:
+     - [`BackupManifest.kt`](app/src/main/java/com/flowers/app/data/backup/BackupManifest.kt): маніфест резервної копії, суворе UTF-8 декодування (`CodingErrorAction.REPORT`), обов'язкові записи.
+     - [`BackupChecksum.kt`](app/src/main/java/com/flowers/app/data/backup/BackupChecksum.kt): потоковий SHA-256.
+     - [`BackupCrypto.kt`](app/src/main/java/com/flowers/app/data/backup/BackupCrypto.kt): chunked AES-256-GCM з автентифікацією індексу чанка й прапора `isLastChunk`, перевіркою EOF та безпечною генерацією солі/nonce.
+     - [`BackupArchiveManager.kt`](app/src/main/java/com/flowers/app/data/backup/BackupArchiveManager.kt): потокове створення/розпакування ZIP, обмеження розміру розшифрованого потоку, захист `stagingDir` (`validateAndPrepareStagingDir`, обов'язковий префікс `restore_staging_`, заборона зарезервованих каталогів і перетину з `workDir`, недоторканність існуючих непорожніх каталогів) та координація активних тимчасових файлів (`activeTempFiles`, `cleanupStaleTempFiles` з порогом віку).
+     - [`BackupCryptoTest.kt`](app/src/test/java/com/flowers/app/data/backup/BackupCryptoTest.kt) та [`BackupArchiveManagerTest.kt`](app/src/test/java/com/flowers/app/data/backup/BackupArchiveManagerTest.kt).
+- **Тестування та верифікація:**
+  - JVM unit-тести (`testDebugUnitTest` на JDK 21): **442 / 442 PASSED** (0 failed, 0 skipped).
+  - Збірки `assembleDebugAndroidTest` та `bundleRelease` на JDK 21: **BUILD SUCCESSFUL**.
+  - GitHub Actions CI: run `46729349265` (`Tests and release bundle`) — **pass** (1m 51s).
+  - Незалежний QA-аудит (модель Flash): **`QA Verified`** (коміт `2e79dcd61d86d62f525ec74306d588afcd7d89fe`).
+- **Злиття та статус:**
+  - За резолюцією `OWNER APPROVED — MERGE PR №52 — AUDIT FIX 02 / PR-A` виконано стандартне злиття PR №52 у `main` (merge-коміт `482144c`).
+  - Локальну гілку `main` синхронізовано з `origin/main`; гілку `feat/audit-02-backup-archive-core` видалено.
+  - **Зафіксовано обов'язкові умови для майбутнього PR-B:** ізольований `stagingDir` виключно в контрольованому приватному каталозі застосунку; унікальна директорія для кожної операції без повторного використання чужого staging; єдина координація експорту, імпорту, очищення тимчасових файлів та операцій із фотографіями; інструментальні тести з реальною Room v5 перед допуском до фізичного тестування; жодного видалення даних користувача в разі помилки.
+  - PR-B та PR-C не розпочато (очікують окремого дозволу Власника). APK на телефони не встановлювалися, інтерфейс, AI-функції та платні сервіси не змінювалися. Дія `O-1` та перевірка `device-transfer` залишаються відкритими.
+
+---
+
+### Сесія 038 — AUDIT FIX 02 / Крок 2 / PR-B (PR #53): Інтеграція Backup & Restore з Room v5, безпечний режим та злиття (2026-12-02)
+- **Мета:** Реалізувати інтеграцію Backup & Restore (PR-B) за Architecture v1.2, забезпечити повну синхронізацію операцій, read-only safe mode, валідацію пошкодженого журналу та `stagingDir`, перевірити на емуляторі, в CI та незалежним QA, і злити PR №53 у `main` після схвалення Власником.
+- **Виконані роботи:**
+  1. Реалізовано компоненти PR-B у гілці `feat/audit-02-backup-restore-integration`:
+     - [`BackupRestoreLock.kt`](app/src/main/java/com/flowers/app/data/backup/BackupRestoreLock.kt): реентрантне блокування, `withWriteLock` із `RecoverySafeModeException`, ізольовані директорії в `noBackupFilesDir`, захист `deleteOwnedOperationDir`.
+     - [`SqliteSnapshotManager.kt`](app/src/main/java/com/flowers/app/data/backup/SqliteSnapshotManager.kt): API-адаптивний snapshot Room v5 (`VACUUM INTO` для API 30+, `PRAGMA wal_checkpoint(TRUNCATE)` + `BEGIN EXCLUSIVE` для API 26–29), `MIN_SUPPORTED_DB_VERSION = 5`, `CanonicalDbDigest` 6 таблиць, транзакційне відновлення зі збереженням ID і безпечним очищенням старих `content://` URI в `null`.
+     - [`PhotoSnapshotManager.kt`](app/src/main/java/com/flowers/app/data/backup/PhotoSnapshotManager.kt): узгоджене копіювання фото через `AppPhotoPathResolver`, ідемпотентний відкат і атомарне переміщення.
+     - [`RecoveryJournal.kt`](app/src/main/java/com/flowers/app/data/backup/RecoveryJournal.kt): атомарний журнал, `CorruptedRecoveryJournalException` та сувора валідація структури/шляхів, перевірка цілісності й SHA-256 `stagingDir` перед Етапом 4, заборона відкату фото при неоднозначному `DB_COMMITTING`, відновлення на 7 межах станів і при `ENOSPC`.
+     - [`BackupRestoreCoordinator.kt`](app/src/main/java/com/flowers/app/data/backup/BackupRestoreCoordinator.kt): двофазний експорт, захист `restoreInFlight` у `try/finally`, миттєва активація safe mode у поточній сесії при помилці або `ENOSPC`.
+     - Інтеграція в [`FlowersApplication.kt`](app/src/main/java/com/flowers/app/FlowersApplication.kt), [`FlowersDatabase.kt`](app/src/main/java/com/flowers/app/data/local/FlowersDatabase.kt), [`FlowersRepositoryImpl.kt`](app/src/main/java/com/flowers/app/data/repository/FlowersRepositoryImpl.kt), [`GeminiPlantService.kt`](app/src/main/java/com/flowers/app/data/remote/GeminiPlantService.kt), [`DailyReminderWorker.kt`](app/src/main/java/com/flowers/app/data/worker/DailyReminderWorker.kt).
+     - Додано тести: [`BackupRestoreLockAndPhotoSnapshotTest.kt`](app/src/test/java/com/flowers/app/data/backup/BackupRestoreLockAndPhotoSnapshotTest.kt), [`SqliteCanonicalDigestTest.kt`](app/src/test/java/com/flowers/app/data/backup/SqliteCanonicalDigestTest.kt), [`RoomBackupRestoreInstrumentedTest.kt`](app/src/androidTest/java/com/flowers/app/data/backup/RoomBackupRestoreInstrumentedTest.kt).
+- **Тестування та верифікація (коміт `5f3760c`):**
+  - JVM unit-тести (`testDebugUnitTest` на JDK 21): **448 / 448 PASSED** (0 failed, 0 skipped).
+  - Android instrumented tests (`com.flowers.app.data`, емулятор `small_phone` API 36): **63 / 63 PASSED** (включно з 15/15 `RoomBackupRestoreInstrumentedTest`).
+  - Підтверджено на чистому worktree `main` (`d2966a5`), що 8 падінь `PlantChatComposeTest` існують у незміненому `main` після змін інсетів у PR #49.
+  - Збірка `bundleRelease` на JDK 21: **BUILD SUCCESSFUL**.
+  - GitHub Actions CI: run `46879176377` (`Tests and release bundle`) — **pass** (1m 31s).
+  - Незалежний QA-аудит (модель Flash): **`QA Verified`** (коміт `5f3760ce243eeaaba5b6c5105b6ddde44aadf07a`).
+- **Злиття та невирішені питання:**
+  - За резолюцією `OWNER APPROVED — AUDIT FIX 02 / PR-B — MERGE PR №53` виконано стандартне злиття PR №53 у `main` (merge-коміт `a8347f0f3e8ff7ac9b03046d456088fa7e52fde8`), локальний `main` синхронізовано, гілку `feat/audit-02-backup-restore-integration` видалено.
+  - Зафіксовано відкриті питання: відсутність тесту на реальному Android API 28 (доступні лише образи API 36–37), ризик ANR через `runBlocking` у `FlowersApplication.onCreate()` під час тривалого startup recovery, необхідність користувацького Safe Mode UI у PR-C, а також `device-transfer`, 8 `PlantChatComposeTest` на `main` і дія `O-1`.
+  - PR-C не розпочинався. APK на телефони не встановлювалися, реальні дані користувача не змінювалися.
+
+- **Сесія 039 (2026-12-03, Antigravity / Lead Engineer): PR #54 (PR-C) — Final Pre-Merge Quality & Compatibility Gate**
+  - Проведено повний цикл PR-C (`feat/audit-02-backup-restore-ui`) та розширений Final Pre-Merge Quality & Compatibility Gate (Фази A–G):
+    - **Phase A (API 28):** на реальному емуляторі `api28_flowers` (Android 9 / API 28) пройдено `com.flowers.app.data` (**64/64**), UI Backup/Settings (**14/14**), 20-plant E2E (**1/1**) та чистий запуск `com.savoj.flowers/.MainActivity`.
+    - **Phase B–D (E2E, 5 мов, UX стрес-тести):** перевірено 20+ рослин (усі 6 таблиць, фото, вкладення, prefs, SAF fail cleanup, empty & populated restore, повторне відкриття БД), 5 локалізацій (UK/EN/DE/RU/ES), шрифт 1.6×/2.0×, ширину 320 dp, захист від подвійного тапу Restore. Згенеровано 16 фінальних PNG у `docs/qa/pr54-design-gate/`.
+    - **Phase E (Регресія):** UI-регресія на API 36 (**19/19 PASSED**), `RoomBackupRestoreInstrumentedTest` + Backup/Settings UI (**32/32 PASSED**), `PlantChatComposeTest` (**24/32 PASSED**, ті самі 8 базових падінь з `main`), JVM (**455/455 PASSED**), `bundleRelease` (**BUILD SUCCESSFUL**).
+  - Оформлено `docs/release/PR54_FINAL_RELEASE_GATE.md` (`MERGE READY`). PR №54 не злито; фізичні телефони не чіпали; очікується рішення Власника.
+  - **Злиття PR №54 (2026-12-03):** за резолюцією `PR №54 — MERGE APPROVED` перевірено HEAD `fe21a3482af2a0d6fbd6bb7633a65337b7163e96` та зелений CI (`47123566188`), виконано стандартне злиття PR №54 у `main` (merge-коміт `cfc6cbbfba14d818246bf26c9df0892653ff0820`), локальний `main` синхронізовано з `origin/main`, гілку `feat/audit-02-backup-restore-ui` видалено. **AUDIT FIX 02 (PR-A, PR-B, PR-C) завершено.** Збережено `docs/release/PR54_FINAL_RELEASE_GATE.md`, `docs/qa/pr54-design-gate/` та перелік залишкових ризиків.
+  - **AUDIT-FIX-03 — PR №55, фінальні QA-коригування (2026-12-04):** у гілці `fix/audit-03-backup-integrity` (SHA коду `dcf42d4fd0c78096762691d10a191879ca4784e9`) виправлено контраст іконки `Warning` у `BackupResultDialog` для світлої (`Color(0xFF9E5200)`, >= 4.67:1) та темної (`AccentAmber`, > 6:1) тем, розширено `BackupAndSafeModeComposeTest` на відображення обох лічильників та ізольований Restore неповного `.flwbak` без втрати текстових записів. Перевірки: `testDebugUnitTest` **456/456**, `bundleRelease` **PASS**, `connectedDebugAndroidTest` (backup/settings на API 36) **33/33**. Звіт збережено в `docs/qa/AUDIT_FIX_03_QA_REPORT.md`; зафіксовано залишковий ризик щодо `content://` у `chat_attachments`. PR №55 не злито в `main`.
+  - **AUDIT-FIX-03 — PR №55, Device UI Gate на Samsung Galaxy S24 Ultra (2026-12-04):** на HEAD `b23ac337f8c10d9849d6a1b038fa1a82ff1d19ba` збережено бекап даних пристрою `s24_app_data.tar` (SHA-256 `0243ACCEDC01D81EE3158E96FA174799E33FA11945249BE5B5142B2AD3A60095`), оновлено застосунок поверх через `adb install -r` (`app-debug.apk` SHA-256 `EBD46FD47DEF327667C14EC2817B82567D57E4272B533D9328D3EFD61C4FE152`, підпис `4170d604c7741cfdee1e2aea5010263604798c0d9bb75bd44300ed0cd0e19d17`), перевірено частковий експорт із точними лічильниками (`3`/`5`/`0`/`22`/`5`/`0`), збережено скриншоти темної й світлої тем у `docs/qa/audit-fix-03/`, зафіксовано `AUDIT-FIX-04` і отримано незалежний QA-висновок **`GO`** (`bce35deb-e166-4fd8-950d-7a3a27b22018`). PR №55 не злито в `main`.
+  - **Злиття PR №55 (2026-12-04):** за резолюцією `OWNER APPROVED — MERGE PR №55 — AUDIT-FIX-03` перевірено HEAD `2650f05ec9afd7d98f987ec740b53f076e41055f`, `MERGEABLE` та зелений CI (`47341508838`), виконано стандартне злиття PR №55 у `main` (merge-коміт `c2d97dfdd3a7520e73687c0615f15bc8b191b094`), локальний `main` синхронізовано з `origin/main`, гілку `fix/audit-03-backup-integrity` видалено. **`AUDIT-FIX-03` завершено.** **`AUDIT-FIX-04`** зафіксовано як окремий блокер публічного релізу.
 
 
 
@@ -758,3 +859,451 @@
 
 
 
+
+
+
+
+
+
+### 2026-12-04 — Документальний етап Hybrid A+C UI/UX Master Plan
+- **Доручення Власника:** погоджено Hybrid A+C; створити та зберегти послідовний план для агента з вимогою повного перечитування перед кожною сесією й append-only звіту після кожної сесії.
+- **Дії:** прочитано AGENTS.md, CONSTITUTION.uk.md, чинні governance-плани, перевірено відкритий AUDIT-FIX-03 PR #55; створено master plan `docs/design/FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md` і постійне правило читання в `AGENTS.md`; записано етапи, QA, Owner Gates, обмеження 0 PLN, процедуру START/END.
+- **Branch:** `docs/flowers-hybrid-ac-uiux-roadmap-v1-20261204`, базовий main `be757f2a0802747485bb1e0c93743c130c4212c1`.
+- **Перевірка:** документаційний scope; код застосунку, фізичний пристрій, Firebase, AI і Billing не змінювалися; автоматизовані Android тести для цього документального кроку не запускалися.
+- **Статус:** план створено в окремій гілці, QA/Owner Merge Pending; D0 NOT STARTED.
+- **Наступний крок:** незалежна перевірка документаційного PR і отримання дозволу Власника на злиття.
+
+
+### Сесія 2026-12-04 — перевірка та доповнення Конституції для Hybrid A+C
+- **Вказівка Власника:** перевірити, чи новий план включено до Конституції, та надати дозвіл на виправлення пропуску.
+- **Перевірка:** `CONSTITUTION.uk.md` у main і PR №56 не містив посилання на план; AGENTS.md у PR №56 — містив; main ще без цих змін.
+- **Внесено за прямим дозволом:** нові §5.2.1 у `CONSTITUTION.uk.md` / `CONSTITUTION.en.md`; регулярне читання плану, щосесійні SESSION START/END і перевірка Owner Gate; рішення зафіксовано у DECISIONS.md, підтверджено append-only governance updates.
+- **Обмеження:** жодних змін коду, даних S24 Ultra, Firebase або Billing; PR №55 не змінено; PR №56 не злито.
+- **Перевірки:** прочитано GitHub-версії Конституцій та AGENTS.md; Android/CI не запускалися (документальна зміна).
+- **Статус:** документаційний PR №56 чекає незалежної QA й рішення Власника щодо злиття; D0 не розпочато.
+- **Наступний один крок:** отримати незалежну QA документаційного PR №56 і рішення Власника на злиття.
+
+### Сесія 2026-12-04 (продовження) — синхронізація PR №56 з `origin/main`
+- **Дії:** виконано `git merge origin/main` (`db5d30c41d376a0cfd5e7bef03a7894b9afcfd13`) у гілку `docs/flowers-hybrid-ac-uiux-roadmap-v1-20261204` без force push; збережено всі записи `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md`, `DECISIONS.md` із обох гілок (`AUDIT-FIX-03` COMPLETED, `AUDIT-FIX-04` блокер публічного релізу, PR №56); синхронізовано `docs/governance/CONSTITUTION.uk.md` і `docs/governance/CONSTITUTION.en.md` (§5.2.1); доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`.
+- **Обмеження:** код застосунку не змінювався, D0 та `AUDIT-FIX-04` не розпочато, PR №56 не злито.
+### 2026-12-04 — Owner-requested fixed screens Hybrid A+C: documentation only
+- **Owner instruction:** потрібні точні екранні візуальні цілі, а не загальний макет; внесення до Hybrid A+C Master Plan і сувора заборона відхилень агента.
+- **Зроблено:** у PR №56 створено 20 окремих SVG S01–S20, галерею, `HYBRID_AC_SCREEN_CONTRACT_V1.md`; Master Plan D2–D5 прив'язано до фіксованих цілей. У `AGENTS.md` додано обов'язкове читання контракту.
+- **Статус:** тільки підготовка до затвердження конкретних екранів; концепція APPROVED; **S01–S20 WAIT OWNER VISUAL APPROVAL**. D0 і D6 не починалися; Android-код, пристрій і реальні дані не чіпали.
+- **Перевірки:** наявність SVG і Markdown у GitHub; Android-тести не запускалися (документальний scope).
+- **Наступний один крок:** отримати візуальне затвердження Власника для 20 окремих екранів, потім зафіксувати SHA й D5.
+
+
+### 2026-12-04 — Premium Visual Direction v2 after Owner rejects SVG (append-only)
+- **Owner instruction:** закласти в Hybrid A+C саме преміальний, красивий інтерфейс із останнього колажу; попередні дешеві SVG неприйнятні. Жодної реалізації такого вигляду в коді до погодження повнорозмірних екранів.
+- **Зміни PR №56:** `docs/design/hybrid_ac/PREMIUM_VISUAL_DIRECTION_V2.md`, Master Plan, Screen Contract, SVG gallery статуси, AGENTS.md, DECISIONS.md, CURRENT_STATE.md, TASK_BOARD.md, SESSION_LOG.md. Старі SVG збережено лише як сценарні ID.
+- **Оригінальний image asset:** `Flowers_Hybrid_AC_Premium_Visual_Reference.png`, 1536×1024, SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`; файл у ChatGPT створено і перевірено, **але наразі НЕ закомічено в GitHub**.
+- **Результат:** Premium Art Direction APPROVED; 20 full-size високоякісних екранів NOT APPROVED/NOT DELIVERED; D0/D6 не стартували; 0 PLN; Android source, S24, cloud untouched.
+- **Наступний один крок:** exact PNG upload у `docs/design/hybrid_ac/reference/` з SHA-перевіркою, потім незалежна QA документів у PR №56 і рішення Owner.
+
+- **2026-12-04 15:20 — Імпорт візуального референсу до PR №56:** за командою Власника додано `docs/design/hybrid_ac/reference/Flowers_Hybrid_AC_Premium_Visual_Reference.png` (SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`, art direction only згідно з `REFERENCE_IMPORT_INSTRUCTIONS.txt`), оновлено §10 та журнали. UI-код і D0 не розпочато, PR №56 не злито.
+
+
+### 2026-12-04 — Independent QA / Premium image import status correction
+- **Owner goal:** суворий Hybrid A+C без помилкових блокувань або неузгодженої графіки.
+- **Перевірено:** PR №56 `1d20dc07ed2caf1bba89c92e9d6f0a5e6f65b2d9`, MERGEABLE, Actions `47353177806` PASS; PNG 1536×1024, 2 097 111 bytes, Git blob `963a6a60db94f11d51fa2a65811ccf575ef74d45`, SHA-256 `f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`, exact original match.
+- **Змінені документи:** `docs/design/hybrid_ac/PREMIUM_VISUAL_DIRECTION_V2.md`, `docs/design/hybrid_ac/reference/README.md` — live-status corrected, Master Plan §10 та governance-журнали доповнено.
+- **Докази/тести:** GitHub PR/CI і перевірка hash; Android-тести не запускалися локально (лише документація), CI виконується через Actions.
+- **Ризики:** 20 full-size premium screens ще не створено/не затверджено; AUDIT-FIX-04 лишається релізним блокером.
+- **Статус:** documentation updated on PR №56; D0/D6 NOT STARTED. Наступний один крок: перевірити фінальний CI та Owner Merge Gate.
+
+### Сесія 2026-12-04 17:47 — Злиття PR №56 у `main` та фіксація реєстру ризиків
+- **Owner gate:** `OWNER APPROVED — MERGE PR №56 (DOCUMENTATION ONLY)` на HEAD `cef493d02230ac1f896ceda0224d11e6a3c9a4c8` (`QA VERIFIED — READY FOR OWNER MERGE`).
+- **Дії:** перевірено `headRefOid == cef493d02230ac1f896ceda0224d11e6a3c9a4c8`, `MERGEABLE`/`CLEAN`, CI `Tests and release bundle` (`47353986492` PASS), відсутність змін у `app/`; виконано `gh pr merge 56 --merge` (merge commit SHA `6c6a21d04de1c57a0bd99821134cee167c1cdbcb`), синхронізовано локальний `main`, перевірено всі 9 дизайн/governance файлів і SHA-256 PNG-референсу (`f01d3d1fa772485d5fea5caaef8a689e089581ef63be32ad76289841d7ba292c`, `2 097 111` байтів).
+- **Governance:** оновлено `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md`, `DECISIONS.md` та §10 Master Plan; зафіксовано повний реєстр усіх **14 відкритих ризиків** (`RISK-01`..`RISK-14`, жодного не закрито).
+- **Обмеження:** `D0` не розпочато, `AUDIT-FIX-04` не розпочато, Android-код не змінено, бюджет `0 PLN`.
+
+### Сесія 2026-12-04 18:03 — Фіксація дослідження `RISK-02` (`[INBOX-016]`)
+- **Гілка:** `docs/risk-02-gemini-privacy-research` від `main` (`434045f30ac1608a143dd757246b39d5b07ff2ca`).
+- **Дії:** прочитано обов'язкові документи за §5.2/§5.2.1; додано `[INBOX-016]` у `OWNER_INBOX.md` (Gemini API Additional Terms of Service, `Unpaid Services` на Spark vs `Paid Services`/`Blaze`, ЄЕЗ/Швейцарія/Велика Британія, 18+, варіанти А/Б); оновлено `CURRENT_STATE.md`, `TASK_BOARD.md`, `SESSION_LOG.md` і §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`; усі 14 ризиків (`RISK-01`..`RISK-14`) збережено в статусі `OPEN`.
+- **Обмеження:** Android-код, ресурси, Gradle, маніфести, `D0`, `AUDIT-FIX-04` і тарифи (`0 PLN`) не змінювались; **PR №57** (`https://github.com/SaVoJ13/flowers/pull/57`) не злито.
+
+### Сесія 2026-12-04 18:27 — `AUDIT-FIX-04` (безпечна обробка `content://` у `chat_attachments`)
+- **Гілка:** `fix/audit-04-chat-attachment-content-uri` від `main` (`524046cf3c0007b018b857ba5d764b690cc43f69`).
+- **Зміни:** `SqliteSnapshotManager.kt` (відфільтровано `content://` рядки `chat_attachments` під час Restore без блокування колекції, зі збереженням `CorruptedDatabase` і `SecurityViolation` для решти шляхів), `RoomBackupRestoreInstrumentedTest.kt` (перевірка `content://` відновлення + регресія `restoreWithInvalidChatAttachmentPath_stillThrowsSecurityViolation`).
+- **Перевірки (JDK 21):** `testDebugUnitTest` **456/456 PASS**, `connectedDebugAndroidTest` (`com.flowers.app.data.backup` на `emulator-5554`) **18/18 PASS**, `bundleRelease` **BUILD SUCCESSFUL**.
+- **Статус:** `RISK-01` (`AUDIT-FIX-04`) очікує незалежної QA та злиття PR; `RISK-02`..`RISK-14` залишаються `OPEN`. S24 Ultra не використовувався; `D0` і UI не змінювались; `0 PLN`.
+
+### Сесія 2026-12-04 19:15 — Закриття `RISK-01` у журналах та виправлення `RISK-07`
+- **Гілка:** `fix/risk-07-compose-test-failures` від `main` (`4aa6e66f0551fb99cd4833c5ac59d89591e616e4`).
+- **Зміни:**
+  - Зафіксовано фактичне закриття `RISK-01` (`AUDIT-FIX-04`, PR №58 злито `4aa6e66f0551fb99cd4833c5ac59d89591e616e4`) у `CURRENT_STATE.md` та `TASK_BOARD.md`.
+  - У `PlantChatScreen.kt` замінено `.clickable(...)` зовнішнього `Box` на `.pointerInput(Unit) { detectTapGestures(...) }`, усунувши `mergeDescendants = true` (причина 8 падінь `PlantChatComposeTest`).
+  - У `PhotoDiagnosisComposeTest.kt` та `SoilCheckAndNavigationComposeTest.kt` додано `ViewModelStore` із `runOnMainSync { viewModelStore.clear() }` перед `db.close()` у `tearDown()` (усунуто краш `SQLiteException: no such table: plants` у спільному прогоні).
+- **Перевірки (JDK 21):** `com.flowers.app.ui` (`emulator-5554`, API 36) **67/67 PASS**, `testDebugUnitTest` **456/456 PASS**, `bundleRelease` **BUILD SUCCESSFUL**.
+- **Статус:** очікує незалежної QA, зеленого CI та злиття PR; `RISK-02`..`RISK-06`, `RISK-08`..`RISK-14` залишаються `OPEN`. S24 Ultra не використовувався; `D0` не розпочато; `0 PLN`.
+
+### Сесія 2026-12-04 19:26 — Закриття `RISK-07` у журналах та синхронізація приватності й governance (`RISK-03/04/06/11/13`)
+- **Гілка:** `docs/privacy-and-governance-sync` від `main` (`bad97c6a580714d8938fa5ff9e7a7d42b3fbbb12`).
+- **Зміни:**
+  - Зафіксовано закриття `RISK-07` (PR №59 злито `bad97c6a580714d8938fa5ff9e7a7d42b3fbbb12`).
+  - Актуалізовано `PRIVACY_POLICY.md`, `PRIVACY_POLICY.en.md`, `DATA_SAFETY.md` (фото, `ImageProcessor`, `device-transfer` у `data_extraction_rules.xml`, `.flwbak` SAF-бекап, Gemini `Unpaid Services` + `RISK-02`).
+  - Актуалізовано `PROJECT_PROFILE.md` (`RISK-06`), `PREMIUM_VISUAL_DIRECTION_V2.md` §6 (`RISK-11`), додано `ADR-022` у `DECISIONS.md` (мандат Власника в межах Конституції §3.1/§3.2).
+- **Статус:** документаційний PR очікує незалежної QA та `Android CI`; `D0` не розпочато; `0 PLN`.
+
+### Сесія 2026-12-04 19:35 — `D0 — Baseline Audit` (Hybrid A+C) та закриття PR №60
+- **Гілка:** `docs/d0-baseline-audit` від `main` (`a0d7f64a5cb3553873fda1c216509b6ba08ab164`).
+- **Зміни:**
+  - Зафіксовано закриття `RISK-03`, `RISK-04`, `RISK-06`, `RISK-11`, `RISK-13` (PR №60 злито `a0d7f64a5cb3553873fda1c216509b6ba08ab164`).
+  - Створено `docs/design/D0_BASELINE_AUDIT.md` (інвентаризація всіх екранів Compose, маршрутів, UX-прогалин, залежностей PR №55/№58 та матриці крайових станів).
+  - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
+- **Статус:** `D0` очікує незалежної QA та `Android CI`; код `app/` не змінювався; `0 PLN`.
+
+### Сесія 2026-12-04 20:02 — `D1 — UX сценарії` (Hybrid A+C) та фіксація злиття `D0`
+- **Гілка:** `docs/d1-user-flows` від `main` (`4a239678bf3a5a5a518194d79b4ab5701fe7e608`).
+- **Зміни:**
+  - Зафіксовано завершення `D0` (PR №61 злито `4a239678bf3a5a5a518194d79b4ab5701fe7e608`, CI `47402298781` PASS).
+  - Створено `docs/design/D1_USER_FLOWS.md` (карта навігації, правила Back, 5 сценаріїв A–E, 0/1/5/20+ рослин, метрики кліків, out-of-scope).
+  - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
+- **Статус:** `D1` очікує незалежної QA та `Android CI`; код `app/` не змінювався; `0 PLN`.
+
+### Сесія 2026-12-04 20:15 — `D2 — Premium Core Screen Gate` (S02 → S01 → S06) та злиття `D1`
+- **Гілка:** `docs/d2-premium-core-screens` від `main` (`ec91d84b0e1909a59c2d1b0fb4334ee7d951da9c`).
+- **Зміни:**
+  - Зафіксовано завершення `D1` (PR №62 злито `ec91d84b0e1909a59c2d1b0fb4334ee7d951da9c`, CI `47403386428` PASS).
+  - Створено 3 high-fi `1179×2556` PNG (`S02_MyPlants_highfi.png`, `S01_Today_highfi.png`, `S06_PlantDetail_highfi.png`) та `docs/design/D2_PREMIUM_CORE/README.md`.
+  - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
+- **Статус:** `D2` (`WAIT OWNER` для переходу до `D3`) очікує незалежної QA та `Android CI` PR №63; код `app/` не змінювався; `0 PLN`.
+
+### Сесія 2026-12-04 20:45 — `D3 — Premium Design System` та фіксація `OWNER VISUAL APPROVAL` (`D2`)
+- **Гілка:** `docs/d3-design-system` від `main` (`020efc2c0f8129ee29dd2f1a07ca1f943f500454`).
+- **Зміни:**
+  - Зафіксовано завершення `D2` (`PR №63` злито `020efc2c0f8129ee29dd2f1a07ca1f943f500454`) та `ADR-023` (`OWNER VISUAL APPROVAL — PREMIUM CORE S02/S01/S06`).
+  - Створено `docs/design/D3_DESIGN_SYSTEM.md` (Light/Dark токени, WCAG AA, захист контрасту поверх фото, типографіка, сітка, компоненти, 5 мов, `320dp`).
+  - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
+- **Статус:** `D3` (`WAIT OWNER` для переходу до `D4`) очікує незалежної QA та `Android CI` PR №64; код `app/` не змінювався; `0 PLN`.
+
+### Сесія 2026-12-04 21:15 — `D4` Партія 1 (9/20 екранів) та фіксація злиття `D3`
+- **Гілка:** `docs/d4-premium-screens` від `main` (`1822bde0d6650dce45b741bc60050342323a91f6`).
+- **Зміни:**
+  - Зафіксовано завершення `D3` (`PR №64` злито `1822bde0d6650dce45b741bc60050342323a91f6`, CI `47413015643` PASS) і дозвіл Власника на `D4`.
+  - Згенеровано та збережено 6 нових `1179×2556` PNG (`S03`, `S04`, `S05`, `S07`, `S08`, `S15`) у `docs/design/D4_PREMIUM_SCREENS/` + `README.md`.
+  - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
+- **Статус:** `D4` Партія 1 (9/20) очікує QA та `Android CI`; решта 11 екранів + 5 Dark Theme PNG чекають скидання 4-год квоти `image-generator` (`HTTP 429`); `0 PLN`.
+
+### Сесія 2026-12-05 01:28 — `D4` Партія 2 (`20/20` Light Theme екранів) та фіксація злиття PR №65
+- **Гілка:** `docs/d4-premium-screens-batch2` від `main` (`f82f1041eee822fa60a29acb2e1d2ca448ad6bfa`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №65` (`f82f1041eee822fa60a29acb2e1d2ca448ad6bfa`, CI `47416035537` PASS).
+  - Згенеровано та збережено решту **11 світлих `1179×2556` PNG** (`S09`–`S14`, `S16`–`S20`) у `docs/design/D4_PREMIUM_SCREENS/` + повний `README.md` з 20/20 SHA-256 і анотаціями.
+  - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
+- **Статус:** `20/20` Light Theme PNG очікують QA, `Android CI` та огляду Власника (`WAIT OWNER`); 5 Dark Theme PNG заблоковані квотою `image-generator` (`HTTP 429`, ~05:07 CET); код `app/` не змінювався; `0 PLN`.
+
+### Сесія 2026-12-05 10:10 — `D4` Dark Theme Validation (`5/5` Dark PNG) та фіксація злиття PR №66
+- **Гілка:** `docs/d4-dark-theme-validation` від `main` (`3aa7514`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №66` (`3aa7514`, `QA Verified`, CI `47456519240` PASS).
+  - Згенеровано, візуально перевірено та збережено 5 Dark Theme `1179×2556` PNG (`S01`, `S02`, `S06`, `S13`, `S19`) у `docs/design/D4_PREMIUM_SCREENS/` + оновлено `README.md`.
+  - Доповнено §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
+- **Статус:** `20/20` Light + `5/5` Dark Theme PNG очікують QA, `Android CI`, злиття та огляду Власника (`WAIT OWNER` перед `D5 Design Freeze`); код `app/` не змінювався; `0 PLN`.
+
+### Сесія 2026-12-05 11:45 — `D5 — Design Freeze` (`ADR-024`) та фіксація злиття PR №67
+- **Гілка:** `docs/d5-design-freeze` від `main` (`a5807d2`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №67` (`a5807d2`, `QA Verified`, CI `47509941193` PASS) та візуальне схвалення Власником («погоджую`, `ADR-024`).
+  - Створено `docs/design/D5_DESIGN_FREEZE.md` (SHA-256 20 Light + 5 Dark PNG, `D3`, мапінг `D6.1–D6.7`).
+  - Доповнено `DECISIONS.md` (`ADR-024`), §10 `FLOWERS_HYBRID_AC_UI_UX_MASTER_PLAN.md`, `CURRENT_STATE.md`, `TASK_BOARD.md`.
+- **Статус:** `D5` очікує QA, `Android CI` і злиття PR, після чого — `CODE APPROVED` на старт `D6.1 / UI-01`; код `app/` не змінювався; `0 PLN`.
+
+### Сесія 2026-12-05 12:52 — `D6.1 / UI-01` (D3 тема, типографіка, BottomNavBar, спільні компоненти)
+- **Гілка:** `feat/d6-1-theme-and-shared-ui` від `main` (`2937f84`).
+- **Зміни:**
+  - Оновлено `Color.kt`, `Theme.kt`, `Type.kt`, `BottomNavBar.kt` (`stringResource` для 5 мов, уніфіковані іконки), створено `FlowersSharedComponents.kt` + 3 ключі у 5 `strings.xml`.
+  - Додано `FlowersThemeTokensTest.kt` та `D61ThemeAndSharedComponentsComposeTest.kt`, локалізовано `SoilCheckAndNavigationComposeTest`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `6/6` Compose-тестів (`D61` + `SoilCheck`) на `api28_flowers`.
+- **Статус:** очікує незалежної QA, зеленого `Android CI` та рішення Власника перед merge / `D6.2`; `0 PLN`.
+
+### Сесія 2026-12-05 13:55 — `D6.2 / UI-02` (`TodayScreen`: `S01`, `S07`, `S08`) та злиття PR №69
+- **Гілка:** `feat/d6-2-today-soilcheck` від `main` (`4258c83`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №69` (`4258c83`, `QA Verified`, CI `47516685786` PASS).
+  - Оновлено `TodayScreen.kt` (`BotanicalHeroHeader` з плюралізацією, `isLoading`, адаптивні пілюлі «Перевірити ґрунт» / «Ще вологий», діалог `S08`, WCAG 2.5.3 `contentDescription`, 0 емодзі) + `D62TodayScreenComposeTest.kt`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `10/10` Compose-тестів (`D62` + `SoilCheck` + `D61`) на `api28_flowers`.
+- **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.3`; `0 PLN`.
+
+### Сесія 2026-12-05 14:48 — `D6.3 / UI-03` (`PlantsListScreen`: `S02`, `S03`) та злиття PR №70
+- **Гілка:** `feat/d6-3-my-plants` від `main` (`0f499af`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №70` (`0f499af`, `QA Verified`, CI `47524204804` PASS).
+  - Оновлено `PlantsListScreen.kt` (фотосітка 2×2 / 1 колонка при `<340dp` чи `fontScale >= 1.6f`, пошук + «Нічого не знайдено», чіпи, `StatusDotWithLabel` із `ChronoUnit.DAYS`, скролабельний `S03`) + `D63MyPlantsScreenComposeTest.kt`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `3/3` `D63MyPlantsScreenComposeTest` на `api28_flowers`.
+- **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.4`; `0 PLN`.
+
+### Сесія 2026-12-05 15:39 — `D6.4 / UI-04` (`AddEditPlantScreen`: `S04`, `S05`, `S15`) та злиття PR №71
+- **Гілка:** `feat/d6-4-add-edit-plant` від `main` (`c0bd4cc`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №71` (`c0bd4cc`, `QA Verified`, CI `47530270113` PASS).
+  - Оновлено `PlantsViewModel.kt` (`AddPlantDraft`, `onPhotoSelectedWithoutAi`, `identifyPendingPhotoWithAi`) та `AddEditPlantScreen.kt` (текст `S04`, `rememberSaveable`, `S05`, `S15` `AiUnavailableBanner`, 0 емодзі) + `D64AddEditPlantScreenComposeTest.kt`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `13/13` Compose-тестів (`4/4` `D64` + `4/4` `AddEditPlant` + `5/5` `AddPlantUserScenario`) на `api28_flowers`.
+- **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.5`; `0 PLN`.
+
+### Сесія 2026-12-05 16:12 — `D6.5 / UI-05` (`PlantDetailScreen`: `S06`, `S16`) та злиття PR №72
+- **Гілка:** `feat/d6-5-plant-detail` від `main` (`d631408`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №72` (`d631408`, `QA Verified`, CI `47533502487` PASS).
+  - Оновлено `PlantDetailScreen.kt` (`16:10` hero-фото / `S16` `MissingPhotoPlaceholder`, паспорт `S06`, адаптивні пілюлі, `CareHistoryRow` без емодзі) + `D65PlantDetailScreenComposeTest.kt`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `1/1` `D65PlantDetailScreenComposeTest` на `api28_flowers`.
+- **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.6`; `0 PLN`.
+
+### Сесія 2026-12-05 16:25 — `D6.5 / UI-05` QA-виправлення (`PR №73`)
+- **Гілка:** `feat/d6-5-plant-detail`.
+- **Зміни:**
+  - `PlantsViewModel.kt` (`snoozeSoilCheck`), `FlowersNavHost.kt` (`onNavigateToEdit`), `PlantDetailScreen.kt` («Перевірити ґрунт» `S07`→`S08`, мапінг `lightLevel`, «Запитати AI», кнопка «До списку рослин»), `D65PlantDetailScreenComposeTest.kt` (`2/2` PASS на `api28_flowers`).
+  - Пройдено `460/460` JVM та `bundleRelease` (`BUILD SUCCESSFUL`).
+- **Статус:** очікує повторної незалежної QA PR №73, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 16:38 — `D6.5 / UI-05` QA Round 2 (`PR №73`)
+- **Гілка:** `feat/d6-5-plant-detail`.
+- **Зміни:**
+  - `PlantsViewModel.kt`: `_processingActionPlantIds` (дубльтап-захист `performWatering`/`snoozeSoilCheck`/`updatePlantPhotoLocally`), `updatePlantPhotoLocally`.
+  - `PlantDetailScreen.kt`: `S16` локальний chooser «Оновити фото» (Галерея/Камера без AI), `statusText` ключ `today`.
+  - `D65PlantDetailScreenComposeTest.kt`: `5/5` PASS на `api28_flowers`; `460/460` JVM PASS + `bundleRelease` PASS (`BUILD SUCCESSFUL`).
+- **Статус:** очікує повторної незалежної QA PR №73, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 17:10 — `D6.6 / UI-06` (`PlantDiagnosisScreen` + `PlantChatScreen`: `S09`, `S10`, `S11`, `S15`) та злиття PR №73
+- **Гілка:** `feat/d6-6-diagnosis-chat` від `main` (`77c7ea2`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №73` (`77c7ea2`, `QA Verified`, CI `47538103945` PASS).
+  - Оновлено `AiDisclaimer.kt`, `PlantDiagnosisScreen.kt` (`D3`/`D5` картки/пілюлі, 0 емодзі, `S15` `AiUnavailableBanner`), `PlantChatScreen.kt` (пухирі `20.dp`, `Retry` `999.dp`, збережено `[L-008]` `.pointerInput`) та додано `D66DiagnosisAndChatComposeTest.kt`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `3/3` `D66` + `6/6` `PhotoDiagnosis` + `32/32` `PlantChat` Compose-тестів на `api28_flowers`.
+- **Статус:** очікує QA, `Android CI` і злиття в `main` перед `D6.7`; `0 PLN`.
+
+### Сесія 2026-12-05 17:25 — `D6.6 / UI-06` QA-виправлення (`PR №74`)
+- **Гілка:** `feat/d6-6-diagnosis-chat`.
+- **Зміни:**
+  - `PlantDiagnosisScreen.kt`: прибрано `🛡️`, усі картки `20.dp`, фото `14.dp`, усі кнопки `999.dp` + `48.dp+`.
+  - `PlantChatScreen.kt`: додано `AiDisclaimerText`, `AiUnavailableBanner` (`S15`), `48.dp+` `btn_retry`/`btn_return_to_plants` (збережено `[L-008]`).
+  - `D66DiagnosisAndChatComposeTest.kt`: `5/5` PASS (`[L-009]` `ViewModelStore`, `S10`, `S15`, `320dp`/`1.6f` Dark); `460/460` JVM PASS, `bundleRelease` PASS.
+- **Статус:** очікує повторної незалежної QA PR №74, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 17:42 — `D6.6 / UI-06` QA Round 2 (`PR №74`, після `5173813`)
+- **Гілка:** `feat/d6-6-diagnosis-chat`.
+- **Зміни:**
+  - `PlantChatScreen.kt`: прибрано `LaunchedEffect(uiState.errorMessage)` / `showSnackbar` (без дубля й авто-зникнення `S15`).
+  - `ChatViewModel.kt`: `Offline`/`RateLimited` виставляють `errorMessage` для активації `S15`.
+  - `PlantDiagnosisScreen.kt`: `weight(1f)` на `"Ймовірна причина:"` (`S10`).
+  - `D66DiagnosisAndChatComposeTest.kt`: `6/6` PASS (`S10` `320dp`/`1.6f`, end-to-end офлайн-чат `S15`); також прогнано `6/6` `PhotoDiagnosisComposeTest` + `32/32` `PlantChatComposeTest` (`44/44` Compose PASS), `460/460` JVM PASS, `bundleRelease` PASS.
+- **Статус:** очікує фінальної незалежної QA PR №74, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 17:52 — `D6.7 / UI-07` (`Settings` + `Backup` + `SafeMode`: `S12`–`S14`, `S17`–`S20`) та злиття PR №74
+- **Гілка:** `feat/d6-7-settings-backup-safemode` від `main` (`d259aa4`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №74` (`d259aa4`, `QA Verified`, CI `47543547930` PASS).
+  - Оновлено `SettingsScreen.kt` (0 `✅`, картки `20.dp`, кнопки `999.dp`/`48.dp+`), `BackupDialogs.kt` (діалоги `24.dp`, картки `16.dp`, кнопки `999.dp`/`48.dp+`, збережено `PR #55`/`#58`), `StartupRecoveryAndSafeModeScreens.kt` (картки `20.dp`, кнопки `999.dp`/`48.dp+`) + `D67SettingsAndBackupComposeTest.kt`.
+  - Пройдено `460/460` JVM, `bundleRelease`, `20/20` Compose PASS (`4/4` `D67` + `BackupAndSafeMode` + `SettingsScreen` на `api28_flowers`).
+- **Статус:** очікує QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 18:07 — `D6.7 / UI-07` QA-виправлення (`PR №75`, після `ebbe66a`)
+- **Гілка:** `feat/d6-7-settings-backup-safemode`.
+- **Зміни:**
+  - `BackupDialogs.kt`: `btn_submit_restore_password` і `dismissButton` оновлено до `999.dp` + `48.dp+`.
+  - `SettingsScreen.kt` та `StartupRecoveryAndSafeModeScreens.kt`: додано `weight(1f)` у сповіщеннях і темні рамки `outlineVariant` (`0.dp` elevation у Dark Theme).
+  - `D67SettingsAndBackupComposeTest.kt`: `6/6` PASS (`S12`/`S13`/`S14`/`S18`/`S20` на `320dp`/`1.6f` Dark) + `16/16` `BackupAndSafeMode`/`SettingsScreen` (`22/22` Compose PASS), `460/460` JVM PASS, `bundleRelease` PASS.
+- **Статус:** очікує фінальної незалежної QA PR №75, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 22:47 — `ADR-025`: фіксація завжди світлої теми (`fix/force-light-theme`) та злиття PR №75
+- **Гілка:** `fix/force-light-theme` від `main` (`27a77c9`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №75` (`27a77c9`, `QA Verified`, CI `47546019328` PASS) і `[ADR-025]` у `DECISIONS.md`.
+  - `MainActivity.kt` (`FlowersTheme(darkTheme = false)`), `Theme.kt` (`darkTheme: Boolean = false`), `D61ThemeAndSharedComponentsComposeTest.kt` (`flowersThemeDefaultsToLightTheme`).
+  - Пройдено `460/460` JVM, `bundleRelease`, `assembleDebug`, `3/3` `D61ThemeAndSharedComponentsComposeTest` на `api28_flowers`.
+- **Статус:** очікує QA, `Android CI` і злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 22:53 — `ADR-025` QA-виправлення (`PR №76`, після `a384b78`)
+- **Гілка:** `fix/force-light-theme`.
+- **Зміни:**
+  - `FlowersSharedComponents.kt` (`FlowersSurfaceCard`), `TodayScreen.kt` (`UpcomingPlantCard`): замінено `isSystemInDarkTheme()` на `MaterialTheme.colorScheme.surface.luminance() < 0.5f`.
+  - `MainActivity.kt`: `enableEdgeToEdge(SystemBarStyle.light(...))`.
+  - `D61ThemeAndSharedComponentsComposeTest.kt`: `flowersThemeDefaultsToLightTheme` під `UI_MODE_NIGHT_YES`.
+  - `460/460` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `7/7` (`D61` + `D62`) Compose PASS; встановлено на S24 Ultra.
+- **Статус:** очікує повторної незалежної QA PR №76, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 23:07 — `D7` 5-мовна міграція та `D7_RELEASE_READINESS.md` (`feat/d7-l10n-strings`)
+- **Гілка:** `feat/d7-l10n-strings` від `main` (`14d1f99`).
+- **Зміни:**
+  - Зафіксовано злиття `PR №76` (`14d1f99`, `QA Verified`, CI `47573774361` PASS).
+  - Винесено 15 нових UI-рядків `D6` у 5 `strings.xml` (`uk`, `en`, `de`, `es`, `ru`), підключено `stringResource(...)` у `TodayScreen.kt`, `PlantsListScreen.kt`, `PlantDetailScreen.kt`, `SettingsScreen.kt`, оновлено `D62`/`D63`/`D65`/`D67` тести.
+  - Створено `docs/design/D7_RELEASE_READINESS.md`.
+  - Пройдено `460/460` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `31/31` `D61`–`D67` Compose PASS (`api28_flowers`, `0 PLN`).
+- **Статус:** очікує QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-05 23:25 — `D7` QA-виправлення Round 1/2 (`PR #77`, після `037ff8f`)
+- **Гілка:** `feat/d7-l10n-strings`.
+- **Зміни:**
+  - Додано короткий ключ `plant_detail_ask_ai` у 5 `strings.xml` та підключено у `PlantDetailScreen.kt:638`; `PlantsListScreen.kt:338` переведено на `R.string.photo_missing_placeholder`.
+  - Оновлено `D63`/`D64` (усунуто race condition)/`D65` та додано `D7LocaleSmokeComposeTest.kt` (`5` окремих `@Test` для `uk`/`en`/`de`/`es`/`ru` на `393.dp` із перевіркою `>= 48.dp`).
+  - Оновлено `docs/design/D7_RELEASE_READINESS.md` (точний перелік 16 нових ключів + `photo_missing_placeholder`, чесний baseline залишкових рядків/`Locale("uk")`, розділення D7 vs D6.6/D6.7 тестів, точна назва `D61ThemeAndSharedComponentsComposeTest` та статус `S24 Ultra`).
+  - Пройдено `460/460` JVM PASS (`testDebugUnitTest`), `bundleRelease` PASS, `assembleDebug` PASS, `36/36` Compose PASS (`api28_flowers`); оновлений `app-debug.apk` встановлено поверх на `RZCX326349A` (`adb install -r`).
+- **Статус:** очікує `QA Verified` PR #77, зеленого `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 00:08 — Опція вибору мови в меню «Налаштування» (`feat/settings-language-picker`)
+- **Гілка:** `feat/settings-language-picker` від `main` (`e46d89a`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #77` (`e46d89a`, `QA Verified`, CI `47576971834` PASS).
+  - Додано `app/src/main/res/xml/locales_config.xml` та `android:localeConfig="@xml/locales_config"` у `AndroidManifest.xml`.
+  - Додано `UserPreferences.appLanguageTag`, `AppLanguageManager.kt` (`LocaleManager` на API 33+, `attachBaseContext`/`recreate()` на API 26–32), `MainActivity.attachBaseContext(...)`.
+  - Додано картку та діалог вибору мови в `SettingsScreen.kt` (`Системна`, `Українська`, `English`, `Deutsch`, `Español`, `Русский`) і 5-мовні ключі `settings_language_*`.
+  - Додано `AppLanguageManagerTest.kt` і `D67SettingsAndBackupComposeTest.settingsLanguagePickerOpensAndSelectsLanguage`.
+  - Пройдено `462/462` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `12/12` Compose PASS (`D67` 7/7 + `D7LocaleSmokeComposeTest` 5/5 на `api28_flowers`); встановлено поверх на `RZCX326349A` (`adb install -r`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 08:42 — Злиття PR #78 та інвентаризація `P0.1` (`docs/p0-1-l10n-inventory`)
+- **Гілка:** `docs/p0-1-l10n-inventory` від `main` (`b45872d`).
+- **Зміни:**
+  - Злито `PR #78` у `main` (`b45872d`, `QA Verified`, CI `47580860511` PASS, `462/462` JVM PASS).
+  - Проведено автоматичну інвентаризацію 86 `.kt` файлів: 43 файли, 788 кириличних літералів, класифікованих на A/B/C/D/E у `docs/design/P0_1_L10N_INVENTORY.md`, із планом 5 контрольованих PR (`P0.1-PR1`..`PR5`).
+- **Статус:** завершено інвентаризацію `P0.1`; наступний крок — коміт/PR інвентаризації або реалізація `P0.1-PR1`. `0 PLN`.
+
+### Сесія 2026-12-06 08:48 — `P0.1-PR1`: інфраструктура локалізації, `LocaleResourcesParityTest`, Worker/Channel (`feat/p0-1-pr1-l10n-infra`)
+- **Гілка:** `feat/p0-1-pr1-l10n-infra` від `main` (`8abee76`).
+- **Зміни:**
+  - Додано `LocaleResourcesParityTest.kt` (валідація всіх 5 `strings.xml` + `<plurals>` + format args + fallback).
+  - Додано `notification_*` та `<plurals name="notification_reminder_many">` у 5 локалях, локалізовано `DailyReminderWorker.kt` (зі збереженням overload для `DailyReminderWorkerTest`) та `NotificationHelper.kt`.
+  - Оновлено `AppLanguageManager.kt` (скидання `Locale.setDefault`, `getActiveLanguageTag`, оновлення каналу сповіщень) та `FlowersApplication.attachBaseContext`.
+  - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS.
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 08:59 — `P0.1-PR2`: міграція `SettingsScreen`, `TodayScreen`, `PlantsListScreen` (`feat/p0-1-pr2-settings-today-plants`)
+- **Гілка:** `feat/p0-1-pr2-settings-today-plants` від `main` (`9b4233e`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #80` (`9b4233e`, `QA Verified`, CI `47624505620` PASS).
+  - Повністю перенесено `SettingsScreen.kt` (у т.ч. `settings_privacy_body` під Flowers 2.0), `TodayScreen.kt` (видалено `Locale("uk")`, додано `Locale.getDefault()` + `remember` ключі, `overflow = TextOverflow.Ellipsis`), `PlantsListScreen.kt` у 5 `strings.xml` + `<plurals>`.
+  - Оновлено `D63MyPlantsScreenComposeTest.kt` та `SettingsScreenComposeTest.kt`.
+  - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `21/21` Compose PASS (`api28_flowers`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 09:12 — `P0.1-PR3`: `PlantDetailScreen`, `PlantsViewModel`, `RoomLocationLocalizer` (`feat/p0-1-pr3-plant-detail-add-edit`)
+- **Гілка:** `feat/p0-1-pr3-plant-detail-add-edit` від `main` (`29e85d9`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #81` (`29e85d9`, `QA Verified`, CI `47625492280` PASS).
+  - Створено `RoomLocationLocalizer.kt`, переведено `PlantsViewModel` на `ROOM_ALL` і `R.string.plants_error_process_photo`, прибрано `"Всі"` із `PlantsListScreen`.
+  - Локалізовано `PlantDetailScreen.kt` (усі 32 рядки, усунуто `Locale("uk")`, додано `overflow = TextOverflow.Ellipsis` у кнопках).
+  - Оновлено `D63`, `D65`, `SoilCheckAndNavigationComposeTest` і `LocaleResourcesParityTest`.
+  - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `17/17` Compose PASS (`api28_flowers`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 09:28 — `P0.1-PR4`: `AddEditPlantScreen` та `CatalogScreen` (`feat/p0-1-pr4-add-edit-catalog`)
+- **Гілка:** `feat/p0-1-pr4-add-edit-catalog` від `main` (`3987044`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #82` (`3987044`, `QA Verified`, CI `47626633951` PASS).
+  - Локалізовано `AddEditPlantScreen.kt` (78 літералів → 5 мов, `FlowRow` для кімнат та освітлення, `defaultMinSize` / `verticalScroll` для `320dp` / `fontScale 2.0`, `RoomLocationLocalizer`) та `CatalogScreen.kt` (23 літерали → 5 мов).
+  - Оновлено `D64AddEditPlantScreenComposeTest.kt`, `AddEditPlantComposeUiTest.kt` та `LocaleResourcesParityTest.kt`.
+  - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `13/13` Compose PASS (`api28_flowers`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 09:40 — `P0.1-PR5`: `PlantDiagnosisScreen`, `AiDisclaimer`, `AiReportButton` (`feat/p0-1-pr5-diagnosis-components`)
+- **Гілка:** `feat/p0-1-pr5-diagnosis-components` від `main` (`52989fe`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #83` (`52989fe`, `QA Verified`, CI `47628016146` PASS).
+  - Локалізовано `PlantDiagnosisScreen.kt` (49 літералів → 5 мов), `AiDisclaimer.kt` (`AiDisclaimerText`/`SafetyNotice` + `48.dp`), `AiReportButton.kt` (`ReportReason`, діалог скарги + `48.dp`), оновлено `CatalogScreen.kt` (`R.string.ai_privacy_hint`).
+  - Оновлено `D66DiagnosisAndChatComposeTest.kt` і `PhotoDiagnosisComposeTest.kt`.
+  - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `17/17` Compose PASS (`api28_flowers`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 10:28 — `P0.1-PR6`: локалізація `AiPrompt`, `SoilCheckAdvisor`, `AiErrorMapper`, `Backup`, `NavHost` (`feat/p0-1-pr6-viewmodel-ai-domain`)
+- **Гілка:** `feat/p0-1-pr6-viewmodel-ai-domain` від `main` (`4636339`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #84` (`4636339`, `QA Verified`, CI `47628941705` PASS).
+  - Додано 35 5-мовних ключів (`soil_advice_*`, `ai_err_*`, `chat_err_*`, `backup_err_*`, `recovery_*`) у всі 5 `strings.xml`.
+  - `AiPrompt.kt`, `GeminiPlantService.kt`, `FlowersRepositoryImpl.kt`, `FlowersNavHost.kt` переведено на активну мову `AppLanguageManager.getActiveLanguageTag(context)`.
+  - Локалізовано `SoilCheckAdvisor.kt` + `TodayScreen.kt` (`RoomLocationLocalizer` для кімнат) + `PlantDetailScreen.kt`, `AiErrorMapper.kt` (`localize(context, msg)`) у `PlantChatScreen.kt`/`PlantDiagnosisScreen.kt`/`AddEditPlantScreen.kt`, `diagnosis_disclaimer_fallback` у `PlantDiagnosisScreen.kt`, а також `BackupSessionManager.kt`, `BackupViewModel.kt`, `StartupRecoveryCoordinator.kt`, `FlowersApplication.kt`.
+  - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `SoilCheckAndNavigationComposeTest` (`4/4` PASS), `D7LocaleSmokeComposeTest` (`6/6` PASS із `320dp` + `fontScale 2.0`), перевірено `process restart` (`am force-stop`), скріншоти 5 мов на `api28_flowers` та `install -r` на `RZCX326349A`.
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 10:42 — `P0-2`: токсичність та обов'язковий `SafetyNotice` (`fix/p0-2-toxicity-safety-notice`)
+- **Гілка:** `fix/p0-2-toxicity-safety-notice` від `main` (`82cbc5a`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #85` (`82cbc5a`, `QA Verified`, CI `47633240475` PASS) та закриття `P0.1`.
+  - Вилучено `toxicity_info` з `AiPrompt.identifyPlantFromPhotoPrompt()` і `nonUkLanguageDirective`; у `GeminiPlantService.parseIdentificationResponse` зафіксовано `toxicityInfo = "UNKNOWN"`.
+  - У `AddEditPlantScreen.kt` прибрано показ ШІ-рядка токсичності (`add_plant_care_safety`) та додано обов'язковий `SafetyNotice(toxic = false)`.
+  - У `PlantDetailScreen.kt` `SafetyNotice(toxic = species != null && !speciesIsAi && speciesToxic)` винесено так, щоб він показувався завжди (навіть при `species == null` чи `pods.isEmpty()`).
+  - Оновлено `AiPromptTest.kt` та `GeminiPlantServiceTest.kt`.
+  - Пройдено `463/463` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `19/19` Compose PASS (`D64`, `D65`, `D7LocaleSmokeComposeTest`, `AddEditPlantComposeUiTest` на `api28_flowers`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+
+### Сесія 2026-12-06 11:02 — `P0-3`: скарги на відповіді ШІ в Chat і Diagnosis + `firestore.rules` (`feat/p0-3-ai-report-firestore-rules`)
+- **Гілка:** `feat/p0-3-ai-report-firestore-rules` від `main` (`68ed349`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #86` (`68ed349`, `QA Verified`, CI `47635043107` PASS) та закриття `P0-2`.
+  - У `AiReport.kt` та `AiReportButton.kt` додано підтримку `plant_chat` і `photo_diagnosis` (`forChatMessage`, `forDiagnosis`) зі спільним `AiReportDialog`.
+  - Додано `AiReportButton` у `PlantChatScreen.kt` (для відповідей `MODEL`) та `PlantDiagnosisScreen.kt` (у `PhotoDiagnosisResultView`).
+  - Субагент `firestore-rules-author` оновив `firestore.rules` (`d.feature in ['plant_card', 'plant_chat', 'photo_diagnosis']`); оновлено `AiReportTest.kt` та `firestore-rules-test/rules.test.mjs`.
+  - Пройдено `464/464` JVM PASS, `bundleRelease` PASS, `assembleDebug` PASS, `44/44` Compose PASS (`D66` 6/6, `PhotoDiagnosisComposeTest` 6/6, `PlantChatComposeTest` 32/32 на `api28_flowers`), `install -r` на `RZCX326349A`.
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; деплой `firestore.rules` залишається за Власником; `0 PLN`.
+
+### Сесія 2026-12-06 11:18 — `P0-4`: R8/ProGuard у release-збірці (`feat/p0-4-r8-proguard`)
+- **Гілка:** `feat/p0-4-r8-proguard` від `main` (`e55fc08`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #87` (`e55fc08`, `QA Verified`, CI `47636263931` PASS) та закриття `P0-3`.
+  - У `app/build.gradle.kts` увімкнено `isMinifyEnabled = true` та `isShrinkResources = true` для `release`.
+  - У `app/proguard-rules.pro` додано keep-правила для Gson (`TypeToken`, `@SerializedName`), `data.backup.**`, `data.local.**`, `data.remote.**`, `data.report.**`, `domain.**` та `ListenableWorker`.
+  - Пройдено `464/464` JVM PASS, `bundleRelease` PASS (8 012 036 Б), `assembleRelease` PASS (4 104 852 Б), `lintVitalRelease` PASS, smoke-запуск `app-release.apk` на `api28_flowers` (`0` `AndroidRuntime:E`).
+- **Статус:** очікує незалежної QA, `Android CI` та злиття в `main`; `0 PLN`.
+  - **Доповнення `P0-4` (append-only):** додано `-keep class com.flowers.app.data.model.** { *; }` та `-keep class com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory { *; }`; перезібрано `bundleRelease` (8 027 431 Б) і `assembleRelease` (4 121 236 Б), перевірено `mapping.txt` і smoke-запуск `app-release.apk` на `api28_flowers` (`0` `AndroidRuntime:E`).
+
+### Сесія 2026-12-06 11:40 — `OWNER ACCEPTED — D8 RELEASE CANDIDATE` та план закритого пілоту (`docs/d8-closed-pilot-plan`)
+- **Гілка:** `docs/d8-closed-pilot-plan` від `main` (`d082724`).
+- **Зміни:**
+  - Зафіксовано злиття `PR #88` (`d082724`, `QA Verified`, CI `47638054838` PASS) та закриття всіх 4 P0 (`P0.1`–`P0-4`).
+  - Зафіксовано live-перевірку `firestore.rules` у `flowers-e7b27` (`8/8` PASS) і видалення 3 тестових документів (`lm7Pe86m7r0AkZQKwinm`, `JFycT5kTMolFxx2W0UsP`, `sBDYA54kK0B2klq2ZL5f`) через Firebase CLI.
+  - Зафіксовано `versionCode = 1`, `versionName = 1.0.0`, `app-release.aab` SHA-256 `939CC2DEC179F1147F0A9762F513F36A1BB1F9F5E3A03D8A17A81D6E82C31A2E`.
+  - Створено `docs/release/D8_CLOSED_PILOT_PLAN.md` (Internal smoke → Closed Testing, заборона Production track, rollback-план, метрики пілоту, план P1 Release Readiness).
+- **Статус:** `OWNER ACCEPTED — D8 RELEASE CANDIDATE`; `0 PLN`.
+
+### Сесія 2026-12-06 — API 36 Internal Pilot unblock (`build/api-36-internal-pilot`)
+- **Причина:** Google Play заблокував чернетку Internal release з `targetSdk 35`; пряме рішення Власника — «оновлюй».
+- **Зміни:** `compileSdk/targetSdk 36`, AGP `8.9.3`, `versionCode 2`, `versionName 1.0.1`; додано ADR-026 і синхронізовано релізні журнали.
+- **Перевірки:** перший запуск на системному JDK 25 завершився до компіляції (`IllegalArgumentException: 25.0.4`); повторний запуск на затвердженому JDK 21 — `464/464` JVM PASS, `lintVitalRelease` PASS, `bundleRelease` PASS (`79` задач), `jar verified`.
+- **Артефакт:** `app/build/outputs/bundle/release/app-release.aab`, `7 993 138` Б, SHA-256 `BF4AEB01FA38C9D1F08EC248E2DB5C71A03C4300DD8A53CF2070441E98C3FEED`.
+- **Статус:** очікує незалежної QA, зеленого CI та заміни AAB у Internal draft; фізичний smoke/update не виконувався; `0 PLN`.
+  - **CI-доповнення:** PR #90, Android CI run `47643610586` — PASS (`5m14s`, `Verify release bundle safeguards` PASS); очікує незалежної QA.
+
+### Сесія 2026-12-06 20:12 — Діагностика ШІ-чату в Internal testing `1.0.1` та підготовка `1.0.2` (`fix/chat-errors-and-diagnostics`)
+- **Гілка:** `fix/chat-errors-and-diagnostics` від `main` (`c170428`).
+- **Діагностика:**
+  - Startup-аудит і `.git` перевірка завершені (`main` `c170428`, робоче дерево чисте).
+  - Знято безпечний `logcat` із Samsung S24 Ultra (`RZCX326349A`, `versionCode=2`, `1.0.1`, `installerPackageName=com.android.vending`, PID `3452`): зафіксовано `DefaultFirebaseAppCheck` (`W/h`): `Error obtaining AppCheck token -> A4.a: Error returned from API. code: 403 body: Permission denied on the service.`.
+- **Зміни:**
+  - `AppCheckPreflight.kt`: preflight `getAppCheckToken(false)` без логування токена.
+  - `AiErrorMapper.kt` + `GeminiPlantService.kt`: санітизована діагностика ланцюжка винятків (`classifyCategory`, `sanitizeDiagnostics`) без токенів/промптів/PII.
+  - `ChatViewModel.kt`: `Timeout`, `InvalidResponse`, `ServiceError` і порожня відповідь `Success` тепер передають причину в `uiState.errorMessage`.
+  - `values-es/strings.xml:339`: додано `formatted="false"`.
+  - `app/build.gradle.kts`: `versionCode = 3`, `versionName = "1.0.2"`.
+  - Тести: `AppCheckPreflightTest`, `AiErrorMapperTest`, `ChatViewModelTest` (`469/469` JVM PASS, `lintDebug` PASS, `lintVitalRelease` PASS, `assembleDebug` PASS, `bundleRelease` PASS, `7 997 784` Б).
+- **Статус:** очікує незалежної QA, `Android CI` та дозволу Власника на злиття; `0 PLN`.
+
+
+### Сесія 2026-12-08 — Calm Coach UI + LIA Persona та злиття в `main` (`feat/lia-persona`, `1.0.4 (8)`)
+- **Гілка:** `feat/lia-persona` (на базі `feat/calm-coach-lia`, `main` `609d222`).
+- **Зміни:**
+  - Повний апгрейд **Calm Coach UI** і **LIA Persona**: `docs/LIA_PERSONA.md`, 7 контрольованих емоційних станів, `LiaEmotionResolver`, `LiaResponseValidator`, `LiaPersonaEngine`, `RecoveryPlanStore`, `LiaProactiveObserver`, `LiaNotificationPolicy`, `LiaAnalytics`, `LiaViewModel`, `LiaScreen`, 5-мовна локалізація `strings.xml`, `LiaPersonaTestSuite`, `versionCode = 8`, `versionName = "1.0.4"`.
+  - Коміт `f045b8c`: передано `events.size` у `PlantDetailScreen.kt`, оновлено селектори та `LazyColumn` скролінг у `D65PlantDetailScreenComposeTest.kt` та `D7LocaleSmokeComposeTest.kt`.
+- **Перевірки:** `./gradlew testDebugUnitTest compileDebugAndroidTestKotlin --offline` — `BUILD SUCCESSFUL` (`490/490` JVM unit-тестів), `bundleRelease` (`jar verified.`), незалежна QA (`flash` субагент) — **`QA Verified`**.
+- **Примітка:** `connectedDebugAndroidTest` на фізичному пристрої не запускався; злито в локальний `main` за прямим дорученням Власника (`0 PLN`).
+
+### Сесія 2026-12-08 — `ADR-027`: Перехід на Gemini API Paid Tier 1 (`PREPAY`) + Firebase Blaze (`feat/paid-gemini-billing-compliance`)
+- **Гілка:** `feat/paid-gemini-billing-compliance` від `main` (`afa9a6b`).
+- **Зміни:**
+  - `DECISIONS.md` (`ADR-027`), `OWNER_INBOX.md` (`INBOX-016` / `RISK-02` ЗАКРИТО).
+  - `AiErrorMapper.kt`, `AiErrorMapperTest.kt` та 5× `strings.xml`: обробка `HTTP 402` (`Payment Required`) і `spend cap` пауз; нейтральне 5-мовне повідомлення «ШІ тимчасово недоступний. Решта функцій працює.».
+  - `GeminiPlantService.kt`: додано `DEFAULT_MAX_OUTPUT_TOKENS = 1024` до `defaultModel` і `CHAT_MAX_OUTPUT_TOKENS = 800` до `chatGenerationConfig`.
+  - `PRIVACY_POLICY.md`, `PRIVACY_POLICY.en.md`, `DATA_SAFETY.md`: оновлено під `Paid Services` / Google DPA (`Collected = Так`, `Shared = Ні`, фото без EXIF/GPS, підтримка TTL у Firestore на Blaze).
+- **Перевірки:** `./gradlew testDebugUnitTest lintDebug -x lintAnalyzeDebugAndroidTest --offline` — `BUILD SUCCESSFUL` (`493/493` JVM unit-тестів PASS, `0` failures/skipped).
+- **Статус:** очікує незалежної QA, PR/CI, перевірки на пристрої та злиття після підтвердження Власника; консольні дії не виконувались (підготовлено покрокову інструкцію для Власника).
+
+### Сесія 2026-12-08 (продовження) — Підтвердження App Check Enforcement (`1.0.4`) та Firestore TTL (append-only)
+- **Дії Власника у консолях:** налаштовано ліміти витрат; увімкнено **Firestore TTL** (`reports.expireAt`); перевірено **App Check** (`Firebase AI Logic` — `Registered (Enforced)`, `Cloud Firestore` — `Enforced`, 8 грудня на `1.0.4` — `100% verified`, 0 `unknown origin`, 0 `invalid`).
+- **Рішення:** залишити обидва `Enforced`; у `D8_CLOSED_PILOT_PLAN.md` зафіксовано виконання кроку «App Check enforcement для Firestore» та вимогу **`>= 1.0.4`** для всіх учасників Closed Testing.
+- **Оновлені документи:** `CURRENT_STATE.md`, `SESSION_LOG.md`, `docs/release/D8_CLOSED_PILOT_PLAN.md` (на гілці `feat/paid-gemini-billing-compliance`).
+- **Фактичний статус Firestore TTL (`reports` / `expireAt`):** `Serving` (`Expiration offset: 0 sec`).
+### Голос Лії — перша проба в чаті
+- **Гілка:** `feat/lia-chat-voice` від `origin/main` `afa9a6b`.
+- **Зміни:** природніші короткі репліки, необов’язкові заголовок і дія, занепокоєння має пріоритет при ознаках погіршення. Радісна реакція чату більше не рахується подією росту.
+- **Наступний крок:** перевірити живий діалог про монстеру на Android із Gemini. Для локальних тестів використано тестову конфігурацію Firebase.
+- **Докази:** `testDebugUnitTest` з JDK 21 — 491 пройшов, 0 помилок, 0 пропущених. Коміт коду `ace0a83`.
+- **Повторна перевірка PR #92:** сценарій монстери на підставних відповідях виявив зайву дію ADD_OBSERVATION. Після виправлення 492/492 JVM PASS, assembleDebug PASS. На Samsung встановлено Play 1.0.4 (8). Жива перевірка оновленого чату потребує збірки через Internal testing.

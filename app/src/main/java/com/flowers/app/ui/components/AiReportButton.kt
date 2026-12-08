@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
@@ -23,9 +24,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.flowers.app.FlowersApplication
+import com.flowers.app.R
 import com.flowers.app.data.local.entity.CatalogPlantEntity
 import com.flowers.app.data.report.AiReport
 import com.flowers.app.data.report.AiReportRepository
@@ -50,15 +53,78 @@ object ReportTexts {
 /** Кнопка «Поскаржитися на відповідь ШІ» біля ШІ-картки (TASK-027). Не виводить із застосунку. */
 @Composable
 fun AiReportButton(plant: CatalogPlantEntity, modifier: Modifier = Modifier) {
-    var open by remember { mutableStateOf(false) }
-    TextButton(onClick = { open = true }, contentPadding = PaddingValues(0.dp), modifier = modifier) {
-        Text(ReportTexts.BUTTON, style = MaterialTheme.typography.labelSmall)
-    }
-    if (open) AiReportDialog(plant = plant, onDismiss = { open = false })
+    val context = LocalContext.current
+    val app = context.applicationContext as FlowersApplication
+    AiReportButtonInternal(
+        modifier = modifier,
+        buildReport = { reason, comment, appVersion ->
+            val pods = runCatching { app.repository.getPodsForSpecies(plant.id).first() }
+                .getOrDefault(emptyList())
+            AiReport.forPlantCard(plant, pods, reason, comment, appVersion)
+        }
+    )
+}
+
+/** Кнопка «Поскаржитися на відповідь ШІ» для ШІ-чату та фото-діагностики (P0-3). */
+@Composable
+fun AiReportButton(
+    feature: String,
+    plantQuery: String,
+    responseText: String,
+    modifier: Modifier = Modifier
+) {
+    AiReportButtonInternal(
+        modifier = modifier,
+        buildReport = { reason, comment, appVersion ->
+            when (feature) {
+                AiReport.FEATURE_PLANT_CHAT -> AiReport.forChatMessage(
+                    plantName = plantQuery,
+                    responseText = responseText,
+                    reason = reason,
+                    comment = comment,
+                    appVersion = appVersion
+                )
+                AiReport.FEATURE_PHOTO_DIAGNOSIS -> AiReport.forDiagnosis(
+                    plantName = plantQuery,
+                    diagnosisSummary = responseText,
+                    reason = reason,
+                    comment = comment,
+                    appVersion = appVersion
+                )
+                else -> AiReport(
+                    plantQuery = plantQuery.trim().take(AiReport.MAX_PLANT_QUERY).ifEmpty { "?" },
+                    responseText = responseText.trim().take(AiReport.MAX_RESPONSE).ifEmpty { "?" },
+                    reason = reason,
+                    comment = comment.trim().take(AiReport.MAX_COMMENT),
+                    appVersion = appVersion.take(AiReport.MAX_APP_VERSION).ifEmpty { "?" },
+                    feature = feature
+                )
+            }
+        }
+    )
 }
 
 @Composable
-private fun AiReportDialog(plant: CatalogPlantEntity, onDismiss: () -> Unit) {
+private fun AiReportButtonInternal(
+    buildReport: suspend (reason: ReportReason, comment: String, appVersion: String) -> AiReport,
+    modifier: Modifier = Modifier
+) {
+    var open by remember { mutableStateOf(false) }
+    TextButton(
+        onClick = { open = true },
+        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+        modifier = modifier.defaultMinSize(minHeight = 48.dp)
+    ) {
+        Text(stringResource(R.string.report_button), style = MaterialTheme.typography.labelSmall)
+    }
+    if (open) AiReportDialog(buildReport = buildReport, onDismiss = { open = false })
+}
+
+@Composable
+private fun AiReportDialog(
+    buildReport: suspend (reason: ReportReason, comment: String, appVersion: String) -> AiReport,
+    onDismiss: () -> Unit
+) {
     val context = LocalContext.current
     val app = context.applicationContext as FlowersApplication
     val scope = rememberCoroutineScope()
@@ -73,39 +139,52 @@ private fun AiReportDialog(plant: CatalogPlantEntity, onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = { if (!sending) onDismiss() },
-        title = { Text(ReportTexts.TITLE) },
+        title = { Text(stringResource(R.string.report_title)) },
         text = {
             Column {
                 if (sent) {
-                    Text(if (queued) AiReportRepository.MSG_QUEUED else AiReportRepository.MSG_THANKS)
+                    Text(
+                        stringResource(
+                            if (queued) R.string.report_msg_queued else R.string.report_msg_thanks
+                        )
+                    )
                 } else {
-                    Text(ReportTexts.REASON_HINT, style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.report_reason_hint), style = MaterialTheme.typography.labelLarge)
                     Column(Modifier.selectableGroup()) {
                         ReportReason.entries.forEach { r ->
+                            val reasonLabel = when (r) {
+                                ReportReason.WRONG -> stringResource(R.string.report_reason_wrong)
+                                ReportReason.DANGEROUS -> stringResource(R.string.report_reason_dangerous)
+                                ReportReason.OFFENSIVE -> stringResource(R.string.report_reason_offensive)
+                                ReportReason.OTHER -> stringResource(R.string.report_reason_other)
+                            }
                             Row(
-                                Modifier.fillMaxWidth().selectable(
-                                    selected = reason == r,
-                                    enabled = !sending,
-                                    onClick = { reason = r },
-                                    role = Role.RadioButton
-                                ),
+                                Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .selectable(
+                                        selected = reason == r,
+                                        enabled = !sending,
+                                        onClick = { reason = r },
+                                        role = Role.RadioButton
+                                    ),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 RadioButton(selected = reason == r, onClick = null, enabled = !sending)
-                                Text(r.label, modifier = Modifier.padding(start = 8.dp))
+                                Text(reasonLabel, modifier = Modifier.padding(start = 8.dp))
                             }
                         }
                     }
                     OutlinedTextField(
                         value = comment,
                         onValueChange = { if (it.length <= AiReport.MAX_COMMENT) comment = it },
-                        label = { Text(ReportTexts.COMMENT_LABEL) },
+                        label = { Text(stringResource(R.string.report_comment_label)) },
                         enabled = !sending,
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     )
                     Text(
-                        ReportTexts.PRIVACY,
+                        stringResource(R.string.report_privacy),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp)
@@ -123,7 +202,7 @@ private fun AiReportDialog(plant: CatalogPlantEntity, onDismiss: () -> Unit) {
         },
         confirmButton = {
             if (sent) {
-                TextButton(onClick = onDismiss) { Text(ReportTexts.CLOSE) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.report_close)) }
             } else {
                 TextButton(
                     enabled = !sending,
@@ -132,22 +211,24 @@ private fun AiReportDialog(plant: CatalogPlantEntity, onDismiss: () -> Unit) {
                         sending = true
                         message = null
                         scope.launch {
-                            val pods = runCatching { app.repository.getPodsForSpecies(plant.id).first() }
-                                .getOrDefault(emptyList())
-                            val report = AiReport.forPlantCard(plant, pods, reason, comment, appVersion(context))
+                            val report = buildReport(reason, comment, appVersion(context))
                             when (val r = app.aiReportRepository.submit(docId, report)) {
                                 ReportResult.Sent -> sent = true
                                 ReportResult.Queued -> { queued = true; sent = true }
-                                is ReportResult.Failed -> message = r.message
+                                is ReportResult.Failed -> message = context.getString(R.string.report_msg_failed)
                             }
                             sending = false
                         }
                     }
-                ) { Text(if (sending) "…" else ReportTexts.SEND) }
+                ) { Text(if (sending) "…" else stringResource(R.string.report_send)) }
             }
         },
         dismissButton = {
-            if (!sent) TextButton(enabled = !sending, onClick = onDismiss) { Text(ReportTexts.CANCEL) }
+            if (!sent) {
+                TextButton(enabled = !sending, onClick = onDismiss) {
+                    Text(stringResource(R.string.today_water_dialog_cancel))
+                }
+            }
         }
     )
 }

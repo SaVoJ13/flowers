@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
 data class TodayUiState(
     val duePlants: List<PlantEntity> = emptyList(),
     val upcomingPlants: List<PlantEntity> = emptyList(),
+    val allPlants: List<PlantEntity> = emptyList(),
+    val featuredPlant: PlantEntity? = null,
     val generalPods: List<CarePodEntity> = emptyList(),
     val isLoading: Boolean = false,
     val processingPlantIds: Set<Long> = emptySet(),
@@ -65,9 +67,13 @@ class TodayViewModel(
         val (allPlants, now) = plantsAndNow
         val due = allPlants.filter { ReminderCalculator.isDue(it.nextCheckDate, now) }
         val upcoming = allPlants.filter { !ReminderCalculator.isDue(it.nextCheckDate, now) }
+        val featured = due.firstOrNull()
+            ?: allPlants.maxByOrNull { it.lastWateredDate ?: it.createdAt }
         TodayUiState(
             duePlants = due,
             upcomingPlants = upcoming,
+            allPlants = allPlants,
+            featuredPlant = featured,
             generalPods = generalPods,
             isLoading = isLoading,
             processingPlantIds = processingIds,

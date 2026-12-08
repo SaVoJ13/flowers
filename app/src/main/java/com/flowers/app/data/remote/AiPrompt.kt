@@ -2,7 +2,18 @@ package com.flowers.app.data.remote
 
 /** Промпт ШІ-генерації картки. Токсичність і безпека для тварин/дітей навмисно не запитуються (TASK-025, ADR-014). */
 object AiPrompt {
-    fun plantCareCard(plantQuery: String): String = """
+    private fun nonUkLanguageDirective(language: String): String {
+        val langName = when (language.lowercase().substringBefore('-')) {
+            "en" -> "English"
+            "de" -> "German (Deutsch)"
+            "es" -> "Spanish (Español)"
+            "ru" -> "Russian (Русский)"
+            else -> return ""
+        }
+        return "\nIMPORTANT LANGUAGE REQUIREMENT: Write all human-readable text values inside the JSON (plant common name in \"name_uk\", \"popular_name\", \"difficulty\", \"light\", \"soil_type\", \"care_tip\", \"description\", \"watering_advice\", \"alternative_species\", \"probable_cause\", \"visible_symptoms\", \"alternative_causes\", \"first_aid_steps\", \"follow_up_advice\", \"preliminary_notice\") strictly in $langName. Keep JSON keys, \"name_latin\", and enum tokens (HIGH, MEDIUM, LOW, SHADE, INDIRECT, DIRECT, UNKNOWN) unchanged."
+    }
+
+    fun plantCareCard(plantQuery: String, language: String = "uk"): String = """
         Ти досвідчений ботанік та експерт із догляду за кімнатними рослинами.
         Склади точну, структуровану картку догляду для кімнатної рослини: «$plantQuery».
         Поверни виключно валідний JSON-об'єкт із такими полями (без жодного markdown-обрамлення):
@@ -16,14 +27,14 @@ object AiPrompt {
           "soil_type": "склад субстрату та дренажу українською мовою",
           "care_tip": "головна практична порада новачку для уникнення типових помилок (1-2 речення українською)"
         }
-        Не згадуй безпеку рослини для тварин чи дітей ні в яких полях.
+        Не згадуй безпеку рослини для тварин чи дітей ні в яких полях.${nonUkLanguageDirective(language)}
     """.trimIndent()
 
     /**
      * Промпт мультимодального розпізнавання рослини за фотографією (TASK-053, Flowers 2.0).
      * Вимагає повернути структурований JSON з оцінкою впевненості, ботанічною назвою та базовими рекомендаціями догляду.
      */
-    fun identifyPlantFromPhotoPrompt(): String = """
+    fun identifyPlantFromPhotoPrompt(language: String = "uk"): String = """
         Ти досвідчений ботанік та експерт із кімнатних рослин.
         Уважно проаналізуй надану фотографію.
         1. Визнач, чи зображено на фото рослину (зокрема кімнатну рослину).
@@ -42,9 +53,9 @@ object AiPrompt {
           "default_check_interval_days": ціле число від 3 до 21 для базового інтервалу перевірки ґрунту,
           "watering_advice": "рекомендація щодо перевірки вологості ґрунту перед поливом для цього виду (1-2 речення)",
           "soil_type": "рекомендований тип ґрунту або субстрату українською мовою",
-          "toxicity_info": "коротка інформація про безпеку/токсичність для тварин, або UNKNOWN якщо немає достовірних даних",
           "alternative_species": ["1-3 можливих", "альтернативних види при середній або низькій впевненості"]
         }
+        Не згадуй безпеку рослини для тварин чи дітей ні в яких полях.
 
         Якщо на фото не рослина, поверни:
         {
@@ -58,15 +69,14 @@ object AiPrompt {
           "default_check_interval_days": 7,
           "watering_advice": "",
           "soil_type": "",
-          "toxicity_info": "UNKNOWN",
           "alternative_species": []
-        }
+        }${nonUkLanguageDirective(language)}
     """.trimIndent()
 
     /**
      * Промпт мультимодальної діагностики стану здоров'я та шкідників рослини (TASK-055, Flowers 2.0).
      */
-    fun diagnosePlantHealthPrompt(plantSummary: String): String = """
+    fun diagnosePlantHealthPrompt(plantSummary: String, language: String = "uk"): String = """
         Ти досвідчений ботанік та експерт із захисту кімнатних рослин.
         Уважно проаналізуй надану фотографію ураженої частини рослини (листка, стебла, ґрунту або крони).
         Контекст рослини: $plantSummary.
@@ -106,6 +116,6 @@ object AiPrompt {
           "first_aid_steps": [],
           "follow_up_advice": "",
           "preliminary_notice": "Фотографія не містить рослини для аналізу."
-        }
+        }${nonUkLanguageDirective(language)}
     """.trimIndent()
 }

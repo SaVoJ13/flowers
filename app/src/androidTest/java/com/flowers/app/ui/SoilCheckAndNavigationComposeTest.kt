@@ -9,10 +9,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
 import androidx.navigation.compose.rememberNavController
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.flowers.app.data.local.FlowersDatabase
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.data.repository.FlowersRepositoryImpl
@@ -45,6 +49,18 @@ class SoilCheckAndNavigationComposeTest {
     private lateinit var context: Context
     private lateinit var db: FlowersDatabase
     private lateinit var testOutputDir: File
+    private val viewModelStore = ViewModelStore()
+
+    private inline fun <reified T : ViewModel> trackViewModel(crossinline creator: () -> T): T {
+        val key = "test_${System.nanoTime()}_${T::class.java.name}"
+        return ViewModelProvider(
+            viewModelStore,
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <M : ViewModel> create(modelClass: Class<M>): M = creator() as M
+            }
+        )[key, T::class.java]
+    }
 
     @Before
     fun setUp() {
@@ -56,6 +72,9 @@ class SoilCheckAndNavigationComposeTest {
 
     @After
     fun tearDown() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            viewModelStore.clear()
+        }
         db.close()
         if (::testOutputDir.isInitialized && testOutputDir.exists()) {
             testOutputDir.deleteRecursively()
@@ -64,16 +83,24 @@ class SoilCheckAndNavigationComposeTest {
 
     @Test
     fun testBottomNavBarDisplaysThreeTabsOnly() = runComposeUiTest {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val todayLabel = context.getString(com.flowers.app.R.string.nav_today)
+        val plantsLabel = context.getString(com.flowers.app.R.string.nav_plants)
+        val liaLabel = context.getString(com.flowers.app.R.string.nav_lia)
+        val settingsLabel = context.getString(com.flowers.app.R.string.nav_settings)
+        val catalogLabel = context.getString(com.flowers.app.R.string.nav_catalog)
+
         setContent {
             val navController = rememberNavController()
             BottomNavBar(navController = navController)
         }
 
-        onNodeWithText("Сьогодні").assertIsDisplayed()
-        onNodeWithText("Мої рослини").assertIsDisplayed()
-        onNodeWithText("Опції").assertIsDisplayed()
-        // Перевіряємо, що Довідник не присутній у BottomNavBar
-        onAllNodesWithText("Довідник").assertCountEquals(0)
+        onNodeWithText(todayLabel).assertIsDisplayed()
+        onNodeWithText(plantsLabel).assertIsDisplayed()
+        onNodeWithText(liaLabel).assertIsDisplayed()
+        // Перевіряємо, що Налаштування та Довідник не присутні у BottomNavBar
+        onAllNodesWithText(settingsLabel).assertCountEquals(0)
+        onAllNodesWithText(catalogLabel).assertCountEquals(0)
     }
 
     @Test
@@ -98,7 +125,7 @@ class SoilCheckAndNavigationComposeTest {
             carePodDao = db.carePodDao(),
             context = context
         )
-        val viewModel = TodayViewModel(repository)
+        val viewModel = trackViewModel { TodayViewModel(repository) }
 
         setContent {
             TodayScreen(
@@ -114,11 +141,15 @@ class SoilCheckAndNavigationComposeTest {
             viewModel.uiState.value.duePlants.isNotEmpty()
         }
 
-        onNodeWithText("Потребують перевірки ґрунту (1)").assertIsDisplayed()
+        onNodeWithTag("today_plant_hero").assertIsDisplayed()
         onNodeWithText("Монстера тестова").assertIsDisplayed()
-        onNodeWithText("Перевірте верхні 2–3 см ґрунту", substring = true).assertIsDisplayed()
-        onNodeWithTag("water_button_$insertedId").assertExists()
-        onNodeWithTag("snooze_button_$insertedId").assertExists()
+        onNodeWithTag("today_primary_action_card").assertIsDisplayed()
+        onNodeWithTag("today_primary_action_button").assertIsDisplayed()
+        onNodeWithText(context.getString(com.flowers.app.R.string.calm_more_details)).performClick()
+        val expectedAdvice = com.flowers.app.ui.settings.AppLanguageManager
+            .wrapContextWithSavedLocale(context)
+            .getString(com.flowers.app.R.string.soil_advice_aroid)
+        onNodeWithText(expectedAdvice, substring = true).assertIsDisplayed()
     }
 
     @Test
@@ -141,7 +172,7 @@ class SoilCheckAndNavigationComposeTest {
             carePodDao = db.carePodDao(),
             context = context
         )
-        val viewModel = TodayViewModel(repository)
+        val viewModel = trackViewModel { TodayViewModel(repository) }
 
         setContent {
             TodayScreen(
@@ -157,14 +188,15 @@ class SoilCheckAndNavigationComposeTest {
             viewModel.uiState.value.duePlants.isNotEmpty()
         }
 
-        // 1. Натискаємо кнопку «Ґрунт перевірено — Полито»
-        onNodeWithTag("water_button_$plantId").performClick()
+        // 1. Натискаємо головну кнопку «Перевірив», далі «Ґрунт сухий — Полити»
+        onNodeWithTag("today_primary_action_button").performClick()
+        onNodeWithTag("soil_dry_water_button").performClick()
 
         // 2. З'являється діалог явного підтвердження
         waitUntil(timeoutMillis = 5_000) {
             viewModel.uiState.value.plantToConfirmWatering != null
         }
-        onNodeWithText("Підтвердження поливу").assertIsDisplayed()
+        onNodeWithText(context.getString(com.flowers.app.R.string.today_water_dialog_title)).assertIsDisplayed()
         onNodeWithTag("confirm_water_button").assertIsDisplayed()
 
         // 3. Підтверджуємо реальний полив
@@ -206,7 +238,7 @@ class SoilCheckAndNavigationComposeTest {
             carePodDao = db.carePodDao(),
             context = context
         )
-        val viewModel = TodayViewModel(repository)
+        val viewModel = trackViewModel { TodayViewModel(repository) }
 
         setContent {
             TodayScreen(
@@ -222,8 +254,9 @@ class SoilCheckAndNavigationComposeTest {
             viewModel.uiState.value.duePlants.isNotEmpty()
         }
 
-        // Натискаємо «Ще вологий (на 2 дні)»
-        onNodeWithTag("snooze_button_$plantId").performClick()
+        // Натискаємо головну кнопку «Перевірив», далі «Ще вологий (на 2 дні)»
+        onNodeWithTag("today_primary_action_button").performClick()
+        onNodeWithTag("soil_moist_snooze_button").performClick()
 
         // Очікуємо асинхронного запису події в Room
         waitUntil(timeoutMillis = 5_000) {

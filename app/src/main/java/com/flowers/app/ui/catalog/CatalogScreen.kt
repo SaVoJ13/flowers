@@ -44,6 +44,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.flowers.app.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -63,7 +65,7 @@ fun CatalogScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Довідник рослин",
+                        text = stringResource(R.string.catalog_title),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -72,7 +74,7 @@ fun CatalogScreen(
                     IconButton(onClick = { showAiDialog = true }) {
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = "ШІ-генератор картки рослини",
+                            contentDescription = stringResource(R.string.catalog_ai_generator_cd),
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }
@@ -93,12 +95,12 @@ fun CatalogScreen(
                 OutlinedTextField(
                     value = uiState.searchQuery,
                     onValueChange = { viewModel.onSearchQueryChanged(it) },
-                    placeholder = { Text("Пошук за назвою (напр. Монстера, Фікус)") },
+                    placeholder = { Text(stringResource(R.string.catalog_search_placeholder)) },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     trailingIcon = {
                         if (uiState.searchQuery.isNotEmpty()) {
                             IconButton(onClick = { viewModel.clearSearchQuery() }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Очистити")
+                                Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.catalog_clear_cd))
                             }
                         }
                     },
@@ -121,7 +123,7 @@ fun CatalogScreen(
                                 Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
-                                    text = "🤖 Gemini ШІ створює картку догляду...",
+                                    text = stringResource(R.string.catalog_generating_card),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -137,7 +139,7 @@ fun CatalogScreen(
             if (uiState.generalPods.isNotEmpty() && uiState.searchQuery.isBlank()) {
                 item {
                     Text(
-                        text = "🌱 Основи догляду для новачків",
+                        text = stringResource(R.string.catalog_basics_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -161,16 +163,16 @@ fun CatalogScreen(
                 ) {
                     Text(
                         text = if (uiState.searchQuery.isBlank()) {
-                            "Популярні кімнатні види (${uiState.plants.size})"
+                            stringResource(R.string.catalog_popular_count, uiState.plants.size)
                         } else {
-                            "Знайдено видів (${uiState.plants.size})"
+                            stringResource(R.string.catalog_found_count, uiState.plants.size)
                         },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     TextButton(onClick = { showAiDialog = true }) {
                         Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.padding(end = 4.dp))
-                        Text("ШІ-пошук")
+                        Text(stringResource(R.string.catalog_ai_search))
                     }
                 }
             }
@@ -193,13 +195,13 @@ fun CatalogScreen(
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text(
-                                text = "🔍 У базовому каталозі не знайдено",
+                                text = stringResource(R.string.catalog_empty_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "Рослини «${uiState.searchQuery}» ще немає в базі.\nБажаєте згенерувати повну картку догляду з правилами поливу за допомогою ШІ?",
+                                text = stringResource(R.string.catalog_empty_body, uiState.searchQuery),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
@@ -211,7 +213,7 @@ fun CatalogScreen(
                             ) {
                                 Icon(Icons.Default.AutoAwesome, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("✨ Згенерувати картку через ШІ")
+                                Text(stringResource(R.string.catalog_generate_ai_cta))
                             }
                         }
                     }
@@ -233,18 +235,18 @@ fun CatalogScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("ШІ-генератор рослин")
+                    Text(stringResource(R.string.catalog_dialog_title))
                 }
             },
             text = {
                 Column {
                     Text(
-                        text = "Введіть назву будь-якої кімнатної рослини (напр. «Філодендрон Біркін», «Стреліція», «Калатея Медальйон», «Бонсай»). Google Gemini сформує картку з інтервалом перевірки ґрунту, світлом і порадою догляду.",
+                        text = stringResource(R.string.catalog_dialog_body),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = AiTexts.PRIVACY_HINT,
+                        text = stringResource(R.string.ai_privacy_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -252,8 +254,8 @@ fun CatalogScreen(
                     OutlinedTextField(
                         value = queryInput,
                         onValueChange = { queryInput = it },
-                        label = { Text("Назва рослини") },
-                        placeholder = { Text("Напр. Філодендрон Біркін") },
+                        label = { Text(stringResource(R.string.catalog_dialog_input_label)) },
+                        placeholder = { Text(stringResource(R.string.catalog_dialog_input_hint)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -269,12 +271,12 @@ fun CatalogScreen(
                     },
                     enabled = queryInput.isNotBlank() && !uiState.isGenerating
                 ) {
-                    Text("Згенерувати")
+                    Text(stringResource(R.string.catalog_dialog_generate))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAiDialog = false }) {
-                    Text("Скасувати")
+                    Text(stringResource(R.string.today_water_dialog_cancel))
                 }
             }
         )
@@ -284,11 +286,11 @@ fun CatalogScreen(
     if (uiState.generationError != null) {
         AlertDialog(
             onDismissRequest = { viewModel.clearGenerationError() },
-            title = { Text("Повідомлення ШІ") },
+            title = { Text(stringResource(R.string.catalog_ai_message_title)) },
             text = { Text(uiState.generationError!!) },
             confirmButton = {
                 Button(onClick = { viewModel.clearGenerationError() }) {
-                    Text("Зрозуміло")
+                    Text(stringResource(R.string.catalog_ai_message_ok))
                 }
             }
         )
@@ -338,17 +340,17 @@ fun CatalogPlantCard(plant: CatalogPlantEntity) {
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "☀️ Світло: ${plant.light}",
+                text = stringResource(R.string.catalog_card_light, plant.light),
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "💧 Базова перевірка: кожні ${plant.defaultCheckIntervalDays} днів",
+                text = stringResource(R.string.catalog_card_check, plant.defaultCheckIntervalDays),
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "🪴 Ґрунт: ${plant.soilType}",
+                text = stringResource(R.string.catalog_card_soil, plant.soilType),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

@@ -172,3 +172,26 @@
   2. *Безпека ФС:* атомарний запис через `.tmp` файл та перейменування; обробка крашу процесу між записом на диск та вставкою в Room через Orphan Cleanup; повторна спроба очищення при невдалому `delete()`; валідація canonical path відносно базової папки; ізоляція підпапок рослин.
   3. *Конкурентність `withChatSending`:* м'ютекс НЕ утримується протягом мережевого запиту Gemini (лише короткочасний лок на лічильники та транзакції); зафіксовано поведінку при `clearChatHistory`, `deletePlant`, скасуванні корутини та Retry; додано перелік обов'язкових регресійних і crash-recovery тестів замість декларацій про «нульові ризики».
   4. *Квоти Gemini:* оцінку 1032 токени не вважати гарантованою; передбачено емпіричне вимірювання токенів через `countTokens` у тестах без платного тарифу та без змін у Firebase/Billing.
+
+---
+
+## Активне доповнення 2026-12-04 (append-only)
+
+### [INBOX-016] Дослідження `RISK-02` — Gemini API / Firebase AI Logic Privacy та умови `Unpaid Services`
+- **Статус `RISK-02`:** **OPEN (P0 / Блокер публічного релізу)**.
+- **Факт коду:** [GeminiPlantService.kt](file:///c:/Users/cocro/Downloads/flowers/app/src/main/java/com/flowers/app/data/remote/GeminiPlantService.kt#L205) використовує `Firebase.ai(backend = GenerativeBackend.googleAI())` на тарифі **Spark** (`Unpaid Services`).
+- **Факти офіційних умов `Gemini API Additional Terms of Service`:**
+  1. На `Unpaid Services` (Free Tier) Google використовує надіслані промпти й **зображення (`files such as images`)** для покращення продуктів; люди-рецензенти можуть читати/анотувати дані; діє заборона надсилати чутливу чи конфіденційну інформацію.
+  2. За розділом `Use Restrictions`: **«You may use only Paid Services when making API Clients available to users in the European Economic Area, Switzerland, or the United Kingdom»** — публічне розповсюдження застосунку на `Unpaid Services` у країнах ЄЕЗ (у т.ч. Польщі, Німеччині, Іспанії), Швейцарії та Великій Британії суперечить умовам Gemini API.
+  3. `Paid Services` настають лише за наявності активного **Cloud Billing** акаунта (`Blaze`), де дані не використовуються для покращення продуктів (діє `Data Processing Addendum`).
+  4. Вікове обмеження: **18+**.
+- **Стратегічні варіанти для подальшого рішення Власника (після усунення інших блокерів):**
+  - **Варіант А:** перехід на `Paid Services` / `Blaze` із серверним шлюзом та жорсткими бюджетними лімітами для публічного релізу.
+  - **Варіант Б:** 100% офлайн-версія без хмарних викликів Gemini (або дослідження локального `Gemini Nano`).
+- **Примітка:** поточне завдання є фіксацією результатів дослідження; перехід на `Blaze` або передача фото на Free Tier зараз не запитуються й не активуються (`0 PLN`).
+
+
+### Оновлення до [INBOX-016] (`RISK-02`) — ЗАКРИТО рішенням Власника (`ADR-027`, 2026-12-08)
+- **Статус `RISK-02` (частина «Unpaid Services для ЄЕЗ/Швейцарії/Великої Британії»):** **ЗАКРИТО (2026-12-08, див. `ADR-027`).**
+- **Факт:** проєкт `flowers-e7b27` прив'язано до платіжного акаунта «My Billing Account» (`01700D-10E288-09C482`, `PLN`, `PREPAY 45 PLN`, Auto-reload вимкнено, Gemini API Paid Tier 1, spend cap `20 PLN/міс`), Firebase-проєкт на тарифі `Blaze`. `Default Gemini Project` на `Free tier` не використовується.
+- **Подальший контроль:** кодова обробка `HTTP 402` / `spend cap` і `maxOutputTokens`, оновлення `PRIVACY_POLICY` / `DATA_SAFETY`, а також консольні запобіжники Власника (spend cap у Firebase, Cloud Billing alert, per-user rate limit, App Check enforcement, Firestore TTL для `reports.expireAt`).

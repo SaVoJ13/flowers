@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.flowers.app.R
 import com.flowers.app.data.image.ImageProfile
 import com.flowers.app.data.image.ImageProcessor
 import com.flowers.app.data.local.entity.CareEventEntity
@@ -24,14 +25,15 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
 
 data class PlantsListUiState(
     val plants: List<PlantEntity> = emptyList(),
-    val rooms: List<String> = listOf("Всі"),
-    val selectedRoom: String = "Всі"
+    val rooms: List<String> = listOf(PlantsViewModel.ROOM_ALL),
+    val selectedRoom: String = PlantsViewModel.ROOM_ALL
 )
 
 data class PlantDetailUiState(
@@ -40,6 +42,18 @@ data class PlantDetailUiState(
     val pods: List<CarePodEntity> = emptyList(),
     val events: List<CareEventEntity> = emptyList(),
     val isLoading: Boolean = true
+)
+
+data class AddPlantDraft(
+    val customName: String = "",
+    val speciesName: String = "",
+    val botanicalName: String = "",
+    val roomLocation: String = "Вітальня",
+    val lightLevel: String = "INDIRECT",
+    val checkIntervalDays: Int = 7,
+    val wateringAdvice: String = "",
+    val soilType: String = "",
+    val toxicityInfo: String = "UNKNOWN"
 )
 
 /**
@@ -70,22 +84,29 @@ class PlantsViewModel(
     private val imageProcessorProvider: ((Context) -> ImageProcessor)? = null
 ) : ViewModel() {
 
-    private val _selectedRoom = MutableStateFlow("Всі")
+    private val _selectedRoom = MutableStateFlow(ROOM_ALL)
     private val _addPlantUiState = MutableStateFlow<AddPlantUiState>(AddPlantUiState.Idle)
     val addPlantUiState: StateFlow<AddPlantUiState> = _addPlantUiState.asStateFlow()
 
     private val _isSaving = MutableStateFlow(false)
     val isSaving: StateFlow<Boolean> = _isSaving.asStateFlow()
+    private val _processingActionPlantIds = MutableStateFlow<Set<Long>>(emptySet())
 
     private var activeAnalysisJob: Job? = null
     private var pendingPhotoFile: File? = null
+    var pendingDraft: AddPlantDraft? = null
+        private set
+
+    fun updatePendingDraft(draft: AddPlantDraft) {
+        pendingDraft = draft
+    }
 
     val listUiState: StateFlow<PlantsListUiState> = combine(
         repository.getAllActivePlants(),
         _selectedRoom
     ) { allPlants, selectedRoom ->
-        val rooms = listOf("Всі") + allPlants.map { it.roomLocation }.distinct().sorted()
-        val filtered = if (selectedRoom == "Всі") allPlants else allPlants.filter { it.roomLocation == selectedRoom }
+        val rooms = listOf(ROOM_ALL) + allPlants.map { it.roomLocation }.distinct().sorted()
+        val filtered = if (selectedRoom == ROOM_ALL) allPlants else allPlants.filter { it.roomLocation == selectedRoom }
         PlantsListUiState(
             plants = filtered,
             rooms = rooms,
@@ -137,10 +158,39 @@ class PlantsViewModel(
     }
 
     fun onPhotoSelected(uri: Uri, context: Context) {
+        processSelectedPhoto(uri = uri, context = context, autoAnalyzeWithAi = true)
+    }
+
+    /**
+     * D6.4 (S04 -> S05): Processes camera/gallery photo locally without calling Gemini AI.
+     * AI identification remains an explicit opt-in action from S05.
+     */
+    fun onPhotoSelectedWithoutAi(uri: Uri, context: Context) {
+        processSelectedPhoto(uri = uri, context = context, autoAnalyzeWithAi = false)
+    }
+
+    fun identifyPendingPhotoWithAi() {
+        val photoFile = (addPlantUiState.value as? AddPlantUiState.Confirmation)?.photoFile
+            ?: pendingPhotoFile
+            ?: return
+        if (!photoFile.exists() || !photoFile.isFile || photoFile.length() == 0L) return
+
+        activeAnalysisJob?.cancel()
+        activeAnalysisJob = viewModelScope.launch {
+            analyzePhotoWithAi(photoFile)
+        }
+    }
+
+    private fun processSelectedPhoto(
+        uri: Uri,
+        context: Context,
+        autoAnalyzeWithAi: Boolean
+    ) {
         // Скасовуємо будь-яку попередню незавершену операцію ШІ
         activeAnalysisJob?.cancel()
         pendingPhotoFile?.let { if (it.exists() && it.isFile) it.delete() }
         pendingPhotoFile = null
+        pendingDraft = null
 
         activeAnalysisJob = viewModelScope.launch {
             _addPlantUiState.value = AddPlantUiState.ProcessingPhoto
@@ -152,7 +202,7 @@ class PlantsViewModel(
                 if (!isActive) return@launch
                 _addPlantUiState.value = AddPlantUiState.ErrorFallback(
                     photoFile = null,
-                    message = error?.message ?: "Не вдалося обробити фотографію.",
+                    message = error?.message ?: context.getString(R.string.plants_error_process_photo),
                     isOffline = false
                 )
                 return@launch
@@ -167,35 +217,44 @@ class PlantsViewModel(
                 return@launch
             }
 
-            _addPlantUiState.value = AddPlantUiState.AnalyzingWithAi(photoFile = photoFile)
-            val identifyResult = repository.identifyPlantFromPhoto(photoFile)
-
-            if (!isActive) {
-                if (photoFile.exists()) photoFile.delete()
-                pendingPhotoFile = null
-                return@launch
+            if (autoAnalyzeWithAi) {
+                analyzePhotoWithAi(photoFile)
+            } else {
+                onManualEntryRequested(photoFile)
             }
+        }
+    }
 
-            when (identifyResult) {
-                is IdentifyPlantResult.Success -> {
-                    _addPlantUiState.value = AddPlantUiState.Confirmation(
-                        photoFile = photoFile,
-                        identification = identifyResult.response
-                    )
-                }
-                is IdentifyPlantResult.NotAPlant -> {
-                    _addPlantUiState.value = AddPlantUiState.NotAPlantError(
-                        photoFile = photoFile,
-                        message = identifyResult.message
-                    )
-                }
-                is IdentifyPlantResult.Error -> {
-                    _addPlantUiState.value = AddPlantUiState.ErrorFallback(
-                        photoFile = photoFile,
-                        message = identifyResult.message,
-                        isOffline = identifyResult.isOffline
-                    )
-                }
+    private suspend fun analyzePhotoWithAi(photoFile: File) {
+        _addPlantUiState.value = AddPlantUiState.AnalyzingWithAi(photoFile = photoFile)
+        val identifyResult = repository.identifyPlantFromPhoto(photoFile)
+
+        if (!kotlinx.coroutines.currentCoroutineContext().let { coroutineContext ->
+                coroutineContext[kotlinx.coroutines.Job]?.isActive != false
+            }) {
+            return
+        }
+
+        when (identifyResult) {
+            is IdentifyPlantResult.Success -> {
+                pendingDraft = null
+                _addPlantUiState.value = AddPlantUiState.Confirmation(
+                    photoFile = photoFile,
+                    identification = identifyResult.response
+                )
+            }
+            is IdentifyPlantResult.NotAPlant -> {
+                _addPlantUiState.value = AddPlantUiState.NotAPlantError(
+                    photoFile = photoFile,
+                    message = identifyResult.message
+                )
+            }
+            is IdentifyPlantResult.Error -> {
+                _addPlantUiState.value = AddPlantUiState.ErrorFallback(
+                    photoFile = photoFile,
+                    message = identifyResult.message,
+                    isOffline = identifyResult.isOffline
+                )
             }
         }
     }
@@ -206,20 +265,21 @@ class PlantsViewModel(
         if (photoFile != null) {
             pendingPhotoFile = photoFile
         }
+        val draft = pendingDraft
 
         _addPlantUiState.value = AddPlantUiState.Confirmation(
             photoFile = photoFile,
             identification = PlantIdentificationResponse(
                 isPlant = true,
-                nameUk = "",
-                nameLatin = "",
+                nameUk = draft?.speciesName.orEmpty(),
+                nameLatin = draft?.botanicalName.orEmpty(),
                 confidence = "LOW",
                 description = null,
-                lightLevel = "INDIRECT",
-                defaultCheckIntervalDays = 7,
-                wateringAdvice = null,
-                soilType = null,
-                toxicityInfo = "UNKNOWN",
+                lightLevel = draft?.lightLevel ?: "INDIRECT",
+                defaultCheckIntervalDays = draft?.checkIntervalDays ?: 7,
+                wateringAdvice = draft?.wateringAdvice,
+                soilType = draft?.soilType,
+                toxicityInfo = draft?.toxicityInfo ?: "UNKNOWN",
                 alternativeSpecies = emptyList()
             ),
             isOfflineFallback = true
@@ -244,6 +304,7 @@ class PlantsViewModel(
                 }
             }
             pendingPhotoFile = null
+            pendingDraft = null
         }
         _addPlantUiState.value = AddPlantUiState.Idle
     }
@@ -328,8 +389,9 @@ class PlantsViewModel(
                         repository.updatePlant(updated)
                     }
                 }
-                // Фото закріплено за новою карткою: очищаємо посилання на тимчасовий файл
+                // Фото закріплено за новою карткою: очищаємо посилання на тимчасовий файл і чернетку
                 pendingPhotoFile = null
+                pendingDraft = null
                 _addPlantUiState.value = AddPlantUiState.Idle
                 onSaved()
             } finally {
@@ -346,9 +408,54 @@ class PlantsViewModel(
     }
 
     fun performWatering(plant: PlantEntity) {
+        if (plant.id in _processingActionPlantIds.value) return
+        _processingActionPlantIds.update { it + plant.id }
         viewModelScope.launch {
-            repository.performWatering(plant)
+            try {
+                repository.performWatering(plant)
+            } finally {
+                _processingActionPlantIds.update { it - plant.id }
+            }
         }
+    }
+
+    fun snoozeSoilCheck(plant: PlantEntity, days: Int = 2) {
+        if (plant.id in _processingActionPlantIds.value) return
+        _processingActionPlantIds.update { it + plant.id }
+        viewModelScope.launch {
+            try {
+                repository.snoozePlant(plant, days)
+            } finally {
+                _processingActionPlantIds.update { it - plant.id }
+            }
+        }
+    }
+
+    /**
+     * D6.5 (S16): Replaces a missing or broken plant photo locally without clearing plant fields or history,
+     * and without triggering Gemini AI.
+     */
+    fun updatePlantPhotoLocally(plantId: Long, uri: Uri, context: Context) {
+        if (plantId in _processingActionPlantIds.value) return
+        _processingActionPlantIds.update { it + plantId }
+        viewModelScope.launch {
+            try {
+                val existing = repository.getPlantById(plantId) ?: return@launch
+                val processor = imageProcessorProvider?.invoke(context) ?: ImageProcessor(context)
+                val imageResult = processor.processImage(uri, ImageProfile.SpeciesIdentification).getOrNull()
+                    ?: return@launch
+                val savedFile = imageResult.file
+                if (savedFile.exists() && savedFile.isFile && savedFile.length() > 0L) {
+                    repository.updatePlant(existing.copy(photoUri = savedFile.absolutePath))
+                }
+            } finally {
+                _processingActionPlantIds.update { it - plantId }
+            }
+        }
+    }
+
+    companion object {
+        const val ROOM_ALL = "__ALL__"
     }
 
     class Factory(

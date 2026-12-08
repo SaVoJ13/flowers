@@ -35,3 +35,11 @@
 - **[L-003] Заборона самоверифікації:**
   - *Контекст:* Конституція v2.0 (Червона лінія №9) прямо забороняє автору ставити `QA Verified` на власні зміни.
   - *Правило:* Будь-який результат роботи автора повинен пройти незалежний огляд і перевірку іншим субагентом або Власником із наданням реальних логів чи доказів.
+
+- **[L-008] Compose `.clickable(...)` на контейнері ламає семантику нащадків (`mergeDescendants = true`):**
+  - *Контекст:* У `PlantChatScreen.kt` зовнішній `Box` мав `.clickable(...)` для приховування клавіатури по тапу, через що Compose об'єднував семантику всіх неклікабельних нащадків (включно з `testTag` та текстом) у батьківський вузол — 8 тестів `PlantChatComposeTest` падали, а TalkBack бачив увесь екран як одну кнопку.
+  - *Правило:* Для тапу по фону (наприклад, закриття клавіатури) використовувати `.pointerInput(Unit) { detectTapGestures(...) }`, не додаючи семантичного `.clickable(...)` на контейнер.
+
+- **[L-009] Очищення `ViewModelStore` до `db.close()` в Android instrumented тестах:**
+  - *Контекст:* Пряме створення `ViewModel` у тестах залишає активним `viewModelScope` (`Dispatchers.Main.immediate`) після завершення тесту; при закритті Room DB у `tearDown()` фонова корутина кидає `SQLiteException: no such table` у наступному тесті спільного процесу.
+  - *Правило:* Відстежувати створені у тесті `ViewModel` через `ViewModelStore` і викликати `InstrumentationRegistry.getInstrumentation().runOnMainSync { viewModelStore.clear() }` у `@After tearDown()` **до** `db.close()`.

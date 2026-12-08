@@ -1,0 +1,411 @@
+package com.flowers.app.ui.lia
+
+import androidx.lifecycle.SavedStateHandle
+import com.flowers.app.data.local.entity.CareEventEntity
+import com.flowers.app.data.local.entity.CarePodEntity
+import com.flowers.app.data.local.entity.CatalogPlantEntity
+import com.flowers.app.data.local.entity.ChatMessageEntity
+import com.flowers.app.data.local.entity.ChatMessageWithAttachments
+import com.flowers.app.data.local.entity.MessageRole
+import com.flowers.app.data.local.entity.MessageStatus
+import com.flowers.app.data.local.entity.PlantEntity
+import com.flowers.app.data.model.SymptomTreeRoot
+import com.flowers.app.data.preferences.UserPreferences
+import com.flowers.app.data.remote.AiErrorMapper
+import com.flowers.app.data.remote.DiagnosePlantHealthResult
+import com.flowers.app.data.remote.GeneratePlantResult
+import com.flowers.app.data.remote.IdentifyPlantResult
+import com.flowers.app.data.remote.PlantChatResult
+import com.flowers.app.data.repository.FlowersRepository
+import com.flowers.app.ui.components.ConfidenceLevel
+import com.flowers.app.ui.components.LiaPresenceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.io.File
+import java.lang.reflect.Proxy
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class LiaViewModelTest {
+
+    private val testDispatcher = StandardTestDispatcher()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(testDispatcher)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun samplePlants(): List<PlantEntity> = listOf(
+        PlantEntity(id = 1L, customName = "Орхідея", speciesName = "Phalaenopsis"),
+        PlantEntity(id = 2L, customName = "Монстера", speciesName = "Monstera deliciosa")
+    )
+
+    @Test
+    fun `initial load selects first plant and exposes total plant count`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants())
+        val vm = LiaViewModel(
+            repository = repo,
+            savedStateHandle = SavedStateHandle(),
+            language = "uk",
+            ioDispatcher = testDispatcher
+        )
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertFalse(state.isLoading)
+        assertEquals(2, state.totalPlantCount)
+        assertEquals(1L, state.selectedPlant?.id)
+        assertEquals(LiaPresenceState.Idle, state.liaState)
+    }
+
+    @Test
+    fun `savedStateHandle restores selectedPlantId and draftText across process death`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants())
+        val savedHandle = SavedStateHandle(
+            mapOf(
+                "selected_plant_id" to 2L,
+                "lia_draft_text" to "Чи варто обприскувати?"
+            )
+        )
+        val vm = LiaViewModel(
+            repository = repo,
+            savedStateHandle = savedHandle,
+            language = "uk",
+            ioDispatcher = testDispatcher
+        )
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(2L, state.selectedPlant?.id)
+        assertEquals("Монстера", state.selectedPlant?.customName)
+        assertEquals("Чи варто обприскувати?", state.draftText)
+    }
+
+    @Test
+    fun `sendMessage success stores model reply and computes confidence and action`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants())
+        repo.nextChatResult = PlantChatResult.Success(
+            reply = "Ґрунт ще виглядає вологим. Сьогодні не поливаємо. Перевіримо знову через 2 дні."
+        )
+        val vm = LiaViewModel(
+            repository = repo,
+            savedStateHandle = SavedStateHandle(),
+            language = "uk",
+            ioDispatcher = testDispatcher
+        )
+        advanceUntilIdle()
+
+        vm.updateDraftText("Чи треба її поливати сьогодні?")
+        vm.sendMessage()
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertFalse(state.isSending)
+        assertEquals("", state.draftText)
+        assertEquals(LiaConnectionIssue.NONE, state.connectionIssue)
+        assertEquals(2, state.messageItems.size)
+        val modelMsg = state.messageItems.last().message
+        assertEquals(MessageRole.MODEL, modelMsg.role)
+        val insight = state.insightsByMessageId[modelMsg.id]
+        assertNotNull(insight)
+        assertEquals(ConfidenceLevel.HIGH, insight?.confidence)
+        assertEquals(LiaSuggestedAction.REMIND_LATER, insight?.suggestedAction)
+        assertEquals(LiaPresenceState.Idle, state.liaState)
+    }
+
+    @Test
+    fun `monstera conversation moves from joy to concern and accepts declining a photo`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants())
+        val vm = LiaViewModel(
+            repository = repo,
+            savedStateHandle = SavedStateHandle(mapOf("selected_plant_id" to 2L)),
+            language = "uk",
+            ioDispatcher = testDispatcher
+        )
+        advanceUntilIdle()
+
+        fun replyWith(question: String, reply: String) {
+            repo.nextChatResult = PlantChatResult.Success(reply = reply)
+            vm.updateDraftText(question)
+            vm.sendMessage()
+            advanceUntilIdle()
+        }
+
+        replyWith(
+            "Ліє, у монстери аж два прорізи!",
+            """{"emotion":"DELIGHTED","headline":"","message":"Два?! Оце так новина!","confidence":"HIGH"}"""
+        )
+        assertEquals(LiaPresenceState.Delighted, vm.uiState.value.liaState)
+
+        replyWith(
+            "Стривай, здається, я його порвала.",
+            """{"emotion":"CONCERNED","headline":"","message":"Ох, покажеш край листочка?","confidence":"LOW","observation":{"type":"NEW_GROWTH"}}"""
+        )
+        assertEquals(LiaPresenceState.Concerned, vm.uiState.value.liaState)
+
+        replyWith(
+            "Зараз без фото, будь ласка.",
+            """{"emotion":"CALM","headline":"","message":"Звісно. Можна описати словами, коли буде зручно.","confidence":"MEDIUM"}"""
+        )
+        val state = vm.uiState.value
+        assertEquals(6, state.messageItems.size)
+        val lastMessage = state.messageItems.last().message
+        assertEquals("Звісно. Можна описати словами, коли буде зручно.", lastMessage.content)
+        assertEquals(LiaPresenceState.Idle, state.liaState)
+        assertNull(state.insightsByMessageId.getValue(lastMessage.id).suggestedAction)
+
+        vm.selectPlant(1L)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.messageItems.isEmpty())
+        assertEquals(LiaPresenceState.Idle, vm.uiState.value.liaState)
+    }
+
+    @Test
+    fun `offline error transitions user message to ERROR and allows retry`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants())
+        repo.nextChatResult = PlantChatResult.Offline()
+        val vm = LiaViewModel(
+            repository = repo,
+            savedStateHandle = SavedStateHandle(),
+            language = "uk",
+            ioDispatcher = testDispatcher
+        )
+        advanceUntilIdle()
+
+        vm.updateDraftText("Жовтіє листя")
+        vm.sendMessage()
+        advanceUntilIdle()
+
+        val afterError = vm.uiState.value
+        assertFalse(afterError.isSending)
+        assertEquals(LiaConnectionIssue.OFFLINE, afterError.connectionIssue)
+        assertEquals(LiaPresenceState.Offline, afterError.liaState)
+        assertEquals(1, afterError.messageItems.size)
+        val failedMsg = afterError.messageItems.first().message
+        assertEquals(MessageStatus.ERROR, failedMsg.status)
+
+        // Retry when online
+        repo.nextChatResult = PlantChatResult.Success(reply = "Ймовірно, забагато вологи. Перевірте дренаж.")
+        vm.retryMessage(failedMsg.id)
+        advanceUntilIdle()
+
+        val afterRetry = vm.uiState.value
+        assertFalse(afterRetry.isSending)
+        assertEquals(LiaConnectionIssue.NONE, afterRetry.connectionIssue)
+        assertEquals(2, afterRetry.messageItems.size)
+        assertEquals(MessageStatus.SENT, afterRetry.messageItems.first().message.status)
+        assertEquals(MessageRole.MODEL, afterRetry.messageItems.last().message.role)
+    }
+
+    @Test
+    fun `rate limit and app check errors map to specific connection issues`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants())
+        val vm = LiaViewModel(
+            repository = repo,
+            savedStateHandle = SavedStateHandle(),
+            language = "uk",
+            ioDispatcher = testDispatcher
+        )
+        advanceUntilIdle()
+
+        repo.nextChatResult = PlantChatResult.RateLimited()
+        vm.sendQuickPrompt("План догляду")
+        advanceUntilIdle()
+        assertEquals(LiaConnectionIssue.RATE_LIMIT, vm.uiState.value.connectionIssue)
+        assertEquals(LiaPresenceState.Concerned, vm.uiState.value.liaState)
+
+        repo.nextChatResult = PlantChatResult.ServiceError(AiErrorMapper.MSG_APP_CHECK)
+        vm.sendQuickPrompt("Перевірити світло")
+        advanceUntilIdle()
+        assertEquals(LiaConnectionIssue.APP_CHECK_OR_API, vm.uiState.value.connectionIssue)
+    }
+
+    @Test
+    fun `executeSuggestedAction logs care event or snoozes or opens diagnosis`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants())
+        val vm = LiaViewModel(
+            repository = repo,
+            savedStateHandle = SavedStateHandle(),
+            language = "uk",
+            ioDispatcher = testDispatcher
+        )
+        advanceUntilIdle()
+
+        var diagnosisOpenedForId: Long? = null
+        var callbackCount = 0
+
+        vm.executeSuggestedAction(
+            messageId = 10L,
+            action = LiaSuggestedAction.ADD_CHECK,
+            onOpenPhotoDiagnosis = { diagnosisOpenedForId = it },
+            onActionLogged = { callbackCount++ }
+        )
+        advanceUntilIdle()
+        assertEquals(1, repo.loggedEvents.size)
+        assertEquals(1, callbackCount)
+
+        vm.executeSuggestedAction(
+            messageId = 11L,
+            action = LiaSuggestedAction.REMIND_LATER,
+            onOpenPhotoDiagnosis = { diagnosisOpenedForId = it },
+            onActionLogged = { callbackCount++ }
+        )
+        advanceUntilIdle()
+        assertEquals(2, repo.snoozedDays.single())
+        assertEquals(2, callbackCount)
+
+        vm.executeSuggestedAction(
+            messageId = 12L,
+            action = LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS,
+            onOpenPhotoDiagnosis = { diagnosisOpenedForId = it },
+            onActionLogged = { callbackCount++ }
+        )
+        assertEquals(1L, diagnosisOpenedForId)
+    }
+
+    @Test
+    fun `analyzer detects caution and low confidence markers`() {
+        val insight = LiaReplyAnalyzer.analyze(
+            "На жаль, за цим описом складно сказати точно. Рослина може бути токсична для котів — зверніться до фахівця."
+        )
+        assertEquals(ConfidenceLevel.LOW, insight.confidence)
+        assertTrue(insight.isCaution)
+    }
+
+    private class FakeLiaRepository(
+        initialPlants: List<PlantEntity>
+    ) : FlowersRepository {
+        private val plantsFlow = MutableStateFlow(initialPlants)
+        private val messagesFlow = MutableStateFlow<List<ChatMessageWithAttachments>>(emptyList())
+        private var nextMsgId = 1L
+
+        var nextChatResult: PlantChatResult = PlantChatResult.Success("Спокійна порада.")
+        val loggedEvents = mutableListOf<CareEventEntity>()
+        val snoozedDays = mutableListOf<Int>()
+
+        override val userPreferences: UserPreferences
+            get() = Proxy.newProxyInstance(
+                UserPreferences::class.java.classLoader,
+                arrayOf(UserPreferences::class.java)
+            ) { _, _, _ -> null } as UserPreferences
+
+        override fun getAllActivePlants(): Flow<List<PlantEntity>> = plantsFlow
+        override fun getPlantsDueForCheck(endOfDayTimestamp: Long): Flow<List<PlantEntity>> = emptyFlow()
+        override suspend fun getPlantById(plantId: Long): PlantEntity? = plantsFlow.value.firstOrNull { it.id == plantId }
+        override fun getPlantFlowById(plantId: Long): Flow<PlantEntity?> =
+            plantsFlow.map { list -> list.firstOrNull { it.id == plantId } }
+
+        override suspend fun insertPlant(plant: PlantEntity): Long = 1L
+        override suspend fun updatePlant(plant: PlantEntity) {}
+        override suspend fun deletePlant(plant: PlantEntity) {}
+        override fun getEventsForPlant(plantId: Long): Flow<List<CareEventEntity>> = emptyFlow()
+        override suspend fun getLastWateringEvent(plantId: Long): CareEventEntity? = null
+        override suspend fun logCareEvent(event: CareEventEntity): Long {
+            loggedEvents.add(event)
+            return loggedEvents.size.toLong()
+        }
+
+        override fun getAllCatalogPlants(): Flow<List<CatalogPlantEntity>> = emptyFlow()
+        override fun searchCatalog(query: String): Flow<List<CatalogPlantEntity>> = emptyFlow()
+        override suspend fun getCatalogPlantById(speciesId: String): CatalogPlantEntity? = null
+        override fun getPodsForSpecies(speciesId: String): Flow<List<CarePodEntity>> = emptyFlow()
+        override fun getGeneralPods(): Flow<List<CarePodEntity>> = emptyFlow()
+        override suspend fun getSymptomTree(): SymptomTreeRoot = error("Unused")
+        override suspend fun performWatering(plant: PlantEntity, notes: String?) {}
+        override suspend fun snoozePlant(plant: PlantEntity, days: Int) {
+            snoozedDays.add(days)
+        }
+        override suspend fun skipPlant(plant: PlantEntity) {}
+        override suspend fun generatePlantWithAi(plantQuery: String): GeneratePlantResult = error("Unused")
+        override suspend fun identifyPlantFromPhoto(imageFile: File): IdentifyPlantResult = error("Unused")
+        override suspend fun diagnosePlantHealth(imageFile: File, plant: PlantEntity): DiagnosePlantHealthResult = error("Unused")
+
+        override suspend fun sendPlantChatMessage(
+            plantId: Long,
+            userQuestion: String,
+            language: String,
+            currentMessageId: Long?
+        ): PlantChatResult = nextChatResult
+
+        override fun getChatMessages(plantId: Long): Flow<List<ChatMessageEntity>> =
+            messagesFlow.map { list -> list.filter { it.message.plantId == plantId }.map { it.message } }
+
+        override fun getChatMessagesWithAttachments(plantId: Long): Flow<List<ChatMessageWithAttachments>> =
+            messagesFlow.map { list -> list.filter { it.message.plantId == plantId } }
+
+        override suspend fun getChatMessageById(messageId: Long): ChatMessageEntity? =
+            messagesFlow.value.firstOrNull { it.message.id == messageId }?.message
+
+        override suspend fun insertChatMessage(message: ChatMessageEntity): Long {
+            val id = nextMsgId++
+            val saved = message.copy(id = id)
+            messagesFlow.value = messagesFlow.value + ChatMessageWithAttachments(saved, emptyList())
+            return id
+        }
+
+        override suspend fun updateChatMessageStatus(
+            messageId: Long,
+            status: MessageStatus,
+            errorMessage: String?
+        ): Boolean {
+            messagesFlow.value = messagesFlow.value.map { item ->
+                if (item.message.id == messageId) {
+                    item.copy(message = item.message.copy(status = status, errorMessage = errorMessage))
+                } else {
+                    item
+                }
+            }
+            return true
+        }
+
+        override suspend fun saveAssistantResponse(
+            userMessageId: Long,
+            modelMessage: ChatMessageEntity
+        ): Long {
+            val modelId = nextMsgId++
+            val savedModel = modelMessage.copy(id = modelId, status = MessageStatus.SENT)
+            messagesFlow.value = messagesFlow.value.map { item ->
+                if (item.message.id == userMessageId) {
+                    item.copy(message = item.message.copy(status = MessageStatus.SENT, errorMessage = null))
+                } else {
+                    item
+                }
+            } + ChatMessageWithAttachments(savedModel, emptyList())
+            return modelId
+        }
+
+        override suspend fun beginChatMessageRetry(messageId: Long, plantId: Long): Boolean {
+            return updateChatMessageStatus(messageId, MessageStatus.SENDING, null)
+        }
+
+        override suspend fun clearChatHistory(plantId: Long): Int {
+            val before = messagesFlow.value.size
+            messagesFlow.value = messagesFlow.value.filterNot { it.message.plantId == plantId }
+            return before - messagesFlow.value.size
+        }
+
+        override suspend fun recoverStaleSendingMessages(plantId: Long): Int = 0
+        override fun isPlantChatSending(plantId: Long): Boolean = false
+    }
+}

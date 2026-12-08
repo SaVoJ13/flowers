@@ -258,4 +258,17 @@ class PlantChatScreenUnitTest {
         assertFalse("Після успішного збереження в Room тимчасовий файл камери повинен видалятися", tempCameraFile.exists())
         assertTrue("Постійний JPEG у filesDir/chat_photos повинен зберігатися недоторканим", persistedFile.exists())
     }
+
+    @Test
+    fun testAndroidManifest_mainActivityHasAdjustResize() {
+        val manifestFile = File("src/main/AndroidManifest.xml").let {
+            if (it.exists()) it else File("app/src/main/AndroidManifest.xml")
+        }
+        assertTrue("AndroidManifest.xml must exist", manifestFile.exists())
+        val manifestText = manifestFile.readText()
+        assertTrue(
+            "MainActivity must declare android:windowSoftInputMode=\"adjustResize\" for edge-to-edge IME insets",
+            manifestText.contains("android:windowSoftInputMode=\"adjustResize\"")
+        )
+    }
 }

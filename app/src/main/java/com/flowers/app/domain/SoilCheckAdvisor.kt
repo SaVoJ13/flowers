@@ -1,6 +1,9 @@
 package com.flowers.app.domain
 
+import android.content.Context
+import com.flowers.app.R
 import com.flowers.app.data.local.entity.PlantEntity
+import com.flowers.app.ui.settings.AppLanguageManager
 import java.util.Calendar
 import java.util.TimeZone
 
@@ -67,6 +70,65 @@ object SoilCheckAdvisor {
         val seasonModifier = " " + getSeasonalNote(season)
 
         return "$baseAdvice$lightModifier$seasonModifier".trim()
+    }
+
+    fun getSoilCheckAdvice(
+        context: Context,
+        plant: PlantEntity,
+        currentDate: Long = System.currentTimeMillis(),
+        timeZone: TimeZone = TimeZone.getDefault()
+    ): String {
+        val localizedContext = AppLanguageManager.wrapContextWithSavedLocale(context)
+        val season = getSeason(currentDate, timeZone)
+
+        val personalAdvice = plant.wateringAdvice?.trim()
+        if (!personalAdvice.isNullOrBlank()) {
+            val seasonalNote = getSeasonalNote(localizedContext, season)
+            return if (personalAdvice.contains("зим", ignoreCase = true) ||
+                personalAdvice.contains("літ", ignoreCase = true) ||
+                personalAdvice.contains("winter", ignoreCase = true) ||
+                personalAdvice.contains("summer", ignoreCase = true) ||
+                personalAdvice.contains("sommer", ignoreCase = true) ||
+                personalAdvice.contains("verano", ignoreCase = true) ||
+                personalAdvice.contains("invierno", ignoreCase = true) ||
+                personalAdvice.contains("лет", ignoreCase = true)
+            ) {
+                personalAdvice
+            } else {
+                "$personalAdvice $seasonalNote".trim()
+            }
+        }
+
+        val combinedText = "${plant.botanicalName.orEmpty()} ${plant.speciesName.orEmpty()} ${plant.customName} ${plant.speciesId.orEmpty()}".lowercase()
+
+        val baseAdviceRes = when {
+            isSucculentOrCactus(combinedText) -> R.string.soil_advice_succulent
+            isFicus(combinedText) -> R.string.soil_advice_ficus
+            isAroid(combinedText) -> R.string.soil_advice_aroid
+            isMoistureLoving(combinedText) -> R.string.soil_advice_moisture
+            else -> R.string.soil_advice_fallback
+        }
+        val baseAdvice = localizedContext.getString(baseAdviceRes)
+
+        val lightModifier = when (plant.lightLevel.uppercase()) {
+            "DIRECT" -> " " + localizedContext.getString(R.string.soil_advice_light_direct)
+            "SHADE" -> " " + localizedContext.getString(R.string.soil_advice_light_shade)
+            else -> ""
+        }
+
+        val seasonModifier = " " + getSeasonalNote(localizedContext, season)
+
+        return "$baseAdvice$lightModifier$seasonModifier".trim()
+    }
+
+    private fun getSeasonalNote(context: Context, season: Season): String {
+        val resId = when (season) {
+            Season.WINTER -> R.string.soil_advice_season_winter
+            Season.SUMMER -> R.string.soil_advice_season_summer
+            Season.SPRING -> R.string.soil_advice_season_spring
+            Season.AUTUMN -> R.string.soil_advice_season_autumn
+        }
+        return context.getString(resId)
     }
 
     fun getSeason(currentDate: Long, timeZone: TimeZone = TimeZone.getDefault()): Season {

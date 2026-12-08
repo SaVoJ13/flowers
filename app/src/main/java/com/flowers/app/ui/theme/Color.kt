@@ -55,6 +55,37 @@ val OnErrorContainerDark = Color(0xFFFFDAD6)
 val HeroScrimForest = Color(0xFF1B4D20)
 val AccentAmber = Color(0xFFFFA000)
 
+// Calm Coach Design System tokens
+object CalmCoachColors {
+    // Light palette
+    val WarmIvoryBackground = Color(0xFFFBF7F1)
+    val WarmCardSurface = Color(0xFFFFFDF9)
+    val WarmSurfaceMuted = Color(0xFFF2ECE1)
+    val DeepForestGreen = Color(0xFF274A25)
+    val OnDeepForest = Color(0xFFFFFFFF)
+    val MutedSage = Color(0xFFE4E9D6)
+    val MutedSageText = Color(0xFF435542)
+    val RestrainedTerracotta = Color(0xFFC67B52)
+    val CautionAmber = Color(0xFFD9822B)
+    val CautionAmberContainer = Color(0xFFFFF3E0)
+    val ErrorRed = Color(0xFFB71C1C)
+    val TextPrimary = Color(0xFF1C211B)
+    val TextSecondary = Color(0xFF525A50)
+    val SoftDivider = Color(0xFFE6DFD3)
+
+    // Dark palette equivalents
+    val DarkBackground = Color(0xFF141714)
+    val DarkCardSurface = Color(0xFF1D221D)
+    val DarkSurfaceMuted = Color(0xFF262C26)
+    val DarkDeepForest = Color(0xFF81C784)
+    val DarkMutedSage = Color(0xFF2B3A2C)
+    val DarkMutedSageText = Color(0xFFC5DBC3)
+    val DarkCautionAmber = Color(0xFFFFB74D)
+    val DarkCautionAmberContainer = Color(0xFF3E2A14)
+    val DarkTextPrimary = Color(0xFFE5E8E2)
+    val DarkTextSecondary = Color(0xFFB3BCB1)
+}
+
 // Legacy aliases preserved for existing callers
 val ForestGreen = PrimaryLight
 val ForestGreenLight = PrimaryDark

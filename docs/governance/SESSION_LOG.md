@@ -1251,3 +1251,12 @@
   - `app/build.gradle.kts`: `versionCode = 3`, `versionName = "1.0.2"`.
   - Тести: `AppCheckPreflightTest`, `AiErrorMapperTest`, `ChatViewModelTest` (`469/469` JVM PASS, `lintDebug` PASS, `lintVitalRelease` PASS, `assembleDebug` PASS, `bundleRelease` PASS, `7 997 784` Б).
 - **Статус:** очікує незалежної QA, `Android CI` та дозволу Власника на злиття; `0 PLN`.
+
+
+### Сесія 2026-12-08 — Calm Coach UI + LIA Persona та злиття в `main` (`feat/lia-persona`, `1.0.4 (8)`)
+- **Гілка:** `feat/lia-persona` (на базі `feat/calm-coach-lia`, `main` `609d222`).
+- **Зміни:**
+  - Повний апгрейд **Calm Coach UI** і **LIA Persona**: `docs/LIA_PERSONA.md`, 7 контрольованих емоційних станів, `LiaEmotionResolver`, `LiaResponseValidator`, `LiaPersonaEngine`, `RecoveryPlanStore`, `LiaProactiveObserver`, `LiaNotificationPolicy`, `LiaAnalytics`, `LiaViewModel`, `LiaScreen`, 5-мовна локалізація `strings.xml`, `LiaPersonaTestSuite`, `versionCode = 8`, `versionName = "1.0.4"`.
+  - Коміт `f045b8c`: передано `events.size` у `PlantDetailScreen.kt`, оновлено селектори та `LazyColumn` скролінг у `D65PlantDetailScreenComposeTest.kt` та `D7LocaleSmokeComposeTest.kt`.
+- **Перевірки:** `./gradlew testDebugUnitTest compileDebugAndroidTestKotlin --offline` — `BUILD SUCCESSFUL` (`490/490` JVM unit-тестів), `bundleRelease` (`jar verified.`), незалежна QA (`flash` субагент) — **`QA Verified`**.
+- **Примітка:** `connectedDebugAndroidTest` на фізичному пристрої не запускався; злито в локальний `main` за прямим дорученням Власника (`0 PLN`).

@@ -9,6 +9,8 @@ import com.flowers.app.data.backup.BackupRestoreLock
 import com.flowers.app.data.backup.RecoveryJournal
 import com.flowers.app.data.image.ChatPhotoManager
 import com.flowers.app.data.local.FlowersDatabase
+import com.flowers.app.data.local.RecoveryPlanStore
+import java.io.File
 import com.flowers.app.data.preferences.UserPreferences
 import com.flowers.app.data.remote.AndroidNetworkChecker
 import com.flowers.app.data.report.AiReportRepository
@@ -48,6 +50,10 @@ class FlowersApplication : Application() {
 
     /** Скарги на відповіді ШІ (TASK-027); Firestore ініціалізується ліниво, лише при надсиланні. */
     val aiReportRepository by lazy { AiReportRepository(AndroidNetworkChecker(this), FirestoreReportSink()) }
+
+    val recoveryPlanStore by lazy {
+        RecoveryPlanStore(File(filesDir, "lia_recovery_plans.json"))
+    }
 
     val backupRestoreCoordinator by lazy {
         BackupRestoreCoordinator(

@@ -1,0 +1,79 @@
+package com.flowers.app.domain.lia
+
+import com.google.gson.annotations.SerializedName
+
+/**
+ * Typed JSON contract for LIA responses (LIA Persona §7).
+ */
+data class LiaStructuredResponse(
+    @SerializedName("emotion")
+    val emotion: String = LiaEmotion.CALM.name,
+
+    @SerializedName("headline")
+    val headline: String = "",
+
+    @SerializedName("message")
+    val message: String = "",
+
+    @SerializedName("confidence")
+    val confidence: String = "MEDIUM",
+
+    @SerializedName("observation")
+    val observation: LiaObservation? = null,
+
+    @SerializedName("primaryAction")
+    val primaryAction: LiaPrimaryAction? = null,
+
+    @SerializedName("followUpQuestion")
+    val followUpQuestion: String? = null,
+
+    @SerializedName("photoSuggestion")
+    val photoSuggestion: LiaPhotoSuggestion? = null,
+
+    @SerializedName("recoveryPlanProposal")
+    val recoveryPlanProposal: LiaRecoveryPlanProposal? = null,
+
+    @SerializedName("safetyNotice")
+    val safetyNotice: String? = null
+)
+
+data class LiaObservation(
+    @SerializedName("type")
+    val type: String = "",
+    @SerializedName("evidence")
+    val evidence: String = ""
+)
+
+data class LiaPrimaryAction(
+    @SerializedName("type")
+    val type: String = "ADD_OBSERVATION",
+    @SerializedName("label")
+    val label: String = ""
+)
+
+data class LiaPhotoSuggestion(
+    @SerializedName("requested")
+    val requested: Boolean = false,
+    @SerializedName("reason")
+    val reason: String = ""
+)
+
+data class LiaRecoveryPlanProposal(
+    @SerializedName("title")
+    val title: String = "",
+    @SerializedName("reason")
+    val reason: String = "",
+    @SerializedName("durationDays")
+    val durationDays: Int = 7,
+    @SerializedName("steps")
+    val steps: List<LiaRecoveryStepProposal> = emptyList()
+)
+
+data class LiaRecoveryStepProposal(
+    @SerializedName("description")
+    val description: String = "",
+    @SerializedName("dayOffset")
+    val dayOffset: Int = 0,
+    @SerializedName("condition")
+    val condition: String? = null
+)

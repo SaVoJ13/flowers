@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
@@ -85,7 +86,8 @@ import java.util.Locale
 fun SettingsScreen(
     userPreferences: UserPreferences,
     backupViewModel: BackupViewModel? = null,
-    onApplyLanguage: ((String) -> Unit)? = null
+    onApplyLanguage: ((String) -> Unit)? = null,
+    onNavigateBack: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -143,6 +145,21 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold
                     )
+                },
+                navigationIcon = {
+                    if (onNavigateBack != null) {
+                        androidx.compose.material3.IconButton(
+                            onClick = onNavigateBack,
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                .testTag("settings_back_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.chat_navigate_back)
+                            )
+                        }
+                    }
                 }
             )
         }
@@ -302,6 +319,60 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (notificationsEnabled && hasNotificationPermission) {
+                        var recoveryStepOn by remember { mutableStateOf(userPreferences.notifRecoveryStepEnabled) }
+                        var controlPhotoOn by remember { mutableStateOf(userPreferences.notifControlPhotoEnabled) }
+                        var newGrowthOn by remember { mutableStateOf(userPreferences.notifNewGrowthEnabled) }
+                        var postActionOn by remember { mutableStateOf(userPreferences.notifPostActionEnabled) }
+                        var quietHoursOn by remember { mutableStateOf(userPreferences.quietHoursEnabled) }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = stringResource(R.string.settings_lia_notif_categories),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        LiaNotifToggleRow(
+                            label = stringResource(R.string.settings_lia_notif_recovery),
+                            checked = recoveryStepOn,
+                            onCheckedChange = {
+                                recoveryStepOn = it
+                                userPreferences.notifRecoveryStepEnabled = it
+                            }
+                        )
+                        LiaNotifToggleRow(
+                            label = stringResource(R.string.settings_lia_notif_photo),
+                            checked = controlPhotoOn,
+                            onCheckedChange = {
+                                controlPhotoOn = it
+                                userPreferences.notifControlPhotoEnabled = it
+                            }
+                        )
+                        LiaNotifToggleRow(
+                            label = stringResource(R.string.settings_lia_notif_growth),
+                            checked = newGrowthOn,
+                            onCheckedChange = {
+                                newGrowthOn = it
+                                userPreferences.notifNewGrowthEnabled = it
+                            }
+                        )
+                        LiaNotifToggleRow(
+                            label = stringResource(R.string.settings_lia_notif_post_action),
+                            checked = postActionOn,
+                            onCheckedChange = {
+                                postActionOn = it
+                                userPreferences.notifPostActionEnabled = it
+                            }
+                        )
+                        LiaNotifToggleRow(
+                            label = stringResource(R.string.settings_lia_notif_quiet_hours),
+                            checked = quietHoursOn,
+                            onCheckedChange = {
+                                quietHoursOn = it
+                                userPreferences.quietHoursEnabled = it
+                            }
+                        )
+                    }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -658,5 +729,34 @@ private fun BackupSettingsSection(
                 onDismiss = { backupViewModel.dismissOperationResult() }
             )
         }
+    }
+}
+
+@Composable
+private fun LiaNotifToggleRow(
+    label: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp)
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
+        )
     }
 }

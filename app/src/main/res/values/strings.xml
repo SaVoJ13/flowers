@@ -2,7 +2,8 @@
     <string name="app_name">Flowers</string>
     <string name="app_subtitle">Догляд за кімнатними рослинами</string>
     <string name="nav_today">Сьогодні</string>
-    <string name="nav_plants">Мої рослини</string>
+    <string name="nav_plants">Рослини</string>
+    <string name="nav_lia">Лія</string>
     <string name="nav_catalog">Довідник</string>
     <string name="nav_settings">Опції</string>
 
@@ -409,4 +410,115 @@
     <string name="recovery_checking">Триває перевірка попереднього відновлення даних</string>
     <string name="recovery_critical_db">Критична помилка відновлення бази даних</string>
     <string name="recovery_incomplete_blocked">Відновлення не завершено: зміни даних тимчасово заблоковано</string>
+
+    <!-- Calm Coach & LIA -->
+    <string name="calm_profile_settings_cd">Налаштування профілю</string>
+    <string name="calm_more_details">Докладніше</string>
+    <string name="calm_less_details">Згорнути</string>
+    <string name="calm_greeting_morning">Доброго ранку</string>
+    <string name="calm_greeting_day">Доброго дня</string>
+    <string name="calm_greeting_evening">Доброго вечора</string>
+    <string name="calm_today_my_plants">Мої рослини</string>
+    <string name="calm_today_status_ok">Все добре</string>
+    <string name="calm_today_status_check">Час перевірити</string>
+    <string name="calm_today_fact_checked_recently">Нещодавно перевірено</string>
+    <string name="calm_today_fact_watered_days">Полив був %1$d дн. тому</string>
+    <string name="calm_today_fact_ready_for_care">Готова до спокійного огляду</string>
+    <string name="calm_today_action_title_check">Перевірте ґрунт: %1$s</string>
+    <string name="calm_today_action_subtitle_check">Поливати лише якщо верхній шар сухий</string>
+    <string name="calm_today_action_btn_checked">Перевірив</string>
+    <string name="calm_today_action_title_all_calm">Усі рослини почуваються спокійно</string>
+    <string name="calm_today_action_subtitle_all_calm">Наступна перевірка запланована за графіком</string>
+    <string name="calm_today_action_btn_open_plant">Відкрити рослину</string>
+    <string name="calm_today_empty_title">Додайте першу рослину</string>
+    <string name="calm_today_empty_subtitle">Сфотографуйте рослину, а Лія підкаже спокійний план догляду</string>
+
+    <!-- LIA Avatar & Screen -->
+    <string name="lia_state_idle_cd">Лія спокійна і готова допомогти</string>
+    <string name="lia_state_thinking_cd">Лія обдумує відповідь</string>
+    <string name="lia_state_success_cd">Лія підготувала рекомендацію</string>
+    <string name="lia_state_caution_cd">Лія звертає увагу на застереження</string>
+    <string name="lia_state_offline_cd">Лія зараз без підключення до мережі</string>
+    <string name="lia_title">Лія</string>
+    <plurals name="lia_knows_plants_count">
+        <item quantity="one">Знає вашу %1$d рослину</item>
+        <item quantity="few">Знає ваші %1$d рослини</item>
+        <item quantity="many">Знає ваші %1$d рослин</item>
+        <item quantity="other">Знає ваші %1$d рослин</item>
+    </plurals>
+    <string name="lia_knows_no_plants">Готова познайомитися з вашими рослинами</string>
+    <string name="lia_select_plant">Оберіть рослину</string>
+    <string name="lia_change_plant_cd">Змінити рослину</string>
+    <string name="lia_input_placeholder">Запитайте Лію…</string>
+    <string name="lia_empty_title">Спокійний діалог із Лією</string>
+    <string name="lia_empty_subtitle">Оберіть рослину та запитайте про полив, світло або зміни на листках.</string>
+    <string name="lia_no_plants_title">Спочатку додайте рослину</string>
+    <string name="lia_no_plants_subtitle">Щоб Лія могла спиратися на контекст і історію догляду, додайте хоча б одну рослину.</string>
+    <string name="lia_quick_yellow_leaves">Жовтіє листя</string>
+    <string name="lia_quick_check_light">Перевірити світло</string>
+    <string name="lia_quick_care_plan">План догляду</string>
+    <string name="lia_confidence_high">Висока впевненість</string>
+    <string name="lia_confidence_medium">Середня впевненість</string>
+    <string name="lia_confidence_low">Низька впевненість</string>
+    <string name="lia_action_add_check">Додати перевірку</string>
+    <string name="lia_action_remind_later">Нагадати пізніше</string>
+    <string name="lia_action_add_observation">Додати спостереження</string>
+    <string name="lia_action_photo_diagnosis">Перейти до фото-діагностики</string>
+    <string name="lia_action_done_snackbar">Запис збережено в історії догляду</string>
+    <string name="lia_offline_banner">Немає підключення до інтернету. Історія діалогу доступна, але нові відповіді Лії з\'являться онлайн.</string>
+    <string name="lia_rate_limit_banner">Безкоштовний ліміт запитів тимчасово вичерпано. Спробуйте пізніше.</string>
+    <string name="lia_unavailable_banner">Сервіс Лії тимчасово недоступний. Спробуйте повторити запит пізніше.</string>
+
+    <!-- Calm Coach Plant Detail -->
+    <string name="plant_detail_menu_cd">Меню рослини</string>
+    <string name="plant_detail_add_observation">Додати спостереження</string>
+    <string name="plant_detail_observation_sheet_title">Що хочете зафіксувати?</string>
+    <string name="plant_detail_obs_soil_check">Перевірити ґрунт або полити</string>
+    <string name="plant_detail_obs_photo_diag">Фото-діагностика стану</string>
+    <string name="plant_detail_obs_ask_lia">Запитати Лію</string>
+    <string name="plant_detail_stat_watering">Полив</string>
+    <string name="plant_detail_stat_light">Світло</string>
+    <string name="plant_detail_stat_humidity">Вологість</string>
+    <string name="plant_detail_stat_watering_on_time">Вчасно</string>
+    <string name="plant_detail_stat_watering_due">Час перевірити</string>
+    <string name="plant_detail_stat_light_ok">Достатньо</string>
+    <string name="plant_detail_stat_humidity_comfort">Комфортна</string>
+    <string name="plant_detail_lia_insight_title">Спокійний огляд Лії</string>
+    <string name="plant_detail_lia_insight_stable">Ріст стабільний. Змінювати догляд не потрібно.</string>
+    <string name="plant_detail_lia_insight_due">Час обережно перевірити верхній шар ґрунту перед поливом.</string>
+    <string name="plant_detail_growth_history">Історія росту</string>
+    <string name="plant_detail_growth_empty_title">Фотографій росту ще немає</string>
+    <string name="plant_detail_growth_empty_body">Додайте перше фото, щоб бачити, як змінюється рослина з часом.</string>
+
+    <!-- LIA Persona Emotions, Proactive & Recovery Plans -->
+    <string name="lia_state_curious_cd">Лія зацікавлена і пропонує уточнити спостереження</string>
+    <string name="lia_state_encouraged_cd">Лія бачить обнадійливу тенденцію</string>
+    <string name="lia_state_thoughtful_cd">Лія зважує кілька можливих причин</string>
+    <string name="lia_state_uncertain_cd">Лії бракує даних для впевненого висновку</string>
+    <string name="lia_proactive_new_growth">Схоже, з’явився новий ріст. Зробімо фото, щоб зберегти розвиток?</string>
+    <string name="lia_proactive_step_completed">Крок плану виконано. Продовжуймо спостерігати за реакцією рослини.</string>
+    <string name="lia_proactive_missed_check">Настав час спокійно перевірити стан ґрунту й листків.</string>
+    <string name="lia_proactive_stale_photo">Давно не було контрольного фото для порівняння. Оновимо?</string>
+    <string name="lia_proactive_check_due">Сьогодні запланована перевірка ґрунту.</string>
+    <string name="lia_proactive_new_photo">Нове фото додано до історії росту.</string>
+    <string name="lia_proactive_take_photo">Зробити фото</string>
+    <string name="lia_proactive_later">Пізніше</string>
+    <string name="lia_plan_propose_title">Створити план відновлення</string>
+    <string name="lia_plan_accept">Підтвердити план</string>
+    <string name="lia_plan_decline">Не зараз</string>
+    <string name="lia_plan_active_title">План відновлення (%1$d/%2$d)</string>
+    <string name="lia_plan_finish_early">Завершити план</string>
+    <string name="lia_plan_skip_step">Пропустити</string>
+    <string name="lia_helpful_cd">Корисна відповідь</string>
+    <string name="lia_not_helpful_cd">Відповідь не допомогла</string>
+    <string name="settings_lia_notif_categories">Категорії сповіщень Лії</string>
+    <string name="settings_lia_notif_recovery">Кроки плану відновлення</string>
+    <string name="settings_lia_notif_photo">Контрольне фото</string>
+    <string name="settings_lia_notif_growth">Спостереження за новим ростом</string>
+    <string name="settings_lia_notif_post_action">Перевірка після дії</string>
+    <string name="settings_lia_notif_quiet_hours">Тихі години (22:00 – 08:00)</string>
+    <string name="lia_greeting_due">Привіт! У %1$s якраз настав час спокійно перевірити ґрунт. Як вона сьогодні виглядає?</string>
+    <string name="lia_greeting_watered_recent">З %1$s усе спокійно — полив був %2$d дн. тому. Хочеш щось уточнити про світло чи листки?</string>
+    <string name="lia_greeting_calm">Я поруч і пам’ятаю картку %1$s. Розкажи, що помічаєш на листках або в ґрунті?</string>
+    <string name="lia_thinking_plant">Переглядаю історію %1$s…</string>
 </resources>

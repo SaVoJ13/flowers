@@ -2,7 +2,8 @@
     <string name="app_name">Flowers</string>
     <string name="app_subtitle">Houseplant care</string>
     <string name="nav_today">Today</string>
-    <string name="nav_plants">My Plants</string>
+    <string name="nav_plants">Plants</string>
+    <string name="nav_lia">LIA</string>
     <string name="nav_catalog">Catalog</string>
     <string name="nav_settings">Settings</string>
 
@@ -403,4 +404,113 @@
     <string name="recovery_checking">Checking previous data restore</string>
     <string name="recovery_critical_db">Critical database recovery error</string>
     <string name="recovery_incomplete_blocked">Restore incomplete: data edits are temporarily blocked</string>
+
+    <!-- Calm Coach & LIA -->
+    <string name="calm_profile_settings_cd">Profile settings</string>
+    <string name="calm_more_details">Learn more</string>
+    <string name="calm_less_details">Show less</string>
+    <string name="calm_greeting_morning">Good morning</string>
+    <string name="calm_greeting_day">Good afternoon</string>
+    <string name="calm_greeting_evening">Good evening</string>
+    <string name="calm_today_my_plants">My plants</string>
+    <string name="calm_today_status_ok">Doing well</string>
+    <string name="calm_today_status_check">Check due</string>
+    <string name="calm_today_fact_checked_recently">Checked recently</string>
+    <string name="calm_today_fact_watered_days">Watered %1$d days ago</string>
+    <string name="calm_today_fact_ready_for_care">Ready for a calm check-in</string>
+    <string name="calm_today_action_title_check">Check soil: %1$s</string>
+    <string name="calm_today_action_subtitle_check">Water only if the top layer feels dry</string>
+    <string name="calm_today_action_btn_checked">Checked</string>
+    <string name="calm_today_action_title_all_calm">All plants are calm today</string>
+    <string name="calm_today_action_subtitle_all_calm">Next check is scheduled as planned</string>
+    <string name="calm_today_action_btn_open_plant">Open plant</string>
+    <string name="calm_today_empty_title">Add your first plant</string>
+    <string name="calm_today_empty_subtitle">Take a photo and LIA will prepare a calm care plan</string>
+
+    <!-- LIA Avatar & Screen -->
+    <string name="lia_state_idle_cd">LIA is calm and ready to help</string>
+    <string name="lia_state_thinking_cd">LIA is thinking</string>
+    <string name="lia_state_success_cd">LIA prepared a recommendation</string>
+    <string name="lia_state_caution_cd">LIA highlights a caution</string>
+    <string name="lia_state_offline_cd">LIA is currently offline</string>
+    <string name="lia_title">LIA</string>
+    <plurals name="lia_knows_plants_count">
+        <item quantity="one">Knows your %1$d plant</item>
+        <item quantity="other">Knows your %1$d plants</item>
+    </plurals>
+    <string name="lia_knows_no_plants">Ready to meet your plants</string>
+    <string name="lia_select_plant">Select a plant</string>
+    <string name="lia_change_plant_cd">Change plant</string>
+    <string name="lia_input_placeholder">Ask LIA…</string>
+    <string name="lia_empty_title">A calm chat with LIA</string>
+    <string name="lia_empty_subtitle">Choose a plant and ask about watering, light, or leaf changes.</string>
+    <string name="lia_no_plants_title">Add a plant first</string>
+    <string name="lia_no_plants_subtitle">Add at least one plant so LIA can use its care history and context.</string>
+    <string name="lia_quick_yellow_leaves">Yellowing leaves</string>
+    <string name="lia_quick_check_light">Check light</string>
+    <string name="lia_quick_care_plan">Care plan</string>
+    <string name="lia_confidence_high">High confidence</string>
+    <string name="lia_confidence_medium">Medium confidence</string>
+    <string name="lia_confidence_low">Low confidence</string>
+    <string name="lia_action_add_check">Add check</string>
+    <string name="lia_action_remind_later">Remind later</string>
+    <string name="lia_action_add_observation">Add observation</string>
+    <string name="lia_action_photo_diagnosis">Open photo diagnosis</string>
+    <string name="lia_action_done_snackbar">Saved to care history</string>
+    <string name="lia_offline_banner">No internet connection. Chat history is available, and LIA will reply once you are back online.</string>
+    <string name="lia_rate_limit_banner">Free AI request limit reached for now. Please try again later.</string>
+    <string name="lia_unavailable_banner">LIA is temporarily unavailable. Please try again later.</string>
+
+    <!-- Calm Coach Plant Detail -->
+    <string name="plant_detail_menu_cd">Plant menu</string>
+    <string name="plant_detail_add_observation">Add observation</string>
+    <string name="plant_detail_observation_sheet_title">What would you like to log?</string>
+    <string name="plant_detail_obs_soil_check">Check soil or water</string>
+    <string name="plant_detail_obs_photo_diag">Photo health check</string>
+    <string name="plant_detail_obs_ask_lia">Ask LIA</string>
+    <string name="plant_detail_stat_watering">Watering</string>
+    <string name="plant_detail_stat_light">Light</string>
+    <string name="plant_detail_stat_humidity">Humidity</string>
+    <string name="plant_detail_stat_watering_on_time">On track</string>
+    <string name="plant_detail_stat_watering_due">Check due</string>
+    <string name="plant_detail_stat_light_ok">Enough</string>
+    <string name="plant_detail_stat_humidity_comfort">Comfortable</string>
+    <string name="plant_detail_lia_insight_title">LIA\'s calm check-in</string>
+    <string name="plant_detail_lia_insight_stable">Growth looks steady. No care changes needed.</string>
+    <string name="plant_detail_lia_insight_due">Gently check the top soil layer before watering.</string>
+    <string name="plant_detail_growth_history">Growth history</string>
+    <string name="plant_detail_growth_empty_title">No growth photos yet</string>
+    <string name="plant_detail_growth_empty_body">Add your first photo to follow how your plant changes over time.</string>
+
+    <!-- LIA Persona Emotions, Proactive & Recovery Plans -->
+    <string name="lia_state_curious_cd">LIA is curious and suggests a closer observation</string>
+    <string name="lia_state_encouraged_cd">LIA sees an encouraging trend</string>
+    <string name="lia_state_thoughtful_cd">LIA is weighing possible causes</string>
+    <string name="lia_state_uncertain_cd">LIA needs more data for certainty</string>
+    <string name="lia_proactive_new_growth">It looks like there is new growth. Shall we take a photo to track it?</string>
+    <string name="lia_proactive_step_completed">Recovery step completed. Let us keep observing how the plant responds.</string>
+    <string name="lia_proactive_missed_check">It is a good moment for a calm soil and leaf check-in.</string>
+    <string name="lia_proactive_stale_photo">It has been a while since the last comparison photo. Take a new one?</string>
+    <string name="lia_proactive_check_due">A soil check is scheduled for today.</string>
+    <string name="lia_proactive_new_photo">New photo added to growth history.</string>
+    <string name="lia_proactive_take_photo">Take photo</string>
+    <string name="lia_proactive_later">Later</string>
+    <string name="lia_plan_propose_title">Create recovery plan</string>
+    <string name="lia_plan_accept">Confirm plan</string>
+    <string name="lia_plan_decline">Not now</string>
+    <string name="lia_plan_active_title">Recovery plan (%1$d/%2$d)</string>
+    <string name="lia_plan_finish_early">Finish plan</string>
+    <string name="lia_plan_skip_step">Skip</string>
+    <string name="lia_helpful_cd">Helpful reply</string>
+    <string name="lia_not_helpful_cd">Not helpful</string>
+    <string name="settings_lia_notif_categories">LIA notification categories</string>
+    <string name="settings_lia_notif_recovery">Recovery plan steps</string>
+    <string name="settings_lia_notif_photo">Control photo check-in</string>
+    <string name="settings_lia_notif_growth">New growth observations</string>
+    <string name="settings_lia_notif_post_action">Post-action check-in</string>
+    <string name="settings_lia_notif_quiet_hours">Quiet hours (22:00 – 08:00)</string>
+    <string name="lia_greeting_due">Hi! It is time for a calm soil check on %1$s. How is it looking today?</string>
+    <string name="lia_greeting_watered_recent">Things look steady with %1$s — watered %2$d days ago. Want to check anything about light or leaves?</string>
+    <string name="lia_greeting_calm">I have %1$s\'s profile right here. What are you noticing on its leaves or soil today?</string>
+    <string name="lia_thinking_plant">Checking %1$s\'s history…</string>
 </resources>

@@ -207,12 +207,19 @@ class GeminiPlantService(
         const val MSG_CHAT_PHOTO_OOM =
             "Недостатньо оперативної пам'яті для обробки фотографії."
 
+        /** Ліміт вихідних токенів для структурованих JSON-запитів (картка догляду, розпізнавання, діагностика) для контролю вартості. */
+        const val DEFAULT_MAX_OUTPUT_TOKENS = 1024
+
+        /** Ліміт вихідних токенів для персонального ШІ-чату (ADR-027 / контроль вартості). */
+        const val CHAT_MAX_OUTPUT_TOKENS = 800
+
         private val defaultModel by lazy {
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
                 modelName = GEMINI_MODEL,
                 generationConfig = generationConfig {
                     responseMimeType = "application/json"
                     temperature = 0.2f
+                    maxOutputTokens = DEFAULT_MAX_OUTPUT_TOKENS
                 }
             )
         }
@@ -221,12 +228,12 @@ class GeminiPlantService(
          * Конфігурація генерації для персонального чату на `gemini-3.5-flash-lite` (TASK-056 / PR №45 / TASK-057).
          * Застарілі параметри семплювання (`temperature`, `topP`, `topK`) вилучено згідно з офіційною
          * документацією Gemini 3.5 Flash-Lite (`gemini-api-guides/whats-new-gemini-3.6.md`).
-         * Збільшено `maxOutputTokens` для безпечного виведення структурованих відповідей українською мовою.
+         * Задано `maxOutputTokens = CHAT_MAX_OUTPUT_TOKENS` для безпечного виведення відповідей і контролю вартості.
          */
         val chatGenerationConfig by lazy {
             generationConfig {
                 responseMimeType = "text/plain"
-                maxOutputTokens = 800
+                maxOutputTokens = CHAT_MAX_OUTPUT_TOKENS
             }
         }
 

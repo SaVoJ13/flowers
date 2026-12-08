@@ -7,7 +7,7 @@ permalink: /privacy/en/
 # PRIVACY POLICY — FLOWERS
 **App:** Flowers (Android, `com.savoj.flowers`) — houseplant care.
 
-**Last updated:** December 4, 2026 (aligned with Flowers 2.0 implementation)
+**Last updated:** December 8, 2026 (updated for Gemini API Paid Tier 1 / Firebase Blaze)
 
 **Contact for privacy questions and deletion requests:** appvsdeveloper@gmail.com
 
@@ -34,7 +34,7 @@ Plants, watering dates and events, notes, settings, saved care cards (including 
 ## 3. AI features (Google Gemini)
 When you voluntarily trigger care card generation by name, species identification from a photo, leaf photo-diagnosis, or per-plant AI chat, the app sends your text input, limited plant/care context (with local file paths sanitized), and any photo you chose to attach (stripped of EXIF/GPS) to Google services (Firebase AI Logic / Gemini Developer API).
 - **Do not enter personal data** in text fields and do not photograph unrelated objects or people.
-- The app currently runs on the **free tier** (`Unpaid Services` on Spark). Under Google's `Gemini API Additional Terms of Service` for `Unpaid Services`, **Google may use submitted prompts, images, and responses to improve its products, and human reviewers may read them**; additionally, public distribution on `Unpaid Services` in the EEA, Switzerland, and the UK is restricted (`RISK-02` — open blocker prior to public release). See the Gemini API terms and Google's privacy policy.
+- AI features run on the **paid tier** (`Paid Services` / Gemini API Paid Tier 1 on Firebase Blaze). Under Google's `Gemini API Additional Terms of Service` and `Cloud Data Processing Addendum`, **Google processes submitted prompts, EXIF/GPS-stripped images, and responses solely as a service provider on our instructions and does NOT use them to improve its products or train models** (nor are they reviewed by human annotators for product improvement). See the Gemini API terms and Google's privacy policy.
 - To prevent abuse, Firebase App Check (Play Integrity) sends Google an **app/device integrity attestation token**; Firebase SDKs also create technical installation identifiers (Firebase installation ID). We do not link them to you.
 - AI output is **advice, not a guarantee** and may be inaccurate. Please verify it, especially for pet and child safety. For AI-created cards the app does not state whether a plant is safe or toxic.
 - The created card is stored only locally on your phone.
@@ -45,7 +45,7 @@ The report button ("Поскаржитися на відповідь ШІ") send
 - the text of the card you report and the plant name;
 - the reason you chose and your **optional comment** (do not put personal data in it);
 - the app version, time of the report and a technical end-of-retention date.
-There are no accounts, and your device or account identifiers are **not attached** to the report. Before sending (for example without internet) a report is temporarily kept on your phone in the Firestore queue and sent later; the recorded report time may be the delivery time. Only the developer can see reports, in the Firebase console. Purpose: fixing mistakes and improving the safety of answers. **Retention: up to 12 months.** Automatic deletion is not available on the free plan, so at least once every 12 months the developer manually deletes **all** reports created before the cleanup date; no report is therefore kept longer than 12 months. After a move to a paid Firebase plan deletion will become automatic.
+There are no accounts, and your device or account identifiers are **not attached** to the report. Before sending (for example without internet) a report is temporarily kept on your phone in the Firestore queue and sent later; the recorded report time may be the delivery time. Only the developer can see reports, in the Firebase console. Purpose: fixing mistakes and improving the safety of answers. **Retention: up to 12 months.** On the Firebase Blaze plan, automatic deletion via the `expireAt` field (Firestore TTL) is supported alongside periodic developer checks, so no report is kept longer than 12 months.
 Because a report is not linked to you, we can find and delete a specific one only if you give its exact text and approximate time.
 
 ## 5. What we do not do

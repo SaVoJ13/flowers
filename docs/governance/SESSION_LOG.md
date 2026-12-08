@@ -1260,3 +1260,13 @@
   - Коміт `f045b8c`: передано `events.size` у `PlantDetailScreen.kt`, оновлено селектори та `LazyColumn` скролінг у `D65PlantDetailScreenComposeTest.kt` та `D7LocaleSmokeComposeTest.kt`.
 - **Перевірки:** `./gradlew testDebugUnitTest compileDebugAndroidTestKotlin --offline` — `BUILD SUCCESSFUL` (`490/490` JVM unit-тестів), `bundleRelease` (`jar verified.`), незалежна QA (`flash` субагент) — **`QA Verified`**.
 - **Примітка:** `connectedDebugAndroidTest` на фізичному пристрої не запускався; злито в локальний `main` за прямим дорученням Власника (`0 PLN`).
+
+### Сесія 2026-12-08 — `ADR-027`: Перехід на Gemini API Paid Tier 1 (`PREPAY`) + Firebase Blaze (`feat/paid-gemini-billing-compliance`)
+- **Гілка:** `feat/paid-gemini-billing-compliance` від `main` (`afa9a6b`).
+- **Зміни:**
+  - `DECISIONS.md` (`ADR-027`), `OWNER_INBOX.md` (`INBOX-016` / `RISK-02` ЗАКРИТО).
+  - `AiErrorMapper.kt`, `AiErrorMapperTest.kt` та 5× `strings.xml`: обробка `HTTP 402` (`Payment Required`) і `spend cap` пауз; нейтральне 5-мовне повідомлення «ШІ тимчасово недоступний. Решта функцій працює.».
+  - `GeminiPlantService.kt`: додано `DEFAULT_MAX_OUTPUT_TOKENS = 1024` до `defaultModel` і `CHAT_MAX_OUTPUT_TOKENS = 800` до `chatGenerationConfig`.
+  - `PRIVACY_POLICY.md`, `PRIVACY_POLICY.en.md`, `DATA_SAFETY.md`: оновлено під `Paid Services` / Google DPA (`Collected = Так`, `Shared = Ні`, фото без EXIF/GPS, підтримка TTL у Firestore на Blaze).
+- **Перевірки:** `./gradlew testDebugUnitTest lintDebug -x lintAnalyzeDebugAndroidTest --offline` — `BUILD SUCCESSFUL` (`493/493` JVM unit-тестів PASS, `0` failures/skipped).
+- **Статус:** очікує незалежної QA, PR/CI, перевірки на пристрої та злиття після підтвердження Власника; консольні дії не виконувались (підготовлено покрокову інструкцію для Власника).

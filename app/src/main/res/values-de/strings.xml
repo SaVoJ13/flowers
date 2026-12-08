@@ -384,7 +384,7 @@
     <string name="ai_err_no_internet">Keine Internetverbindung. Prüfen Sie WLAN oder mobile Daten und versuchen Sie es erneut.</string>
     <string name="ai_err_timeout">KI-Anfrage dauert zu lange. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.</string>
     <string name="ai_err_app_check">Geräteprüfungsfehler (App Check). Zugriff vorübergehend eingeschränkt.</string>
-    <string name="ai_err_rate_limit">Kostenloses KI-Limit erreicht. Versuchen Sie es später heute oder morgen erneut. Alle anderen Funktionen arbeiten normal.</string>
+    <string name="ai_err_rate_limit">KI ist vorübergehend nicht verfügbar. Alle anderen Funktionen arbeiten normal.</string>
     <string name="ai_err_server">KI-Dienst vorübergehend nicht verfügbar. Bitte später erneut versuchen.</string>
     <string name="ai_err_unknown">Pflegekarte konnte nicht erstellt werden. Pflanzennamen und Internetverbindung prüfen.</string>
 

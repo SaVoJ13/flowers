@@ -274,3 +274,19 @@
 - **Джерело:** Google Play відхилив RC `versionCode 1` через `targetSdk 35`; Власник прямо наказав «оновлюй». Офіційні джерела: `https://developer.android.com/google/play/requirements/target-sdk` і `https://developer.android.com/build/releases/about-agp`.
 - **Рішення:** для нового Internal RC встановити `compileSdk = 36`, `targetSdk = 36`, `versionCode = 2`, `versionName = 1.0.1`; оновити AGP `8.7.3 → 8.9.3` (API 36 потребує щонайменше AGP 8.9.1), залишити сумісний Gradle `8.12.1` і JDK 21. Production залишається `NO-GO`.
 - **Доказ:** `464/464` JVM PASS, `lintVitalRelease` PASS, `bundleRelease` PASS; підпис `jar verified`; AAB `7 993 138` Б, SHA-256 `BF4AEB01FA38C9D1F08EC248E2DB5C71A03C4300DD8A53CF2070441E98C3FEED`.
+
+
+## [ADR-027] 2026-12-08 — Перехід на Gemini API Paid Tier 1 (Prepay) та Firebase Blaze, закриття `RISK-02` (append-only)
+- **Статус:** **Прийнято та виконано Власником (2026-12-08)**.
+- **Причина:** умови Gemini API (`ai.google.dev/gemini-api/terms`, чинні з `2026-03-23`, оновлені `2026-04-28`), розділ `Use Restrictions` — для користувачів у ЄЕЗ, Швейцарії та Великій Британії дозволено лише `Paid Services`; на `Unpaid Services` Google використовує дані для покращення продуктів і їх можуть читати рецензенти. Вік користувачів **18+**.
+- **Рішення та дії Власника (2026-12-08):**
+  - Проєкт `flowers-e7b27` імпортовано в Google AI Studio та прив'язано до платіжного акаунта **«My Billing Account»** (ID `01700D-10E288-09C482`, валюта `PLN`) у режимі **PREPAY** (передплата): баланс `45 PLN`, **Auto-reload ВИМКНЕНО**, кредити не повертаються і діють рік.
+  - Gemini API: **Paid Tier 1** (стеля акаунта `$250`).
+  - Місячний **spend cap** проєкту в AI Studio: `20 PLN` (`experimental`, можливе перевищення ~10 хв).
+  - `Default Gemini Project` залишився на `Free tier` і не використовується застосунком.
+  - Firebase-проєкт тепер на тарифі **Blaze** (через прив'язку платіжного акаунта).
+  - **`RISK-02` у частині «Unpaid Services для ЄЕЗ» — ЗАКРИТО.**
+- **Наслідки:**
+  - У коді: обробка вичерпання передплаченого балансу (`HTTP 402`) та пауз через `spend cap` у `AiErrorMapper` (5 мов, без технічних деталей і згадок про оплату), а також встановлення `maxOutputTokens` для всіх ШІ-викликів у `GeminiPlantService`.
+  - У документах: оновлення `PRIVACY_POLICY.md`, `PRIVACY_POLICY.en.md` і `DATA_SAFETY.md` під `Paid Services` (DPA Google, без використання даних для покращення продуктів Google, фото без EXIF/GPS).
+  - У консолях (лише діями Власника): додаткові запобіжники (Firebase service-level spend cap, бюджетні сповіщення Cloud Billing, per-user rate limit у Firebase AI Logic, перевірка App Check enforcement і ввімкнення Firestore TTL для `reports.expireAt`).

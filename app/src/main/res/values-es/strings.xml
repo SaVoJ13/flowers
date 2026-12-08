@@ -384,7 +384,7 @@
     <string name="ai_err_no_internet">Sin conexión a internet. Comprueba el Wi-Fi o los datos móviles e inténtalo de nuevo.</string>
     <string name="ai_err_timeout">La solicitud a la IA tarda demasiado. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="ai_err_app_check">Error de verificación del dispositivo (App Check). Acceso restringido temporalmente.</string>
-    <string name="ai_err_rate_limit">Se alcanzó el límite gratuito de IA. Inténtalo más tarde hoy o mañana. El resto de funciones sigue activo.</string>
+    <string name="ai_err_rate_limit">La IA no está disponible temporalmente. El resto de funciones sigue activo.</string>
     <string name="ai_err_server">El servicio de IA no está disponible temporalmente. Inténtalo más tarde.</string>
     <string name="ai_err_unknown">No se pudo generar la ficha. Comprueba el nombre de la planta y la conexión.</string>
 

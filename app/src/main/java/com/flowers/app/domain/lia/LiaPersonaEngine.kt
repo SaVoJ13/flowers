@@ -61,8 +61,6 @@ object LiaPersonaEngine {
 
     private fun inferStructuredFromPlainText(text: String): LiaStructuredResponse {
         val lower = text.lowercase(Locale.ROOT)
-        val newGrowth = listOf("новий листок", "пагін", "бутон", "new leaf", "new shoot", "bud", "neues blatt", "nueva hoja", "новый лист")
-            .any { lower.contains(it) }
         val worsening = listOf("плями збільш", "погірш", "гниття", "worsen", "root rot", "flecken größer", "empeor", "ухудш")
             .any { lower.contains(it) }
         val improving = listOf("обнадійливо", "краще", "не з'являються", "encouraging", "improving", "better", "besser", "mejor", "обнадеж")
@@ -73,7 +71,6 @@ object LiaPersonaEngine {
             .any { lower.contains(it) }
 
         val emotion = when {
-            newGrowth -> LiaEmotion.DELIGHTED
             worsening -> LiaEmotion.CONCERNED
             improving -> LiaEmotion.ENCOURAGED
             uncertain -> LiaEmotion.UNCERTAIN
@@ -96,10 +93,7 @@ object LiaPersonaEngine {
         parsed: LiaStructuredResponse,
         nowMillis: Long
     ): LiaEmotionFacts {
-        val combined = "${parsed.headline} ${parsed.message} ${parsed.observation?.type.orEmpty()}".lowercase(Locale.ROOT)
-        val newGrowth = parsed.observation?.type.equals("NEW_GROWTH", ignoreCase = true) ||
-            listOf("новий листок", "новий пагін", "бутон", "new leaf", "new shoot", "neues blatt", "nueva hoja", "новый лист")
-                .any { combined.contains(it) }
+        val newGrowth = parsed.observation?.type.equals("NEW_GROWTH", ignoreCase = true)
 
         val trend = when {
             parsed.observation?.type.equals("CONFIRMED_RECOVERY", ignoreCase = true) -> PlantHealthTrend.CONFIRMED_RECOVERY
@@ -114,7 +108,8 @@ object LiaPersonaEngine {
             trend = trend,
             confidence = parsed.confidence,
             requiresMoreData = parsed.photoSuggestion?.requested == true,
-            noImportantChange = careEvents.isEmpty() && !isDue && !newGrowth && trend == PlantHealthTrend.STABLE
+            noImportantChange = careEvents.isEmpty() && !isDue && !newGrowth &&
+                trend == PlantHealthTrend.STABLE && LiaEmotion.parseOrNull(parsed.emotion) == LiaEmotion.CALM
         )
     }
 }

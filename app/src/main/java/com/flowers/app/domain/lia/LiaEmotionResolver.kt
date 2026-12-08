@@ -15,23 +15,18 @@ object LiaEmotionResolver {
         val parsed = LiaEmotion.parseOrNull(modelSuggestedEmotion)
         val normalizedConfidence = facts.confidence.trim().uppercase(Locale.ROOT)
 
-        // 1. Low confidence always overrides overly confident emotions unless worsening needs careful concern
+        // Concern takes precedence over growth when the same reply describes damage.
+        if (facts.trend == PlantHealthTrend.WORSENING || parsed == LiaEmotion.CONCERNED) {
+            return LiaEmotion.CONCERNED
+        }
+
         if (normalizedConfidence == "LOW") {
-            return if (facts.trend == PlantHealthTrend.WORSENING && parsed == LiaEmotion.CONCERNED) {
-                LiaEmotion.CONCERNED
-            } else {
-                LiaEmotion.UNCERTAIN
-            }
+            return LiaEmotion.UNCERTAIN
         }
 
         // 2. Confirmed new growth (leaf, shoot, bud) or confirmed recovery -> DELIGHTED
         if (facts.newGrowthDetected || facts.trend == PlantHealthTrend.CONFIRMED_RECOVERY) {
             return LiaEmotion.DELIGHTED
-        }
-
-        // 3. Worsening trend -> CONCERNED (calm, never panicked)
-        if (facts.trend == PlantHealthTrend.WORSENING) {
-            return LiaEmotion.CONCERNED
         }
 
         // 4. Improving trend -> ENCOURAGED (or DELIGHTED if model suggested DELIGHTED)

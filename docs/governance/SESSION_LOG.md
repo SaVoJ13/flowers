@@ -1276,3 +1276,9 @@
 - **Рішення:** залишити обидва `Enforced`; у `D8_CLOSED_PILOT_PLAN.md` зафіксовано виконання кроку «App Check enforcement для Firestore» та вимогу **`>= 1.0.4`** для всіх учасників Closed Testing.
 - **Оновлені документи:** `CURRENT_STATE.md`, `SESSION_LOG.md`, `docs/release/D8_CLOSED_PILOT_PLAN.md` (на гілці `feat/paid-gemini-billing-compliance`).
 - **Фактичний статус Firestore TTL (`reports` / `expireAt`):** `Serving` (`Expiration offset: 0 sec`).
+### Голос Лії — перша проба в чаті
+- **Гілка:** `feat/lia-chat-voice` від `origin/main` `afa9a6b`.
+- **Зміни:** природніші короткі репліки, необов’язкові заголовок і дія, занепокоєння має пріоритет при ознаках погіршення. Радісна реакція чату більше не рахується подією росту.
+- **Наступний крок:** перевірити живий діалог про монстеру на Android із Gemini. Для локальних тестів використано тестову конфігурацію Firebase.
+- **Докази:** `testDebugUnitTest` з JDK 21 — 491 пройшов, 0 помилок, 0 пропущених. Коміт коду `ace0a83`.
+- **Повторна перевірка PR #92:** сценарій монстери на підставних відповідях виявив зайву дію ADD_OBSERVATION. Після виправлення 492/492 JVM PASS, assembleDebug PASS. На Samsung встановлено Play 1.0.4 (8). Жива перевірка оновленого чату потребує збірки через Internal testing.

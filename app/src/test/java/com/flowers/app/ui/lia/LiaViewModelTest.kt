@@ -135,6 +135,53 @@ class LiaViewModelTest {
     }
 
     @Test
+    fun `monstera conversation moves from joy to concern and accepts declining a photo`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants())
+        val vm = LiaViewModel(
+            repository = repo,
+            savedStateHandle = SavedStateHandle(mapOf("selected_plant_id" to 2L)),
+            language = "uk",
+            ioDispatcher = testDispatcher
+        )
+        advanceUntilIdle()
+
+        fun replyWith(question: String, reply: String) {
+            repo.nextChatResult = PlantChatResult.Success(reply = reply)
+            vm.updateDraftText(question)
+            vm.sendMessage()
+            advanceUntilIdle()
+        }
+
+        replyWith(
+            "Ліє, у монстери аж два прорізи!",
+            """{"emotion":"DELIGHTED","headline":"","message":"Два?! Оце так новина!","confidence":"HIGH"}"""
+        )
+        assertEquals(LiaPresenceState.Delighted, vm.uiState.value.liaState)
+
+        replyWith(
+            "Стривай, здається, я його порвала.",
+            """{"emotion":"CONCERNED","headline":"","message":"Ох, покажеш край листочка?","confidence":"LOW","observation":{"type":"NEW_GROWTH"}}"""
+        )
+        assertEquals(LiaPresenceState.Concerned, vm.uiState.value.liaState)
+
+        replyWith(
+            "Зараз без фото, будь ласка.",
+            """{"emotion":"CALM","headline":"","message":"Звісно. Можна описати словами, коли буде зручно.","confidence":"MEDIUM"}"""
+        )
+        val state = vm.uiState.value
+        assertEquals(6, state.messageItems.size)
+        val lastMessage = state.messageItems.last().message
+        assertEquals("Звісно. Можна описати словами, коли буде зручно.", lastMessage.content)
+        assertEquals(LiaPresenceState.Idle, state.liaState)
+        assertNull(state.insightsByMessageId.getValue(lastMessage.id).suggestedAction)
+
+        vm.selectPlant(1L)
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.messageItems.isEmpty())
+        assertEquals(LiaPresenceState.Idle, vm.uiState.value.liaState)
+    }
+
+    @Test
     fun `offline error transitions user message to ERROR and allows retry`() = runTest(testDispatcher) {
         val repo = FakeLiaRepository(samplePlants())
         repo.nextChatResult = PlantChatResult.Offline()

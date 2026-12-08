@@ -162,7 +162,7 @@
     <string name="settings_notifications_rationale">Unter Android 13+ ist die Benachrichtigungsberechtigung für morgendliche Erinnerungen erforderlich.</string>
     <string name="settings_notifications_open">Benachrichtigungseinstellungen</string>
     <string name="settings_privacy_title">Datenschutz &amp; Sicherheit</string>
-    <string name="settings_privacy_body">• Pflanzen, Fotos, Pflegeprotokoll und Chat bleiben nur auf dem Telefon\n• Für KI-Erkennung, Diagnose und Chat werden Pflanzenname, Nachrichten, aktueller Pflegekontext und ausgewählte Fotos ohne EXIF/GPS über Firebase App Check an Google (Free Tier) gesendet\n• KI-Meldungen werden an die Entwickler-Datenbank gesendet (Speicherdauer bis zu 12 Monate)\n• Keine Registrierung und keine Werbung</string>
+    <string name="settings_privacy_body">• Pflanzen, Fotos, Pflegeprotokoll und Chat bleiben nur auf dem Telefon\n• Für KI-Erkennung, Diagnose und Chat werden Pflanzenname, Nachrichten, aktueller Pflegekontext und ausgewählte Fotos ohne EXIF/GPS über Firebase App Check an Google (als Auftragsverarbeiter, ohne Nutzung zur Produktverbesserung) gesendet\n• KI-Meldungen werden an die Entwickler-Datenbank gesendet (Speicherdauer bis zu 12 Monate)\n• Keine Registrierung und keine Werbung</string>
     <string name="settings_about_title">Über Flowers</string>
     <string name="settings_about_version">Version: %1$s</string>
     <string name="settings_about_license">Lizenz: Proprietary (All rights reserved)</string>
@@ -307,7 +307,7 @@
     <string name="catalog_card_check">Basisprüfung: alle %1$d Tage</string>
     <string name="catalog_card_soil">Substrat: %1$s</string>
     <string name="ai_disclaimer">KI-Hinweis, keine Garantie. Vor Anwendung prüfen.</string>
-    <string name="ai_privacy_hint">Geben Sie nur den Pflanzennamen ein. Keine persönlichen Daten: Der Name wird zur Generierung an Google gesendet (im kostenlosen Tarif kann Google Anfragen zur Produktverbesserung nutzen).</string>
+    <string name="ai_privacy_hint">Geben Sie nur den Pflanzennamen ein. Keine persönlichen Daten: Der Name wird ausschließlich zur Kartenerstellung an Google gesendet (nicht zur Produktverbesserung von Google genutzt).</string>
     <string name="ai_safety_not_verified">Sicherheit für Haustiere und Kinder nicht geprüft. Fragen Sie einen Tierarzt oder ASPCA</string>
     <string name="ai_toxic_warning">Achtung: giftig für Katzen und Hunde beim Kauen</string>
     <string name="ai_safety_advice">Wenn ein Haustier oder Kind einen Pflanzenteil gegessen hat, wenden Sie sich sofort an einen Tierarzt oder Arzt. Notieren Sie den Pflanzennamen oder fotografieren Sie ihn.</string>
@@ -384,7 +384,7 @@
     <string name="ai_err_no_internet">Keine Internetverbindung. Prüfen Sie WLAN oder mobile Daten und versuchen Sie es erneut.</string>
     <string name="ai_err_timeout">KI-Anfrage dauert zu lange. Prüfen Sie die Internetverbindung und versuchen Sie es erneut.</string>
     <string name="ai_err_app_check">Geräteprüfungsfehler (App Check). Zugriff vorübergehend eingeschränkt.</string>
-    <string name="ai_err_rate_limit">Kostenloses KI-Limit erreicht. Versuchen Sie es später heute oder morgen erneut. Alle anderen Funktionen arbeiten normal.</string>
+    <string name="ai_err_rate_limit">KI ist vorübergehend nicht verfügbar. Alle anderen Funktionen arbeiten normal.</string>
     <string name="ai_err_server">KI-Dienst vorübergehend nicht verfügbar. Bitte später erneut versuchen.</string>
     <string name="ai_err_unknown">Pflegekarte konnte nicht erstellt werden. Pflanzennamen und Internetverbindung prüfen.</string>
 
@@ -458,7 +458,7 @@
     <string name="lia_action_photo_diagnosis">Zur Fotodiagnose</string>
     <string name="lia_action_done_snackbar">Im Pflegeverlauf gespeichert</string>
     <string name="lia_offline_banner">Keine Internetverbindung. Der Verlauf bleibt verfügbar, neue Antworten folgen online.</string>
-    <string name="lia_rate_limit_banner">Kostenloses KI-Limit vorübergehend erreicht. Bitte später erneut versuchen.</string>
+    <string name="lia_rate_limit_banner">KI ist vorübergehend nicht verfügbar. Alle anderen Funktionen arbeiten normal.</string>
     <string name="lia_unavailable_banner">LIA ist vorübergehend nicht verfügbar. Bitte später erneut versuchen.</string>
 
     <!-- Calm Coach Plant Detail -->

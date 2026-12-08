@@ -189,3 +189,9 @@
   - **Варіант А:** перехід на `Paid Services` / `Blaze` із серверним шлюзом та жорсткими бюджетними лімітами для публічного релізу.
   - **Варіант Б:** 100% офлайн-версія без хмарних викликів Gemini (або дослідження локального `Gemini Nano`).
 - **Примітка:** поточне завдання є фіксацією результатів дослідження; перехід на `Blaze` або передача фото на Free Tier зараз не запитуються й не активуються (`0 PLN`).
+
+
+### Оновлення до [INBOX-016] (`RISK-02`) — ЗАКРИТО рішенням Власника (`ADR-027`, 2026-12-08)
+- **Статус `RISK-02` (частина «Unpaid Services для ЄЕЗ/Швейцарії/Великої Британії»):** **ЗАКРИТО (2026-12-08, див. `ADR-027`).**
+- **Факт:** проєкт `flowers-e7b27` прив'язано до платіжного акаунта «My Billing Account» (`01700D-10E288-09C482`, `PLN`, `PREPAY 45 PLN`, Auto-reload вимкнено, Gemini API Paid Tier 1, spend cap `20 PLN/міс`), Firebase-проєкт на тарифі `Blaze`. `Default Gemini Project` на `Free tier` не використовується.
+- **Подальший контроль:** кодова обробка `HTTP 402` / `spend cap` і `maxOutputTokens`, оновлення `PRIVACY_POLICY` / `DATA_SAFETY`, а також консольні запобіжники Власника (spend cap у Firebase, Cloud Billing alert, per-user rate limit, App Check enforcement, Firestore TTL для `reports.expireAt`).

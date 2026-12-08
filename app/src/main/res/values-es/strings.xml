@@ -162,7 +162,7 @@
     <string name="settings_notifications_rationale">En Android 13+ se necesita permiso de notificaciones para mostrar avisos matutinos.</string>
     <string name="settings_notifications_open">Ajustes de notificaciones</string>
     <string name="settings_privacy_title">Privacidad y seguridad</string>
-    <string name="settings_privacy_body">• Las plantas, fotos, historial de cuidados y chat permanecen solo en el teléfono\n• Para reconocimiento, diagnóstico y chat con IA, el nombre, mensajes, contexto reciente y fotos seleccionadas sin EXIF/GPS se envían a Google (nivel gratuito) mediante Firebase App Check\n• Los reportes sobre respuestas de IA se envían a la base del desarrollador (hasta 12 meses)\n• Sin registro y sin anuncios</string>
+    <string name="settings_privacy_body">• Las plantas, fotos, historial de cuidados y chat permanecen solo en el teléfono\n• Para reconocimiento, diagnóstico y chat con IA, el nombre, mensajes, contexto reciente y fotos seleccionadas sin EXIF/GPS se envían a Google (como proveedor de servicios, sin uso para mejorar productos de Google) mediante Firebase App Check\n• Los reportes sobre respuestas de IA se envían a la base del desarrollador (hasta 12 meses)\n• Sin registro y sin anuncios</string>
     <string name="settings_about_title">Acerca de Flowers</string>
     <string name="settings_about_version">Versión: %1$s</string>
     <string name="settings_about_license">Licencia: Proprietary (All rights reserved)</string>
@@ -307,7 +307,7 @@
     <string name="catalog_card_check">Revisión base: cada %1$d días</string>
     <string name="catalog_card_soil">Sustrato: %1$s</string>
     <string name="ai_disclaimer">Consejo de IA, no es garantía. Verifica antes de aplicar.</string>
-    <string name="ai_privacy_hint">Introduce solo el nombre de la planta. No indiques datos personales: el nombre se envía a Google para generar la ficha (en el nivel gratuito Google puede usar las consultas para mejorar sus productos).</string>
+    <string name="ai_privacy_hint">Introduce solo el nombre de la planta. No indiques datos personales: el nombre se envía a Google únicamente para generar la ficha (no se usa para mejorar los productos de Google).</string>
     <string name="ai_safety_not_verified">Seguridad para mascotas y niños no verificada. Consulta con un veterinario o ASPCA</string>
     <string name="ai_toxic_warning">Atención: tóxica para gatos y perros al masticarla</string>
     <string name="ai_safety_advice">Si una mascota o un niño ingirió parte de la planta, contacta de inmediato con un veterinario o médico. Anota el nombre o toma una foto.</string>
@@ -384,7 +384,7 @@
     <string name="ai_err_no_internet">Sin conexión a internet. Comprueba el Wi-Fi o los datos móviles e inténtalo de nuevo.</string>
     <string name="ai_err_timeout">La solicitud a la IA tarda demasiado. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="ai_err_app_check">Error de verificación del dispositivo (App Check). Acceso restringido temporalmente.</string>
-    <string name="ai_err_rate_limit">Se alcanzó el límite gratuito de IA. Inténtalo más tarde hoy o mañana. El resto de funciones sigue activo.</string>
+    <string name="ai_err_rate_limit">La IA no está disponible temporalmente. El resto de funciones sigue activo.</string>
     <string name="ai_err_server">El servicio de IA no está disponible temporalmente. Inténtalo más tarde.</string>
     <string name="ai_err_unknown">No se pudo generar la ficha. Comprueba el nombre de la planta y la conexión.</string>
 
@@ -458,7 +458,7 @@
     <string name="lia_action_photo_diagnosis">Ir al diagnóstico por foto</string>
     <string name="lia_action_done_snackbar">Guardado en el historial de cuidados</string>
     <string name="lia_offline_banner">Sin conexión a internet. El historial está disponible y LIA responderá cuando vuelvas a conectarte.</string>
-    <string name="lia_rate_limit_banner">Se alcanzó el límite gratuito por ahora. Inténtalo más tarde.</string>
+    <string name="lia_rate_limit_banner">La IA no está disponible temporalmente. El resto de funciones sigue activo.</string>
     <string name="lia_unavailable_banner">LIA no está disponible temporalmente. Inténtalo más tarde.</string>
 
     <!-- Calm Coach Plant Detail -->

@@ -790,5 +790,21 @@
 - **Перевірки:** `./gradlew testDebugUnitTest compileDebugAndroidTestKotlin --offline` — `BUILD SUCCESSFUL` на `f045b8c` (`490/490` JVM unit-тестів); `bundleRelease --offline` (`app/build/outputs/bundle/release/app-release.aab`, `jar verified.`); незалежна QA — **`QA Verified`**.
 - **Обмеження:** `connectedDebugAndroidTest` і фізичне встановлення `1.0.4 (8)` на `RZCX326349A` не виконувалися (на пристрої Play-signed версія); `0 PLN`.
 
-### Голос Лії — перша проба в чаті
-- На `feat/lia-chat-voice` підготовлено нову інструкцію чату й перевірку реакцій на пошкодження та заперечення нового росту. Попереду незалежний огляд і перевірка повної розмови на пристрої.
+### 2026-12-08 — `ADR-027`: Gemini API Paid Tier 1 (`PREPAY`) + Firebase Blaze, закриття `RISK-02` (`feat/paid-gemini-billing-compliance`) (append-only)
+- **Рішення Власника (`ADR-027`):** `flowers-e7b27` імпортовано в Google AI Studio та прив'язано до «My Billing Account» (`01700D-10E288-09C482`, `PLN`, `PREPAY 45 PLN`, Auto-reload вимкнено, Gemini API Paid Tier 1, spend cap `20 PLN/міс`), Firebase переведено на `Blaze`; **`RISK-02` (Unpaid Services для ЄЕЗ/Швейцарії/Великої Британії) — ЗАКРИТО.**
+- **Виконано (`feat/paid-gemini-billing-compliance`):**
+  - `DECISIONS.md` (`ADR-027`), `OWNER_INBOX.md` (`INBOX-016` / `RISK-02` закрито).
+  - `AiErrorMapper.kt` + 5 `strings.xml` (`uk`, `en`, `de`, `es`, `ru`): додано обробку `HTTP 402` (`Payment Required`) та пауз `spend cap` у `hasQuotaSignal` із нейтральним повідомленням «ШІ тимчасово недоступний. Решта функцій працює.» без згадки «безкоштовно» або оплати; оновлено `AiErrorMapperTest.kt`.
+  - `GeminiPlantService.kt`: додано `DEFAULT_MAX_OUTPUT_TOKENS = 1024` у `defaultModel` (картка догляду, розпізнавання, діагностика) та `CHAT_MAX_OUTPUT_TOKENS = 800` у `chatGenerationConfig`.
+  - `PRIVACY_POLICY.md`, `PRIVACY_POLICY.en.md`, `DATA_SAFETY.md`: оновлено під `Paid Services` / DPA (дані не використовуються для покращення продуктів Google, фото без EXIF/GPS; у Data Safety `Collected = Так`, `Shared = Ні` за винятком постачальника послуг; підтримка TTL у Firestore на Blaze).
+- **Перевірки:** `493/493` JVM unit-тестів PASS (`0` failures/skipped), `lintDebug -x lintAnalyzeDebugAndroidTest` PASS.
+- **Статус:** очікує незалежної QA (`flash` субагент), PR/CI, перевірки на телефоні та злиття після підтвердження Власника; підготовлено покрокову інструкцію консольних запобіжників (`Service-level spend cap`, Cloud Billing alert, AI Logic rate limit, App Check enforcement, Firestore TTL `reports.expireAt`).
+
+### 2026-12-08 — Підтвердження App Check Enforcement, Firestore TTL та лімітів (перевірено Власником у консолях) (append-only)
+- **Ліміти та TTL:** Власник налаштував ліміти витрат і ввімкнув політику **Firestore TTL** для колекції `reports` за полем `expireAt` (доступно на тарифі `Blaze`).
+- **Статус App Check (перевірено Власником 2026-12-08 у Firebase Console):**
+  - **Firebase AI Logic:** `Flowers (com.savoj.flowers)` — `Registered (Enforced)`.
+  - **Cloud Firestore:** `Enforced`. Метрики за 7 днів: 9 запитів — 1 `verified` (11%), 8 `Unverified: outdated client` (89%; усі 7 грудня зі старих збірок до виправлення App Check); 0 `unknown origin`, 0 `invalid`. За 8 грудня на збірці `1.0.4` — **100% `verified`**.
+- **Рішення Власника:** обидва (`Firebase AI Logic` і `Cloud Firestore`) залишаються **`Enforced`**; нічого не змінюємо. Крок `App Check enforcement для Firestore` у `D8_CLOSED_PILOT_PLAN.md` виконано.
+- **Умова для Closed Testing:** усі тестувальники мають бути на версії **`>= 1.0.4`**.
+- **Firestore TTL (`reports` / `expireAt`, підтверджено Власником 2026-12-08):** `Status: Serving`, `Expiration offset: 0 sec`.

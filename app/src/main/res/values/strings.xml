@@ -164,7 +164,7 @@
     <string name="settings_notifications_rationale">Для показу ранкових нагадувань на Android 13+ потрібен системний дозвіл на сповіщення.</string>
     <string name="settings_notifications_open">Налаштування сповіщень</string>
     <string name="settings_privacy_title">Приватність та безпека</string>
-    <string name="settings_privacy_body">• Рослини, фото, журнал догляду та чат зберігаються лише на телефоні\n• Для ШІ-розпізнавання, діагностики й чату назва, повідомлення, фрагмент історії та вибрані фото без EXIF/GPS надсилаються до Google (безкоштовний рівень) через Firebase App Check\n• Скарга на відповідь ШІ надсилається в базу розробника (зберігається до 12 місяців)\n• Без реєстрації й реклами</string>
+    <string name="settings_privacy_body">• Рослини, фото, журнал догляду та чат зберігаються лише на телефоні\n• Для ШІ-розпізнавання, діагностики й чату назва, повідомлення, фрагмент історії та вибрані фото без EXIF/GPS надсилаються до Google (як постачальника послуг без використання для покращення продуктів Google) через Firebase App Check\n• Скарга на відповідь ШІ надсилається в базу розробника (зберігається до 12 місяців)\n• Без реєстрації й реклами</string>
     <string name="settings_about_title">Про Flowers</string>
     <string name="settings_about_version">Версія: %1$s</string>
     <string name="settings_about_license">Ліцензія: Proprietary (All rights reserved)</string>
@@ -313,7 +313,7 @@
     <string name="catalog_card_check">Базова перевірка: кожні %1$d днів</string>
     <string name="catalog_card_soil">Ґрунт: %1$s</string>
     <string name="ai_disclaimer">Порада ШІ, не гарантія. Перевіряйте перед застосуванням.</string>
-    <string name="ai_privacy_hint">Вводьте лише назву рослини. Не вказуйте особисті дані: назва надсилається в Google для генерації (на безкоштовному рівні Google може використовувати запити для покращення своїх продуктів).</string>
+    <string name="ai_privacy_hint">Вводьте лише назву рослини. Не вказуйте особисті дані: назва надсилається в Google виключно для генерації картки догляду (дані не використовуються для покращення продуктів Google).</string>
     <string name="ai_safety_not_verified">Безпека для тварин і дітей не перевірена. Уточніть у ветеринара або в довіднику ASPCA</string>
     <string name="ai_toxic_warning">Увага: токсична для котів та собак при жуванні</string>
     <string name="ai_safety_advice">Якщо тварина або дитина з\'їла частину рослини, негайно зверніться до ветеринара або лікаря. Запишіть назву рослини або сфотографуйте її.</string>
@@ -390,7 +390,7 @@
     <string name="ai_err_no_internet">Немає підключення до інтернету. Перевірте Wi-Fi або мобільні дані і спробуйте ще раз.</string>
     <string name="ai_err_timeout">Запит до ШІ триває надто довго. Перевірте підключення до інтернету і спробуйте ще раз.</string>
     <string name="ai_err_app_check">Помилка перевірки пристрою (App Check). Доступ тимчасово обмежено.</string>
-    <string name="ai_err_rate_limit">Безкоштовний ліміт ШІ-генерації зараз вичерпано. Спробуйте пізніше сьогодні або завтра. Решта функцій працює.</string>
+    <string name="ai_err_rate_limit">ШІ тимчасово недоступний. Решта функцій працює.</string>
     <string name="ai_err_server">Сервіс ШІ тимчасово недоступний. Будь ласка, спробуйте пізніше.</string>
     <string name="ai_err_unknown">Не вдалося згенерувати картку догляду. Перевірте назву рослини та підключення до інтернету і спробуйте ще раз.</string>
 
@@ -466,7 +466,7 @@
     <string name="lia_action_photo_diagnosis">Перейти до фото-діагностики</string>
     <string name="lia_action_done_snackbar">Запис збережено в історії догляду</string>
     <string name="lia_offline_banner">Немає підключення до інтернету. Історія діалогу доступна, але нові відповіді Лії з\'являться онлайн.</string>
-    <string name="lia_rate_limit_banner">Безкоштовний ліміт запитів тимчасово вичерпано. Спробуйте пізніше.</string>
+    <string name="lia_rate_limit_banner">ШІ тимчасово недоступний. Решта функцій працює.</string>
     <string name="lia_unavailable_banner">Сервіс Лії тимчасово недоступний. Спробуйте повторити запит пізніше.</string>
 
     <!-- Calm Coach Plant Detail -->

@@ -28,14 +28,14 @@ import java.util.IdentityHashMap
  *
  * HTTP-коди розпізнаються за ТИПАМИ винятків SDK, а не підрядком у тексті будь-якого винятку (TASK-046).
  *
- * Порядок гілок = пріоритет: таймаут → мережа → App Check/403 → 429/ліміт → 5xx → невідома помилка.
+ * Порядок гілок = пріоритет: таймаут → мережа → App Check/403 → 402/429/spend cap/ліміт → 5xx → невідома помилка.
  */
 object AiErrorMapper {
 
     const val MSG_NO_INTERNET = "Немає підключення до інтернету. Перевірте Wi-Fi або мобільні дані і спробуйте ще раз."
     const val MSG_TIMEOUT = "Запит до ШІ триває надто довго. Перевірте підключення до інтернету і спробуйте ще раз."
     const val MSG_APP_CHECK = "Помилка перевірки пристрою (App Check). Доступ тимчасово обмежено."
-    const val MSG_RATE_LIMIT = "Безкоштовний ліміт ШІ-генерації зараз вичерпано. Спробуйте пізніше сьогодні або завтра. Решта функцій працює."
+    const val MSG_RATE_LIMIT = "ШІ тимчасово недоступний. Решта функцій працює."
     const val MSG_SERVER = "Сервіс ШІ тимчасово недоступний. Будь ласка, спробуйте пізніше."
     const val MSG_UNKNOWN = "Не вдалося згенерувати картку догляду. Перевірте назву рослини та підключення до інтернету і спробуйте ще раз."
 
@@ -158,11 +158,18 @@ object AiErrorMapper {
         if (t is QuotaExceededException) return true
         if (t !is ServerException) return false
         val m = t.message.orEmpty()
-        return STATUS_429.containsMatchIn(m) || m.contains("RESOURCE_EXHAUSTED", ignoreCase = true)
+        return STATUS_402.containsMatchIn(m) ||
+            STATUS_429.containsMatchIn(m) ||
+            m.contains("RESOURCE_EXHAUSTED", ignoreCase = true) ||
+            m.contains("payment required", ignoreCase = true) ||
+            m.contains("spend cap", ignoreCase = true) ||
+            m.contains("spending cap", ignoreCase = true) ||
+            m.contains("spend_cap", ignoreCase = true)
     }
 
     private fun hasServerSignal(t: Throwable) = t is ServerException
 
+    private val STATUS_402 = Regex("""(?<![\d.])402(?![\d.])""")
     private val STATUS_403 = Regex("""(?<![\d.])403(?![\d.])""")
     private val STATUS_429 = Regex("""(?<![\d.])429(?![\d.])""")
     private val HTTP_CODE_REGEX = Regex("""(?<![\d.])[45]\d{2}(?![\d.])""")

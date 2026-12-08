@@ -1261,6 +1261,21 @@
 - **Перевірки:** `./gradlew testDebugUnitTest compileDebugAndroidTestKotlin --offline` — `BUILD SUCCESSFUL` (`490/490` JVM unit-тестів), `bundleRelease` (`jar verified.`), незалежна QA (`flash` субагент) — **`QA Verified`**.
 - **Примітка:** `connectedDebugAndroidTest` на фізичному пристрої не запускався; злито в локальний `main` за прямим дорученням Власника (`0 PLN`).
 
+### Сесія 2026-12-08 — `ADR-027`: Перехід на Gemini API Paid Tier 1 (`PREPAY`) + Firebase Blaze (`feat/paid-gemini-billing-compliance`)
+- **Гілка:** `feat/paid-gemini-billing-compliance` від `main` (`afa9a6b`).
+- **Зміни:**
+  - `DECISIONS.md` (`ADR-027`), `OWNER_INBOX.md` (`INBOX-016` / `RISK-02` ЗАКРИТО).
+  - `AiErrorMapper.kt`, `AiErrorMapperTest.kt` та 5× `strings.xml`: обробка `HTTP 402` (`Payment Required`) і `spend cap` пауз; нейтральне 5-мовне повідомлення «ШІ тимчасово недоступний. Решта функцій працює.».
+  - `GeminiPlantService.kt`: додано `DEFAULT_MAX_OUTPUT_TOKENS = 1024` до `defaultModel` і `CHAT_MAX_OUTPUT_TOKENS = 800` до `chatGenerationConfig`.
+  - `PRIVACY_POLICY.md`, `PRIVACY_POLICY.en.md`, `DATA_SAFETY.md`: оновлено під `Paid Services` / Google DPA (`Collected = Так`, `Shared = Ні`, фото без EXIF/GPS, підтримка TTL у Firestore на Blaze).
+- **Перевірки:** `./gradlew testDebugUnitTest lintDebug -x lintAnalyzeDebugAndroidTest --offline` — `BUILD SUCCESSFUL` (`493/493` JVM unit-тестів PASS, `0` failures/skipped).
+- **Статус:** очікує незалежної QA, PR/CI, перевірки на пристрої та злиття після підтвердження Власника; консольні дії не виконувались (підготовлено покрокову інструкцію для Власника).
+
+### Сесія 2026-12-08 (продовження) — Підтвердження App Check Enforcement (`1.0.4`) та Firestore TTL (append-only)
+- **Дії Власника у консолях:** налаштовано ліміти витрат; увімкнено **Firestore TTL** (`reports.expireAt`); перевірено **App Check** (`Firebase AI Logic` — `Registered (Enforced)`, `Cloud Firestore` — `Enforced`, 8 грудня на `1.0.4` — `100% verified`, 0 `unknown origin`, 0 `invalid`).
+- **Рішення:** залишити обидва `Enforced`; у `D8_CLOSED_PILOT_PLAN.md` зафіксовано виконання кроку «App Check enforcement для Firestore» та вимогу **`>= 1.0.4`** для всіх учасників Closed Testing.
+- **Оновлені документи:** `CURRENT_STATE.md`, `SESSION_LOG.md`, `docs/release/D8_CLOSED_PILOT_PLAN.md` (на гілці `feat/paid-gemini-billing-compliance`).
+- **Фактичний статус Firestore TTL (`reports` / `expireAt`):** `Serving` (`Expiration offset: 0 sec`).
 ### Голос Лії — перша проба в чаті
 - **Гілка:** `feat/lia-chat-voice` від `origin/main` `afa9a6b`.
 - **Зміни:** природніші короткі репліки, необов’язкові заголовок і дія, занепокоєння має пріоритет при ознаках погіршення. Радісна реакція чату більше не рахується подією росту.

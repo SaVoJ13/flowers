@@ -477,3 +477,4 @@
 
 - [x] **`Calm Coach UI + LIA Persona` (`feat/lia-persona`, `1.0.4 (8)`) — `QA Verified` & MERGED TO LOCAL `main` (2026-12-08).** Реалізовано `docs/LIA_PERSONA.md`, 7 емоцій (`LiaEmotionResolver`, `LiaResponseValidator`, `LiaPersonaEngine`, `RecoveryPlanStore`, `LiaProactiveObserver`, `LiaNotificationPolicy`, `LiaAnalytics`, `LiaViewModel`, `LiaScreen`), 5-мовні `strings.xml`, `LiaPersonaTestSuite`, QA-фікси (`f045b8c`). `testDebugUnitTest compileDebugAndroidTestKotlin` — `BUILD SUCCESSFUL` (`490/490` JVM), `bundleRelease` (`jar verified.`), незалежна QA — `QA Verified` (`0 PLN`).
 - [ ] **Голос Лії в чаті** (`feat/lia-chat-voice`) — перевірити діалоги на Gemini та відповідність емоції тексту на Android.
+- [ ] **Фонова пам’ять Лії** (`feat/lia-care-history`) — відбір давньої події; далі незалежний огляд і перевірка запиту про полив на телефоні.

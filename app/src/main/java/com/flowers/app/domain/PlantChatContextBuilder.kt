@@ -28,6 +28,18 @@ object PlantChatContextBuilder {
     const val MAX_CARE_EVENTS = 10
     const val MAX_CHAT_MESSAGES = 6
 
+    private val careTopics = listOf(
+        "REPOT" to Regex("""пересад|repot|umtopf|trasplant"""),
+        "FERTILIZE" to Regex("""піджив|удобр|fertili[sz]|düng|\babon"""),
+        "HEALTH_CHECK" to Regex("""діагност|диагност|diagnos"""),
+        "WATER" to Regex("""поли(?:в|л|т)|\bwater(?:ed|ing)?\b|gieß|gegossen|\breg[óoéa]|riego""")
+    )
+
+    internal fun careEventTypeForQuestion(question: String): String? {
+        val text = question.lowercase(Locale.ROOT)
+        return careTopics.firstOrNull { (_, terms) -> terms.containsMatchIn(text) }?.first
+    }
+
     const val MAX_USER_QUESTION_CHARS = 500
     const val MAX_MESSAGE_CONTENT_CHARS = 300
     const val MAX_NOTE_CHARS = 150
@@ -121,7 +133,8 @@ object PlantChatContextBuilder {
         language: String = "uk",
         currentMessageId: Long? = null,
         photoMessageIds: Set<Long> = emptySet(),
-        hasCurrentPhoto: Boolean = false
+        hasCurrentPhoto: Boolean = false,
+        historicalCareEvent: CareEventEntity? = null
     ): PlantChatPrompt {
         val normalizedLangCode = normalizeLanguageCode(language)
         val targetLanguageName = SUPPORTED_LANGUAGES[normalizedLangCode] ?: SUPPORTED_LANGUAGES["uk"]!!
@@ -129,10 +142,11 @@ object PlantChatContextBuilder {
         val resolvedQuestion = resolveUserQuestion(userQuestion, hasCurrentPhoto, normalizedLangCode)
         val sanitizedQuestion = sanitizeText(resolvedQuestion, MAX_USER_QUESTION_CHARS)
 
-        // 1. Детермінований відбір подій догляду (тільки поточна рослина, максимум 10, сортування timestamp DESC, id DESC)
-        val validEvents = careEvents
-            .filter { it.plantId == plant.id }
-            .sortedWith(compareByDescending<CareEventEntity> { it.timestamp }.thenByDescending { it.id })
+        // Релевантна давня подія має пріоритет при скороченні контексту.
+        val eventOrder = compareByDescending<CareEventEntity> { it.timestamp }.thenByDescending { it.id }
+        val historicalEvent = historicalCareEvent?.takeIf { it.plantId == plant.id }
+        val validEvents = (listOfNotNull(historicalEvent) +
+            careEvents.filter { it.plantId == plant.id && it != historicalEvent }.sortedWith(eventOrder))
             .take(MAX_CARE_EVENTS)
 
         // 2. Детермінований відбір завершених повідомлень:
@@ -156,7 +170,7 @@ object PlantChatContextBuilder {
         var currentEventList = validEvents
         var userPrompt = constructUserPrompt(
             plant = plant,
-            careEvents = currentEventList,
+            careEvents = currentEventList.sortedWith(eventOrder),
             chatHistory = currentChatList,
             userQuestion = sanitizedQuestion,
             languageCode = normalizedLangCode,
@@ -169,7 +183,7 @@ object PlantChatContextBuilder {
             currentChatList = currentChatList.drop(1)
             userPrompt = constructUserPrompt(
                 plant = plant,
-                careEvents = currentEventList,
+                careEvents = currentEventList.sortedWith(eventOrder),
                 chatHistory = currentChatList,
                 userQuestion = sanitizedQuestion,
                 languageCode = normalizedLangCode,
@@ -182,7 +196,7 @@ object PlantChatContextBuilder {
             currentEventList = currentEventList.dropLast(1)
             userPrompt = constructUserPrompt(
                 plant = plant,
-                careEvents = currentEventList,
+                careEvents = currentEventList.sortedWith(eventOrder),
                 chatHistory = currentChatList,
                 userQuestion = sanitizedQuestion,
                 languageCode = normalizedLangCode,
@@ -268,7 +282,9 @@ $userPrompt
                         "WATER" -> "Полив"
                         "DELAY" -> "Перевірено (ґрунт вологий, відкладено на ${event.daysDelayed ?: 2} дн.)"
                         "SKIP" -> "Пропущено цикл перевірки"
-                        "HEALTH_CHECK" -> "Діагностика здоров'я"
+                        "HEALTH_CHECK" -> "Попередня оцінка стану"
+                        "REPOT" -> "Пересадка"
+                        "FERTILIZE" -> "Підживлення"
                         else -> sanitizeText(event.eventType, MAX_TEXT_FIELD_CHARS)
                     }
                     val notesPart = if (!event.notes.isNullOrBlank()) {

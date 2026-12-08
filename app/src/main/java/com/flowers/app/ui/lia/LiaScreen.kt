@@ -194,14 +194,13 @@ fun LiaScreen(
         }
     }
 
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val backgroundColor = if (isDark) CalmCoachColors.DarkBackground else CalmCoachColors.WarmIvoryBackground
     val actionDoneMsg = stringResource(R.string.lia_action_done_snackbar)
     val density = LocalDensity.current
     val isImeVisible = WindowInsets.ime.getBottom(density) > 0
 
     Scaffold(
-        containerColor = backgroundColor,
+        modifier = Modifier.liaChatBackdrop(),
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->

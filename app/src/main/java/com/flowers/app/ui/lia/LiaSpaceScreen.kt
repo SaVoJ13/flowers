@@ -79,7 +79,13 @@ internal fun LiaGeneralChatScreen(
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex)
     }
-    Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().testTag("lia_general_chat")) {
+    Column(
+        Modifier.fillMaxSize()
+            .liaChatBackdrop()
+            .statusBarsPadding()
+            .imePadding()
+            .testTag("lia_general_chat")
+    ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.lia_space_back))

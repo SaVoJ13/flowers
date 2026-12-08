@@ -204,8 +204,11 @@ class CalmCoachUiComposeTest {
         }
 
         onNodeWithTag("plant_detail_add_observation_button").assertIsDisplayed()
-        onNodeWithTag("plant_detail_lia_insight").assertIsDisplayed()
+        onNodeWithTag("plant_detail_ask_lia_button").assertIsDisplayed()
+        onNodeWithTag("plant_detail_diagnosis_button").assertIsDisplayed()
         onNodeWithTag("plant_detail_growth_history").assertIsDisplayed()
         onNodeWithText(context.getString(R.string.plant_detail_growth_empty_title)).assertIsDisplayed()
+        onNodeWithTag("plant_detail_care_history_button").performClick()
+        onNodeWithText(context.getString(R.string.plant_detail_history_empty)).assertIsDisplayed()
     }
 }

@@ -4,7 +4,6 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,13 +37,9 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material.icons.filled.WaterDamage
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -58,7 +54,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -79,7 +74,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -94,13 +88,10 @@ import com.flowers.app.data.local.entity.CatalogPlantEntity
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.domain.SoilCheckAdvisor
 import com.flowers.app.ui.components.CareHistoryRow
-import com.flowers.app.ui.components.ConfidenceLevel
 import com.flowers.app.ui.components.FlowersPrimaryPillButton
 import com.flowers.app.ui.components.FlowersSurfaceCard
 import com.flowers.app.ui.components.GrowthHistoryPhoto
 import com.flowers.app.ui.components.GrowthHistoryRow
-import com.flowers.app.ui.components.LiaInsightCard
-import com.flowers.app.ui.components.LiaPresenceState
 import com.flowers.app.ui.components.SafetyNotice
 import com.flowers.app.ui.components.calmCardSurfaceColor
 import com.flowers.app.ui.components.calmForestColor
@@ -442,6 +433,7 @@ private fun ObservationOptionRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlantDetailContent(
     plant: PlantEntity,
@@ -519,6 +511,7 @@ fun PlantDetailContent(
     }
 
     var showPlantMenu by remember { mutableStateOf(false) }
+    var showCareHistory by rememberSaveable(plant.id) { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -532,7 +525,7 @@ fun PlantDetailContent(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(276.dp)
+                    .height(200.dp)
                     .background(CalmCoachColors.DeepForestGreen)
             ) {
                 if (heroPhotoModel != null) {
@@ -602,7 +595,7 @@ fun PlantDetailContent(
                         }
                     }
 
-                    Box {
+                    if (onEditClick != null || onAddPhotoClick != null || onDeleteClick != null) Box {
                         Surface(
                             onClick = { showPlantMenu = true },
                             shape = CircleShape,
@@ -643,22 +636,6 @@ fun PlantDetailContent(
                                     }
                                 )
                             }
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.plant_detail_diagnose)) },
-                                leadingIcon = { Icon(Icons.Default.MedicalServices, contentDescription = null) },
-                                onClick = {
-                                    showPlantMenu = false
-                                    onDiagnosisClick()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.plant_detail_ask_ai)) },
-                                leadingIcon = { Icon(Icons.Default.AutoAwesome, contentDescription = null) },
-                                onClick = {
-                                    showPlantMenu = false
-                                    onChatClick()
-                                }
-                            )
                             if (onDeleteClick != null) {
                                 HorizontalDivider()
                                 DropdownMenuItem(
@@ -740,119 +717,47 @@ fun PlantDetailContent(
             }
         }
 
-        // 4. Single Primary Action: "Додати спостереження"
         item {
-            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Button(
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = onChatClick,
+                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
+                            .testTag("plant_detail_ask_lia_button"),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Text(stringResource(R.string.plant_detail_ask_ai))
+                    }
+                    OutlinedButton(
+                        onClick = onDiagnosisClick,
+                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
+                            .testTag("plant_detail_diagnosis_button"),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Text(stringResource(R.string.plant_detail_diagnose))
+                    }
+                }
+                TextButton(
                     onClick = onCheckSoilClick,
-                    shape = PillShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = CalmCoachColors.DeepForestGreen,
-                        contentColor = Color.White
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .defaultMinSize(minHeight = 52.dp)
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                         .testTag("plant_detail_add_observation_button")
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.plant_detail_add_observation),
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.plant_detail_add_observation))
                 }
-            }
-        }
-
-        // 5. Compact status row: Watering, Light, Humidity
-        item {
-            val wateringValue = if (isDue) {
-                stringResource(R.string.plant_detail_stat_watering_due)
-            } else {
-                stringResource(R.string.plant_detail_stat_watering_on_time)
-            }
-            val lightValue = when (plant.lightLevel.uppercase(Locale.ROOT)) {
-                "DIRECT" -> stringResource(R.string.light_level_direct)
-                "SHADE" -> stringResource(R.string.light_level_shade)
-                else -> stringResource(R.string.plant_detail_stat_light_ok)
-            }
-            val humidityValue = stringResource(R.string.plant_detail_stat_humidity_comfort)
-            val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = calmCardSurfaceColor()),
-                border = if (isDark) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else BorderStroke(0.5.dp, CalmCoachColors.SoftDivider),
-                elevation = CardDefaults.cardElevation(defaultElevation = if (isDark) 0.dp else 1.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                TextButton(
+                    onClick = { showCareHistory = true },
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        .testTag("plant_detail_care_history_button")
                 ) {
-                    CompactStatColumn(
-                        icon = Icons.Default.WaterDrop,
-                        iconTint = calmForestColor(),
-                        label = stringResource(R.string.plant_detail_stat_watering),
-                        value = wateringValue,
-                        modifier = Modifier.weight(1f)
-                    )
-                    VerticalDivider(
-                        modifier = Modifier.height(34.dp),
-                        color = CalmCoachColors.SoftDivider
-                    )
-                    CompactStatColumn(
-                        icon = Icons.Default.WbSunny,
-                        iconTint = CalmCoachColors.CautionAmber,
-                        label = stringResource(R.string.plant_detail_stat_light),
-                        value = lightValue,
-                        modifier = Modifier.weight(1f)
-                    )
-                    VerticalDivider(
-                        modifier = Modifier.height(34.dp),
-                        color = CalmCoachColors.SoftDivider
-                    )
-                    CompactStatColumn(
-                        icon = Icons.Default.WaterDamage,
-                        iconTint = calmForestColor(),
-                        label = stringResource(R.string.plant_detail_stat_humidity),
-                        value = humidityValue,
-                        modifier = Modifier.weight(1f)
-                    )
+                    Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.plant_detail_history_title, events.size))
                 }
-            }
-        }
-
-        // 6. LIA Insight Card
-        item {
-            val confidence = when (plant.aiConfidence?.uppercase(Locale.ROOT)) {
-                "HIGH" -> ConfidenceLevel.HIGH
-                "MEDIUM" -> ConfidenceLevel.MEDIUM
-                "LOW" -> ConfidenceLevel.LOW
-                else -> if (speciesIsAi) ConfidenceLevel.MEDIUM else null
-            }
-            val recommendation = plant.wateringAdvice?.takeIf { it.isNotBlank() }
-                ?: if (isDue) {
-                    stringResource(R.string.plant_detail_lia_insight_due)
-                } else {
-                    stringResource(R.string.plant_detail_lia_insight_stable)
-                }
-
-            Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                LiaInsightCard(
-                    title = stringResource(R.string.plant_detail_lia_insight_title),
-                    body = recommendation,
-                    confidence = confidence,
-                    liaState = if (isDue) LiaPresenceState.Caution else LiaPresenceState.Idle,
-                    modifier = Modifier.testTag("plant_detail_lia_insight")
-                )
             }
         }
 
@@ -891,68 +796,33 @@ fun PlantDetailContent(
             }
         }
 
-        // Care Log Events
-        if (events.isNotEmpty()) {
-            item {
-                Text(
-                    text = stringResource(R.string.plant_detail_history_title, events.size),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-            }
-            items(events, key = { it.id }) { event ->
-                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    CareEventItem(event = event, dateFormat = dateFormat)
+    }
+
+    if (showCareHistory) {
+        ModalBottomSheet(
+            onDismissRequest = { showCareHistory = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().fillMaxHeight(0.75f)
+                    .testTag("plant_detail_care_history_list"),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    Text(
+                        text = stringResource(R.string.plant_detail_history_title, events.size),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
+                if (events.isEmpty()) {
+                    item { Text(stringResource(R.string.plant_detail_history_empty)) }
+                } else {
+                    items(events, key = { it.id }) { event ->
+                        CareEventItem(event = event, dateFormat = dateFormat)
+                    }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun CompactStatColumn(
-    icon: ImageVector,
-    iconTint: Color,
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier.padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(CircleShape)
-                .background(calmSageContainerColor().copy(alpha = 0.7f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }

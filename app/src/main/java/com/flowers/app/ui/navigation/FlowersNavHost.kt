@@ -177,7 +177,6 @@ fun FlowersApp(application: FlowersApplication) {
                     onNavigateToDiagnosis = { id -> navController.navigate(Screen.PlantDiagnosis.createRoute(id)) },
                     onNavigateToChat = { id ->
                         navController.navigate(Screen.Lia.createRoute(id)) {
-                            popUpTo(Screen.Today.route) { saveState = true }
                             launchSingleTop = true
                         }
                     },

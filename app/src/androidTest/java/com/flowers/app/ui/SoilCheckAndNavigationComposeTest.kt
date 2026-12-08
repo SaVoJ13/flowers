@@ -141,14 +141,15 @@ class SoilCheckAndNavigationComposeTest {
             viewModel.uiState.value.duePlants.isNotEmpty()
         }
 
-        onNodeWithText(context.getString(com.flowers.app.R.string.today_section_due, 1)).assertIsDisplayed()
+        onNodeWithTag("today_plant_hero").assertIsDisplayed()
         onNodeWithText("Монстера тестова").assertIsDisplayed()
+        onNodeWithTag("today_primary_action_card").assertIsDisplayed()
+        onNodeWithTag("today_primary_action_button").assertIsDisplayed()
+        onNodeWithText(context.getString(com.flowers.app.R.string.calm_more_details)).performClick()
         val expectedAdvice = com.flowers.app.ui.settings.AppLanguageManager
             .wrapContextWithSavedLocale(context)
             .getString(com.flowers.app.R.string.soil_advice_aroid)
         onNodeWithText(expectedAdvice, substring = true).assertIsDisplayed()
-        onNodeWithTag("water_button_$insertedId").assertExists()
-        onNodeWithTag("snooze_button_$insertedId").assertExists()
     }
 
     @Test
@@ -187,8 +188,9 @@ class SoilCheckAndNavigationComposeTest {
             viewModel.uiState.value.duePlants.isNotEmpty()
         }
 
-        // 1. Натискаємо кнопку «Ґрунт перевірено — Полито»
-        onNodeWithTag("water_button_$plantId").performClick()
+        // 1. Натискаємо головну кнопку «Перевірив», далі «Ґрунт сухий — Полити»
+        onNodeWithTag("today_primary_action_button").performClick()
+        onNodeWithTag("soil_dry_water_button").performClick()
 
         // 2. З'являється діалог явного підтвердження
         waitUntil(timeoutMillis = 5_000) {
@@ -252,8 +254,9 @@ class SoilCheckAndNavigationComposeTest {
             viewModel.uiState.value.duePlants.isNotEmpty()
         }
 
-        // Натискаємо «Ще вологий (на 2 дні)»
-        onNodeWithTag("snooze_button_$plantId").performClick()
+        // Натискаємо головну кнопку «Перевірив», далі «Ще вологий (на 2 дні)»
+        onNodeWithTag("today_primary_action_button").performClick()
+        onNodeWithTag("soil_moist_snooze_button").performClick()
 
         // Очікуємо асинхронного запису події в Room
         waitUntil(timeoutMillis = 5_000) {

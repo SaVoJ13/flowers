@@ -60,8 +60,8 @@ class D65PlantDetailScreenComposeTest {
     @Test
     fun missingPhotoS16PreservesPassportActionsLightLabelAndHistoryAt320dpDark() = runComposeUiTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val missingPhotoText = context.getString(R.string.photo_missing_placeholder)
-        val addPhotoText = context.getString(R.string.photo_missing_add_action)
+        val emptyGrowthText = context.getString(R.string.plant_detail_growth_empty_title)
+        val addPhotoText = context.getString(R.string.chat_add_photo)
 
         var addPhotoClicked = false
         var checkSoilClicked = false
@@ -110,14 +110,13 @@ class D65PlantDetailScreenComposeTest {
             }
         }
 
-        onNodeWithText(missingPhotoText).assertIsDisplayed()
-        onNodeWithText(addPhotoText).assertHeightIsAtLeast(48.dp).performClick()
         onNodeWithText("Маммілярія Бокасана дуже довга назва").performScrollTo().assertIsDisplayed()
-        onNodeWithText(
-            "${RoomLocationLocalizer.displayName(context, "Вітальня")} • ${context.getString(R.string.light_level_indirect)} • ${context.getString(R.string.plant_detail_interval_every_days, 14)}"
-        ).performScrollTo().assertIsDisplayed()
-        onNodeWithText(context.getString(R.string.today_due_action_check_soil)).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
-        onNodeWithTag("btn_ask_ai_chat").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+        onNodeWithText("Mammillaria bocasana").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("plant_detail_add_observation_button").performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+        onNodeWithText(emptyGrowthText).performScrollTo().assertIsDisplayed()
+        onNodeWithText(addPhotoText).performScrollTo().assertHeightIsAtLeast(48.dp).performClick()
+        onNodeWithTag("plant_detail_menu_button").performScrollTo().performClick()
+        onNodeWithText(context.getString(R.string.plant_detail_ask_ai)).performClick()
         onNodeWithText(context.getString(R.string.plant_detail_ask_ai)).assertIsDisplayed()
 
         val historyTitle = context.getString(R.string.plant_detail_history_title, 2)
@@ -229,13 +228,15 @@ class D65PlantDetailScreenComposeTest {
                     }
                 }
 
-                val checkSoilText = context.getString(R.string.today_due_action_check_soil)
+                val addObsText = context.getString(R.string.plant_detail_add_observation)
+                val obsSoilText = context.getString(R.string.plant_detail_obs_soil_check)
                 waitUntil(timeoutMillis = 5000L) {
-                    onAllNodesWithText(checkSoilText).fetchSemanticsNodes().isNotEmpty()
+                    onAllNodesWithText(addObsText).fetchSemanticsNodes().isNotEmpty()
                 }
 
-                // 1. S07 -> Snooze 2 days
-                onNodeWithText(checkSoilText).performClick()
+                // 1. Observation sheet -> Soil Check -> Snooze 2 days
+                onNodeWithText(addObsText).performClick()
+                onNodeWithText(obsSoilText).performClick()
                 onNodeWithText(context.getString(R.string.plant_detail_soil_check_title)).assertIsDisplayed()
                 onNodeWithText(context.getString(R.string.plant_detail_soil_still_moist_2d)).performClick()
 
@@ -248,8 +249,9 @@ class D65PlantDetailScreenComposeTest {
                 assertEquals(1, eventsAfterSnooze.count { it.eventType == "DELAY" })
                 assertEquals(0, eventsAfterSnooze.count { it.eventType == "WATER" })
 
-                // 2. S07 -> S08 -> Water now
-                onNodeWithText(checkSoilText).performClick()
+                // 2. Observation sheet -> Soil Check -> S08 -> Water now
+                onNodeWithText(addObsText).performClick()
+                onNodeWithText(obsSoilText).performClick()
                 onNodeWithText(context.getString(R.string.plant_detail_soil_dry_water)).performClick()
                 onNodeWithText(context.getString(R.string.today_water_dialog_title)).assertIsDisplayed()
                 onNodeWithText(context.getString(R.string.today_water_dialog_confirm)).performClick()
@@ -327,7 +329,7 @@ class D65PlantDetailScreenComposeTest {
     @Test
     fun plantDetailScreenMissingPhotoRecoveryOpensChooserAndUpdatesPhotoLocally() = runComposeUiTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val addPhotoText = context.getString(R.string.photo_missing_add_action)
+        val addPhotoText = context.getString(R.string.chat_add_photo)
         val db = Room.inMemoryDatabaseBuilder(context, FlowersDatabase::class.java)
             .allowMainThreadQueries()
             .build()
@@ -371,9 +373,9 @@ class D65PlantDetailScreenComposeTest {
                 }
 
                 waitUntil(timeoutMillis = 5000L) {
-                    onAllNodesWithText(addPhotoText).fetchSemanticsNodes().isNotEmpty()
+                    onAllNodesWithText(context.getString(R.string.plant_detail_growth_empty_title)).fetchSemanticsNodes().isNotEmpty()
                 }
-                onNodeWithText(addPhotoText).performClick()
+                onNodeWithText(addPhotoText).performScrollTo().performClick()
                 onNodeWithText(context.getString(R.string.plant_detail_update_photo_title)).assertIsDisplayed()
                 onNodeWithText(context.getString(R.string.chat_choose_gallery)).assertIsDisplayed()
                 onNodeWithText(context.getString(R.string.chat_take_photo)).assertIsDisplayed()
@@ -404,11 +406,11 @@ class D65PlantDetailScreenComposeTest {
                     val events = runBlocking { repository.getEventsForPlant(plantId).first() }
                     assertEquals(1, events.size)
 
-                    val missingPhotoText = context.getString(R.string.photo_missing_placeholder)
+                    val emptyGrowthText = context.getString(R.string.plant_detail_growth_empty_title)
                     waitUntil(timeoutMillis = 5000L) {
-                        onAllNodesWithText(missingPhotoText).fetchSemanticsNodes().isEmpty()
+                        onAllNodesWithText(emptyGrowthText).fetchSemanticsNodes().isEmpty()
                     }
-                    onAllNodesWithText(missingPhotoText).assertCountEquals(0)
+                    onAllNodesWithText(emptyGrowthText).assertCountEquals(0)
                     updated.photoUri?.let { File(it).delete() }
                 } finally {
                     newJpeg.delete()

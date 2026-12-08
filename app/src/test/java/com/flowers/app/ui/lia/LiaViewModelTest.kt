@@ -131,7 +131,7 @@ class LiaViewModelTest {
         assertNotNull(insight)
         assertEquals(ConfidenceLevel.HIGH, insight?.confidence)
         assertEquals(LiaSuggestedAction.REMIND_LATER, insight?.suggestedAction)
-        assertEquals(LiaPresenceState.Success, state.liaState)
+        assertEquals(LiaPresenceState.Idle, state.liaState)
     }
 
     @Test
@@ -186,7 +186,7 @@ class LiaViewModelTest {
         vm.sendQuickPrompt("План догляду")
         advanceUntilIdle()
         assertEquals(LiaConnectionIssue.RATE_LIMIT, vm.uiState.value.connectionIssue)
-        assertEquals(LiaPresenceState.Caution, vm.uiState.value.liaState)
+        assertEquals(LiaPresenceState.Concerned, vm.uiState.value.liaState)
 
         repo.nextChatResult = PlantChatResult.ServiceError(AiErrorMapper.MSG_APP_CHECK)
         vm.sendQuickPrompt("Перевірити світло")

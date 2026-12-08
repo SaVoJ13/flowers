@@ -152,8 +152,8 @@ class D7LocaleSmokeComposeTest {
                     }
                 }
             }
-            onNodeWithText(askAiText).performScrollTo().assertIsDisplayed()
-            onNodeWithText(indirectLightText, substring = true).performScrollTo().assertIsDisplayed()
+            onNodeWithTag("plant_detail_add_observation_button").performScrollTo().assertIsDisplayed()
+            onNodeWithTag("plant_detail_lia_insight").performScrollTo().assertIsDisplayed()
         }
     }
 }

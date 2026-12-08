@@ -204,6 +204,8 @@ class LiaViewModel(
     private var activeJob: Job? = null
     private var activeRequestToken: Long = 0L
     private var latestCareEvents: List<CareEventEntity> = emptyList()
+    private var hasTrackedOpen = false
+    private var lastTrackedProactiveKey: String? = null
 
     init {
         if (initialPlantId != null && initialPlantId > 0L) {
@@ -234,13 +236,16 @@ class LiaViewModel(
                             isLoading = false
                         )
                     }
-                    LiaAnalytics.track(
-                        LiaAnalyticsEventName.LIA_OPENED,
-                        LiaAnalyticsParams(
-                            plantCountBucket = LiaAnalytics.plantCountBucket(plants.size),
-                            appLanguage = language
+                    if (!hasTrackedOpen) {
+                        hasTrackedOpen = true
+                        LiaAnalytics.track(
+                            LiaAnalyticsEventName.LIA_OPENED,
+                            LiaAnalyticsParams(
+                                plantCountBucket = LiaAnalytics.plantCountBucket(plants.size),
+                                appLanguage = language
+                            )
                         )
-                    )
+                    }
                 }
         }
 
@@ -302,26 +307,28 @@ class LiaViewModel(
                 ChatMessageUiItem(item = item, photoAvailability = availability)
             }
         }
-        val insights = uiItems
-            .filter { it.message.role == MessageRole.MODEL && it.message.status == MessageStatus.SENT }
-            .associate { it.message.id to LiaReplyAnalyzer.analyze(it.message.content) }
-
-        val lastModelInsight = uiItems
-            .lastOrNull { it.message.role == MessageRole.MODEL && it.message.status == MessageStatus.SENT }
-            ?.let { insights[it.message.id] }
-
         _uiState.update { state ->
+            val mergedInsights = uiItems
+                .filter { it.message.role == MessageRole.MODEL && it.message.status == MessageStatus.SENT }
+                .associate { item ->
+                    val existing = state.insightsByMessageId[item.message.id]
+                    item.message.id to (existing ?: LiaReplyAnalyzer.analyze(item.message.content))
+                }
+
+            val lastModelInsight = uiItems
+                .lastOrNull { it.message.role == MessageRole.MODEL && it.message.status == MessageStatus.SENT }
+                ?.let { mergedInsights[it.message.id] }
+
             val computedLiaState = when {
                 state.isSending -> LiaPresenceState.Thinking
                 state.connectionIssue == LiaConnectionIssue.OFFLINE -> LiaPresenceState.Offline
-                state.connectionIssue != LiaConnectionIssue.NONE -> LiaPresenceState.Caution
-                lastModelInsight?.isCaution == true -> LiaPresenceState.Caution
-                lastModelInsight != null -> LiaPresenceState.Success
+                state.connectionIssue != LiaConnectionIssue.NONE -> LiaPresenceState.Concerned
+                lastModelInsight != null -> lastModelInsight.emotion.toPresenceState()
                 else -> LiaPresenceState.Idle
             }
             state.copy(
                 messageItems = uiItems,
-                insightsByMessageId = insights,
+                insightsByMessageId = mergedInsights,
                 liaState = computedLiaState
             )
         }
@@ -782,14 +789,18 @@ class LiaViewModel(
         )
         _uiState.update { it.copy(proactiveObservation = observation) }
         if (observation != null && observation.offersPhotoButton) {
-            LiaAnalytics.track(
-                LiaAnalyticsEventName.LIA_PHOTO_SUGGESTION_SHOWN,
-                LiaAnalyticsParams(
-                    emotion = observation.emotion,
-                    triggerType = observation.triggerType,
-                    appLanguage = language
+            val key = "${observation.plantId}_${observation.triggerType.name}"
+            if (lastTrackedProactiveKey != key) {
+                lastTrackedProactiveKey = key
+                LiaAnalytics.track(
+                    LiaAnalyticsEventName.LIA_PHOTO_SUGGESTION_SHOWN,
+                    LiaAnalyticsParams(
+                        emotion = observation.emotion,
+                        triggerType = observation.triggerType,
+                        appLanguage = language
+                    )
                 )
-            )
+            }
         }
     }
 

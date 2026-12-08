@@ -137,6 +137,7 @@ import com.flowers.app.ui.components.rememberResolvedPlantPhoto
 import com.flowers.app.ui.theme.CalmCoachColors
 import kotlinx.coroutines.launch
 import java.io.File
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -320,8 +321,11 @@ fun LiaScreen(
                                         plantName = plantName,
                                         showSafetyNotice = (hasToxicityNotice && (insight?.isCaution == true)) ||
                                             !insight?.safetyNotice.isNullOrBlank(),
-                                        isToxic = uiState.selectedPlant?.toxicityInfo?.contains("токсич", ignoreCase = true) == true ||
-                                            uiState.selectedPlant?.toxicityInfo?.contains("toxic", ignoreCase = true) == true,
+                                        isToxic = uiState.selectedPlant?.toxicityInfo?.let { info ->
+                                            val lower = info.lowercase(Locale.ROOT)
+                                            lower.contains("токсич") || lower.contains("toxic") ||
+                                                lower.contains("giftig") || lower.contains("tóxic")
+                                        } ?: false,
                                         actionCompleted = uiState.actionFeedbackMessageId == item.message.id,
                                         ratedHelpful = uiState.ratedMessageIds[item.message.id],
                                         onRateHelpful = { helpful -> viewModel.markReplyHelpful(item.message.id, helpful) },
@@ -1336,18 +1340,18 @@ private fun LiaProactiveBanner(
                     modifier = Modifier.weight(1f)
                 )
             }
-            if (observation.offersPhotoButton) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TextButton(
+                    onClick = onDismissClick,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
-                    TextButton(
-                        onClick = onDismissClick,
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                    ) {
-                        Text(stringResource(R.string.lia_proactive_later))
-                    }
+                    Text(stringResource(R.string.lia_proactive_later))
+                }
+                if (observation.offersPhotoButton) {
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
                         onClick = onTakePhotoClick,
@@ -1396,6 +1400,17 @@ private fun RecoveryPlanProposalCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+            if (proposal.steps.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    proposal.steps.take(6).forEachIndexed { idx, step ->
+                        Text(
+                            text = "${idx + 1}. ${step.description}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),

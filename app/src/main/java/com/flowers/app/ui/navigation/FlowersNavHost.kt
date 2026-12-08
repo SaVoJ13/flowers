@@ -247,6 +247,11 @@ fun FlowersApp(application: FlowersApplication) {
                         recoveryPlanStore = application.recoveryPlanStore
                     )
                 )
+                androidx.compose.runtime.LaunchedEffect(plantId) {
+                    if (plantId != null && plantId > 0L) {
+                        liaViewModel.selectPlant(plantId)
+                    }
+                }
                 LiaScreen(
                     viewModel = liaViewModel,
                     onNavigateToAddPlant = { navController.navigate(Screen.AddPlant.createRoute()) },

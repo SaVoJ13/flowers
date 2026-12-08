@@ -780,3 +780,12 @@
   - Додано unit-тести: `AppCheckPreflightTest`, `AiErrorMapperTest`, `ChatViewModelTest`.
 - **Перевірки:** `469/469` JVM PASS (`0` failures/skipped), `lintDebug` PASS, `lintVitalRelease` PASS, `assembleDebug` PASS, `bundleRelease` PASS (`7 997 784` Б, SHA-256 `0647F4693566C2F928A760D7F3ABDE565FB142FCC545D84011A7F0AAB9D0FD59`; `0 PLN`).
 - **Статус:** очікує незалежної QA, `Android CI` та дозволу Власника на злиття PR (Play Console / Firebase не змінювалися).
+
+
+### 2026-12-08 — Calm Coach UI + LIA Persona (`feat/lia-persona`, `1.0.4 (8)`) (append-only)
+- **Гілки:** `feat/calm-coach-lia` → `feat/lia-persona` (від `main` `609d222`; фінальний QA-фікс `f045b8c`).
+- **Виконано:**
+  - Реалізовано **Calm Coach UI** та **LIA Persona** (`docs/LIA_PERSONA.md`, 7 контрольованих емоційних станів, `LiaEmotionResolver`, `LiaResponseValidator`, `LiaPersonaEngine`, `RecoveryPlanStore`, `LiaProactiveObserver`, `LiaNotificationPolicy`, `LiaAnalytics`, `LiaViewModel`, `LiaScreen`, 5-мовні `strings.xml`, `LiaPersonaTestSuite`, `versionCode = 8`, `versionName = "1.0.4"`).
+  - У коміті `f045b8c` виправлено аргумент `events.size` у `PlantDetailScreen.kt` та оновлено `D65PlantDetailScreenComposeTest.kt` і `D7LocaleSmokeComposeTest.kt` (`LazyColumn` скролінг через `performScrollToNode`).
+- **Перевірки:** `./gradlew testDebugUnitTest compileDebugAndroidTestKotlin --offline` — `BUILD SUCCESSFUL` на `f045b8c` (`490/490` JVM unit-тестів); `bundleRelease --offline` (`app/build/outputs/bundle/release/app-release.aab`, `jar verified.`); незалежна QA — **`QA Verified`**.
+- **Обмеження:** `connectedDebugAndroidTest` і фізичне встановлення `1.0.4 (8)` на `RZCX326349A` не виконувалися (на пристрої Play-signed версія); `0 PLN`.

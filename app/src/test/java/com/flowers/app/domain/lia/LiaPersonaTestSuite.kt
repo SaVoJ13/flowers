@@ -135,6 +135,10 @@ class LiaPersonaTestSuite {
         assertFalse(result.isFallback)
         assertEquals("Чи поливали вчора?", result.response.followUpQuestion)
         assertNotNull(result.response.primaryAction)
+
+        val withQuestion = raw.copy(message = "Розрив глибокий чи поверхневий?")
+        val checked = LiaResponseValidator.validate(withQuestion, LiaEmotionFacts(confidence = "MEDIUM"), "uk")
+        assertNull(checked.response.followUpQuestion)
     }
 
     @Test

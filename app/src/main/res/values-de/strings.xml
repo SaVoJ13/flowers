@@ -521,4 +521,10 @@
     <string name="lia_space_remove_context">Kontext entfernen</string>
     <string name="lia_space_choose_context">Welches Gespräch soll LIA verwenden?</string>
     <string name="lia_space_empty_source">Dieses Gespräch enthält keine verfügbaren Nachrichten mehr.</string>
+    <string name="lia_jade_caption">Dein Raum für Gespräche über Pflanzen</string>
+    <string name="lia_jade_pause">Bewegung pausieren</string>
+    <string name="lia_jade_resume">Bewegung fortsetzen</string>
+    <string name="lia_jade_touch">LIA berühren</string>
+    <string name="lia_jade_greeting">Hallo 🌿</string>
+    <string name="lia_jade_previous_chats">Frühere Gespräche</string>
 </resources>

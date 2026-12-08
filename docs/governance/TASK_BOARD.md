@@ -479,3 +479,5 @@
 - [ ] **`ADR-027 / Paid Gemini Billing Compliance` (`feat/paid-gemini-billing-compliance`) — ОЧІКУЄ НЕЗАЛЕЖНОЇ QA ТА CI.** Закрито `RISK-02` (`ADR-027`, `flowers-e7b27` Paid Tier 1 `PREPAY 45 PLN` + Blaze), додано обробку `HTTP 402` / `spend cap` у `AiErrorMapper` (5 мов без згадок про оплату/free), `DEFAULT_MAX_OUTPUT_TOKENS = 1024` у `GeminiPlantService`, оновлено `PRIVACY_POLICY` (uk/en) та `DATA_SAFETY` (`Shared = Ні` за DPA); `493/493` JVM PASS, `lintDebug` PASS (`0 PLN` додаткових витрат).
 - [ ] **Голос Лії в чаті** (`feat/lia-chat-voice`) — перевірити діалоги на Gemini та відповідність емоції тексту на Android.
 - [ ] **Фонова пам’ять Лії** (`feat/lia-care-history`) — відбір давньої події; далі незалежний огляд і перевірка запиту про полив на телефоні.
+
+- [ ] **Простір Лії — «Нефритове скло».** Наступний крок після огляду коду — перевірити підписану збірку на S24 Ultra.

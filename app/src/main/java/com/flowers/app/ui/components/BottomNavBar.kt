@@ -22,6 +22,8 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.flowers.app.R
 import com.flowers.app.ui.navigation.Screen
+import com.flowers.app.ui.lia.LiaJadeBackdrop
+import com.flowers.app.ui.lia.LiaJadeText
 import com.flowers.app.ui.theme.CalmCoachColors
 
 /**
@@ -69,11 +71,12 @@ fun BottomNavBar(
 
     val navBackStackEntry = navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry.value?.destination?.route
+    val jadeSpace = currentRoute == Screen.LiaSpace.route
 
     NavigationBar(
         modifier = modifier,
-        containerColor = calmCardSurfaceColor(),
-        tonalElevation = 2.dp
+        containerColor = if (jadeSpace) LiaJadeBackdrop else calmCardSurfaceColor(),
+        tonalElevation = if (jadeSpace) 0.dp else 2.dp
     ) {
         items.forEach { item ->
             val selected = currentRoute == item.screen.route ||
@@ -117,10 +120,10 @@ fun BottomNavBar(
                 },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = calmForestColor(),
-                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                    indicatorColor = calmSageContainerColor(),
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    selectedTextColor = if (jadeSpace) LiaJadeText else MaterialTheme.colorScheme.onSurface,
+                    indicatorColor = if (jadeSpace) androidx.compose.ui.graphics.Color(0xFF274A3D) else calmSageContainerColor(),
+                    unselectedIconColor = if (jadeSpace) LiaJadeText else MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = if (jadeSpace) LiaJadeText else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             )
         }

@@ -529,4 +529,10 @@
     <string name="lia_space_remove_context">Убрать контекст</string>
     <string name="lia_space_choose_context">Какой разговор использовать Лие?</string>
     <string name="lia_space_empty_source">В этом разговоре больше нет доступных сообщений.</string>
+    <string name="lia_jade_caption">Твоё пространство для разговоров о растениях</string>
+    <string name="lia_jade_pause">Приостановить движение</string>
+    <string name="lia_jade_resume">Возобновить движение</string>
+    <string name="lia_jade_touch">Коснуться Лии</string>
+    <string name="lia_jade_greeting">Привет 🌿</string>
+    <string name="lia_jade_previous_chats">Предыдущие разговоры</string>
 </resources>

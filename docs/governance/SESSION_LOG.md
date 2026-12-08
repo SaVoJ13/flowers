@@ -1260,3 +1260,10 @@
   - Коміт `f045b8c`: передано `events.size` у `PlantDetailScreen.kt`, оновлено селектори та `LazyColumn` скролінг у `D65PlantDetailScreenComposeTest.kt` та `D7LocaleSmokeComposeTest.kt`.
 - **Перевірки:** `./gradlew testDebugUnitTest compileDebugAndroidTestKotlin --offline` — `BUILD SUCCESSFUL` (`490/490` JVM unit-тестів), `bundleRelease` (`jar verified.`), незалежна QA (`flash` субагент) — **`QA Verified`**.
 - **Примітка:** `connectedDebugAndroidTest` на фізичному пристрої не запускався; злито в локальний `main` за прямим дорученням Власника (`0 PLN`).
+
+### Голос Лії — перша проба в чаті
+- **Гілка:** `feat/lia-chat-voice` від `origin/main` `afa9a6b`.
+- **Зміни:** природніші короткі репліки, необов’язкові заголовок і дія, занепокоєння має пріоритет при ознаках погіршення. Радісна реакція чату більше не рахується подією росту.
+- **Наступний крок:** перевірити живий діалог про монстеру на Android із Gemini. Для локальних тестів використано тестову конфігурацію Firebase.
+- **Докази:** `testDebugUnitTest` з JDK 21 — 491 пройшов, 0 помилок, 0 пропущених. Коміт коду `ace0a83`.
+- **Повторна перевірка PR #92:** сценарій монстери на підставних відповідях виявив зайву дію ADD_OBSERVATION. Після виправлення 492/492 JVM PASS, assembleDebug PASS. На Samsung встановлено Play 1.0.4 (8). Жива перевірка оновленого чату потребує збірки через Internal testing.

@@ -120,7 +120,7 @@ object LiaResponseValidator {
         // Enforce at most one follow-up question
         val cleanFollowUp = raw.followUpQuestion
             ?.trim()
-            ?.takeIf { it.isNotBlank() }
+            ?.takeIf { it.isNotBlank() && '?' !in boundedMessage && '?' !in sanitizedHeadline }
             ?.let { q ->
                 val firstQMark = q.indexOf('?')
                 if (firstQMark >= 0) q.substring(0, firstQMark + 1) else q

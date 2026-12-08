@@ -34,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
@@ -94,7 +95,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -126,7 +126,6 @@ import com.flowers.app.ui.components.ConfidenceBadge
 import com.flowers.app.ui.components.FlowersPrimaryPillButton
 import com.flowers.app.ui.components.LiaAvatar
 import com.flowers.app.ui.components.LiaPresenceState
-import com.flowers.app.ui.components.PlantContextSelector
 import com.flowers.app.ui.components.SafetyNotice
 import com.flowers.app.ui.components.toPresenceState
 import com.flowers.app.ui.components.calmCardSurfaceColor
@@ -212,7 +211,6 @@ fun LiaScreen(
                 .padding(innerPadding)
                 .imePadding()
         ) {
-            // Top LIA Header (compact when keyboard is open so input + messages stay visible)
             LiaHeaderSection(
                 totalPlantCount = uiState.totalPlantCount,
                 liaState = uiState.liaState,
@@ -367,8 +365,8 @@ fun LiaScreen(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp)
                 )
 
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                if (uiState.messageItems.isEmpty() && !isImeVisible) LazyRow(
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.testTag("lia_quick_prompts")
                 ) {
@@ -664,88 +662,53 @@ private fun LiaHeaderSection(
     liaState: LiaPresenceState,
     selectedPlant: PlantEntity?,
     hasMessages: Boolean,
-    compact: Boolean = false,
+    compact: Boolean,
     onSelectPlantClick: () -> Unit,
     onClearHistoryClick: () -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = if (compact) 4.dp else 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+    Row(
+        modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        if (compact) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (totalPlantCount > 0) {
+                TextButton(
+                    onClick = onSelectPlantClick,
+                    contentPadding = PaddingValues(horizontal = 8.dp),
+                    modifier = Modifier.testTag("lia_plant_context_selector")
                 ) {
-                    LiaAvatar(state = liaState, size = 32.dp, showHalo = false)
                     Text(
-                        text = stringResource(R.string.lia_title),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground
+                        text = selectedPlant?.customName ?: stringResource(R.string.lia_select_plant),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
                     )
-                }
-                if (totalPlantCount > 0) {
-                    PlantContextSelector(
-                        selectedPlant = selectedPlant,
-                        onClick = onSelectPlantClick
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = stringResource(R.string.lia_change_plant_cd),
+                        modifier = Modifier.size(16.dp)
                     )
                 }
             }
-        } else {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                LiaAvatar(
-                    state = liaState,
-                    size = 76.dp,
-                    showHalo = true,
-                    modifier = Modifier.align(Alignment.Center)
-                )
-                if (hasMessages) {
-                    IconButton(
-                        onClick = onClearHistoryClick,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = stringResource(R.string.chat_clear_history),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            LiaAvatar(state = liaState, size = if (compact) 28.dp else 42.dp)
             Text(
                 text = stringResource(R.string.lia_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold
             )
-            val knowsText = if (totalPlantCount > 0) {
-                pluralStringResource(R.plurals.lia_knows_plants_count, totalPlantCount, totalPlantCount)
-            } else {
-                stringResource(R.string.lia_knows_no_plants)
-            }
-            Text(
-                text = knowsText,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-            if (totalPlantCount > 0) {
-                Spacer(modifier = Modifier.height(10.dp))
-                PlantContextSelector(
-                    selectedPlant = selectedPlant,
-                    onClick = onSelectPlantClick
-                )
+        }
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+            if (hasMessages) {
+                IconButton(onClick = onClearHistoryClick) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteOutline,
+                        contentDescription = stringResource(R.string.chat_clear_history),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }
@@ -1214,12 +1177,12 @@ private fun LiaInputBar(
         border = BorderStroke(0.5.dp, CalmCoachColors.SoftDivider),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = 12.dp, vertical = 4.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 4.dp),
+                .padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(

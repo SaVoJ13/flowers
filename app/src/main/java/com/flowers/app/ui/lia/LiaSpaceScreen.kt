@@ -1,6 +1,5 @@
 package com.flowers.app.ui.lia
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -8,14 +7,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -39,40 +36,11 @@ internal fun LiaSpaceScreen(
     onOpenChat: (LiaSpaceChat) -> Unit
 ) {
     val chats by viewModel.chats.collectAsState()
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding().testTag("lia_space"),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp)
-    ) {
-        item {
-            val colors = MaterialTheme.colorScheme
-            Column(
-                modifier = Modifier.fillMaxWidth().background(
-                    Brush.verticalGradient(listOf(colors.secondaryContainer.copy(alpha = 0.62f), colors.background)),
-                    RoundedCornerShape(28.dp)
-                ).padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                LiaAvatar(state = LiaPresenceState.Idle, size = 172.dp)
-                Text(stringResource(R.string.lia_title), style = MaterialTheme.typography.headlineMedium)
-                Spacer(Modifier.height(8.dp))
-                Button(onClick = onNewChat, modifier = Modifier.fillMaxWidth().testTag("lia_space_new_chat")) {
-                    Icon(Icons.Default.Add, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.lia_space_new_chat))
-                }
-            }
-        }
-        item { Text(stringResource(R.string.lia_space_chats), style = MaterialTheme.typography.titleLarge) }
-        if (chats.isEmpty()) {
-            item { Text(stringResource(R.string.lia_space_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-        items(chats) { chat -> LiaSpaceChatRow(chat) { onOpenChat(chat) } }
-    }
+    LiaJadeSpace(chats = chats, onNewChat = onNewChat, onOpenChat = onOpenChat)
 }
 
 @Composable
-private fun LiaSpaceChatRow(chat: LiaSpaceChat, onClick: () -> Unit) {
+internal fun LiaSpaceChatRow(chat: LiaSpaceChat, onClick: () -> Unit) {
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val date = remember(chat.timestamp, configuration) { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(chat.timestamp)) }
     Surface(

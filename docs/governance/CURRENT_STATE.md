@@ -789,3 +789,6 @@
   - У коміті `f045b8c` виправлено аргумент `events.size` у `PlantDetailScreen.kt` та оновлено `D65PlantDetailScreenComposeTest.kt` і `D7LocaleSmokeComposeTest.kt` (`LazyColumn` скролінг через `performScrollToNode`).
 - **Перевірки:** `./gradlew testDebugUnitTest compileDebugAndroidTestKotlin --offline` — `BUILD SUCCESSFUL` на `f045b8c` (`490/490` JVM unit-тестів); `bundleRelease --offline` (`app/build/outputs/bundle/release/app-release.aab`, `jar verified.`); незалежна QA — **`QA Verified`**.
 - **Обмеження:** `connectedDebugAndroidTest` і фізичне встановлення `1.0.4 (8)` на `RZCX326349A` не виконувалися (на пристрої Play-signed версія); `0 PLN`.
+
+### Голос Лії — перша проба в чаті
+- На `feat/lia-chat-voice` підготовлено нову інструкцію чату й перевірку реакцій на пошкодження та заперечення нового росту. Попереду незалежний огляд і перевірка повної розмови на пристрої.

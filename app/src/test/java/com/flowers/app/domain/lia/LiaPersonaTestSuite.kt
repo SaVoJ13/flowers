@@ -195,6 +195,28 @@ class LiaPersonaTestSuite {
         assertEquals("Новий листок", result.response.headline)
     }
 
+    @Test
+    fun `mentions of new growth do not override damage or a negated observation`() {
+        val damaged = LiaPersonaEngine.processModelOutput(
+            rawModelText = """{"emotion":"CONCERNED","headline":"","message":"Новий листок почорнів.","confidence":"LOW","observation":{"type":"NEW_GROWTH"}}""",
+            plant = samplePlant(),
+            careEvents = emptyList(),
+            languageCode = "uk"
+        )
+        assertEquals(LiaEmotion.CONCERNED.name, damaged.response.emotion)
+        assertEquals(
+            LiaEmotion.CALM.name,
+            LiaPersonaEngine.parseStructuredOrPlain("Це не бутон.").emotion
+        )
+        assertEquals(
+            LiaEmotion.CONCERNED,
+            LiaEmotionResolver.resolve(
+                modelSuggestedEmotion = "DELIGHTED",
+                facts = LiaEmotionFacts(newGrowthDetected = true, trend = PlantHealthTrend.WORSENING, confidence = "HIGH")
+            )
+        )
+    }
+
     // --- 3. Adaptive Recovery Plans ---
 
     @Test

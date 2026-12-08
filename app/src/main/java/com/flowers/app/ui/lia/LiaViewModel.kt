@@ -635,12 +635,6 @@ class LiaViewModel(
                         appLanguage = language
                     )
                 )
-                if (resolvedEmotion == LiaEmotion.DELIGHTED) {
-                    LiaAnalytics.track(
-                        LiaAnalyticsEventName.LIA_GROWTH_DETECTED,
-                        LiaAnalyticsParams(emotion = resolvedEmotion, appLanguage = language)
-                    )
-                }
                 if (structured.photoSuggestion?.requested == true) {
                     LiaAnalytics.track(
                         LiaAnalyticsEventName.LIA_PHOTO_SUGGESTION_SHOWN,

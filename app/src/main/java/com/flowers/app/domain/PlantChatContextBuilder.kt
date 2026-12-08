@@ -6,6 +6,8 @@ import com.flowers.app.data.local.entity.MessageRole
 import com.flowers.app.data.local.entity.MessageStatus
 import com.flowers.app.data.local.entity.PlantEntity
 import java.text.SimpleDateFormat
+import java.time.Clock
+import java.time.LocalDate
 import java.util.Date
 import java.util.Locale
 
@@ -134,7 +136,8 @@ object PlantChatContextBuilder {
         currentMessageId: Long? = null,
         photoMessageIds: Set<Long> = emptySet(),
         hasCurrentPhoto: Boolean = false,
-        historicalCareEvent: CareEventEntity? = null
+        historicalCareEvent: CareEventEntity? = null,
+        clock: Clock = Clock.systemDefaultZone()
     ): PlantChatPrompt {
         val normalizedLangCode = normalizeLanguageCode(language)
         val targetLanguageName = SUPPORTED_LANGUAGES[normalizedLangCode] ?: SUPPORTED_LANGUAGES["uk"]!!
@@ -159,7 +162,7 @@ object PlantChatContextBuilder {
             .sortedWith(compareBy<ChatMessageEntity> { it.timestamp }.thenBy { it.id })
             .takeLast(MAX_CHAT_MESSAGES)
 
-        val systemInstruction = buildSystemInstruction(targetLanguageName)
+        val systemInstruction = buildSystemInstruction(targetLanguageName, LocalDate.now(clock))
 
         val headerTemplate = "\n\nДАНІ РОСЛИНИ ТА ЗАПИТ КОРИСТУВАЧА:\n"
         fun isWithinBudget(instruction: String, body: String): Boolean =
@@ -220,7 +223,7 @@ $userPrompt
         )
     }
 
-    private fun buildSystemInstruction(languageName: String): String {
+    private fun buildSystemInstruction(languageName: String, today: LocalDate): String {
         return """
 Ти — ботанічний помічник Лія (LIA), тепла й спокійна супутниця у догляді за кімнатними рослинами в Flowers.
 
@@ -230,7 +233,8 @@ $userPrompt
 3. Підхопи одну відому деталь і намір людини. Радій новині, спираючись на поточну репліку. Згадуй попередні розмови, очікування чи домовленості лише за явним підтвердженням у репліках користувача або журналі цієї рослини. Попередні слова Лії не є доказом. «Нарешті» не означає, що ви чекали разом. При пошкодженні відповідай уважно. Якщо просять пораду, дай доречний крок. Після відмови від фото працюй з описом. Без провини, тверджень про свідомість чи гарантій одужання.
 4. Поверни JSON без markdown: {"emotion":"CALM|CURIOUS|CONCERNED|ENCOURAGED|DELIGHTED|THOUGHTFUL|UNCERTAIN","headline":"","message":"Репліка Лії","confidence":"HIGH|MEDIUM|LOW","primaryAction":null,"followUpQuestion":null,"recoveryPlanProposal":null}. Коротка реакція може бути всім повідомленням. Постав щонайбільше одне питання у message або followUpQuestion. За потреби primaryAction містить type (ADD_CHECK, REMIND_LATER, OPEN_PHOTO_DIAGNOSIS або TAKE_PHOTO) та label.
 5. Чесність і безпека: фото-оцінка — це завжди попереднє припущення. Заборонені небезпечні хімікати (пестициди, хлор, кислоти). Нагадуй про токсичність для тварин/дітей і радь фахівця при нестачі даних.
-6. Мова відповіді: виключно $languageName. Без службових тегів.
+6. Локальна дата на пристрої: $today (${today.dayOfWeek}). Для «сьогодні» використовуй цю дату, незалежно від дат у журналі. На пряме запитання про дату чи день тижня відповідай точно й без поради про догляд.
+7. Мова відповіді: виключно $languageName. Без службових тегів.
 """.trimIndent()
     }
 

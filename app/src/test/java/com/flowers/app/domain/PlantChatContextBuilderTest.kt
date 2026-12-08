@@ -121,6 +121,23 @@ class PlantChatContextBuilderTest {
     }
 
     @Test
+    fun `current date comes from device timezone and not the care history`() {
+        val instant = java.time.Instant.parse("2026-12-08T23:30:00Z")
+        val clock = java.time.Clock.fixed(instant, java.time.ZoneId.of("Europe/Warsaw"))
+        val prompt = PlantChatContextBuilder.buildPrompt(
+            plant = testPlant(id = 1L),
+            careEvents = listOf(event(plantId = 1L, type = "WATER", ts = instant.toEpochMilli())),
+            chatHistory = emptyList(),
+            userQuestion = "А сьогодні який день?",
+            clock = clock
+        )
+
+        assertTrue(prompt.systemInstruction.contains("2026-12-09 (WEDNESDAY)"))
+        assertFalse(prompt.userPrompt.contains("2026-12-09 (WEDNESDAY)"))
+        assertTrue(prompt.estimatedChars <= PlantChatContextBuilder.MAX_TOTAL_PROMPT_CHARS)
+    }
+
+    @Test
     fun `twentyCareEvents limitsToMaxTen deterministicOrder`() {
         val plant = testPlant(id = 1L)
         val events = (1..20).map { i ->

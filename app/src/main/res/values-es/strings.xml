@@ -137,7 +137,7 @@
     <string name="plant_detail_update_photo_body">Elige una nueva foto de la galería o haz una foto. Los datos y el historial de cuidados se conservarán.</string>
     <string name="plant_detail_back_to_plants">Volver a plantas</string>
     <string name="settings_app_check_protected">Protegido por Firebase App Check</string>
-    <string name="plant_detail_ask_ai">Preguntar IA</string>
+    <string name="plant_detail_ask_ai">Pregunta a LIA</string>
     <string name="settings_language_title">Idioma de la aplicación</string>
     <string name="settings_language_system">Predeterminado del sistema</string>
     <string name="settings_language_change">Cambiar</string>

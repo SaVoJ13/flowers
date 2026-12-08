@@ -162,7 +162,7 @@
     <string name="settings_notifications_rationale">Android 13+ requires notification permission to show morning reminders.</string>
     <string name="settings_notifications_open">Notification settings</string>
     <string name="settings_privacy_title">Privacy &amp; security</string>
-    <string name="settings_privacy_body">• Plants, photos, care log, and chat stay only on your phone\n• For AI recognition, diagnosis, and chat, the plant name, messages, recent care context, and selected photos without EXIF/GPS are sent to Google (free tier) via Firebase App Check\n• AI feedback reports are sent to the developer database (stored up to 12 months)\n• No sign-up and no ads</string>
+    <string name="settings_privacy_body">• Plants, photos, care log, and chat stay only on your phone\n• For AI recognition, diagnosis, and chat, the plant name, messages, recent care context, and selected photos without EXIF/GPS are sent to Google (as a service provider, without use for Google product improvement) via Firebase App Check\n• AI feedback reports are sent to the developer database (stored up to 12 months)\n• No sign-up and no ads</string>
     <string name="settings_about_title">About Flowers</string>
     <string name="settings_about_version">Version: %1$s</string>
     <string name="settings_about_license">License: Proprietary (All rights reserved)</string>
@@ -307,7 +307,7 @@
     <string name="catalog_card_check">Base check: every %1$d days</string>
     <string name="catalog_card_soil">Soil: %1$s</string>
     <string name="ai_disclaimer">AI advice, not a guarantee. Verify before applying.</string>
-    <string name="ai_privacy_hint">Enter only the plant name. Do not share personal data: the name is sent to Google for generation (on the free tier Google may use requests to improve its products).</string>
+    <string name="ai_privacy_hint">Enter only the plant name. Do not share personal data: the name is sent to Google solely to generate the care card (not used to improve Google products).</string>
     <string name="ai_safety_not_verified">Safety for pets and children is not verified. Check with a vet or ASPCA</string>
     <string name="ai_toxic_warning">Warning: toxic to cats and dogs if chewed</string>
     <string name="ai_safety_advice">If a pet or child ate part of a plant, contact a veterinarian or doctor immediately. Write down the plant name or take a photo of it.</string>
@@ -458,7 +458,7 @@
     <string name="lia_action_photo_diagnosis">Open photo diagnosis</string>
     <string name="lia_action_done_snackbar">Saved to care history</string>
     <string name="lia_offline_banner">No internet connection. Chat history is available, and LIA will reply once you are back online.</string>
-    <string name="lia_rate_limit_banner">Free AI request limit reached for now. Please try again later.</string>
+    <string name="lia_rate_limit_banner">AI is temporarily unavailable. All other features work normally.</string>
     <string name="lia_unavailable_banner">LIA is temporarily unavailable. Please try again later.</string>
 
     <!-- Calm Coach Plant Detail -->

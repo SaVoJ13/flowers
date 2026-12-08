@@ -807,3 +807,4 @@
   - **Cloud Firestore:** `Enforced`. Метрики за 7 днів: 9 запитів — 1 `verified` (11%), 8 `Unverified: outdated client` (89%; усі 7 грудня зі старих збірок до виправлення App Check); 0 `unknown origin`, 0 `invalid`. За 8 грудня на збірці `1.0.4` — **100% `verified`**.
 - **Рішення Власника:** обидва (`Firebase AI Logic` і `Cloud Firestore`) залишаються **`Enforced`**; нічого не змінюємо. Крок `App Check enforcement для Firestore` у `D8_CLOSED_PILOT_PLAN.md` виконано.
 - **Умова для Closed Testing:** усі тестувальники мають бути на версії **`>= 1.0.4`**.
+- **Firestore TTL (`reports` / `expireAt`, підтверджено Власником 2026-12-08):** `Status: Serving`, `Expiration offset: 0 sec`.

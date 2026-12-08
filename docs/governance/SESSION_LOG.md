@@ -1275,3 +1275,4 @@
 - **Дії Власника у консолях:** налаштовано ліміти витрат; увімкнено **Firestore TTL** (`reports.expireAt`); перевірено **App Check** (`Firebase AI Logic` — `Registered (Enforced)`, `Cloud Firestore` — `Enforced`, 8 грудня на `1.0.4` — `100% verified`, 0 `unknown origin`, 0 `invalid`).
 - **Рішення:** залишити обидва `Enforced`; у `D8_CLOSED_PILOT_PLAN.md` зафіксовано виконання кроку «App Check enforcement для Firestore» та вимогу **`>= 1.0.4`** для всіх учасників Closed Testing.
 - **Оновлені документи:** `CURRENT_STATE.md`, `SESSION_LOG.md`, `docs/release/D8_CLOSED_PILOT_PLAN.md` (на гілці `feat/paid-gemini-billing-compliance`).
+- **Фактичний статус Firestore TTL (`reports` / `expireAt`):** `Serving` (`Expiration offset: 0 sec`).

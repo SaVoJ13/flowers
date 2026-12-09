@@ -18,10 +18,14 @@ internal const val LIA_USER_BUBBLE_ALPHA = 0.62f
 internal const val LIA_REPLY_CARD_ALPHA = 0.52f
 
 @Composable
-internal fun Modifier.liaChatBackdrop(): Modifier {
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val baseColor = if (dark) CalmCoachColors.DarkBackground else CalmCoachColors.WarmIvoryBackground
+internal fun liaBackdropBaseColor(): Color =
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) CalmCoachColors.DarkBackground
+    else CalmCoachColors.WarmIvoryBackground
 
+@Composable
+internal fun Modifier.liaChatBackdrop(): Modifier {
+    val baseColor = liaBackdropBaseColor()
+    val dark = baseColor.luminance() < 0.5f
     return background(baseColor)
         .paint(
             painter = painterResource(R.drawable.lia_jade_space),

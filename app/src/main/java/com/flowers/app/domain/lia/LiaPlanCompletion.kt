@@ -3,24 +3,27 @@ package com.flowers.app.domain.lia
 import com.flowers.app.domain.PlantChatContextBuilder
 
 internal object LiaPlanCompletion {
+    private const val wordStart = """(?<![\p{L}\p{N}_])"""
+    private const val wordEnd = """(?![\p{L}\p{N}_])"""
+
     private val finishPlan = Regex(
-        """(?U)(?:заверш\p{L}*|закінч\p{L}*|законч\p{L}*|finish|close|end|complete|abschließ\p{L}*|beend\p{L}*|cerrar|terminar|finalizar)\b[^.!?\n]{0,40}\b(?:план\p{L}*|plan)\b|\b(?:план\p{L}*|plan)\b[^.!?\n]{0,40}\b(?:заверш\p{L}*|закінч\p{L}*|законч\p{L}*|finished|completed|abschließen|beenden|cerrar|terminar|finalizar)\b""",
+        """(?:заверш\p{L}*|закінч\p{L}*|законч\p{L}*|finish|close|end|complete|abschließ\p{L}*|beend\p{L}*|cerrar|terminar|finalizar)${wordEnd}[^.!?\n]{0,40}${wordStart}(?:план\p{L}*|plan)${wordEnd}|${wordStart}(?:план\p{L}*|plan)${wordEnd}[^.!?\n]{0,40}${wordStart}(?:заверш\p{L}*|закінч\p{L}*|законч\p{L}*|finished|completed|abschließen|beenden|cerrar|terminar|finalizar)${wordEnd}""",
         RegexOption.IGNORE_CASE
     )
     private val request = Regex(
-        """(?U)(?:^|[.!?]\s*)(?:так[, ]+)?(?:завершуй|завершімо|заверши|закінчімо|finish|close|end)\b|(?:пропонуй|згод\p{L}*|давай|хочу|прошу|please|agree to|want to|propose to|confirm|bitte|quiero|por favor)\b""",
+        """(?:^|[.!?]\s*)(?:так[, ]+)?(?:завершуй|завершімо|заверши|закінчімо|finish|close|end)${wordEnd}|(?:пропонуй|згод\p{L}*|давай|хочу|прошу|please|agree to|want to|propose to|confirm|bitte|quiero|por favor)${wordEnd}""",
         RegexOption.IGNORE_CASE
     )
     private val modelOffer = Regex(
-        """(?U)пропону\p{L}*|предлага\p{L}*|підтвердж\p{L}*|подтверж\p{L}*|завершуємо|завершим\b|suggest|recommend|shall we|would you like|confirm|vorschlag|bestätig\p{L}*|propongo|confirm\p{L}*""",
+        """пропону\p{L}*|предлага\p{L}*|підтвердж\p{L}*|подтверж\p{L}*|завершуємо|завершим${wordEnd}|suggest|recommend|shall we|would you like|confirm|vorschlag|bestätig\p{L}*|propongo|confirm\p{L}*""",
         RegexOption.IGNORE_CASE
     )
     private val negatedFinish = Regex(
-        """(?U)(?:\bне\b|\bnot\b|\bnever\b|\bstatt\b|\bnicht\b|\bno\b)\s+(?:заверш\p{L}*|закінч\p{L}*|законч\p{L}*|finish|close|end|complete|abschließ\p{L}*|beend\p{L}*|cerr\p{L}*|termin\p{L}*|finaliz\p{L}*)\b""",
+        """(?:${wordStart}не${wordEnd}|${wordStart}not${wordEnd}|${wordStart}never${wordEnd}|${wordStart}statt${wordEnd}|${wordStart}nicht${wordEnd}|${wordStart}no${wordEnd})\s+(?:заверш\p{L}*|закінч\p{L}*|законч\p{L}*|finish|close|end|complete|abschließ\p{L}*|beend\p{L}*|cerr\p{L}*|termin\p{L}*|finaliz\p{L}*)${wordEnd}""",
         RegexOption.IGNORE_CASE
     )
     private val completionAlreadyClaimed = Regex(
-        """(?U)(?:план\s+(?:вже\s+|уже\s+)?(?:завершено|завершений|завершён)|(?:завершил[аи]?|завершил[аи]|завершили|завершила|finished|completed|closed)\s+(?:(?:the|our|цей|наш)\s+)?(?:recovery\s+)?(?:план|plan)|(?:план|plan)\s+(?:is|was)\s+(?:now\s+|already\s+)?(?:finished|complete[d]?|closed))\b""",
+        """(?:план\s+(?:вже\s+|уже\s+)?(?:завершено|завершений|завершён)|(?:завершил[аи]?|finished|completed|closed)\s+(?:(?:the|our|цей|наш)\s+)?(?:recovery\s+)?(?:план|plan)|(?:план|plan)\s+(?:is|was)\s+(?:now\s+|already\s+)?(?:finished|complete[d]?|closed))${wordEnd}""",
         RegexOption.IGNORE_CASE
     )
 

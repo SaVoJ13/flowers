@@ -527,4 +527,6 @@
     <string name="lia_jade_touch">Touch LIA</string>
     <string name="lia_jade_greeting">Hello 🌿</string>
     <string name="lia_jade_previous_chats">Previous conversations</string>
+    <string name="lia_plan_update">Update plan</string>
+    <string name="lia_plan_missing_step_description">Step description missing</string>
 </resources>

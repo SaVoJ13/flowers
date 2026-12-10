@@ -14,6 +14,7 @@ import com.flowers.app.data.local.dao.CatalogDao
 import com.flowers.app.data.local.dao.ChatAttachmentDao
 import com.flowers.app.data.local.dao.ChatMessageDao
 import com.flowers.app.data.local.dao.PlantDao
+import com.flowers.app.data.local.RecoveryPlanStore
 import com.flowers.app.data.local.entity.CareEventEntity
 import com.flowers.app.data.local.entity.CarePodEntity
 import com.flowers.app.data.local.entity.CatalogPlantEntity
@@ -66,7 +67,8 @@ class FlowersRepositoryImpl(
             ?: File(System.getProperty("java.io.tmpdir"), "flowers_fallback_files")
     ),
     private val transactionRunner: (suspend (suspend () -> Unit) -> Unit)? = null,
-    private val backupLock: BackupRestoreLock = BackupRestoreLock.global
+    private val backupLock: BackupRestoreLock = BackupRestoreLock.global,
+    private val recoveryPlanStore: RecoveryPlanStore? = null
 ) : FlowersRepository {
     suspend fun sendLiaConversation(prompt: com.flowers.app.domain.PlantChatPrompt):
         com.flowers.app.data.remote.PlantChatResult = geminiPlantService.sendPlantChatMessage(prompt)
@@ -716,7 +718,8 @@ class FlowersRepositoryImpl(
                 currentMessageId = currentMessageId,
                 photoMessageIds = historyPhotoMessageIds,
                 hasCurrentPhoto = hasCurrentPhoto,
-                historicalCareEvent = historicalCareEvent
+                historicalCareEvent = historicalCareEvent,
+                activeRecoveryPlan = recoveryPlanStore?.activePlanForPlant(plant.id)
             )
 
             // 4. Виконання запиту:

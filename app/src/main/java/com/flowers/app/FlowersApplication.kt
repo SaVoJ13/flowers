@@ -44,6 +44,7 @@ class FlowersApplication : Application() {
             chatMessageDao = database.chatMessageDao(),
             chatAttachmentDao = database.chatAttachmentDao(),
             chatPhotoManager = chatPhotoManager,
+            recoveryPlanStore = recoveryPlanStore,
             transactionRunner = { block -> database.withTransaction { block() } }
         )
     }

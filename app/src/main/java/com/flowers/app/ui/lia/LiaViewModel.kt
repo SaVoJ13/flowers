@@ -32,6 +32,7 @@ import com.flowers.app.domain.lia.LiaRecoveryPlanProposal
 import com.flowers.app.domain.lia.ProactiveObservation
 import com.flowers.app.domain.lia.RecoveryPlan
 import com.flowers.app.domain.lia.RecoveryPlanStatus
+import com.flowers.app.domain.lia.RecoveryStepStatus
 import com.flowers.app.ui.chat.ChatMessageUiItem
 import com.flowers.app.ui.chat.PendingChatPhoto
 import com.flowers.app.ui.chat.PendingChatPhotoOrigin
@@ -85,7 +86,7 @@ data class LiaUiState(
     val insightsByMessageId: Map<Long, LiaReplyInsight> = emptyMap(),
     val proactiveObservation: ProactiveObservation? = null,
     val activeRecoveryPlan: RecoveryPlan? = null,
-    val pendingPlanProposal: LiaRecoveryPlanProposal? = null,
+    val pendingPlanChange: LiaPendingPlanChange? = null,
     val ratedMessageIds: Map<Long, Boolean> = emptyMap(),
     val draftText: String = "",
     val pendingPhoto: PendingChatPhoto? = null,
@@ -359,6 +360,7 @@ class LiaViewModel(
         _uiState.update {
             it.copy(
                 selectedPlant = matched,
+                pendingPlanChange = null,
                 connectionIssue = LiaConnectionIssue.NONE,
                 errorMessage = null
             )
@@ -421,6 +423,7 @@ class LiaViewModel(
 
         val boundedText = trimmedText.take(MAX_QUESTION_LENGTH)
         val requestToken = ++activeRequestToken
+        val planAtRequest = recoveryPlanStore?.activePlanForPlant(plant.id)
 
         _uiState.update {
             it.copy(
@@ -479,7 +482,7 @@ class LiaViewModel(
                         )
                     }
 
-                    handleChatResult(plant.id, userMsgId!!, result)
+                    handleChatResult(plant.id, userMsgId!!, result, planAtRequest)
                 }
             } catch (ce: CancellationException) {
                 userMsgId?.let { id ->
@@ -526,6 +529,7 @@ class LiaViewModel(
         if (item.message.role != MessageRole.USER || item.message.status != MessageStatus.ERROR) return
 
         val requestToken = ++activeRequestToken
+        val planAtRequest = recoveryPlanStore?.activePlanForPlant(plant.id)
         _uiState.update {
             it.copy(
                 isSending = true,
@@ -560,7 +564,7 @@ class LiaViewModel(
                         )
                     }
 
-                    handleChatResult(plant.id, messageId, result)
+                    handleChatResult(plant.id, messageId, result, planAtRequest)
                 }
             } catch (ce: CancellationException) {
                 runCatching { repository.updateChatMessageStatus(messageId, MessageStatus.ERROR, AiErrorMapper.MSG_SERVER) }
@@ -589,7 +593,8 @@ class LiaViewModel(
     private suspend fun handleChatResult(
         plantId: Long,
         userMessageId: Long,
-        result: PlantChatResult
+        result: PlantChatResult,
+        planAtRequest: RecoveryPlan?
     ) {
         when (result) {
             is PlantChatResult.Success -> {
@@ -653,11 +658,22 @@ class LiaViewModel(
                     emotion = resolvedEmotion,
                     safetyNotice = structured.safetyNotice
                 )
+                val proposal = structured.recoveryPlanProposal
+                val pendingChange = when {
+                    proposal != null && planAtRequest == null && proposal.steps.size >= 3 ->
+                        LiaPendingPlanChange.Proposal(plantId, null, proposal)
+                    proposal != null && planAtRequest != null && proposal.reason.isNotBlank() &&
+                        proposal.steps.size + planAtRequest.steps.count { it.status != RecoveryStepStatus.PENDING } <= 6 ->
+                        LiaPendingPlanChange.Proposal(plantId, planAtRequest, proposal)
+                    planAtRequest != null && structured.recoveryPlanCompletionReason != null ->
+                        LiaPendingPlanChange.Finish(planAtRequest, structured.recoveryPlanCompletionReason)
+                    else -> null
+                }
                 _uiState.update { state ->
                     state.copy(
                         connectionIssue = LiaConnectionIssue.NONE,
                         errorMessage = null,
-                        pendingPlanProposal = structured.recoveryPlanProposal ?: state.pendingPlanProposal,
+                        pendingPlanChange = pendingChange?.takeIf { state.selectedPlant?.id == plantId },
                         insightsByMessageId = state.insightsByMessageId + (newMsgId to insight),
                         liaState = resolvedEmotion.toPresenceState()
                     )
@@ -803,21 +819,30 @@ class LiaViewModel(
     }
 
     fun acceptRecoveryPlanProposal() {
-        val plant = _uiState.value.selectedPlant ?: return
-        val proposal = _uiState.value.pendingPlanProposal ?: return
+        val state = _uiState.value
+        val change = state.pendingPlanChange ?: return
+        if (state.isSending || state.selectedPlant?.id != change.plantId) return
         val store = recoveryPlanStore ?: return
+        _uiState.update { it.copy(pendingPlanChange = null) }
         viewModelScope.launch {
-            store.createConfirmedPlan(plant.id, proposal)
-            _uiState.update { it.copy(pendingPlanProposal = null) }
+            val updated = when (change) {
+                is LiaPendingPlanChange.Proposal -> if (change.existingPlan == null) {
+                    store.createPlanIfNoneActive(change.plantId, change.proposal)
+                } else {
+                    store.replacePendingSteps(change.existingPlan, change.proposal)
+                }
+                is LiaPendingPlanChange.Finish -> store.finishPlanEarly(change.plan.id, change.reason, change.plan)
+            } ?: return@launch
             LiaAnalytics.track(
-                LiaAnalyticsEventName.LIA_RECOVERY_PLAN_ACCEPTED,
-                LiaAnalyticsParams(planStatus = RecoveryPlanStatus.ACTIVE, appLanguage = language)
+                if (updated.status == RecoveryPlanStatus.COMPLETED) LiaAnalyticsEventName.LIA_RECOVERY_PLAN_COMPLETED
+                else LiaAnalyticsEventName.LIA_RECOVERY_PLAN_ACCEPTED,
+                LiaAnalyticsParams(planStatus = updated.status, appLanguage = language)
             )
         }
     }
 
     fun dismissRecoveryPlanProposal() {
-        _uiState.update { it.copy(pendingPlanProposal = null) }
+        _uiState.update { it.copy(pendingPlanChange = null) }
     }
 
     fun completeRecoveryStep(stepId: String) {
@@ -889,5 +914,18 @@ class LiaViewModel(
                 ) as T
             }
         }
+    }
+}
+sealed interface LiaPendingPlanChange {
+    val plantId: Long
+
+    data class Proposal(
+        override val plantId: Long,
+        val existingPlan: RecoveryPlan?,
+        val proposal: LiaRecoveryPlanProposal
+    ) : LiaPendingPlanChange
+
+    data class Finish(val plan: RecoveryPlan, val reason: String) : LiaPendingPlanChange {
+        override val plantId: Long get() = plan.plantId
     }
 }

@@ -535,4 +535,6 @@
     <string name="lia_jade_touch">Торкнутися Лії</string>
     <string name="lia_jade_greeting">Привіт 🌿</string>
     <string name="lia_jade_previous_chats">Попередні розмови</string>
+    <string name="lia_plan_update">Оновити план</string>
+    <string name="lia_plan_missing_step_description">Опис кроку відсутній</string>
 </resources>

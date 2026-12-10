@@ -33,6 +33,8 @@ data class LiaStructuredResponse(
     @SerializedName("recoveryPlanProposal")
     val recoveryPlanProposal: LiaRecoveryPlanProposal? = null,
 
+    val recoveryPlanCompletionReason: String? = null,
+
     @SerializedName("safetyNotice")
     val safetyNotice: String? = null
 )
@@ -70,7 +72,7 @@ data class LiaRecoveryPlanProposal(
 )
 
 data class LiaRecoveryStepProposal(
-    @SerializedName("description")
+    @SerializedName(value = "description", alternate = ["text", "action", "label", "title"])
     val description: String = "",
     @SerializedName("dayOffset")
     val dayOffset: Int = 0,

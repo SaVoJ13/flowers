@@ -117,7 +117,6 @@ import com.flowers.app.ui.chat.ChatMessageUiItem
 import com.flowers.app.ui.chat.PendingChatPhotoOrigin
 import com.flowers.app.domain.lia.ProactiveObservation
 import com.flowers.app.domain.lia.ProactiveTriggerType
-import com.flowers.app.domain.lia.LiaRecoveryPlanProposal
 import com.flowers.app.domain.lia.RecoveryPlan
 import com.flowers.app.domain.lia.RecoveryStepStatus
 import com.flowers.app.ui.components.AiDisclaimerText
@@ -246,10 +245,22 @@ fun LiaScreen(
             }
 
             // Pending recovery plan proposal (requires user confirmation)
-            val planProposal = uiState.pendingPlanProposal
-            if (planProposal != null && uiState.activeRecoveryPlan == null) {
+            val activePlan = uiState.activeRecoveryPlan?.takeIf { it.plantId == uiState.selectedPlant?.id }
+            val planChange = uiState.pendingPlanChange?.takeIf { it.plantId == uiState.selectedPlant?.id }
+            if (planChange != null) {
+                val proposal = (planChange as? LiaPendingPlanChange.Proposal)?.proposal
+                val label = when (planChange) {
+                    is LiaPendingPlanChange.Finish -> R.string.lia_plan_finish_early
+                    is LiaPendingPlanChange.Proposal -> if (planChange.existingPlan == null) {
+                        R.string.lia_plan_accept
+                    } else R.string.lia_plan_update
+                }
                 RecoveryPlanProposalCard(
-                    proposal = planProposal,
+                    title = proposal?.title.orEmpty().ifBlank { stringResource(label) },
+                    reason = proposal?.reason ?: (planChange as? LiaPendingPlanChange.Finish)?.reason.orEmpty(),
+                    steps = proposal?.steps?.map { it.description }.orEmpty(),
+                    confirmLabel = stringResource(label),
+                    enabled = !uiState.isSending,
                     onConfirm = { viewModel.acceptRecoveryPlanProposal() },
                     onDismiss = { viewModel.dismissRecoveryPlanProposal() },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
@@ -257,8 +268,7 @@ fun LiaScreen(
             }
 
             // Active recovery plan card
-            val activePlan = uiState.activeRecoveryPlan
-            if (activePlan != null) {
+            if (activePlan != null && planChange == null) {
                 RecoveryPlanCard(
                     plan = activePlan,
                     onCompleteStep = { stepId -> viewModel.completeRecoveryStep(stepId) },
@@ -1334,7 +1344,11 @@ private fun LiaProactiveBanner(
 
 @Composable
 private fun RecoveryPlanProposalCard(
-    proposal: LiaRecoveryPlanProposal,
+    title: String,
+    reason: String,
+    steps: List<String>,
+    confirmLabel: String,
+    enabled: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -1352,22 +1366,22 @@ private fun RecoveryPlanProposalCard(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = proposal.title.ifBlank { stringResource(R.string.lia_plan_propose_title) },
+                text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            if (proposal.reason.isNotBlank()) {
+            if (reason.isNotBlank()) {
                 Text(
-                    text = proposal.reason,
+                    text = reason,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (proposal.steps.isNotEmpty()) {
+            if (steps.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    proposal.steps.take(6).forEachIndexed { idx, step ->
+                    steps.forEachIndexed { idx, step ->
                         Text(
-                            text = "${idx + 1}. ${step.description}",
+                            text = "${idx + 1}. $step",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -1387,6 +1401,7 @@ private fun RecoveryPlanProposalCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(
                     onClick = onConfirm,
+                    enabled = enabled,
                     shape = RoundedCornerShape(999.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = CalmCoachColors.DeepForestGreen,
@@ -1394,7 +1409,7 @@ private fun RecoveryPlanProposalCard(
                     ),
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
-                    Text(stringResource(R.string.lia_plan_accept))
+                    Text(confirmLabel)
                 }
             }
         }
@@ -1449,7 +1464,7 @@ private fun RecoveryPlanCard(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = step.description,
+                        text = step.description.ifBlank { stringResource(R.string.lia_plan_missing_step_description) },
                         style = MaterialTheme.typography.bodySmall,
                         textDecoration = if (isDone || isSkipped) TextDecoration.LineThrough else null,
                         color = if (isDone || isSkipped) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
@@ -1467,6 +1482,7 @@ private fun RecoveryPlanCard(
                             }
                             IconButton(
                                 onClick = { onCompleteStep(step.id) },
+                                enabled = step.description.isNotBlank(),
                                 modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                             ) {
                                 Icon(

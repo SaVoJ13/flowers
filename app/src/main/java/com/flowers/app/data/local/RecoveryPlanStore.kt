@@ -33,6 +33,36 @@ class RecoveryPlanStore(
             list.firstOrNull { it.plantId == plantId && it.status == RecoveryPlanStatus.ACTIVE }
         }
 
+    fun activePlanForPlant(plantId: Long): RecoveryPlan? =
+        plansFlow.value.firstOrNull { it.plantId == plantId && it.status == RecoveryPlanStatus.ACTIVE }
+
+    suspend fun replacePendingSteps(expected: RecoveryPlan, proposal: LiaRecoveryPlanProposal): RecoveryPlan? = mutex.withLock {
+        val active = activePlanForPlant(expected.plantId)
+        if (active != expected || proposal.reason.isBlank() || proposal.steps.isEmpty() ||
+            proposal.steps.any { it.description.isBlank() }
+        ) return@withLock null
+
+        val retained = expected.steps.filter { it.status != RecoveryStepStatus.PENDING }
+        if (retained.size + proposal.steps.size > 6) return@withLock null
+        val now = nowProvider()
+        val replacement = proposal.steps.map { step ->
+            RecoveryStep(
+                id = UUID.randomUUID().toString(),
+                description = step.description,
+                scheduledAtMillis = now + step.dayOffset.coerceIn(0, 30) * 86_400_000L,
+                condition = step.condition
+            )
+        }
+        val updated = expected.copy(
+            durationDays = proposal.durationDays.coerceIn(2, 30),
+            adjustmentNote = proposal.reason,
+            steps = retained + replacement,
+            updatedAtMillis = now
+        )
+        persistLocked(plansFlow.value.map { if (it.id == expected.id) updated else it })
+        updated
+    }
+
     fun observeAllPlansForPlant(plantId: Long): Flow<List<RecoveryPlan>> =
         plansFlow.map { list ->
             list.filter { it.plantId == plantId }.sortedByDescending { it.createdAtMillis }
@@ -41,7 +71,17 @@ class RecoveryPlanStore(
     suspend fun createConfirmedPlan(
         plantId: Long,
         proposal: LiaRecoveryPlanProposal
-    ): RecoveryPlan = mutex.withLock {
+    ): RecoveryPlan = mutex.withLock { createPlanLocked(plantId, proposal) }
+
+    suspend fun createPlanIfNoneActive(plantId: Long, proposal: LiaRecoveryPlanProposal): RecoveryPlan? =
+        mutex.withLock {
+            if (activePlanForPlant(plantId) != null || proposal.steps.size !in 3..6 ||
+                proposal.steps.any { it.description.isBlank() }
+            ) return@withLock null
+            createPlanLocked(plantId, proposal)
+        }
+
+    private fun createPlanLocked(plantId: Long, proposal: LiaRecoveryPlanProposal): RecoveryPlan {
         val now = nowProvider()
         val boundedSteps = proposal.steps.take(6).ifEmpty {
             listOf(
@@ -92,7 +132,7 @@ class RecoveryPlanStore(
         } + newPlan
 
         persistLocked(updated)
-        newPlan
+        return newPlan
     }
 
     suspend fun completeStep(planId: String, stepId: String): RecoveryPlan? = mutex.withLock {
@@ -170,11 +210,11 @@ class RecoveryPlanStore(
         result
     }
 
-    suspend fun finishPlanEarly(planId: String, reason: String? = null): RecoveryPlan? = mutex.withLock {
+    suspend fun finishPlanEarly(planId: String, reason: String? = null, expected: RecoveryPlan? = null): RecoveryPlan? = mutex.withLock {
         val now = nowProvider()
         var result: RecoveryPlan? = null
         val updated = plansFlow.value.map { plan ->
-            if (plan.id != planId) {
+            if (plan.id != planId || plan.status != RecoveryPlanStatus.ACTIVE || (expected != null && plan != expected)) {
                 plan
             } else {
                 plan.copy(

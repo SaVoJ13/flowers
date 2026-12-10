@@ -10,6 +10,7 @@ import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.data.preferences.UserPreferences
 import com.flowers.app.data.worker.LiaNotificationCategory
 import com.flowers.app.data.worker.LiaNotificationPolicy
+import com.flowers.app.domain.PlantChatContextBuilder
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,6 +29,64 @@ class LiaPersonaTestSuite {
 
     @get:Rule
     val tempFolder = TemporaryFolder()
+
+    @Test
+    fun `spathiphyllum plan carries completed steps through a confirmed change and finish`() = runTest {
+        val plant = PlantEntity(id = 9L, customName = "Спатифілум")
+        val store = RecoveryPlanStore(File(tempFolder.root, "spathiphyllum.json"))
+        val initial = LiaRecoveryPlanProposal(
+            title = "Спостереження",
+            steps = listOf(
+                LiaRecoveryStepProposal("Злити воду з кашпо"),
+                LiaRecoveryStepProposal("Зробити фото"),
+                LiaRecoveryStepProposal("Перевірити ґрунт", 2)
+            )
+        )
+        val invalid = initial.copy(steps = initial.steps + LiaRecoveryStepProposal(" "))
+        assertNull(store.createPlanIfNoneActive(plant.id, invalid))
+        val created = requireNotNull(store.createPlanIfNoneActive(plant.id, initial))
+        val original = requireNotNull(store.completeStep(created.id, created.steps.first().id))
+        val prompt = PlantChatContextBuilder.buildPrompt(
+            plant, emptyList(), emptyList(), "Поникли ще два листки", activeRecoveryPlan = original
+        )
+        assertTrue(prompt.userPrompt.contains("COMPLETED: Злити воду з кашпо"))
+        assertTrue(prompt.userPrompt.contains("PENDING: Зробити фото"))
+        assertTrue(prompt.estimatedChars <= PlantChatContextBuilder.MAX_TOTAL_PROMPT_CHARS)
+        val otherPlant = PlantChatContextBuilder.buildPrompt(
+            plant.copy(id = 10L), emptyList(), emptyList(), "Що далі?", activeRecoveryPlan = original
+        )
+        assertFalse(otherPlant.userPrompt.contains("<active_recovery_plan>"))
+
+        val revision = initial.copy(
+            reason = "Поникли ще два листки, тому перевіримо дренаж сьогодні.",
+            steps = listOf(LiaRecoveryStepProposal("Перевірити дренаж"), LiaRecoveryStepProposal("Порівняти фото", 2))
+        )
+        assertEquals(original, store.activePlanForPlant(plant.id))
+        val updated = requireNotNull(store.replacePendingSteps(original, revision))
+        assertEquals(original.id, updated.id)
+        assertEquals(original.steps.first(), updated.steps.first())
+        assertEquals(revision.reason, updated.adjustmentNote)
+        assertNull(store.replacePendingSteps(original, revision))
+        assertNull(store.finishPlanEarly(original.id, expected = original))
+        assertEquals(updated, store.activePlanForPlant(plant.id))
+        val finished = requireNotNull(store.finishPlanEarly(updated.id, "Стан стабілізувався", updated))
+        assertEquals(RecoveryPlanStatus.COMPLETED, finished.status)
+        assertEquals(updated.steps, finished.steps)
+        assertNull(store.activePlanForPlant(plant.id))
+    }
+
+    @Test
+    fun `model step aliases are decoded and blank descriptions invalidate proposals`() {
+        val raw = com.google.gson.Gson().fromJson(
+            """{"message":"Пропоную перевірку.","recoveryPlanProposal":{"steps":[{"action":"Перевірити дренаж"}]}}""",
+            LiaStructuredResponse::class.java
+        )
+        val facts = LiaEmotionFacts()
+        val valid = LiaResponseValidator.validate(raw, facts, "uk").response
+        assertEquals("Перевірити дренаж", valid.recoveryPlanProposal?.steps?.single()?.description)
+        val blank = raw.copy(recoveryPlanProposal = LiaRecoveryPlanProposal(steps = listOf(LiaRecoveryStepProposal(" "))))
+        assertNull(LiaResponseValidator.validate(blank, facts, "uk").response.recoveryPlanProposal)
+    }
 
     private fun samplePlant(toxic: Boolean = false) = PlantEntity(
         id = 1L,

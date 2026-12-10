@@ -527,4 +527,6 @@
     <string name="lia_jade_touch">LIA berühren</string>
     <string name="lia_jade_greeting">Hallo 🌿</string>
     <string name="lia_jade_previous_chats">Frühere Gespräche</string>
+    <string name="lia_plan_update">Plan aktualisieren</string>
+    <string name="lia_plan_missing_step_description">Schrittbeschreibung fehlt</string>
 </resources>

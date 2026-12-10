@@ -29,6 +29,7 @@ import com.flowers.app.domain.lia.LiaEmotion
 import com.flowers.app.domain.lia.LiaPersonaEngine
 import com.flowers.app.domain.lia.LiaProactiveObserver
 import com.flowers.app.domain.lia.LiaRecoveryPlanProposal
+import com.flowers.app.domain.lia.LiaPlanCompletion
 import com.flowers.app.domain.lia.ProactiveObservation
 import com.flowers.app.domain.lia.RecoveryPlan
 import com.flowers.app.domain.lia.RecoveryPlanStatus
@@ -482,7 +483,7 @@ class LiaViewModel(
                         )
                     }
 
-                    handleChatResult(plant.id, userMsgId!!, result, planAtRequest)
+                    handleChatResult(plant.id, userMsgId!!, result, planAtRequest, boundedText)
                 }
             } catch (ce: CancellationException) {
                 userMsgId?.let { id ->
@@ -564,7 +565,7 @@ class LiaViewModel(
                         )
                     }
 
-                    handleChatResult(plant.id, messageId, result, planAtRequest)
+                    handleChatResult(plant.id, messageId, result, planAtRequest, item.message.content)
                 }
             } catch (ce: CancellationException) {
                 runCatching { repository.updateChatMessageStatus(messageId, MessageStatus.ERROR, AiErrorMapper.MSG_SERVER) }
@@ -594,7 +595,8 @@ class LiaViewModel(
         plantId: Long,
         userMessageId: Long,
         result: PlantChatResult,
-        planAtRequest: RecoveryPlan?
+        planAtRequest: RecoveryPlan?,
+        userMessage: String
     ) {
         when (result) {
             is PlantChatResult.Success -> {
@@ -606,7 +608,10 @@ class LiaViewModel(
                     languageCode = language
                 )
                 val structured = validated.response
-                val displayText = buildString {
+                val finishOffer = planAtRequest?.takeIf {
+                    LiaPlanCompletion.shouldOffer(userMessage, structured)
+                }
+                val displayText = finishOffer?.let { LiaPlanCompletion.message(it, language) } ?: buildString {
                     if (structured.headline.isNotBlank()) {
                         append(structured.headline).append("\n")
                     }
@@ -653,20 +658,21 @@ class LiaViewModel(
                     )
                 }
 
-                val insight = LiaReplyAnalyzer.analyze(displayText).copy(
+                val analyzed = LiaReplyAnalyzer.analyze(displayText)
+                val insight = analyzed.copy(
+                    suggestedAction = if (finishOffer == null) analyzed.suggestedAction else null,
                     confidence = confidenceLevel,
                     emotion = resolvedEmotion,
                     safetyNotice = structured.safetyNotice
                 )
                 val proposal = structured.recoveryPlanProposal
                 val pendingChange = when {
+                    finishOffer != null -> LiaPendingPlanChange.Finish(finishOffer)
                     proposal != null && planAtRequest == null && proposal.steps.size >= 3 ->
                         LiaPendingPlanChange.Proposal(plantId, null, proposal)
                     proposal != null && planAtRequest != null && proposal.reason.isNotBlank() &&
                         proposal.steps.size + planAtRequest.steps.count { it.status != RecoveryStepStatus.PENDING } <= 6 ->
                         LiaPendingPlanChange.Proposal(plantId, planAtRequest, proposal)
-                    planAtRequest != null && structured.recoveryPlanCompletionReason != null ->
-                        LiaPendingPlanChange.Finish(planAtRequest, structured.recoveryPlanCompletionReason)
                     else -> null
                 }
                 _uiState.update { state ->
@@ -831,7 +837,7 @@ class LiaViewModel(
                 } else {
                     store.replacePendingSteps(change.existingPlan, change.proposal)
                 }
-                is LiaPendingPlanChange.Finish -> store.finishPlanEarly(change.plan.id, change.reason, change.plan)
+                is LiaPendingPlanChange.Finish -> store.finishPlanEarly(change.plan.id, expected = change.plan)
             } ?: return@launch
             LiaAnalytics.track(
                 if (updated.status == RecoveryPlanStatus.COMPLETED) LiaAnalyticsEventName.LIA_RECOVERY_PLAN_COMPLETED
@@ -925,7 +931,7 @@ sealed interface LiaPendingPlanChange {
         val proposal: LiaRecoveryPlanProposal
     ) : LiaPendingPlanChange
 
-    data class Finish(val plan: RecoveryPlan, val reason: String) : LiaPendingPlanChange {
+    data class Finish(val plan: RecoveryPlan) : LiaPendingPlanChange {
         override val plantId: Long get() = plan.plantId
     }
 }

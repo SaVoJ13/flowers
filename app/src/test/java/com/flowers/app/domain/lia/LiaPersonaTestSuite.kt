@@ -31,6 +31,37 @@ class LiaPersonaTestSuite {
     val tempFolder = TemporaryFolder()
 
     @Test
+    fun `plain text offers confirmation and summary includes only recorded completed steps`() = runTest {
+        val store = RecoveryPlanStore(File(tempFolder.root, "finish-confirmation.json"))
+        val plan = requireNotNull(store.createPlanIfNoneActive(
+            19L,
+            LiaRecoveryPlanProposal(steps = listOf(
+                LiaRecoveryStepProposal("Злити воду"),
+                LiaRecoveryStepProposal("Перевірити ґрунт"),
+                LiaRecoveryStepProposal("Зробити фото")
+            ))
+        ))
+        store.completeStep(plan.id, plan.steps[0].id)
+        val active = requireNotNull(store.skipStep(plan.id, plan.steps[2].id))
+        val reply = LiaStructuredResponse(
+            message = "Ми злили воду й перевірили ґрунт. Пропоную завершити цей план. Чи підтверджуєш?"
+        )
+        assertTrue(LiaPlanCompletion.shouldOffer("Два листки піднялися.", reply))
+        assertTrue(LiaPlanCompletion.shouldOffer("Please propose to finish the active recovery plan.", LiaStructuredResponse()))
+        assertTrue(LiaPlanCompletion.shouldOffer("Покращилось.", LiaStructuredResponse(message = "План уже завершено.")))
+        assertFalse(LiaPlanCompletion.shouldOffer("Не завершуємо план.", reply))
+        assertFalse(LiaPlanCompletion.shouldOffer("Завершення плану вже було?", LiaStructuredResponse(message = "Перевірмо стан.")))
+        assertFalse(LiaPlanCompletion.shouldOffer("Що робити?", LiaStructuredResponse(message = "Пропоную не завершувати план.")))
+        val summary = LiaPlanCompletion.message(active, "uk")
+        assertTrue(summary.contains("Злити воду"))
+        assertFalse(summary.contains("Перевірити ґрунт"))
+        assertFalse(summary.contains("Зробити фото"))
+        assertEquals(active, store.activePlanForPlant(plan.plantId))
+        assertEquals(RecoveryPlanStatus.COMPLETED, store.finishPlanEarly(active.id, expected = active)?.status)
+        assertNull(store.activePlanForPlant(plan.plantId))
+    }
+
+    @Test
     fun `spathiphyllum plan carries completed steps through a confirmed change and finish`() = runTest {
         val plant = PlantEntity(id = 9L, customName = "Спатифілум")
         val store = RecoveryPlanStore(File(tempFolder.root, "spathiphyllum.json"))

@@ -257,7 +257,7 @@ fun LiaScreen(
                 }
                 RecoveryPlanProposalCard(
                     title = proposal?.title.orEmpty().ifBlank { stringResource(label) },
-                    reason = proposal?.reason ?: (planChange as? LiaPendingPlanChange.Finish)?.reason.orEmpty(),
+                    reason = proposal?.reason.orEmpty(),
                     steps = proposal?.steps?.map { it.description }.orEmpty(),
                     confirmLabel = stringResource(label),
                     enabled = !uiState.isSending,

@@ -1,11 +1,8 @@
 package com.flowers.app.ui.lia
 
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
@@ -15,15 +12,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -60,6 +54,10 @@ import com.flowers.app.ui.components.calmMutedSurfaceColor
 import com.flowers.app.ui.components.rememberReduceMotionEnabled
 import kotlinx.coroutines.delay
 
+private const val SWAY_HALF_CYCLE_MS = 3733
+private const val SWAY_QUARTER_CYCLE_MS = 1867
+private const val SWAY_INTERVAL_MS = 30_000L
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LiaJadeSpace(
@@ -72,7 +70,6 @@ internal fun LiaJadeSpace(
     val colors = MaterialTheme.colorScheme
     val forest = calmForestColor()
     val reducedMotion = rememberReduceMotionEnabled()
-    var paused by rememberSaveable { mutableStateOf(false) }
     var historyOpen by rememberSaveable { mutableStateOf(false) }
     var touchCount by remember { mutableIntStateOf(0) }
     var touched by remember { mutableStateOf(false) }
@@ -87,7 +84,7 @@ internal fun LiaJadeSpace(
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    val motionEnabled = foreground && !paused && !reducedMotion && !historyOpen
+    val motionEnabled = foreground && !reducedMotion && !historyOpen
     val pulse = remember { Animatable(0f) }
     var lastAnimatedTouch by remember { mutableIntStateOf(0) }
     LaunchedEffect(touchCount, motionEnabled) {
@@ -103,14 +100,18 @@ internal fun LiaJadeSpace(
         delay(1700)
         touched = false
     }
-    val phase = if (motionEnabled) {
-        rememberInfiniteTransition(label = "jade light").animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(5600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-            label = "ambient reflections"
-        )
-    } else rememberUpdatedState(0.5f)
+    val phase = remember { Animatable(0.5f) }
+    LaunchedEffect(motionEnabled) {
+        phase.snapTo(0.5f)
+        if (!motionEnabled) return@LaunchedEffect
+        while (true) {
+            val nextStart = SystemClock.uptimeMillis() + SWAY_INTERVAL_MS
+            phase.animateTo(1f, tween(SWAY_QUARTER_CYCLE_MS, easing = FastOutSlowInEasing))
+            phase.animateTo(0f, tween(SWAY_HALF_CYCLE_MS, easing = FastOutSlowInEasing))
+            phase.animateTo(0.5f, tween(SWAY_QUARTER_CYCLE_MS, easing = FastOutSlowInEasing))
+            delay((nextStart - SystemClock.uptimeMillis()).coerceAtLeast(0L))
+        }
+    }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(baseColor).testTag("lia_space")) {
         val compact = maxHeight < 320.dp * LocalDensity.current.fontScale
@@ -243,31 +244,14 @@ internal fun LiaJadeSpace(
         )
         val contentModifier = if (compact) Modifier.verticalScroll(rememberScrollState()) else Modifier
         Column(Modifier.fillMaxSize().statusBarsPadding().then(contentModifier).padding(horizontal = 20.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.lia_title),
-                        style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.onBackground
-                    )
-                    Text(stringResource(R.string.lia_jade_caption), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                }
-                if (!reducedMotion) {
-                    Surface(shape = CircleShape, color = baseColor, border = BorderStroke(1.dp, colors.outlineVariant)) {
-                        IconButton(onClick = { paused = !paused }) {
-                            Icon(
-                                if (paused) Icons.Default.PlayArrow else Icons.Default.Pause,
-                                stringResource(if (paused) R.string.lia_jade_resume else R.string.lia_jade_pause),
-                                tint = colors.onSurface
-                            )
-                        }
-                    }
-                }
+            Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                Text(
+                    stringResource(R.string.lia_title),
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.onBackground
+                )
+                Text(stringResource(R.string.lia_jade_caption), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
             val touchLabel = stringResource(R.string.lia_jade_touch)
             val touchArea = if (compact) Modifier.height(56.dp) else Modifier.weight(1f)

@@ -1,10 +1,5 @@
 package com.flowers.app.ui.lia
 
-import android.os.SystemClock
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,20 +19,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -49,14 +36,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.flowers.app.R
+import com.flowers.app.ui.components.LiaAvatar
+import com.flowers.app.ui.components.LiaPresenceState
 import com.flowers.app.ui.components.calmForestColor
 import com.flowers.app.ui.components.calmMutedSurfaceColor
 import com.flowers.app.ui.components.rememberReduceMotionEnabled
 import kotlinx.coroutines.delay
 
-private const val SWAY_HALF_CYCLE_MS = 3733
-private const val SWAY_QUARTER_CYCLE_MS = 1867
-private const val SWAY_INTERVAL_MS = 30_000L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -85,160 +71,38 @@ internal fun LiaJadeSpace(
         onDispose { lifecycle.removeObserver(observer) }
     }
     val motionEnabled = foreground && !reducedMotion && !historyOpen
-    val pulse = remember { Animatable(0f) }
-    var lastAnimatedTouch by remember { mutableIntStateOf(0) }
-    LaunchedEffect(touchCount, motionEnabled) {
-        val newTouch = touchCount != lastAnimatedTouch
-        lastAnimatedTouch = touchCount
-        pulse.snapTo(0f)
-        if (!newTouch || !motionEnabled) return@LaunchedEffect
-        pulse.animateTo(1f, tween(1400, easing = FastOutSlowInEasing))
-    }
     LaunchedEffect(touchCount) {
         if (touchCount == 0) return@LaunchedEffect
         touched = true
         delay(1700)
         touched = false
     }
-    val phase = remember { Animatable(0.5f) }
-    LaunchedEffect(motionEnabled) {
-        phase.snapTo(0.5f)
-        if (!motionEnabled) return@LaunchedEffect
-        while (true) {
-            val nextStart = SystemClock.uptimeMillis() + SWAY_INTERVAL_MS
-            phase.animateTo(1f, tween(SWAY_QUARTER_CYCLE_MS, easing = FastOutSlowInEasing))
-            phase.animateTo(0f, tween(SWAY_HALF_CYCLE_MS, easing = FastOutSlowInEasing))
-            phase.animateTo(0.5f, tween(SWAY_QUARTER_CYCLE_MS, easing = FastOutSlowInEasing))
-            delay((nextStart - SystemClock.uptimeMillis()).coerceAtLeast(0L))
-        }
-    }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(baseColor).testTag("lia_space")) {
         val compact = maxHeight < 320.dp * LocalDensity.current.fontScale
-        val layerAlpha = if (dark) 0.72f else 0.90f
-        val sway = if (motionEnabled) (phase.value - 0.5f) * 2f else 0f
-        val leftLeafRotation = sway * 1.45f
-        val rightLeafRotation = -sway * 1.15f
-        val flash = if (motionEnabled) kotlin.math.sin(pulse.value * Math.PI).toFloat() else 0f
-        val baseGlowAlpha = if (motionEnabled) (0.65f + 0.35f * phase.value + 0.20f * flash).coerceAtMost(1f) else 0.80f
-
-        val boxW = constraints.maxWidth.toFloat().coerceAtLeast(1f)
-        val boxH = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-        val imgScale = maxOf(boxW / 941f, boxH / 1672f)
-        val drawnW = 941f * imgScale
-        val drawnH = 1672f * imgScale
-        val offsetX = (boxW - drawnW) * 0.5f
-        val offsetY = (boxH - drawnH) * 0.5f
-        val leftOrigin = TransformOrigin(
-            pivotFractionX = (offsetX + 0.4759f * drawnW) / boxW,
-            pivotFractionY = (offsetY + 0.5013f * drawnH) / boxH
-        )
-        val rightOrigin = TransformOrigin(
-            pivotFractionX = (offsetX + 0.5112f * drawnW) / boxW,
-            pivotFractionY = (offsetY + 0.5008f * drawnH) / boxH
-        )
-        val forkSplitX = offsetX + 0.494f * drawnW
-        val forkCenter = Offset(offsetX + 0.494f * drawnW, offsetY + 0.501f * drawnH)
-        val leafMaxRadius = 0.56f * drawnW
-
-        // Layer 3: Stem with attachment points
-        Image(
-            painter = painterResource(R.drawable.lia_layer_stem),
-            contentDescription = null,
-            modifier = Modifier.matchParentSize(),
-            contentScale = ContentScale.Crop,
-            alpha = layerAlpha
-        )
-
-        // Layer 1 + Left Vein Highlight: Left leaf rotating around its stem attachment point
-        Box(
-            Modifier.matchParentSize().graphicsLayer {
-                rotationZ = leftLeafRotation
-                transformOrigin = leftOrigin
-            }
-        ) {
-            Image(
-                painter = painterResource(R.drawable.lia_layer_left_leaf),
-                contentDescription = null,
-                modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop,
-                alpha = layerAlpha
-            )
-            LiaLeafVeinHighlight(
-                clipLeftHalf = true,
-                forkSplitX = forkSplitX,
-                forkCenter = forkCenter,
-                maxRadius = leafMaxRadius,
-                pulseProgress = if (motionEnabled) pulse.value else 0f,
-                flash = flash,
-                baseAlpha = layerAlpha
-            )
-        }
-
-        // Layer 2 + Right Vein Highlight: Right leaf rotating around its stem attachment point
-        Box(
-            Modifier.matchParentSize().graphicsLayer {
-                rotationZ = rightLeafRotation
-                transformOrigin = rightOrigin
-            }
-        ) {
-            Image(
-                painter = painterResource(R.drawable.lia_layer_right_leaf),
-                contentDescription = null,
-                modifier = Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop,
-                alpha = layerAlpha
-            )
-            LiaLeafVeinHighlight(
-                clipLeftHalf = false,
-                forkSplitX = forkSplitX,
-                forkCenter = forkCenter,
-                maxRadius = leafMaxRadius,
-                pulseProgress = if (motionEnabled) pulse.value else 0f,
-                flash = flash,
-                baseAlpha = layerAlpha
-            )
-        }
-
-        // Layer 5: Warm glow at the base of the stem
-        Image(
-            painter = painterResource(R.drawable.lia_layer_base_glow),
-            contentDescription = null,
-            modifier = Modifier.matchParentSize(),
-            contentScale = ContentScale.Crop,
-            alpha = baseGlowAlpha
-        )
+        val liaSize = (maxWidth * 0.46f).coerceIn(140.dp, 220.dp)
+        // Soft light behind LIA: "light glass" backdrop (CR-001).
         Box(
             Modifier.matchParentSize().drawWithCache {
-                val leftReflection = Brush.radialGradient(
-                    listOf(Color(0xFFACF9BA), Color.Transparent),
-                    center = Offset(size.width * 0.21f, size.height * 0.39f),
-                    radius = size.width * 0.38f
+                val sage = Brush.radialGradient(
+                    listOf(Color(0xFFD8EBCB).copy(alpha = if (dark) 0.10f else 0.75f), Color.Transparent),
+                    center = Offset(size.width * 0.18f, size.height * 0.22f),
+                    radius = size.width * 0.62f
                 )
-                val rightReflection = Brush.radialGradient(
-                    listOf(Color(0xFFD8FFC7), Color.Transparent),
-                    center = Offset(size.width * 0.76f, size.height * 0.30f),
-                    radius = size.width * 0.48f
+                val fresh = Brush.radialGradient(
+                    listOf(Color(0xFFE9F1D6).copy(alpha = if (dark) 0.08f else 0.85f), Color.Transparent),
+                    center = Offset(size.width * 0.86f, size.height * 0.36f),
+                    radius = size.width * 0.55f
                 )
-                val seedLight = Brush.radialGradient(
-                    listOf(Color(0xFFFFDB83), Color.Transparent),
-                    center = Offset(size.width * 0.49f, size.height * 0.63f),
-                    radius = size.width * 0.20f
-                )
-                val vignette = Brush.verticalGradient(
-                    0f to baseColor,
-                    0.29f to Color.Transparent,
-                    0.62f to Color.Transparent,
-                    0.93f to baseColor,
-                    1f to baseColor
+                val warm = Brush.radialGradient(
+                    listOf(Color(0xFFFFF1CF).copy(alpha = if (dark) 0.06f else 0.55f), Color.Transparent),
+                    center = Offset(size.width * 0.5f, size.height * 0.32f),
+                    radius = size.width * 0.42f
                 )
                 onDrawBehind {
-                    val light = phase.value
-                    val flash = if (motionEnabled) kotlin.math.sin(pulse.value * Math.PI).toFloat() else 0f
-                    drawRect(leftReflection, alpha = 0.025f + 0.08f * (1f - light), blendMode = BlendMode.Screen)
-                    drawRect(rightReflection, alpha = 0.025f + 0.10f * light + 0.10f * flash, blendMode = BlendMode.Screen)
-                    drawRect(seedLight, alpha = 0.025f + 0.08f * light + 0.26f * flash, blendMode = BlendMode.Screen)
-                    drawRect(vignette)
+                    drawRect(sage)
+                    drawRect(fresh)
+                    drawRect(warm)
                 }
             }
         )
@@ -259,8 +123,17 @@ internal fun LiaJadeSpace(
                 touchArea.fillMaxWidth()
                     .semantics { contentDescription = touchLabel }
                     .clickable(interactionSource = null, indication = null, role = Role.Button, onClickLabel = touchLabel) { touchCount += 1 }
-                    .testTag("lia_jade_touch")
-            )
+                    .testTag("lia_jade_touch"),
+                contentAlignment = Alignment.Center
+            ) {
+                if (!compact) {
+                    LiaAvatar(
+                        state = if (touched) LiaPresenceState.Delighted else LiaPresenceState.Idle,
+                        size = liaSize,
+                        reduceMotion = !motionEnabled
+                    )
+                }
+            }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = onNewChat,
@@ -322,57 +195,5 @@ internal fun LiaJadeSpace(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun BoxScope.LiaLeafVeinHighlight(
-    clipLeftHalf: Boolean,
-    forkSplitX: Float,
-    forkCenter: Offset,
-    maxRadius: Float,
-    pulseProgress: Float,
-    flash: Float,
-    baseAlpha: Float
-) {
-    val restingAlpha = 0.30f * baseAlpha
-    // Resting soft veins
-    Image(
-        painter = painterResource(R.drawable.lia_layer_vein_highlight),
-        contentDescription = null,
-        modifier = Modifier
-            .matchParentSize()
-            .drawWithContent {
-                if (clipLeftHalf) clipRect(right = forkSplitX) { this@drawWithContent.drawContent() }
-                else clipRect(left = forkSplitX) { this@drawWithContent.drawContent() }
-            },
-        contentScale = ContentScale.Crop,
-        alpha = restingAlpha
-    )
-    // Touch-triggered highlight wave gliding along the veins
-    if (flash > 0.01f) {
-        Image(
-            painter = painterResource(R.drawable.lia_layer_vein_highlight),
-            contentDescription = null,
-            modifier = Modifier
-                .matchParentSize()
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    if (clipLeftHalf) clipRect(right = forkSplitX) { this@drawWithContent.drawContent() }
-                    else clipRect(left = forkSplitX) { this@drawWithContent.drawContent() }
-                    val waveRadius = (maxRadius * (0.15f + 0.95f * pulseProgress)).coerceAtLeast(1f)
-                    val band = Brush.radialGradient(
-                        0.0f to Color.White.copy(alpha = 0.15f * flash),
-                        0.55f to Color.White.copy(alpha = 0.65f * flash),
-                        0.82f to Color.White.copy(alpha = 1.0f * flash),
-                        1.0f to Color.Transparent,
-                        center = forkCenter,
-                        radius = waveRadius
-                    )
-                    drawRect(brush = band, blendMode = BlendMode.DstIn)
-                },
-            contentScale = ContentScale.Crop,
-            alpha = (0.78f * baseAlpha).coerceAtMost(1f)
-        )
     }
 }

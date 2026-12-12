@@ -197,3 +197,4 @@
 - **Подальший контроль:** кодова обробка `HTTP 402` / `spend cap` і `maxOutputTokens`, оновлення `PRIVACY_POLICY` / `DATA_SAFETY`, а також консольні запобіжники Власника (spend cap у Firebase, Cloud Billing alert, per-user rate limit, App Check enforcement, Firestore TTL для `reports.expireAt`).
 
 - **[CR-001] Новий образ Лії з обличчям.** Чинний `LIA_PERSONA.md` §1 забороняє обличчя. Рекомендація: погодити напрямок макетів CR-001 і оновити §1, зберігши скляну техніку та світне зернятко з чинних шарів. Макети: `docs/design/proposals/CR-001_lia_leaf/`.
+- **[CR-001] ВИРІШЕНО 2026-12-12:** Власник погодив новий образ Лії («мені подобається, давай реалізуємо»), `ADR-028`.

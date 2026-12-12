@@ -214,6 +214,12 @@ class RecoveryJournal(
         val stagingDir = File(entry.stagingDirPath)
         val rollbackDir = File(entry.rollbackDirPath)
 
+        fun restoredDatabaseHasDifferentIdentity(): Boolean {
+            val previousDigest = entry.preRestoreDigestSha256 ?: return true
+            return previousDigest != entry.expectedRestoreDigestSha256 ||
+                sqliteManager.computeLiveCanonicalDigestSha256(liveDb) != previousDigest
+        }
+
         return when (entry.state) {
             RecoveryState.STAGING_VALIDATED -> {
                 onDatabaseIdentityResolved(false)
@@ -279,7 +285,7 @@ class RecoveryJournal(
             }
 
             RecoveryState.DB_COMMITTED -> {
-                onDatabaseIdentityResolved(true)
+                onDatabaseIdentityResolved(restoredDatabaseHasDifferentIdentity())
                 finishStage4FromDbCommitted(
                     entry = entry,
                     fromState = RecoveryState.DB_COMMITTED,
@@ -291,7 +297,7 @@ class RecoveryJournal(
             }
 
             RecoveryState.PHOTOS_APPLIED -> {
-                onDatabaseIdentityResolved(true)
+                onDatabaseIdentityResolved(restoredDatabaseHasDifferentIdentity())
                 BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, rollbackDir)
                 BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, stagingDir)
                 clear()

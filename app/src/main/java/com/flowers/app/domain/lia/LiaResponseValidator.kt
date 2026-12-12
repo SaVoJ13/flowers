@@ -144,8 +144,10 @@ object LiaResponseValidator {
             else -> null
         }
 
-        // Bound recovery plan proposal to 3..6 steps
-        val cleanPlan = raw.recoveryPlanProposal?.takeIf { it.steps.size in 3..6 }?.let { plan ->
+        // An update can replace a single remaining step. New plans are checked separately.
+        val cleanPlan = raw.recoveryPlanProposal?.takeIf { plan ->
+            plan.steps.size in 1..6 && plan.steps.all { !it.description.isNullOrBlank() }
+        }?.let { plan ->
             plan.copy(
                 title = plan.title.trim().take(80),
                 reason = plan.reason.trim().take(200),
@@ -168,6 +170,8 @@ object LiaResponseValidator {
                 primaryAction = cleanAction,
                 followUpQuestion = cleanFollowUp,
                 recoveryPlanProposal = cleanPlan,
+                recoveryPlanCompletionReason = raw.recoveryPlanCompletionReason
+                    ?.trim()?.take(200)?.takeIf { it.isNotBlank() && cleanPlan == null },
                 safetyNotice = safetyNotice
             ),
             isFallback = false,

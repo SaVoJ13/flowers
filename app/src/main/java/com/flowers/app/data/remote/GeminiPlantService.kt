@@ -1,5 +1,13 @@
 package com.flowers.app.data.remote
 
+import com.flowers.app.data.analytics.LiaBillableTokens
+import com.flowers.app.data.analytics.LiaCostFeature
+import com.flowers.app.data.analytics.LiaCostLedger
+import com.flowers.app.data.analytics.LiaGenerationOutcome
+import com.flowers.app.domain.lia.LiaPersonaEngine
+import com.flowers.app.domain.lia.RecoveryPlan
+import com.flowers.app.domain.lia.RecoveryStepStatus
+
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import com.flowers.app.data.backup.BackupRestoreLock
@@ -152,8 +160,15 @@ data class RawChatGenerationResponse(
     val text: String?,
     val promptTokenCount: Int? = null,
     val outputTokenCount: Int? = null,
-    val totalTokenCount: Int? = null
+    val totalTokenCount: Int? = null,
+    val billableTokens: LiaBillableTokens? = null
 )
+
+private fun com.google.firebase.ai.type.GenerateContentResponse.billableTokens(): LiaBillableTokens? =
+    usageMetadata?.let {
+        LiaBillableTokens(it.promptTokenCount, it.cachedContentTokenCount,
+            it.candidatesTokenCount ?: 0, it.thoughtsTokenCount)
+    }
 
 class GeminiPlantService(
     private val catalogDao: CatalogDao,
@@ -162,20 +177,9 @@ class GeminiPlantService(
     /** Виклик моделі; за замовчуванням Firebase AI Logic. Підміняється в тестах. */
     private val generateText: suspend (String) -> String? = { prompt -> defaultModel.generateContent(prompt).text },
     /** Мультимодальний виклик моделі з передачею зображення та промпту (TASK-053). */
-    private val generateMultimodal: suspend (Bitmap?, String) -> String? = { bitmap, prompt ->
-        val inputContent = content {
-            if (bitmap != null) {
-                image(bitmap)
-            }
-            text(prompt)
-        }
-        defaultModel.generateContent(inputContent).text
-    },
+    private val generateMultimodal: (suspend (Bitmap?, String) -> String?)? = null,
     /** Текстовий виклик моделі для персонального ШІ-чату з передачею systemInstruction окремо (TASK-056 / Крок 2). */
-    private val generateChatText: suspend (systemInstruction: String, userPrompt: String) -> String? = { sysInstruction, userPrompt ->
-        val model = createChatGenerativeModel(sysInstruction)
-        model.generateContent(userPrompt).text
-    },
+    private val generateChatText: (suspend (systemInstruction: String, userPrompt: String) -> String?)? = null,
     /**
      * Мультимодальний виклик моделі для персонального ШІ-чату з окремою systemInstruction,
      * опціональним Bitmap та поверненням UsageMetadata (TASK-056 / PR №45).
@@ -194,10 +198,34 @@ class GeminiPlantService(
     /** Безпечна preflight-перевірка App Check перед запитом до Gemini (не логує токен). */
     private val appCheckPreflight: suspend () -> com.flowers.app.data.security.AppCheckPreflightResult = {
         com.flowers.app.data.security.AppCheckPreflight.check()
-    }
+    },
+    private val costLedger: LiaCostLedger? = null
 ) {
     private val gson = Gson()
     private val plantChatMutexes = java.util.concurrent.ConcurrentHashMap<Long, kotlinx.coroutines.sync.Mutex>()
+
+    private suspend fun generatePhotoResponse(bitmap: Bitmap?, prompt: String): RawChatGenerationResponse {
+        val generator = generateMultimodal
+        if (generator != null) return RawChatGenerationResponse(generator(bitmap, prompt))
+        val response = defaultModel.generateContent(content {
+            bitmap?.let { image(it) }
+            text(prompt)
+        })
+        return RawChatGenerationResponse(text = response.text, billableTokens = response.billableTokens())
+    }
+
+    private fun recordCost(
+        feature: LiaCostFeature,
+        hasPhoto: Boolean,
+        outcome: LiaGenerationOutcome,
+        tokens: LiaBillableTokens? = null
+    ) {
+        try {
+            costLedger?.record(feature, hasPhoto, outcome, tokens)
+        } catch (_: java.io.IOException) {
+            android.util.Log.w("GeminiPlantService", "Could not save local Gemini cost metrics")
+        }
+    }
 
     companion object {
         const val MSG_CHAT_PHOTO_MISSING =
@@ -370,7 +398,7 @@ class GeminiPlantService(
         val prompt = AiPrompt.identifyPlantFromPhotoPrompt(languageProvider())
 
         try {
-            val responseText = generateMultimodal(bitmap, prompt) ?: ""
+            val responseText = generatePhotoResponse(bitmap, prompt).text.orEmpty()
             val identified = parseIdentificationResponse(responseText)
 
             if (identified != null) {
@@ -494,8 +522,12 @@ class GeminiPlantService(
 
         val prompt = AiPrompt.diagnosePlantHealthPrompt(plantSummary, languageProvider())
 
+        var generation: RawChatGenerationResponse? = null
+        var outcome = LiaGenerationOutcome.ERROR
         try {
-            val responseText = generateMultimodal(bitmap, prompt) ?: ""
+            generation = generatePhotoResponse(bitmap, prompt)
+            outcome = LiaGenerationOutcome.INVALID_RESPONSE
+            val responseText = generation.text.orEmpty()
             if (responseText.isBlank()) {
                 return@withContext DiagnosePlantHealthResult.Error("Отримано порожню відповідь від сервісу діагностики.")
             }
@@ -505,6 +537,7 @@ class GeminiPlantService(
                     "Не вдалося розпізнати або валідувати результат діагностики. Спробуйте зробити чіткіше фото."
                 )
 
+            outcome = LiaGenerationOutcome.RESPONSE
             if (!parsed.isPlant) {
                 return@withContext DiagnosePlantHealthResult.NotAPlant(
                     message = parsed.probableCause.ifBlank {
@@ -514,10 +547,18 @@ class GeminiPlantService(
             }
 
             DiagnosePlantHealthResult.Success(parsed)
+        } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            outcome = LiaGenerationOutcome.TIMEOUT
+            DiagnosePlantHealthResult.Error(AiErrorMapper.MSG_TIMEOUT)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            outcome = LiaGenerationOutcome.CANCELLED
+            throw e
         } catch (e: Exception) {
             val mapped = AiErrorMapper.map(e)
             val isOffline = !networkChecker.isOnline()
             DiagnosePlantHealthResult.Error(mapped, isOffline = isOffline)
+        } finally {
+            recordCost(LiaCostFeature.PHOTO_ANALYSIS, bitmap != null, outcome, generation?.billableTokens)
         }
     }
 
@@ -775,7 +816,8 @@ class GeminiPlantService(
         prompt: com.flowers.app.domain.PlantChatPrompt,
         imageFile: File?,
         plantId: Long = 0L,
-        decoder: (File) -> Bitmap? = chatBitmapDecoder
+        decoder: (File) -> Bitmap? = chatBitmapDecoder,
+        activePlan: RecoveryPlan? = null
     ): PlantChatResult = withContext(Dispatchers.IO) {
         if (!networkChecker.isOnline()) {
             return@withContext PlantChatResult.Offline()
@@ -788,6 +830,10 @@ class GeminiPlantService(
         }
 
         var decodedBitmap: Bitmap? = null
+        var attempted = false
+        var billableTokens: LiaBillableTokens? = null
+        var outcome = LiaGenerationOutcome.ERROR
+        var feature = if (imageFile == null) LiaCostFeature.CHAT else LiaCostFeature.PHOTO_ANALYSIS
         try {
             if (imageFile != null) {
                 if (!imageFile.exists() || !imageFile.isFile || !imageFile.canRead() || imageFile.length() <= 0L) {
@@ -817,34 +863,37 @@ class GeminiPlantService(
 
             appCheckPreflight()
 
+            attempted = true
             val rawGenResponse = kotlinx.coroutines.withTimeout(20_000L) {
                 val multimodalGenerator = generateChatMultimodal
                 when {
                     multimodalGenerator != null -> {
                         multimodalGenerator(prompt.systemInstruction, prompt.userPrompt, bitmapForRequest)
                     }
-                    bitmapForRequest == null -> {
-                        val textReply = generateChatText(prompt.systemInstruction, prompt.userPrompt)
-                        RawChatGenerationResponse(text = textReply)
-                    }
+                    bitmapForRequest == null && generateChatText != null ->
+                        RawChatGenerationResponse(generateChatText.invoke(prompt.systemInstruction, prompt.userPrompt))
                     else -> {
                         val model = createChatGenerativeModel(prompt.systemInstruction)
                         val inputContent = content {
-                            image(bitmapForRequest)
+                            bitmapForRequest?.let { image(it) }
                             text(prompt.userPrompt)
                         }
-                        val response = model.generateContent(inputContent)
+                        val response = if (bitmapForRequest == null) model.generateContent(prompt.userPrompt)
+                        else model.generateContent(inputContent)
                         val usage = response.usageMetadata
                         RawChatGenerationResponse(
                             text = response.text,
                             promptTokenCount = usage?.promptTokenCount,
                             outputTokenCount = usage?.candidatesTokenCount,
-                            totalTokenCount = usage?.totalTokenCount
+                            totalTokenCount = usage?.totalTokenCount,
+                            billableTokens = response.billableTokens()
                         )
                     }
                 }
             }
 
+            billableTokens = rawGenResponse.billableTokens
+            outcome = LiaGenerationOutcome.INVALID_RESPONSE
             val rawResponse = rawGenResponse.text
             if (rawResponse.isNullOrBlank()) {
                 return@withContext PlantChatResult.InvalidResponse()
@@ -878,14 +927,33 @@ class GeminiPlantService(
                 precountedTokens = precounted
             )
 
+            if (costLedger != null && plantId > 0L && !isSanitized) {
+                feature = runCatching {
+                    val proposal = LiaPersonaEngine.parseStructuredOrPlain(sanitizedReply)
+                        .recoveryPlanProposal ?: return@runCatching feature
+                    if (proposal.steps.isEmpty() || proposal.steps.any { it.description.isBlank() }) {
+                        return@runCatching feature
+                    }
+                    when {
+                        activePlan == null && proposal.steps.size in 3..6 -> LiaCostFeature.PLAN_CREATE
+                        activePlan != null && proposal.reason.isNotBlank() &&
+                            proposal.steps.size + activePlan.steps.count { it.status != RecoveryStepStatus.PENDING } <= 6 ->
+                            LiaCostFeature.PLAN_UPDATE
+                        else -> feature
+                    }
+                }.getOrDefault(feature)
+            }
+            outcome = LiaGenerationOutcome.RESPONSE
             PlantChatResult.Success(
                 reply = sanitizedReply,
                 isSafetySanitized = isSanitized,
                 tokenUsage = tokenUsage
             )
         } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+            outcome = LiaGenerationOutcome.TIMEOUT
             PlantChatResult.Timeout()
         } catch (e: kotlinx.coroutines.CancellationException) {
+            outcome = LiaGenerationOutcome.CANCELLED
             throw e
         } catch (e: Exception) {
             mapChatError(e)
@@ -895,6 +963,7 @@ class GeminiPlantService(
             } catch (_: Throwable) {
             }
             mutex.unlock()
+            if (attempted) recordCost(feature, imageFile != null, outcome, billableTokens)
         }
     }
 

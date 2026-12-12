@@ -14,6 +14,7 @@ import com.flowers.app.data.local.dao.CatalogDao
 import com.flowers.app.data.local.dao.ChatAttachmentDao
 import com.flowers.app.data.local.dao.ChatMessageDao
 import com.flowers.app.data.local.dao.PlantDao
+import com.flowers.app.data.local.RecoveryPlanStore
 import com.flowers.app.data.local.entity.CareEventEntity
 import com.flowers.app.data.local.entity.CarePodEntity
 import com.flowers.app.data.local.entity.CatalogPlantEntity
@@ -30,6 +31,7 @@ import com.flowers.app.data.remote.DiagnosePlantHealthResult
 import com.flowers.app.data.remote.GeminiPlantService
 import com.flowers.app.data.remote.GeneratePlantResult
 import com.flowers.app.data.remote.IdentifyPlantResult
+import com.flowers.app.domain.PlantChatContextBuilder
 import com.flowers.app.domain.ReminderCalculator
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -65,8 +67,11 @@ class FlowersRepositoryImpl(
             ?: File(System.getProperty("java.io.tmpdir"), "flowers_fallback_files")
     ),
     private val transactionRunner: (suspend (suspend () -> Unit) -> Unit)? = null,
-    private val backupLock: BackupRestoreLock = BackupRestoreLock.global
+    private val backupLock: BackupRestoreLock = BackupRestoreLock.global,
+    private val recoveryPlanStore: RecoveryPlanStore? = null
 ) : FlowersRepository {
+    suspend fun sendLiaConversation(prompt: com.flowers.app.domain.PlantChatPrompt):
+        com.flowers.app.data.remote.PlantChatResult = geminiPlantService.sendPlantChatMessage(prompt)
 
     override val userPreferences: UserPreferences by lazy { UserPreferences(context) }
     private var cachedSymptomTree: SymptomTreeRoot? = null
@@ -680,8 +685,12 @@ class FlowersRepositoryImpl(
 
             val careEvents = careEventDao.getRecentEventsForPlant(
                 plantId,
-                limit = com.flowers.app.domain.PlantChatContextBuilder.MAX_CARE_EVENTS
+                limit = PlantChatContextBuilder.MAX_CARE_EVENTS
             )
+            val historicalCareEvent = PlantChatContextBuilder.careEventTypeForQuestion(userQuestion)?.let { type ->
+                careEvents.firstOrNull { it.eventType == type }
+                    ?: careEventDao.getRecentEventsForPlant(plantId, limit = 1, eventType = type).firstOrNull()
+            }
             val chatHistory = chatMessageDao?.getLastSentMessages(
                 plantId,
                 limit = com.flowers.app.domain.PlantChatContextBuilder.MAX_CHAT_MESSAGES
@@ -700,6 +709,7 @@ class FlowersRepositoryImpl(
                 emptySet()
             }
 
+            val activePlan = recoveryPlanStore?.activePlanForPlant(plant.id, plant.createdAt)
             val prompt = com.flowers.app.domain.PlantChatContextBuilder.buildPrompt(
                 plant = plant,
                 careEvents = careEvents,
@@ -708,7 +718,9 @@ class FlowersRepositoryImpl(
                 language = language,
                 currentMessageId = currentMessageId,
                 photoMessageIds = historyPhotoMessageIds,
-                hasCurrentPhoto = hasCurrentPhoto
+                hasCurrentPhoto = hasCurrentPhoto,
+                historicalCareEvent = historicalCareEvent,
+                activeRecoveryPlan = activePlan
             )
 
             // 4. Виконання запиту:
@@ -716,7 +728,9 @@ class FlowersRepositoryImpl(
             // - З фотографією: через withPhotoInUse (захист активного файла від видалення під час читання/передавання).
             val activeAttachment = verifiedAttachment
             if (activeAttachment == null) {
-                geminiPlantService.sendPlantChatMessage(prompt = prompt, plantId = plantId)
+                geminiPlantService.sendPlantChatMessage(
+                    prompt = prompt, imageFile = null, plantId = plantId, activePlan = activePlan
+                )
             } else {
                 try {
                     chatPhotoManager.withPhotoInUse(
@@ -726,7 +740,8 @@ class FlowersRepositoryImpl(
                         geminiPlantService.sendPlantChatMessage(
                             prompt = prompt,
                             imageFile = validatedPhotoFile,
-                            plantId = plantId
+                            plantId = plantId,
+                            activePlan = activePlan
                         )
                     }
                 } catch (e: CancellationException) {

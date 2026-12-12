@@ -123,7 +123,9 @@ class BackupRestoreCoordinator(
         val target = if (dir.exists()) dir else (dir.parentFile ?: dir)
         runCatching { StatFs(target.absolutePath).availableBytes }.getOrDefault(Long.MAX_VALUE)
     },
-    private val onDatabaseMutated: () -> Unit = {}
+    private val onDatabaseMutated: () -> Unit = {},
+    private val beforeDatabaseRestore: suspend () -> Unit = {},
+    private val detachUnboundPlansAfterInterruptedRestore: suspend () -> Unit = {}
 ) {
     private val resolvedArchiveManager: BackupArchiveManager by lazy {
         archiveManager ?: BackupArchiveManager(
@@ -138,7 +140,9 @@ class BackupRestoreCoordinator(
         liveDbFileProvider: () -> File = { context.applicationContext.getDatabasePath(DATABASE_FILE_NAME) },
         userPreferences: UserPreferences = UserPreferences(context.applicationContext),
         lock: BackupRestoreLock = BackupRestoreLock.global,
-        onDatabaseMutated: () -> Unit = {}
+        onDatabaseMutated: () -> Unit = {},
+        beforeDatabaseRestore: suspend () -> Unit = {},
+        detachUnboundPlansAfterInterruptedRestore: suspend () -> Unit = {}
     ) : this(
         filesDir = context.applicationContext.filesDir,
         noBackupFilesDir = context.applicationContext.noBackupFilesDir,
@@ -146,7 +150,9 @@ class BackupRestoreCoordinator(
         liveDbFileProvider = liveDbFileProvider,
         userPreferences = userPreferences,
         lock = lock,
-        onDatabaseMutated = onDatabaseMutated
+        onDatabaseMutated = onDatabaseMutated,
+        beforeDatabaseRestore = beforeDatabaseRestore,
+        detachUnboundPlansAfterInterruptedRestore = detachUnboundPlansAfterInterruptedRestore
     )
 
     /**
@@ -580,6 +586,7 @@ class BackupRestoreCoordinator(
                     "Під час підготовки відновлення виявлено інший активний журнал відновлення."
                 )
             }
+            beforeDatabaseRestore()
             var journalEntry = RecoveryJournalEntry(
                 operationId = operationId,
                 state = RecoveryState.STAGING_VALIDATED,
@@ -781,7 +788,10 @@ class BackupRestoreCoordinator(
                 liveDb = liveDbProvider(),
                 sqliteManager = sqliteManager,
                 photoManager = photoManager,
-                userPreferences = userPreferences
+                userPreferences = userPreferences,
+                onDatabaseIdentityResolved = { alreadyRestored ->
+                    if (alreadyRestored) detachUnboundPlansAfterInterruptedRestore() else beforeDatabaseRestore()
+                }
             )
             when (outcome) {
                 is RecoveryOutcome.NothingToRecover -> lock.clearRecoveryBlockedMode()

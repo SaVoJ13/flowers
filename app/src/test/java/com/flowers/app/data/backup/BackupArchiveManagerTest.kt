@@ -170,9 +170,9 @@ class BackupArchiveManagerTest {
     @Test
     fun unsupportedFutureVersion_isRejectedBeforeRestore() {
         val futureManifest = BackupManifest(
-            formatVersion = 2,
+            formatVersion = BackupManifest.CURRENT_FORMAT_VERSION,
             appVersionName = "2.0.0",
-            dbVersion = 6,
+            dbVersion = BackupManifest.SUPPORTED_MAX_DB_VERSION + 1,
             createdAtEpochMs = 1_796_150_000_000L,
             isEncrypted = false
         )

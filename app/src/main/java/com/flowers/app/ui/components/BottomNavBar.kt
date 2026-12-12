@@ -22,7 +22,6 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.flowers.app.R
 import com.flowers.app.ui.navigation.Screen
-import com.flowers.app.ui.theme.CalmCoachColors
 
 /**
  * Three-tab bottom navigation: Today, Plants, LIA.
@@ -50,7 +49,7 @@ sealed class BottomNavItem(
     )
 
     object Lia : BottomNavItem(
-        screen = Screen.Lia,
+        screen = Screen.LiaSpace,
         titleRes = R.string.nav_lia,
         isLia = true
     )
@@ -82,8 +81,8 @@ fun BottomNavBar(
             NavigationBarItem(
                 selected = selected,
                 onClick = {
-                    val targetRoute = if (item.isLia) Screen.Lia.createRoute() else item.screen.route
-                    if (!selected) {
+                    val targetRoute = item.screen.route
+                    if (currentRoute != targetRoute) {
                         navController.navigate(targetRoute) {
                             popUpTo(Screen.Today.route) { saveState = true }
                             launchSingleTop = true

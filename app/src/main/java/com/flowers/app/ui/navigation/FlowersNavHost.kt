@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import com.flowers.app.data.worker.RecoveryStepReminder
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +37,9 @@ import com.flowers.app.ui.components.BottomNavBar
 import com.flowers.app.ui.diagnosis.DiagnosisViewModel
 import com.flowers.app.ui.diagnosis.PlantDiagnosisScreen
 import com.flowers.app.ui.lia.LiaScreen
+import com.flowers.app.ui.lia.LiaSpaceScreen
+import com.flowers.app.ui.lia.LiaGeneralChatScreen
+import com.flowers.app.ui.lia.LiaSpaceViewModel
 import com.flowers.app.ui.lia.LiaViewModel
 import com.flowers.app.ui.plants.AddEditPlantScreen
 import com.flowers.app.ui.plants.PlantDetailScreen
@@ -45,7 +50,11 @@ import com.flowers.app.ui.today.TodayScreen
 import com.flowers.app.ui.today.TodayViewModel
 
 @Composable
-fun FlowersApp(application: FlowersApplication) {
+fun FlowersApp(
+    application: FlowersApplication,
+    recoveryReminder: String? = null,
+    onRecoveryReminderHandled: () -> Unit = {}
+) {
     val recoveryState by application.startupRecoveryCoordinator.state.collectAsState()
     var showReadOnlyPlants by remember(recoveryState) { mutableStateOf(false) }
 
@@ -77,6 +86,19 @@ fun FlowersApp(application: FlowersApplication) {
     val navController = rememberNavController()
     val repository = application.repository
 
+    LaunchedEffect(recoveryReminder) {
+        val key = recoveryReminder ?: return@LaunchedEffect
+        val plantId = RecoveryStepReminder.plantId(key)
+        val plant = plantId?.let { application.database.plantDao().getPlantById(it) }
+        if (plant != null && !plant.isArchived &&
+            application.recoveryPlanStore.activePlanForPlant(plant.id, plant.createdAt)
+                ?.let { RecoveryStepReminder.pending(it).any { reminder -> reminder.key == key } } == true
+        ) {
+            navController.navigate(Screen.Lia.createRoute(plant.id)) { launchSingleTop = true }
+        }
+        onRecoveryReminderHandled()
+    }
+
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
@@ -103,14 +125,14 @@ fun FlowersApp(application: FlowersApplication) {
             // Today Screen
             composable(Screen.Today.route) {
                 val todayViewModel: TodayViewModel = viewModel(
-                    factory = TodayViewModel.Factory(repository)
+                    factory = TodayViewModel.Factory(repository, application.recoveryPlanStore)
                 )
                 TodayScreen(
                     viewModel = todayViewModel,
                     onNavigateToAddPlant = { navController.navigate(Screen.AddPlant.createRoute()) },
-                    onNavigateToPlantDetail = { plantId -> navController.navigate(Screen.PlantDetail.createRoute(plantId)) },
-                    onNavigateToDiagnosis = { plantId -> navController.navigate(Screen.PlantDiagnosis.createRoute(plantId)) },
                     onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
+                    onNavigateToPlants = { navController.navigate(Screen.Plants.route) { launchSingleTop = true } },
+                    onNavigateToPlant = { navController.navigate(Screen.PlantDetail.createRoute(it)) },
                     onNavigateToLia = { plantId ->
                         navController.navigate(Screen.Lia.createRoute(plantId)) {
                             popUpTo(Screen.Today.route) { saveState = true }
@@ -174,7 +196,6 @@ fun FlowersApp(application: FlowersApplication) {
                     onNavigateToDiagnosis = { id -> navController.navigate(Screen.PlantDiagnosis.createRoute(id)) },
                     onNavigateToChat = { id ->
                         navController.navigate(Screen.Lia.createRoute(id)) {
-                            popUpTo(Screen.Today.route) { saveState = true }
                             launchSingleTop = true
                         }
                     },
@@ -224,6 +245,25 @@ fun FlowersApp(application: FlowersApplication) {
                         }
                     }
                 )
+            }
+
+            composable(Screen.LiaSpace.route) {
+                val language = AppLanguageManager.getActiveLanguageTag(LocalContext.current)
+                val model: LiaSpaceViewModel = viewModel(factory = LiaSpaceViewModel.factory(application, null, language))
+                LiaSpaceScreen(
+                    viewModel = model,
+                    onNewChat = { navController.navigate(Screen.LiaGeneralChat.createRoute(java.util.UUID.randomUUID().toString())) },
+                    onOpenChat = { chat ->
+                        chat.plantId?.let { navController.navigate(Screen.Lia.createRoute(it)) }
+                            ?: chat.conversationId?.let { navController.navigate(Screen.LiaGeneralChat.createRoute(it)) }
+                    }
+                )
+            }
+            composable(Screen.LiaGeneralChat.route) { entry ->
+                val id = requireNotNull(entry.arguments?.getString("conversationId"))
+                val language = AppLanguageManager.getActiveLanguageTag(LocalContext.current)
+                val model: LiaSpaceViewModel = viewModel(factory = LiaSpaceViewModel.factory(application, id, language))
+                LiaGeneralChatScreen(id, model, onBack = { navController.popBackStack() })
             }
 
             // LIA Personal Care Assistant Screen
@@ -279,6 +319,7 @@ fun FlowersApp(application: FlowersApplication) {
                 SettingsScreen(
                     userPreferences = repository.userPreferences,
                     backupViewModel = backupViewModel,
+                    liaCostLedger = application.liaCostLedger,
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

@@ -16,12 +16,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.flowers.app.ui.components.LiaAvatar
+import com.flowers.app.domain.ReminderCalculator
+import java.text.DateFormat
+import java.util.Date
+import androidx.compose.material3.Surface
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
@@ -54,17 +64,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.flowers.app.R
 import com.flowers.app.data.local.entity.PlantEntity
-import com.flowers.app.domain.ReminderCalculator
 import com.flowers.app.domain.SoilCheckAdvisor
-import com.flowers.app.ui.components.CompactPlantCard
-import com.flowers.app.ui.components.LiaPresenceState
-import com.flowers.app.ui.components.PlantHero
-import com.flowers.app.ui.components.PrimaryCareActionCard
 import com.flowers.app.ui.components.ProfileButton
 import com.flowers.app.ui.components.rememberResolvedPlantPhoto
 import com.flowers.app.ui.theme.CalmCoachColors
-import java.util.Calendar
-import java.util.concurrent.TimeUnit
 
 private val PillShape = RoundedCornerShape(999.dp)
 
@@ -72,10 +75,11 @@ private val PillShape = RoundedCornerShape(999.dp)
 fun TodayScreen(
     viewModel: TodayViewModel,
     onNavigateToAddPlant: () -> Unit,
-    onNavigateToPlantDetail: (Long) -> Unit,
-    onNavigateToDiagnosis: (Long) -> Unit,
+
     onNavigateToSettings: () -> Unit = {},
-    onNavigateToLia: (Long?) -> Unit = {}
+    onNavigateToLia: (Long?) -> Unit = {},
+    onNavigateToPlants: () -> Unit = {},
+    onNavigateToPlant: (Long) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -91,18 +95,8 @@ fun TodayScreen(
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val backgroundColor = if (isDark) CalmCoachColors.DarkBackground else CalmCoachColors.WarmIvoryBackground
 
+    var completedExpanded by rememberSaveable { mutableStateOf(false) }
     var soilCheckTarget by remember { mutableStateOf<PlantEntity?>(null) }
-    var isActionDetailsExpanded by remember { mutableStateOf(false) }
-
-    val greetingRes = remember {
-        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        when {
-            hour in 5..11 -> R.string.calm_greeting_morning
-            hour in 12..17 -> R.string.calm_greeting_day
-            else -> R.string.calm_greeting_evening
-        }
-    }
-
     Scaffold(
         containerColor = backgroundColor
     ) { innerPadding ->
@@ -129,7 +123,7 @@ fun TodayScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = stringResource(greetingRes),
+                        text = stringResource(R.string.nav_today),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
@@ -154,105 +148,116 @@ fun TodayScreen(
                         CircularProgressIndicator()
                     }
                 }
-            } else if (uiState.allPlants.isEmpty()) {
-                // Empty state: calm welcome + single primary action to add first plant
-                item {
-                    PlantHero(
-                        plantName = stringResource(R.string.app_name),
-                        photoModel = null,
-                        statusLabel = stringResource(R.string.calm_today_status_ok),
-                        highlightFact = stringResource(R.string.calm_today_empty_subtitle),
-                        height = 220.dp,
-                        showLiaPresence = true,
-                        liaState = LiaPresenceState.Idle,
-                        onLiaClick = { onNavigateToLia(null) }
-                    )
-                }
-                item {
-                    PrimaryCareActionCard(
-                        title = stringResource(R.string.calm_today_empty_title),
-                        subtitle = stringResource(R.string.calm_today_empty_subtitle),
-                        actionLabel = stringResource(R.string.today_add_button),
-                        icon = Icons.Default.Add,
-                        onActionClick = onNavigateToAddPlant
-                    )
-                }
             } else {
-                val featuredPlant = uiState.featuredPlant ?: uiState.allPlants.first()
-                val duePlant = uiState.duePlants.firstOrNull()
-                val isFeaturedDue = ReminderCalculator.isDue(featuredPlant.nextCheckDate)
-
-                // 2. Large Hero photo of main or last active plant + subtle LIA symbol
-                item {
-                    val featuredPhoto = rememberResolvedPlantPhoto(featuredPlant.photoUri)
-                    val statusLabel = if (isFeaturedDue) {
-                        stringResource(R.string.calm_today_status_check)
-                    } else {
-                        stringResource(R.string.calm_today_status_ok)
+                if (uiState.duePlants.isEmpty() && uiState.duePlanSteps.isEmpty()) {
+                    item {
+                        Surface(
+                            shape = RoundedCornerShape(24.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.26f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth().testTag("today_no_tasks")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    stringResource(if (uiState.completedToday.isEmpty()) R.string.today_no_tasks
+                                        else R.string.today_finished),
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                LiaAvatar(size = 64.dp)
+                            }
+                        }
                     }
-                    val highlightFact = buildHighlightFact(featuredPlant)
-                    PlantHero(
-                        plantName = featuredPlant.customName,
-                        photoModel = featuredPhoto,
-                        statusLabel = statusLabel,
-                        highlightFact = highlightFact,
-                        height = 248.dp,
-                        showLiaPresence = true,
-                        liaState = if (isFeaturedDue) LiaPresenceState.Caution else LiaPresenceState.Idle,
-                        onLiaClick = { onNavigateToLia(featuredPlant.id) },
-                        onHeroClick = { onNavigateToPlantDetail(featuredPlant.id) },
-                        modifier = Modifier.testTag("today_plant_hero")
+                    val soil = uiState.upcomingPlants.minByOrNull { it.nextCheckDate }
+                    val step = uiState.upcomingPlanSteps.firstOrNull()
+                    val showStep = step != null && (soil == null || step.step.scheduledAtMillis < soil.nextCheckDate)
+                    val plant = if (showStep) step?.plant else soil
+                    if (plant != null) {
+                        val date = if (showStep) requireNotNull(step).step.scheduledAtMillis else plant.nextCheckDate
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(stringResource(R.string.today_next_task), style = MaterialTheme.typography.titleMedium)
+                                val day = if (ReminderCalculator.normalizeToStartOfDay(date) ==
+                                    ReminderCalculator.calculateSnoozeDate(1, uiState.now)
+                                ) stringResource(R.string.today_tomorrow)
+                                else DateFormat.getDateInstance(DateFormat.MEDIUM, context.resources.configuration.locales[0])
+                                    .format(Date(date))
+                                TodayTaskRow(
+                                    plant = plant,
+                                    action = if (showStep) requireNotNull(step).step.description
+                                        else stringResource(R.string.today_due_action_check_soil),
+                                    subtitle = "$day · ${plant.customName}",
+                                    tag = "today_upcoming_task",
+                                    onClick = { onNavigateToPlant(plant.id) }
+                                )
+                            }
+                        }
+                    } else if (uiState.allPlants.isNotEmpty()) {
+                        item {
+                            OutlinedButton(onClick = onNavigateToPlants) {
+                                Text(stringResource(R.string.nav_plants))
+                            }
+                        }
+                    }
+                }
+                if (uiState.allPlants.isEmpty()) {
+                    item {
+                        Button(onClick = onNavigateToAddPlant) {
+                            Text(stringResource(R.string.today_add_button))
+                        }
+                    }
+                }
+                items(uiState.duePlants, key = { "soil_${it.id}" }) { plant ->
+                    TodayTaskRow(
+                        plant = plant,
+                        action = stringResource(R.string.today_due_action_check_soil),
+                        enabled = plant.id !in uiState.processingPlantIds,
+                        onClick = { soilCheckTarget = plant }
                     )
                 }
-
-                // 3. Single Primary Care Action visible above the fold
-                item {
-                    if (duePlant != null) {
-                        val isProcessing = uiState.processingPlantIds.contains(duePlant.id)
-                        val adaptiveAdvice = remember(duePlant, context) {
-                            SoilCheckAdvisor.getSoilCheckAdvice(context, duePlant)
-                        }
-                        PrimaryCareActionCard(
-                            title = stringResource(R.string.calm_today_action_title_check, duePlant.customName),
-                            subtitle = stringResource(R.string.calm_today_action_subtitle_check),
-                            actionLabel = stringResource(R.string.calm_today_action_btn_checked),
-                            isProcessing = isProcessing,
-                            icon = Icons.Default.WaterDrop,
-                            detailsText = adaptiveAdvice,
-                            isExpanded = isActionDetailsExpanded,
-                            onToggleExpand = { isActionDetailsExpanded = !isActionDetailsExpanded },
-                            onActionClick = { soilCheckTarget = duePlant },
-                            modifier = Modifier.testTag("today_primary_action_card")
-                        )
-                    } else {
-                        PrimaryCareActionCard(
-                            title = stringResource(R.string.calm_today_action_title_all_calm),
-                            subtitle = stringResource(R.string.calm_today_action_subtitle_all_calm),
-                            actionLabel = stringResource(R.string.calm_today_action_btn_open_plant),
-                            icon = Icons.Default.CheckCircle,
-                            onActionClick = { onNavigateToPlantDetail(featuredPlant.id) },
-                            modifier = Modifier.testTag("today_primary_action_card")
-                        )
-                    }
+                items(uiState.duePlanSteps, key = { "plan_${it.plant.id}_${it.step.id}" }) { task ->
+                    TodayTaskRow(
+                        plant = task.plant,
+                        action = task.step.description,
+                        onClick = { onNavigateToLia(task.plant.id) }
+                    )
                 }
-
-                // 4. Compact horizontal "Мої рослини" list
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            text = stringResource(R.string.calm_today_my_plants),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        LazyRow(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.testTag("today_my_plants_row")
+                if (uiState.completedToday.isNotEmpty()) {
+                    item {
+                        Surface(
+                            onClick = { completedExpanded = !completedExpanded },
+                            shape = RoundedCornerShape(18.dp),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.65f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth().testTag("today_completed_toggle")
                         ) {
-                            items(uiState.allPlants, key = { it.id }) { plant ->
-                                CompactPlantCard(
-                                    plant = plant,
-                                    onClick = { onNavigateToPlantDetail(plant.id) }
-                                )
+                            Row(
+                                Modifier.padding(14.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Text(stringResource(R.string.today_completed), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                                Text(uiState.completedToday.size.toString())
+                                Icon(if (completedExpanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, contentDescription = null)
+                            }
+                        }
+                    }
+                    if (completedExpanded) {
+                        items(uiState.completedToday) { completed ->
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+                                val title = when (completed.eventType) {
+                                    "WATER" -> R.string.plant_detail_event_water
+                                    "CHECK_STATE" -> R.string.plant_detail_event_check_state
+                                    "HEALTH_CHECK" -> R.string.plant_detail_event_health_check
+                                    else -> R.string.plant_detail_event_other
+                                }
+                                Text(completed.description ?: stringResource(title), style = MaterialTheme.typography.titleSmall)
+                                Text(completed.plant.customName, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
                     }
@@ -373,17 +378,54 @@ fun TodayScreen(
 }
 
 @Composable
-private fun buildHighlightFact(plant: PlantEntity): String {
-    val lastWatered = plant.lastWateredDate
-    if (lastWatered != null) {
-        val days = TimeUnit.MILLISECONDS.toDays((System.currentTimeMillis() - lastWatered).coerceAtLeast(0L)).toInt()
-        return if (days == 0) {
-            stringResource(R.string.calm_today_fact_checked_recently)
-        } else {
-            stringResource(R.string.calm_today_fact_watered_days, days)
+private fun TodayTaskRow(
+    plant: PlantEntity,
+    action: String,
+    enabled: Boolean = true,
+    subtitle: String = plant.customName,
+    tag: String = "today_task_row",
+    onClick: () -> Unit
+) {
+    val photo = rememberResolvedPlantPhoto(plant.photoUri)
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth().testTag(tag)
+    ) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                if (photo != null) {
+                    AsyncImage(
+                        model = photo,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(Icons.Default.Eco, contentDescription = null)
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                Text(action, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
         }
     }
-    return stringResource(R.string.calm_today_fact_ready_for_care)
 }
 
 @Deprecated("Replaced by Calm Coach PrimaryCareActionCard; kept for existing Compose UI test compatibility")

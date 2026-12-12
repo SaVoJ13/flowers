@@ -14,12 +14,12 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -117,23 +117,23 @@ class D65PlantDetailScreenComposeTest {
         onNodeWithText("Mammillaria bocasana").assertIsDisplayed()
         onNodeWithTag("plant_detail_list").performScrollToNode(hasTestTag("plant_detail_add_observation_button"))
         onNodeWithTag("plant_detail_add_observation_button").assertHeightIsAtLeast(48.dp).performClick()
+        onNodeWithTag("plant_detail_list").performScrollToNode(hasTestTag("plant_detail_growth_history_button"))
+        onNodeWithTag("plant_detail_growth_history_button").performClick()
         onNodeWithTag("plant_detail_list").performScrollToNode(hasText(emptyGrowthText))
         onNodeWithText(emptyGrowthText).assertIsDisplayed()
         onNodeWithText(addPhotoText).assertHeightIsAtLeast(48.dp).performClick()
-        onNodeWithTag("plant_detail_list").performScrollToIndex(0)
-        onNodeWithTag("plant_detail_menu_button").performClick()
-        onNodeWithText(context.getString(R.string.plant_detail_ask_ai)).performClick()
+        onNodeWithTag("plant_detail_list").performScrollToNode(hasTestTag("plant_detail_ask_lia_button"))
+        onNodeWithTag("plant_detail_ask_lia_button").performClick()
 
-        val historyTitle = context.getString(R.string.plant_detail_history_title, 2)
         val waterTitle = context.getString(R.string.plant_detail_event_water)
         val delayTitle = context.getString(R.string.plant_detail_event_delay)
-        onNodeWithTag("plant_detail_list").performScrollToNode(hasText(historyTitle))
-        onNodeWithText(historyTitle).assertIsDisplayed()
-        onNodeWithTag("plant_detail_list").performScrollToNode(hasText(waterTitle))
+        onNodeWithTag("plant_detail_list").performScrollToNode(hasTestTag("plant_detail_care_history_button"))
+        onNodeWithTag("plant_detail_care_history_button").performClick()
+        onNodeWithTag("plant_detail_care_history_list").performScrollToNode(hasText(waterTitle))
         onNodeWithText(waterTitle).assertIsDisplayed()
-        onNodeWithTag("plant_detail_list").performScrollToNode(hasText(delayTitle))
+        onNodeWithTag("plant_detail_care_history_list").performScrollToNode(hasText(delayTitle))
         onNodeWithText(delayTitle).assertIsDisplayed()
-        onNodeWithTag("plant_detail_list").performScrollToNode(hasText("Ґрунт вологий"))
+        onNodeWithTag("plant_detail_care_history_list").performScrollToNode(hasText("Ґрунт вологий"))
         onNodeWithText("Ґрунт вологий").assertIsDisplayed()
 
         assertTrue(addPhotoClicked)
@@ -183,11 +183,10 @@ class D65PlantDetailScreenComposeTest {
             }
 
             onAllNodesWithText(missingPhotoText).assertCountEquals(0)
-            onNodeWithText(context.getString(R.string.light_level_shade)).assertIsDisplayed()
-            onNodeWithTag("plant_detail_add_observation_button").assertIsDisplayed()
-            onNodeWithTag("plant_detail_menu_button").performClick()
+            onNodeWithTag("plant_detail_list").performScrollToNode(hasTestTag("plant_detail_diagnosis_button"))
+            onNodeWithTag("plant_detail_ask_lia_button").assertIsDisplayed()
             onNodeWithText(context.getString(R.string.plant_detail_ask_ai)).assertIsDisplayed()
-            onNodeWithText(context.getString(R.string.plant_detail_diagnose)).assertIsDisplayed().performClick()
+            onNodeWithTag("plant_detail_diagnosis_button").assertIsDisplayed().performClick()
             assertTrue(diagnosisClicked)
         } finally {
             photoFile.delete()
@@ -232,15 +231,15 @@ class D65PlantDetailScreenComposeTest {
                     }
                 }
 
-                val addObsText = context.getString(R.string.plant_detail_add_observation)
-                val obsSoilText = context.getString(R.string.plant_detail_obs_soil_check)
+                val startCheck = context.getString(R.string.plant_detail_start_check)
                 waitUntil(timeoutMillis = 5000L) {
-                    onAllNodesWithText(addObsText).fetchSemanticsNodes().isNotEmpty()
+                    onAllNodesWithTag("plant_detail_list").fetchSemanticsNodes().isNotEmpty()
                 }
 
-                // 1. Observation sheet -> Soil Check -> Snooze 2 days
-                onNodeWithText(addObsText).performClick()
-                onNodeWithText(obsSoilText).performClick()
+                onNodeWithTag("plant_detail_list").performScrollToNode(hasTestTag("plant_detail_add_observation_button"))
+
+                // 1. Start check -> Snooze 2 days
+                onNodeWithText(startCheck).performClick()
                 onNodeWithText(context.getString(R.string.plant_detail_soil_check_title)).assertIsDisplayed()
                 onNodeWithText(context.getString(R.string.plant_detail_soil_still_moist_2d)).performClick()
 
@@ -253,9 +252,8 @@ class D65PlantDetailScreenComposeTest {
                 assertEquals(1, eventsAfterSnooze.count { it.eventType == "DELAY" })
                 assertEquals(0, eventsAfterSnooze.count { it.eventType == "WATER" })
 
-                // 2. Observation sheet -> Soil Check -> S08 -> Water now
-                onNodeWithText(addObsText).performClick()
-                onNodeWithText(obsSoilText).performClick()
+                // 2. Start check -> S08 -> Water now
+                onNodeWithText(startCheck).performClick()
                 onNodeWithText(context.getString(R.string.plant_detail_soil_dry_water)).performClick()
                 onNodeWithText(context.getString(R.string.today_water_dialog_title)).assertIsDisplayed()
                 onNodeWithText(context.getString(R.string.today_water_dialog_confirm)).performClick()
@@ -378,8 +376,10 @@ class D65PlantDetailScreenComposeTest {
 
                 val emptyGrowthTitle = context.getString(R.string.plant_detail_growth_empty_title)
                 waitUntil(timeoutMillis = 5000L) {
-                    onAllNodesWithText(emptyGrowthTitle).fetchSemanticsNodes().isNotEmpty()
+                    onAllNodesWithTag("plant_detail_list").fetchSemanticsNodes().isNotEmpty()
                 }
+                onNodeWithTag("plant_detail_list").performScrollToNode(hasTestTag("plant_detail_growth_history_button"))
+                onNodeWithTag("plant_detail_growth_history_button").performClick()
                 onNodeWithTag("plant_detail_list").performScrollToNode(hasText(emptyGrowthTitle))
                 onNodeWithText(addPhotoText).performClick()
                 onNodeWithText(context.getString(R.string.plant_detail_update_photo_title)).assertIsDisplayed()

@@ -156,8 +156,8 @@ class D7LocaleSmokeComposeTest {
             }
             onNodeWithTag("plant_detail_list").performScrollToNode(hasTestTag("plant_detail_add_observation_button"))
             onNodeWithTag("plant_detail_add_observation_button").assertIsDisplayed()
-            onNodeWithTag("plant_detail_list").performScrollToNode(hasTestTag("plant_detail_lia_insight"))
-            onNodeWithTag("plant_detail_lia_insight").assertIsDisplayed()
+            onNodeWithTag("plant_detail_list").performScrollToNode(hasTestTag("plant_detail_ask_lia_button"))
+            onNodeWithTag("plant_detail_ask_lia_button").assertIsDisplayed()
         }
     }
 }

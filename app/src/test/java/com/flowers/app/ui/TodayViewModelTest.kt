@@ -379,4 +379,66 @@ class TodayViewModelTest {
         assertEquals("SKIP", repo.careEvents.single().eventType)
         collectJob.cancel()
     }
+
+    @Test
+    fun activePlan_exposesFactualStepProgressForLiaNote() = runTest(testDispatcher) {
+        val folder = java.nio.file.Files.createTempDirectory("today-plan").toFile()
+        val plant = PlantEntity(id = 51L, customName = "Монстера", createdAt = 500L,
+            nextCheckDate = System.currentTimeMillis() + 5 * 86_400_000L)
+        val repo = FakeFlowersRepository()
+        repo.plantsFlow.value = listOf(plant)
+        val store = com.flowers.app.data.local.RecoveryPlanStore(File(folder, "plans.json"), repo.plantsFlow)
+        val proposal = com.flowers.app.domain.lia.LiaRecoveryPlanProposal("Жовтий лист", "Перелив", 7, listOf(
+            com.flowers.app.domain.lia.LiaRecoveryStepProposal("Пропустити полив", 0),
+            com.flowers.app.domain.lia.LiaRecoveryStepProposal("Сфотографувати нижній листок", 0),
+            com.flowers.app.domain.lia.LiaRecoveryStepProposal("Перевірити ґрунт", 3)
+        ))
+        val plan = requireNotNull(store.createPlanIfNoneActive(plant.id, proposal, plant.createdAt))
+        store.completeStep(plan.id, plan.steps.first().id)
+
+        val viewModel = TodayViewModel(repo, store)
+        val collectJob = launch { viewModel.uiState.collect {} }
+        testScheduler.runCurrent()
+
+        val state = viewModel.uiState.value
+        assertEquals(1, state.activePlans.size)
+        assertEquals(2, state.activePlans.single().currentStep)
+        assertEquals(3, state.activePlans.single().totalSteps)
+        val dueStep = state.duePlanSteps.single()
+        assertEquals("Сфотографувати нижній листок", dueStep.step.description)
+        assertEquals(2, dueStep.stepNumber)
+        assertEquals(3, dueStep.totalSteps)
+
+        collectJob.cancel()
+        folder.deleteRecursively()
+    }
+
+    @Test
+    fun activePlan_closedOutOfOrder_reportsFirstPendingStep() = runTest(testDispatcher) {
+        val folder = java.nio.file.Files.createTempDirectory("today-plan-order").toFile()
+        val plant = PlantEntity(id = 52L, customName = "Монстера", createdAt = 600L,
+            nextCheckDate = System.currentTimeMillis() + 5 * 86_400_000L)
+        val repo = FakeFlowersRepository()
+        repo.plantsFlow.value = listOf(plant)
+        val store = com.flowers.app.data.local.RecoveryPlanStore(File(folder, "plans.json"), repo.plantsFlow)
+        val proposal = com.flowers.app.domain.lia.LiaRecoveryPlanProposal("Жовтий лист", "Перелив", 7, listOf(
+            com.flowers.app.domain.lia.LiaRecoveryStepProposal("Пропустити полив", 0),
+            com.flowers.app.domain.lia.LiaRecoveryStepProposal("Сфотографувати нижній листок", 2),
+            com.flowers.app.domain.lia.LiaRecoveryStepProposal("Перевірити ґрунт", 4)
+        ))
+        val plan = requireNotNull(store.createPlanIfNoneActive(plant.id, proposal, plant.createdAt))
+        store.completeStep(plan.id, plan.steps[0].id)
+        store.completeStep(plan.id, plan.steps[2].id)
+
+        val viewModel = TodayViewModel(repo, store)
+        val collectJob = launch { viewModel.uiState.collect {} }
+        testScheduler.runCurrent()
+
+        val progress = viewModel.uiState.value.activePlans.single()
+        assertEquals(2, progress.currentStep)
+        assertEquals(3, progress.totalSteps)
+
+        collectJob.cancel()
+        folder.deleteRecursively()
+    }
 }

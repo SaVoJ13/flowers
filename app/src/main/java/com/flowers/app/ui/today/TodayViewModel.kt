@@ -27,13 +27,22 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class TodayPlanTask(val plant: PlantEntity, val step: RecoveryStep)
+data class TodayPlanTask(
+    val plant: PlantEntity,
+    val step: RecoveryStep,
+    val stepNumber: Int = 0,
+    val totalSteps: Int = 0
+)
+
+/** Factual progress of one active recovery plan, used by LIA's note on Today (CR-001). */
+data class TodayPlanProgress(val plant: PlantEntity, val currentStep: Int, val totalSteps: Int)
 
 data class TodayCompletion(val plant: PlantEntity, val timestamp: Long, val eventType: String? = null, val description: String? = null)
 
 data class TodayUiState(
     val now: Long = 0,
     val upcomingPlanSteps: List<TodayPlanTask> = emptyList(),
+    val activePlans: List<TodayPlanProgress> = emptyList(),
     val completedToday: List<TodayCompletion> = emptyList(),
     val duePlanSteps: List<TodayPlanTask> = emptyList(),
     val duePlants: List<PlantEntity> = emptyList(),
@@ -85,13 +94,25 @@ class TodayViewModel(
             plants, clock, recoveryPlanStore?.observePlans() ?: flowOf(emptyList()), careEvents
         ) { plants, now, plans, events ->
             val byId = plants.associateBy { it.id }
-            val pending = plans.filter { it.status == RecoveryPlanStatus.ACTIVE }.flatMap { plan ->
+            val activePlans = plans.filter { it.status == RecoveryPlanStatus.ACTIVE }
+            val pending = activePlans.flatMap { plan ->
                 val plant = byId[plan.plantId]?.takeIf { it.createdAt == plan.plantCreatedAt }
                     ?: return@flatMap emptyList()
-                plan.steps.filter {
-                    it.status == RecoveryStepStatus.PENDING
-                }.map { TodayPlanTask(plant, it) }
+                plan.steps.mapIndexedNotNull { index, step ->
+                    if (step.status == RecoveryStepStatus.PENDING) {
+                        TodayPlanTask(plant, step, stepNumber = index + 1, totalSteps = plan.steps.size)
+                    } else null
+                }
             }.sortedBy { it.step.scheduledAtMillis }
+            val planProgress = activePlans.mapNotNull { plan ->
+                val plant = byId[plan.plantId]?.takeIf { it.createdAt == plan.plantCreatedAt }
+                    ?: return@mapNotNull null
+                if (plan.steps.isEmpty()) return@mapNotNull null
+                // Steps can be closed in any order, so the current step is the first one still pending.
+                val firstPending = plan.steps.indexOfFirst { it.status == RecoveryStepStatus.PENDING }
+                val current = if (firstPending >= 0) firstPending + 1 else plan.steps.size
+                TodayPlanProgress(plant, current, plan.steps.size)
+            }
             val start = ReminderCalculator.normalizeToStartOfDay(now)
             val nextDay = ReminderCalculator.calculateSnoozeDate(1, now)
             val completed = events.filter {
@@ -113,6 +134,7 @@ class TodayViewModel(
                 allPlants = plants,
                 duePlanSteps = pending.filter { ReminderCalculator.isDue(it.step.scheduledAtMillis, now) },
                 upcomingPlanSteps = pending.filterNot { ReminderCalculator.isDue(it.step.scheduledAtMillis, now) },
+                activePlans = planProgress,
                 completedToday = completed.sortedByDescending { it.timestamp }
             )
         },

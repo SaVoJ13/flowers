@@ -195,3 +195,5 @@
 - **Статус `RISK-02` (частина «Unpaid Services для ЄЕЗ/Швейцарії/Великої Британії»):** **ЗАКРИТО (2026-12-08, див. `ADR-027`).**
 - **Факт:** проєкт `flowers-e7b27` прив'язано до платіжного акаунта «My Billing Account» (`01700D-10E288-09C482`, `PLN`, `PREPAY 45 PLN`, Auto-reload вимкнено, Gemini API Paid Tier 1, spend cap `20 PLN/міс`), Firebase-проєкт на тарифі `Blaze`. `Default Gemini Project` на `Free tier` не використовується.
 - **Подальший контроль:** кодова обробка `HTTP 402` / `spend cap` і `maxOutputTokens`, оновлення `PRIVACY_POLICY` / `DATA_SAFETY`, а також консольні запобіжники Власника (spend cap у Firebase, Cloud Billing alert, per-user rate limit, App Check enforcement, Firestore TTL для `reports.expireAt`).
+
+- **[CR-001] Новий образ Лії з обличчям.** Чинний `LIA_PERSONA.md` §1 забороняє обличчя. Рекомендація: погодити напрямок макетів CR-001 і оновити §1, зберігши скляну техніку та світне зернятко з чинних шарів. Макети: `docs/design/proposals/CR-001_lia_leaf/`.

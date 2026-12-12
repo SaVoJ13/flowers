@@ -77,6 +77,12 @@ import com.flowers.app.ui.backup.BackupProgressDialog
 import com.flowers.app.ui.backup.BackupResultDialog
 import com.flowers.app.ui.backup.BackupViewModel
 import com.flowers.app.ui.backup.restoreStageLabel
+import android.widget.Toast
+import androidx.compose.runtime.rememberCoroutineScope
+import com.flowers.app.data.analytics.LiaCostLedger
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -87,7 +93,8 @@ fun SettingsScreen(
     userPreferences: UserPreferences,
     backupViewModel: BackupViewModel? = null,
     onApplyLanguage: ((String) -> Unit)? = null,
-    onNavigateBack: (() -> Unit)? = null
+    onNavigateBack: (() -> Unit)? = null,
+    liaCostLedger: LiaCostLedger? = null
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -424,6 +431,10 @@ fun SettingsScreen(
                 BackupSettingsSection(backupViewModel = backupViewModel)
             }
 
+            if (liaCostLedger != null) {
+                LiaCostExportButton(liaCostLedger)
+            }
+
             // 5. App info
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -758,5 +769,37 @@ private fun LiaNotifToggleRow(
             checked = checked,
             onCheckedChange = onCheckedChange
         )
+    }
+}
+
+@Composable
+private fun LiaCostExportButton(ledger: LiaCostLedger) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    context.contentResolver.openOutputStream(uri)?.use(ledger::export)
+                    ?: throw java.io.IOException("No export destination")
+                    R.string.lia_cost_export_saved
+                } catch (_: java.io.IOException) {
+                    R.string.lia_cost_export_failed
+                } catch (_: SecurityException) {
+                    R.string.lia_cost_export_failed
+                }
+            }
+            Toast.makeText(context, result, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    OutlinedButton(
+        onClick = { launcher.launch("flowers-lia-costs.csv") },
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(stringResource(R.string.lia_cost_export))
     }
 }

@@ -131,8 +131,6 @@ class SoilCheckAndNavigationComposeTest {
             TodayScreen(
                 viewModel = viewModel,
                 onNavigateToAddPlant = {},
-                onNavigateToPlantDetail = {},
-                onNavigateToDiagnosis = {}
             )
         }
 
@@ -141,11 +139,9 @@ class SoilCheckAndNavigationComposeTest {
             viewModel.uiState.value.duePlants.isNotEmpty()
         }
 
-        onNodeWithTag("today_plant_hero").assertIsDisplayed()
         onNodeWithText("Монстера тестова").assertIsDisplayed()
-        onNodeWithTag("today_primary_action_card").assertIsDisplayed()
-        onNodeWithTag("today_primary_action_button").assertIsDisplayed()
-        onNodeWithText(context.getString(com.flowers.app.R.string.calm_more_details)).performClick()
+        onNodeWithTag("today_task_row").assertIsDisplayed()
+        onNodeWithTag("today_task_row").performClick()
         val expectedAdvice = com.flowers.app.ui.settings.AppLanguageManager
             .wrapContextWithSavedLocale(context)
             .getString(com.flowers.app.R.string.soil_advice_aroid)
@@ -178,8 +174,6 @@ class SoilCheckAndNavigationComposeTest {
             TodayScreen(
                 viewModel = viewModel,
                 onNavigateToAddPlant = {},
-                onNavigateToPlantDetail = {},
-                onNavigateToDiagnosis = {}
             )
         }
 
@@ -189,7 +183,7 @@ class SoilCheckAndNavigationComposeTest {
         }
 
         // 1. Натискаємо головну кнопку «Перевірив», далі «Ґрунт сухий — Полити»
-        onNodeWithTag("today_primary_action_button").performClick()
+        onNodeWithTag("today_task_row").performClick()
         onNodeWithTag("soil_dry_water_button").performClick()
 
         // 2. З'являється діалог явного підтвердження
@@ -244,8 +238,6 @@ class SoilCheckAndNavigationComposeTest {
             TodayScreen(
                 viewModel = viewModel,
                 onNavigateToAddPlant = {},
-                onNavigateToPlantDetail = {},
-                onNavigateToDiagnosis = {}
             )
         }
 
@@ -255,7 +247,7 @@ class SoilCheckAndNavigationComposeTest {
         }
 
         // Натискаємо головну кнопку «Перевірив», далі «Ще вологий (на 2 дні)»
-        onNodeWithTag("today_primary_action_button").performClick()
+        onNodeWithTag("today_task_row").performClick()
         onNodeWithTag("soil_moist_snooze_button").performClick()
 
         // Очікуємо асинхронного запису події в Room
@@ -274,5 +266,10 @@ class SoilCheckAndNavigationComposeTest {
         assertEquals(1, events.size)
         assertEquals("DELAY", events.first().eventType)
         assertEquals(2, events.first().daysDelayed)
+        waitUntil(timeoutMillis = 5_000) {
+            viewModel.uiState.value.duePlants.isEmpty()
+        }
+        onNodeWithTag("today_no_tasks").assertIsDisplayed()
+        onNodeWithTag("today_task_row").assertDoesNotExist()
     }
 }

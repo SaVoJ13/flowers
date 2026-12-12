@@ -19,6 +19,7 @@ import com.flowers.app.data.repository.FlowersRepositoryImpl
 import com.flowers.app.data.security.AppCheckHelper
 import com.flowers.app.data.worker.NotificationHelper
 import com.flowers.app.data.worker.ReminderScheduler
+import com.flowers.app.data.worker.RecoveryStepReminders
 import com.flowers.app.ui.backup.BackupSessionManager
 import com.flowers.app.ui.backup.StartupRecoveryCoordinator
 import com.google.firebase.Firebase
@@ -34,6 +35,10 @@ class FlowersApplication : Application() {
 
     val database by lazy { FlowersDatabase.getInstance(this) }
     val chatPhotoManager by lazy { ChatPhotoManager(this) }
+    val liaCostLedger by lazy {
+        com.flowers.app.data.analytics.LiaCostLedger(File(noBackupFilesDir, "lia_costs.csv"))
+    }
+
     val repository by lazy {
         FlowersRepositoryImpl(
             plantDao = database.plantDao(),
@@ -41,9 +46,17 @@ class FlowersApplication : Application() {
             catalogDao = database.catalogDao(),
             carePodDao = database.carePodDao(),
             context = this,
+            geminiPlantService = com.flowers.app.data.remote.GeminiPlantService(
+                catalogDao = database.catalogDao(),
+                carePodDao = database.carePodDao(),
+                networkChecker = AndroidNetworkChecker(this),
+                languageProvider = { AppLanguageManager.getActiveLanguageTag(this) },
+                costLedger = liaCostLedger
+            ),
             chatMessageDao = database.chatMessageDao(),
             chatAttachmentDao = database.chatAttachmentDao(),
             chatPhotoManager = chatPhotoManager,
+            recoveryPlanStore = recoveryPlanStore,
             transactionRunner = { block -> database.withTransaction { block() } }
         )
     }
@@ -52,7 +65,10 @@ class FlowersApplication : Application() {
     val aiReportRepository by lazy { AiReportRepository(AndroidNetworkChecker(this), FirestoreReportSink()) }
 
     val recoveryPlanStore by lazy {
-        RecoveryPlanStore(File(filesDir, "lia_recovery_plans.json"))
+        RecoveryPlanStore(
+            File(filesDir, "lia_recovery_plans.json"),
+            activePlants = database.plantDao().getAllActivePlants()
+        )
     }
 
     val backupRestoreCoordinator by lazy {
@@ -62,7 +78,9 @@ class FlowersApplication : Application() {
             liveDbFileProvider = { getDatabasePath(BackupRestoreCoordinator.DATABASE_FILE_NAME) },
             userPreferences = UserPreferences(this),
             lock = BackupRestoreLock.global,
-            onDatabaseMutated = { database.invalidationTracker.refreshVersionsAsync() }
+            onDatabaseMutated = { database.invalidationTracker.refreshVersionsAsync() },
+            beforeDatabaseRestore = { bindLegacyRecoveryPlans() },
+            detachUnboundPlansAfterInterruptedRestore = { recoveryPlanStore.bindLegacyPlans(emptyMap()) }
         )
     }
 
@@ -102,8 +120,35 @@ class FlowersApplication : Application() {
         startupRecoveryCoordinator.onApplicationCreate(hasPendingJournal)
     }
 
+    private suspend fun bindLegacyRecoveryPlans() {
+        val identities = database.openHelper.readableDatabase.query("SELECT id, createdAt FROM plants").use { rows ->
+            buildMap {
+                while (rows.moveToNext()) put(rows.getLong(0), rows.getLong(1))
+            }
+        }
+        recoveryPlanStore.bindLegacyPlans(identities)
+    }
+
     private fun startReadyBackgroundWork() {
         ReminderScheduler.syncSchedule(this, UserPreferences(this))
+        applicationScope.launch {
+            try {
+                BackupRestoreLock.global.withOperationLock { bindLegacyRecoveryPlans() }
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                android.util.Log.w("FlowersApplication", "Could not bind legacy recovery plans", error)
+            }
+            recoveryPlanStore.observePlans().collect { plans ->
+                try {
+                    RecoveryStepReminders.sync(this@FlowersApplication, plans)
+                } catch (error: kotlinx.coroutines.CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    android.util.Log.w("FlowersApplication", "Could not sync recovery reminders", error)
+                }
+            }
+        }
         scheduleBackgroundOrphanChatPhotoCleanup()
         scheduleOrphanBackupDirCleanup()
     }

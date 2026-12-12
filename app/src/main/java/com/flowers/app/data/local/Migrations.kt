@@ -9,6 +9,16 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * (`plants`, `care_events`) і каталог не зачіпаються.
  */
 object Migrations {
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS lia_conversation_messages (" +
+                    "id TEXT NOT NULL PRIMARY KEY, conversationId TEXT NOT NULL, role TEXT NOT NULL, " +
+                    "content TEXT NOT NULL, timestamp INTEGER NOT NULL)"
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_lia_conversation_messages_conversationId ON lia_conversation_messages (conversationId)")
+        }
+    }
 
     val MIGRATION_1_2_SQL: List<String> = listOf(
         // Нова колонка: false для всіх наявних рядків.

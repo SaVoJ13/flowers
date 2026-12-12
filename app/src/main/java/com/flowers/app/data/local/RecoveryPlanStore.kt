@@ -11,10 +11,18 @@ import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import com.flowers.app.data.local.entity.PlantEntity
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.File
+import java.io.FileOutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.UUID
+
+private const val DETACHED_PLANT_IDENTITY = Long.MIN_VALUE
 
 /**
  * Local atomic JSON store for adaptive LIA recovery plans.
@@ -22,26 +30,91 @@ import java.util.UUID
  */
 class RecoveryPlanStore(
     private val storageFile: File,
+    private val activePlants: Flow<List<PlantEntity>>? = null,
     private val nowProvider: () -> Long = System::currentTimeMillis
 ) {
     private val gson = Gson()
     private val mutex = Mutex()
     private val plansFlow = MutableStateFlow(loadFromDisk())
 
+    fun observePlans(): Flow<List<RecoveryPlan>> = activePlants?.let { plants ->
+        combine(plansFlow, plants) { plans, current ->
+            val identities = current.associate { it.id to it.createdAt }
+            plans.filter { it.plantCreatedAt != null && identities[it.plantId] == it.plantCreatedAt }
+        }.distinctUntilChanged()
+    } ?: plansFlow
+
+    // Resolve legacy IDs before a restore can replace their rows. Keep unmatched records detached.
+    suspend fun bindLegacyPlans(identities: Map<Long, Long>) = mutex.withLock {
+        if (plansFlow.value.none { it.plantCreatedAt == null }) return@withLock
+        persistLocked(plansFlow.value.map { plan ->
+            if (plan.plantCreatedAt != null) plan else plan.copy(
+                plantCreatedAt = identities[plan.plantId]?.takeIf { it <= plan.createdAtMillis }
+                    ?: DETACHED_PLANT_IDENTITY
+            )
+        })
+    }
+
+    suspend fun withActivePlan(plant: PlantEntity, action: (RecoveryPlan) -> Unit) = mutex.withLock {
+        activePlanForPlant(plant.id, plant.createdAt)?.let(action)
+    }
+
     fun observeActivePlan(plantId: Long): Flow<RecoveryPlan?> =
-        plansFlow.map { list ->
+        observePlans().map { list ->
             list.firstOrNull { it.plantId == plantId && it.status == RecoveryPlanStatus.ACTIVE }
         }
 
+    fun activePlanForPlant(plantId: Long, plantCreatedAt: Long? = null): RecoveryPlan? =
+        plansFlow.value.firstOrNull {
+            it.plantId == plantId && it.plantCreatedAt == plantCreatedAt && it.status == RecoveryPlanStatus.ACTIVE
+        }
+
+    suspend fun replacePendingSteps(expected: RecoveryPlan, proposal: LiaRecoveryPlanProposal): RecoveryPlan? = mutex.withLock {
+        val active = activePlanForPlant(expected.plantId, expected.plantCreatedAt)
+        if (active != expected || proposal.reason.isBlank() || proposal.steps.isEmpty() ||
+            proposal.steps.any { it.description.isBlank() }
+        ) return@withLock null
+
+        val retained = expected.steps.filter { it.status != RecoveryStepStatus.PENDING }
+        if (retained.size + proposal.steps.size > 6) return@withLock null
+        val now = nowProvider()
+        val replacement = proposal.steps.map { step ->
+            RecoveryStep(
+                id = UUID.randomUUID().toString(),
+                description = step.description,
+                scheduledAtMillis = now + step.dayOffset.coerceIn(0, 30) * 86_400_000L,
+                condition = step.condition
+            )
+        }
+        val updated = expected.copy(
+            durationDays = proposal.durationDays.coerceIn(2, 30),
+            adjustmentNote = proposal.reason,
+            steps = retained + replacement,
+            updatedAtMillis = now
+        )
+        persistLocked(plansFlow.value.map { if (it.id == expected.id) updated else it })
+        updated
+    }
+
     fun observeAllPlansForPlant(plantId: Long): Flow<List<RecoveryPlan>> =
-        plansFlow.map { list ->
+        observePlans().map { list ->
             list.filter { it.plantId == plantId }.sortedByDescending { it.createdAtMillis }
         }
 
     suspend fun createConfirmedPlan(
         plantId: Long,
         proposal: LiaRecoveryPlanProposal
-    ): RecoveryPlan = mutex.withLock {
+    ): RecoveryPlan = mutex.withLock { createPlanLocked(plantId, proposal) }
+
+    suspend fun createPlanIfNoneActive(plantId: Long, proposal: LiaRecoveryPlanProposal, plantCreatedAt: Long? = null): RecoveryPlan? =
+        mutex.withLock {
+            if (activePlanForPlant(plantId, plantCreatedAt) != null || proposal.steps.size !in 3..6 ||
+                proposal.steps.any { it.description.isBlank() }
+            ) return@withLock null
+            createPlanLocked(plantId, proposal, plantCreatedAt)
+        }
+
+    private fun createPlanLocked(plantId: Long, proposal: LiaRecoveryPlanProposal, plantCreatedAt: Long? = null): RecoveryPlan {
         val now = nowProvider()
         val boundedSteps = proposal.steps.take(6).ifEmpty {
             listOf(
@@ -79,12 +152,15 @@ class RecoveryPlanStore(
             createdAtMillis = now,
             updatedAtMillis = now,
             status = RecoveryPlanStatus.ACTIVE,
-            steps = steps
+            steps = steps,
+            plantCreatedAt = plantCreatedAt
         )
 
         // Max 1 active plan per plant: archive any previous active plan cleanly
         val updated = plansFlow.value.map { existing ->
-            if (existing.plantId == plantId && existing.status == RecoveryPlanStatus.ACTIVE) {
+            if (existing.plantId == plantId && existing.plantCreatedAt == plantCreatedAt &&
+                existing.status == RecoveryPlanStatus.ACTIVE
+            ) {
                 existing.copy(status = RecoveryPlanStatus.DISMISSED, updatedAtMillis = now)
             } else {
                 existing
@@ -92,7 +168,7 @@ class RecoveryPlanStore(
         } + newPlan
 
         persistLocked(updated)
-        newPlan
+        return newPlan
     }
 
     suspend fun completeStep(planId: String, stepId: String): RecoveryPlan? = mutex.withLock {
@@ -170,11 +246,11 @@ class RecoveryPlanStore(
         result
     }
 
-    suspend fun finishPlanEarly(planId: String, reason: String? = null): RecoveryPlan? = mutex.withLock {
+    suspend fun finishPlanEarly(planId: String, reason: String? = null, expected: RecoveryPlan? = null): RecoveryPlan? = mutex.withLock {
         val now = nowProvider()
         var result: RecoveryPlan? = null
         val updated = plansFlow.value.map { plan ->
-            if (plan.id != planId) {
+            if (plan.id != planId || plan.status != RecoveryPlanStatus.ACTIVE || (expected != null && plan != expected)) {
                 plan
             } else {
                 plan.copy(
@@ -231,11 +307,11 @@ class RecoveryPlanStore(
     private fun persistLocked(plans: List<RecoveryPlan>) {
         storageFile.parentFile?.mkdirs()
         val temp = File(storageFile.parentFile, "${storageFile.name}.tmp")
-        temp.writeText(gson.toJson(plans), Charsets.UTF_8)
-        if (!temp.renameTo(storageFile)) {
-            storageFile.writeText(gson.toJson(plans), Charsets.UTF_8)
-            temp.delete()
+        FileOutputStream(temp).use { output ->
+            output.write(gson.toJson(plans).toByteArray(Charsets.UTF_8))
+            output.fd.sync()
         }
+        Files.move(temp.toPath(), storageFile.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         plansFlow.value = plans
     }
 }

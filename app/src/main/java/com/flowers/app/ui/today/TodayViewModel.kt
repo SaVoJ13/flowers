@@ -7,6 +7,13 @@ import com.flowers.app.data.local.entity.CarePodEntity
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.data.repository.FlowersRepository
 import com.flowers.app.domain.ReminderCalculator
+import com.flowers.app.data.local.RecoveryPlanStore
+import com.flowers.app.domain.lia.RecoveryPlanStatus
+import com.flowers.app.domain.lia.RecoveryStep
+import com.flowers.app.domain.lia.RecoveryStepStatus
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -20,7 +27,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class TodayPlanTask(val plant: PlantEntity, val step: RecoveryStep)
+
+data class TodayCompletion(val plant: PlantEntity, val timestamp: Long, val eventType: String? = null, val description: String? = null)
+
 data class TodayUiState(
+    val now: Long = 0,
+    val upcomingPlanSteps: List<TodayPlanTask> = emptyList(),
+    val completedToday: List<TodayCompletion> = emptyList(),
+    val duePlanSteps: List<TodayPlanTask> = emptyList(),
     val duePlants: List<PlantEntity> = emptyList(),
     val upcomingPlants: List<PlantEntity> = emptyList(),
     val allPlants: List<PlantEntity> = emptyList(),
@@ -33,6 +48,7 @@ data class TodayUiState(
 
 class TodayViewModel(
     private val repository: FlowersRepository,
+    private val recoveryPlanStore: RecoveryPlanStore? = null,
     private val nowProvider: () -> Long = System::currentTimeMillis
 ) : ViewModel() {
 
@@ -57,19 +73,61 @@ class TodayViewModel(
         }
     }
 
+    private val plants = repository.getAllActivePlants()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val careEvents = plants.map { list -> list.map { it.id } }.distinctUntilChanged().flatMapLatest { ids ->
+        if (ids.isEmpty()) flowOf(emptyList())
+        else combine(ids.map(repository::getEventsForPlant)) { events -> events.flatMap { it } }
+    }
+
     val uiState: StateFlow<TodayUiState> = combine(
-        repository.getAllActivePlants().combine(clock) { plants, now -> plants to now },
+        combine(
+            plants, clock, recoveryPlanStore?.observePlans() ?: flowOf(emptyList()), careEvents
+        ) { plants, now, plans, events ->
+            val byId = plants.associateBy { it.id }
+            val pending = plans.filter { it.status == RecoveryPlanStatus.ACTIVE }.flatMap { plan ->
+                val plant = byId[plan.plantId]?.takeIf { it.createdAt == plan.plantCreatedAt }
+                    ?: return@flatMap emptyList()
+                plan.steps.filter {
+                    it.status == RecoveryStepStatus.PENDING
+                }.map { TodayPlanTask(plant, it) }
+            }.sortedBy { it.step.scheduledAtMillis }
+            val start = ReminderCalculator.normalizeToStartOfDay(now)
+            val nextDay = ReminderCalculator.calculateSnoozeDate(1, now)
+            val completed = events.filter {
+                it.timestamp in start until nextDay && it.eventType in setOf("WATER", "CHECK_STATE", "HEALTH_CHECK", "REPOT", "FERTILIZE")
+            }.mapNotNull { event ->
+                byId[event.plantId]?.let { TodayCompletion(it, event.timestamp, eventType = event.eventType) }
+            } + plans.flatMap { plan ->
+                val plant = byId[plan.plantId]?.takeIf { it.createdAt == plan.plantCreatedAt }
+                    ?: return@flatMap emptyList()
+                plan.steps.mapNotNull { step ->
+                    val timestamp = step.completedAtMillis ?: return@mapNotNull null
+                    if (step.status == RecoveryStepStatus.COMPLETED && timestamp in start until nextDay) {
+                        TodayCompletion(plant, timestamp, description = step.description)
+                    } else null
+                }
+            }
+            TodayUiState(
+                now = now,
+                allPlants = plants,
+                duePlanSteps = pending.filter { ReminderCalculator.isDue(it.step.scheduledAtMillis, now) },
+                upcomingPlanSteps = pending.filterNot { ReminderCalculator.isDue(it.step.scheduledAtMillis, now) },
+                completedToday = completed.sortedByDescending { it.timestamp }
+            )
+        },
         repository.getGeneralPods(),
         _isLoading,
         _processingPlantIds,
         _plantToConfirmWatering
     ) { plantsAndNow, generalPods, isLoading, processingIds, plantToConfirm ->
-        val (allPlants, now) = plantsAndNow
+        val allPlants = plantsAndNow.allPlants
+        val now = plantsAndNow.now
         val due = allPlants.filter { ReminderCalculator.isDue(it.nextCheckDate, now) }
         val upcoming = allPlants.filter { !ReminderCalculator.isDue(it.nextCheckDate, now) }
         val featured = due.firstOrNull()
             ?: allPlants.maxByOrNull { it.lastWateredDate ?: it.createdAt }
-        TodayUiState(
+        plantsAndNow.copy(
             duePlants = due,
             upcomingPlants = upcoming,
             allPlants = allPlants,
@@ -169,10 +227,13 @@ class TodayViewModel(
         }
     }
 
-    class Factory(private val repository: FlowersRepository) : ViewModelProvider.Factory {
+    class Factory(
+        private val repository: FlowersRepository,
+        private val recoveryPlanStore: RecoveryPlanStore? = null
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return TodayViewModel(repository) as T
+            return TodayViewModel(repository, recoveryPlanStore) as T
         }
     }
 }

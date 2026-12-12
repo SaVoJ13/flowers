@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.flowers.app.data.worker.RecoveryStepReminder
 import com.flowers.app.ui.navigation.FlowersApp
 import com.flowers.app.ui.settings.AppLanguageManager
 import com.flowers.app.ui.theme.FlowersTheme
@@ -25,7 +26,11 @@ class MainActivity : ComponentActivity() {
         val app = application as FlowersApplication
         setContent {
             FlowersTheme(darkTheme = false) {
-                FlowersApp(application = app)
+                FlowersApp(
+                    application = app,
+                    recoveryReminder = intent.getStringExtra(RecoveryStepReminder.EXTRA_KEY),
+                    onRecoveryReminderHandled = { intent.removeExtra(RecoveryStepReminder.EXTRA_KEY) }
+                )
             }
         }
     }

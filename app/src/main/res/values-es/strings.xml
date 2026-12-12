@@ -529,4 +529,21 @@
     <string name="lia_jade_previous_chats">Conversaciones anteriores</string>
     <string name="lia_plan_update">Actualizar plan</string>
     <string name="lia_plan_missing_step_description">Falta la descripción del paso</string>
+    <string name="lia_cost_export">Exportar informe de costes de LIA (CSV)</string>
+    <string name="lia_cost_export_failed">No se pudo guardar el informe de costes de LIA</string>
+    <string name="lia_cost_export_saved">Informe de costes de LIA guardado</string>
+    <string name="plant_detail_start_check">Iniciar revisión</string>
+    <string name="plant_detail_photo_diagnosis">Diagnóstico por foto</string>
+    <string name="plant_detail_care_history">Historial de cuidados</string>
+    <string name="plant_detail_lia_tips">Consejos de LIA</string>
+    <string name="plant_detail_facts">Datos curiosos</string>
+    <string name="plant_detail_safety">Seguridad</string>
+    <string name="plant_detail_photo_short">Fotodiagnóstico</string>
+    <string name="plant_detail_phalaenopsis_light">Luz brillante e indirecta.</string>
+    <string name="plant_detail_phalaenopsis_fact">La mayoría de las orquídeas Phalaenopsis crecen sobre árboles en la naturaleza.</string>
+    <string name="today_no_tasks">No hay tareas para hoy</string>
+    <string name="today_finished">Todo listo por hoy</string>
+    <string name="today_next_task">Próxima tarea</string>
+    <string name="today_tomorrow">Mañana</string>
+    <string name="today_completed">Completado hoy</string>
 </resources>

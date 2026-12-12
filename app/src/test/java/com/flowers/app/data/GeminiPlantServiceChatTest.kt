@@ -22,11 +22,42 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import com.flowers.app.data.analytics.LiaBillableTokens
+import com.flowers.app.data.analytics.LiaCostLedger
+import com.flowers.app.data.remote.RawChatGenerationResponse
+import com.flowers.app.domain.lia.RecoveryPlan
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
 import java.lang.reflect.Proxy
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
 class GeminiPlantServiceChatTest {
+
+    @get:Rule val folder = TemporaryFolder()
+
+    @Test
+    fun `billable plan generation is counted once and uses active plan context`() = runBlocking {
+        val file = folder.newFile()
+        val response = """
+            {"message":"Plan ready","recoveryPlanProposal":{"reason":"New leaf changes",
+            "steps":[{"description":"Check soil"},{"description":"Take a photo"},{"description":"Check leaves"}]}}
+        """.trimIndent()
+        val service = GeminiPlantService(
+            catalogDao, carePodDao, object : NetworkChecker {
+                override fun isOnline() = true
+            },
+            generateChatMultimodal = { _, _, _ ->
+                RawChatGenerationResponse(response, billableTokens = LiaBillableTokens(1_000, 0, 100, 25))
+            },
+            costLedger = LiaCostLedger(file)
+        )
+        val prompt = PlantChatContextBuilder.buildPrompt(testPlant(), emptyList(), emptyList(), "Plan?", "en")
+        val plan = RecoveryPlan("plan", 1, "Care", "Observe", 3, 0, 0)
+        assertTrue(service.sendPlantChatMessage(prompt, imageFile = null, plantId = 1) is PlantChatResult.Success)
+        assertTrue(service.sendPlantChatMessage(prompt, imageFile = null, plantId = 1, activePlan = plan) is PlantChatResult.Success)
+        assertEquals(listOf("PLAN_CREATE", "PLAN_UPDATE"), file.readLines().map { it.split(',')[2] })
+    }
 
     private lateinit var catalogDao: CatalogDao
     private lateinit var carePodDao: CarePodDao

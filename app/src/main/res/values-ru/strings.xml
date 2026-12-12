@@ -537,4 +537,21 @@
     <string name="lia_jade_previous_chats">Предыдущие разговоры</string>
     <string name="lia_plan_update">Обновить план</string>
     <string name="lia_plan_missing_step_description">Описание шага отсутствует</string>
+    <string name="lia_cost_export">Экспорт отчёта о расходах Лии (CSV)</string>
+    <string name="lia_cost_export_failed">Не удалось сохранить отчёт о расходах Лии</string>
+    <string name="lia_cost_export_saved">Отчёт о расходах Лии сохранён</string>
+    <string name="plant_detail_start_check">Начать проверку</string>
+    <string name="plant_detail_photo_diagnosis">Диагностика по фото</string>
+    <string name="plant_detail_care_history">История ухода</string>
+    <string name="plant_detail_lia_tips">Советы Лии</string>
+    <string name="plant_detail_facts">Интересные факты</string>
+    <string name="plant_detail_safety">Безопасность</string>
+    <string name="plant_detail_photo_short">Фотодиагностика</string>
+    <string name="plant_detail_phalaenopsis_light">Яркий рассеянный свет.</string>
+    <string name="plant_detail_phalaenopsis_fact">Большинство фаленопсисов в природе растут на деревьях.</string>
+    <string name="today_no_tasks">На сегодня задач нет</string>
+    <string name="today_finished">На сегодня всё</string>
+    <string name="today_next_task">Ближайшее дело</string>
+    <string name="today_tomorrow">На завтра</string>
+    <string name="today_completed">Выполнено сегодня</string>
 </resources>

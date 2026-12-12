@@ -478,7 +478,7 @@ class PlantChatContextBuilderTest {
             plant = plant,
             careEvents = emptyList(),
             chatHistory = messages,
-            userQuestion = "Листок сьогодні виглядає краще?",
+            userQuestion = "Чи змінилася пляма порівняно з попереднім фото?",
             language = "uk",
             currentMessageId = 13L,
             photoMessageIds = setOf(10L, 12L),
@@ -490,5 +490,8 @@ class PlantChatContextBuilderTest {
         assertTrue(dialogue.contains("Користувач: [Додано фото] Оціни, будь ласка, стан моєї рослини за цим фото."))
         assertTrue(dialogue.contains("Помічник: Це схоже на сонячний опік."))
         assertFalse(prompt.hasPhoto)
+        assertTrue(prompt.systemInstruction.contains("лише попередній текстовий опис"))
+        assertTrue(prompt.systemInstruction.contains("не можу визначити, чи змінилася пляма"))
+        assertTrue(prompt.systemInstruction.contains("Не кажи «порівнюючи знімки»"))
     }
 }

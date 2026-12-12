@@ -165,6 +165,31 @@ class TodayViewModelTest {
     }
 
     @Test
+    fun completedToday_excludesDeferredSkippedAndPriorDayEvents() = runTest(testDispatcher) {
+        val repo = FakeFlowersRepository()
+        val now = System.currentTimeMillis()
+        val start = ReminderCalculator.normalizeToStartOfDay(now)
+        val plant = PlantEntity(id = 1L, customName = "Monstera")
+        repo.plantsFlow.value = listOf(plant)
+        repo.careEvents.addAll(listOf(
+            CareEventEntity(plantId = plant.id, eventType = "WATER", timestamp = start - 1),
+            CareEventEntity(plantId = plant.id, eventType = "DELAY", timestamp = start),
+            CareEventEntity(plantId = plant.id, eventType = "SKIP", timestamp = start),
+            CareEventEntity(plantId = plant.id, eventType = "WATER", timestamp = start)
+        ))
+
+        val viewModel = TodayViewModel(repo, nowProvider = { now })
+        val collectJob = launch { viewModel.uiState.collect {} }
+        testScheduler.runCurrent()
+
+        val completed = viewModel.uiState.value.completedToday.single()
+        assertEquals(plant.id, completed.plant.id)
+        assertEquals("WATER", completed.eventType)
+        assertEquals(start, completed.timestamp)
+        collectJob.cancel()
+    }
+
+    @Test
     fun onWaterClicked_setsConfirmationState_withoutInvokingRepository() = runTest(testDispatcher) {
         val repo = FakeFlowersRepository()
         val plant = PlantEntity(id = 10L, customName = "Бегонія", nextCheckDate = System.currentTimeMillis())

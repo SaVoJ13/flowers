@@ -8,6 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -95,8 +97,6 @@ class CalmCoachUiComposeTest {
                 TodayScreen(
                     viewModel = vm,
                     onNavigateToAddPlant = {},
-                    onNavigateToPlantDetail = {},
-                    onNavigateToDiagnosis = {},
                     onNavigateToSettings = { settingsOpened = true },
                     onNavigateToLia = {}
                 )
@@ -105,9 +105,7 @@ class CalmCoachUiComposeTest {
 
         onNodeWithTag("profile_settings_button").assertIsDisplayed().performClick()
         assertTrue(settingsOpened)
-        onNodeWithTag("today_plant_hero").assertIsDisplayed()
-        onNodeWithTag("today_primary_action_card").assertIsDisplayed()
-        onNodeWithTag("today_primary_action_button").assertIsDisplayed()
+        onNodeWithTag("today_task_row").assertIsDisplayed()
     }
 
     @Test
@@ -133,8 +131,6 @@ class CalmCoachUiComposeTest {
                         TodayScreen(
                             viewModel = vm,
                             onNavigateToAddPlant = {},
-                            onNavigateToPlantDetail = {},
-                            onNavigateToDiagnosis = {}
                         )
                     }
                 }
@@ -142,7 +138,7 @@ class CalmCoachUiComposeTest {
         }
 
         onNodeWithTag("profile_settings_button").assertIsDisplayed()
-        onNodeWithTag("today_primary_action_button").assertIsDisplayed()
+        onNodeWithTag("today_task_row").assertIsDisplayed()
     }
 
     @Test
@@ -203,11 +199,15 @@ class CalmCoachUiComposeTest {
             }
         }
 
-        onNodeWithTag("plant_detail_add_observation_button").assertIsDisplayed()
+        onNodeWithTag("plant_detail_growth_history").assertDoesNotExist()
         onNodeWithTag("plant_detail_ask_lia_button").assertIsDisplayed()
         onNodeWithTag("plant_detail_diagnosis_button").assertIsDisplayed()
+        onNodeWithTag("plant_detail_list").performScrollToNode(hasTestTag("plant_detail_growth_history_button"))
+        onNodeWithTag("plant_detail_growth_history_button").performClick()
+        onNodeWithTag("plant_detail_list").performScrollToNode(hasTestTag("plant_detail_growth_history"))
         onNodeWithTag("plant_detail_growth_history").assertIsDisplayed()
         onNodeWithText(context.getString(R.string.plant_detail_growth_empty_title)).assertIsDisplayed()
+        onNodeWithTag("plant_detail_list").performScrollToNode(hasTestTag("plant_detail_care_history_button"))
         onNodeWithTag("plant_detail_care_history_button").performClick()
         onNodeWithText(context.getString(R.string.plant_detail_history_empty)).assertIsDisplayed()
     }

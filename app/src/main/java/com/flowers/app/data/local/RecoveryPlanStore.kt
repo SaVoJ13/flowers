@@ -28,6 +28,12 @@ class RecoveryPlanStore(
     private val mutex = Mutex()
     private val plansFlow = MutableStateFlow(loadFromDisk())
 
+    fun observePlans(): Flow<List<RecoveryPlan>> = plansFlow
+
+    suspend fun withActivePlan(plantId: Long, action: (RecoveryPlan) -> Unit) = mutex.withLock {
+        activePlanForPlant(plantId)?.let(action)
+    }
+
     fun observeActivePlan(plantId: Long): Flow<RecoveryPlan?> =
         plansFlow.map { list ->
             list.firstOrNull { it.plantId == plantId && it.status == RecoveryPlanStatus.ACTIVE }

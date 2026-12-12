@@ -709,6 +709,7 @@ class FlowersRepositoryImpl(
                 emptySet()
             }
 
+            val activePlan = recoveryPlanStore?.activePlanForPlant(plant.id)
             val prompt = com.flowers.app.domain.PlantChatContextBuilder.buildPrompt(
                 plant = plant,
                 careEvents = careEvents,
@@ -719,7 +720,7 @@ class FlowersRepositoryImpl(
                 photoMessageIds = historyPhotoMessageIds,
                 hasCurrentPhoto = hasCurrentPhoto,
                 historicalCareEvent = historicalCareEvent,
-                activeRecoveryPlan = recoveryPlanStore?.activePlanForPlant(plant.id)
+                activeRecoveryPlan = activePlan
             )
 
             // 4. Виконання запиту:
@@ -727,7 +728,9 @@ class FlowersRepositoryImpl(
             // - З фотографією: через withPhotoInUse (захист активного файла від видалення під час читання/передавання).
             val activeAttachment = verifiedAttachment
             if (activeAttachment == null) {
-                geminiPlantService.sendPlantChatMessage(prompt = prompt, plantId = plantId)
+                geminiPlantService.sendPlantChatMessage(
+                    prompt = prompt, imageFile = null, plantId = plantId, activePlan = activePlan
+                )
             } else {
                 try {
                     chatPhotoManager.withPhotoInUse(
@@ -737,7 +740,8 @@ class FlowersRepositoryImpl(
                         geminiPlantService.sendPlantChatMessage(
                             prompt = prompt,
                             imageFile = validatedPhotoFile,
-                            plantId = plantId
+                            plantId = plantId,
+                            activePlan = activePlan
                         )
                     }
                 } catch (e: CancellationException) {

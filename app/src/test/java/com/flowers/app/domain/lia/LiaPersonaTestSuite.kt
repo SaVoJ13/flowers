@@ -10,6 +10,7 @@ import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.data.preferences.UserPreferences
 import com.flowers.app.data.worker.LiaNotificationCategory
 import com.flowers.app.data.worker.LiaNotificationPolicy
+import com.flowers.app.data.worker.RecoveryStepReminder
 import com.flowers.app.domain.PlantChatContextBuilder
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -104,6 +105,36 @@ class LiaPersonaTestSuite {
         assertEquals(RecoveryPlanStatus.COMPLETED, finished.status)
         assertEquals(updated.steps, finished.steps)
         assertNull(store.activePlanForPlant(plant.id))
+    }
+
+    @Test
+    fun `finishing a recovery plan removes only reminders for that plant`() = runTest {
+        val file = File(tempFolder.root, "reminders.json")
+        val store = RecoveryPlanStore(file) { 1_000L }
+        val proposal = LiaRecoveryPlanProposal(steps = listOf(
+            LiaRecoveryStepProposal("Check soil", 1),
+            LiaRecoveryStepProposal("Take a photo", 2),
+            LiaRecoveryStepProposal("Check leaves", 3)
+        ))
+        val spathiphyllum = store.createConfirmedPlan(1L, proposal)
+        val monstera = store.createConfirmedPlan(2L, proposal)
+        val originalMonsteraReminders = RecoveryStepReminder.pending(monstera)
+        val spathiphyllumReminders = RecoveryStepReminder.pending(spathiphyllum)
+        assertEquals(3, originalMonsteraReminders.size)
+        assertTrue(originalMonsteraReminders.all { RecoveryStepReminder.plantId(it.key) == 2L })
+        assertTrue(originalMonsteraReminders.none { it in spathiphyllumReminders })
+
+        val step = spathiphyllum.steps.first()
+        val updated = requireNotNull(store.rescheduleStep(spathiphyllum.id, step.id, 4))
+        assertFalse(spathiphyllumReminders.first() in RecoveryStepReminder.pending(updated))
+        val finished = requireNotNull(store.finishPlanEarly(spathiphyllum.id))
+        assertTrue(RecoveryStepReminder.pending(finished).isEmpty())
+
+        val reopened = RecoveryPlanStore(file)
+        assertNull(reopened.activePlanForPlant(1L))
+        assertEquals(originalMonsteraReminders, RecoveryStepReminder.pending(
+            requireNotNull(reopened.activePlanForPlant(2L))
+        ))
     }
 
     @Test

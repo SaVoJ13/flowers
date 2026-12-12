@@ -26,10 +26,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MedicalServices
@@ -70,7 +71,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -94,18 +97,10 @@ import com.flowers.app.ui.components.GrowthHistoryPhoto
 import com.flowers.app.ui.components.GrowthHistoryRow
 import com.flowers.app.ui.components.SafetyNotice
 import com.flowers.app.ui.components.calmCardSurfaceColor
-import com.flowers.app.ui.components.calmForestColor
-import com.flowers.app.ui.components.calmMutedSurfaceColor
-import com.flowers.app.ui.components.calmSageContainerColor
-import com.flowers.app.ui.components.calmSageTextColor
 import com.flowers.app.ui.theme.BotanicalSpeciesTextStyle
 import com.flowers.app.ui.theme.CalmCoachColors
 import java.io.File
 import java.text.SimpleDateFormat
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import java.util.Date
 import java.util.Locale
 
@@ -127,7 +122,6 @@ fun PlantDetailScreen(
     var showSoilCheckDialog by remember { mutableStateOf(false) }
     var showWaterConfirmDialog by remember { mutableStateOf(false) }
     var showPhotoPickerDialog by remember { mutableStateOf(false) }
-    var showObservationSheet by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     var cameraTempPath by rememberSaveable { mutableStateOf<String?>(null) }
@@ -202,7 +196,7 @@ fun PlantDetailScreen(
                 contentPadding = PaddingValues(
                     bottom = innerPadding.calculateBottomPadding() + 32.dp
                 ),
-                onCheckSoilClick = { showObservationSheet = true },
+                onCheckSoilClick = { showSoilCheckDialog = true },
                 onDiagnosisClick = { onNavigateToDiagnosis(plant.id) },
                 onChatClick = { onNavigateToChat(plant.id) },
                 onAddPhotoClick = { showPhotoPickerDialog = true },
@@ -210,52 +204,6 @@ fun PlantDetailScreen(
                 onEditClick = onNavigateToEdit?.let { edit -> { edit(plant.id) } },
                 onDeleteClick = { showDeleteDialog = true }
             )
-        }
-    }
-
-    // Observation action sheet triggered by "Додати спостереження"
-    if (showObservationSheet && uiState.plant != null) {
-        val plant = uiState.plant!!
-        ModalBottomSheet(
-            onDismissRequest = { showObservationSheet = false },
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.plant_detail_observation_sheet_title),
-                    style = MaterialTheme.typography.titleLarge
-                )
-                ObservationOptionRow(
-                    icon = Icons.Default.WaterDrop,
-                    label = stringResource(R.string.plant_detail_obs_soil_check),
-                    onClick = {
-                        showObservationSheet = false
-                        showSoilCheckDialog = true
-                    }
-                )
-                ObservationOptionRow(
-                    icon = Icons.Default.CameraAlt,
-                    label = stringResource(R.string.plant_detail_obs_photo_diag),
-                    onClick = {
-                        showObservationSheet = false
-                        onNavigateToDiagnosis(plant.id)
-                    }
-                )
-                ObservationOptionRow(
-                    icon = Icons.Default.AutoAwesome,
-                    label = stringResource(R.string.plant_detail_obs_ask_lia),
-                    onClick = {
-                        showObservationSheet = false
-                        onNavigateToChat(plant.id)
-                    }
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-            }
         }
     }
 
@@ -408,31 +356,6 @@ fun PlantDetailScreen(
     }
 }
 
-@Composable
-private fun ObservationOptionRow(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = calmMutedSurfaceColor(),
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 52.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(imageVector = icon, contentDescription = null, tint = calmForestColor())
-            Text(text = label, style = MaterialTheme.typography.titleMedium)
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlantDetailContent(
@@ -497,21 +420,21 @@ fun PlantDetailContent(
         list
     }
 
-    val zone = ZoneId.systemDefault()
-    val today = LocalDate.now(zone)
-    val diffDays = remember(plant.nextCheckDate, today) {
-        val targetDate = Instant.ofEpochMilli(plant.nextCheckDate).atZone(zone).toLocalDate()
-        ChronoUnit.DAYS.between(today, targetDate)
-    }
-    val isDue = diffDays <= 0L
-    val shortStatus = if (isDue) {
-        stringResource(R.string.calm_today_status_check)
+    val photoHeight = (LocalConfiguration.current.screenHeightDp * 0.45f).dp
+    val isPhalaenopsis = listOf(speciesNameLatin, plant.botanicalName, species?.nameLatin)
+        .any { it?.trim()?.substringBefore(' ')?.equals("Phalaenopsis", ignoreCase = true) == true }
+    val wateringAdvice = plant.wateringAdvice?.trim()?.takeIf { it.isNotEmpty() }
+        ?: SoilCheckAdvisor.getSoilCheckAdvice(context, plant)
+    val fact = if (isPhalaenopsis) {
+        // NYBG Phalaenopsis guide: https://libguides.nybg.org/phalaenopsis
+        stringResource(R.string.plant_detail_phalaenopsis_fact)
     } else {
-        stringResource(R.string.calm_today_status_ok)
+        plant.description?.trim()?.takeIf { it.isNotEmpty() }
     }
 
     var showPlantMenu by remember { mutableStateOf(false) }
     var showCareHistory by rememberSaveable(plant.id) { mutableStateOf(false) }
+    var showGrowthHistory by rememberSaveable(plant.id) { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -525,7 +448,7 @@ fun PlantDetailContent(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(200.dp)
+                    .height(photoHeight)
                     .background(CalmCoachColors.DeepForestGreen)
             ) {
                 if (heroPhotoModel != null) {
@@ -533,6 +456,7 @@ fun PlantDetailContent(
                         model = heroPhotoModel,
                         contentDescription = plant.customName,
                         contentScale = ContentScale.Crop,
+                        alignment = Alignment.TopCenter,
                         modifier = Modifier.fillMaxSize()
                     )
                 } else {
@@ -664,7 +588,7 @@ fun PlantDetailContent(
             }
         }
 
-        // 3. Under photo: Name, scientific name, short status
+        // Name and species.
         item {
             Column(
                 modifier = Modifier
@@ -691,27 +615,89 @@ fun PlantDetailContent(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Spacer(modifier = Modifier.height(2.dp))
-                Surface(
-                    shape = PillShape,
-                    color = calmSageContainerColor()
+            }
+        }
+
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Eco,
-                            contentDescription = null,
-                            tint = calmSageTextColor(),
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Text(
-                            text = shortStatus,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = calmSageTextColor()
-                        )
+                    PlantDetailAction(
+                        label = stringResource(R.string.plant_detail_ask_ai),
+                        icon = Icons.Default.Eco,
+                        tag = "plant_detail_ask_lia_button",
+                        onClick = onChatClick,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PlantDetailAction(
+                        label = stringResource(R.string.plant_detail_photo_short),
+                        icon = Icons.Default.CameraAlt,
+                        tag = "plant_detail_diagnosis_button",
+                        onClick = onDiagnosisClick,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                PlantHistoryAction(
+                    label = stringResource(R.string.plant_detail_care_history),
+                    tag = "plant_detail_care_history_button",
+                    onClick = { showCareHistory = true }
+                )
+                PlantHistoryAction(
+                    label = stringResource(R.string.plant_detail_growth_history),
+                    tag = "plant_detail_growth_history_button",
+                    expanded = showGrowthHistory,
+                    onClick = { showGrowthHistory = !showGrowthHistory }
+                )
+            }
+        }
+
+        if (showGrowthHistory) {
+            item {
+                GrowthHistoryRow(
+                    photos = growthPhotos,
+                    onAddPhotoClick = onAddPhotoClick,
+                    modifier = Modifier.padding(horizontal = 16.dp).testTag("plant_detail_growth_history")
+                )
+            }
+        }
+
+        item {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(stringResource(R.string.plant_detail_lia_tips), style = MaterialTheme.typography.titleLarge)
+                PlantDetailInfo(stringResource(R.string.plant_detail_stat_watering), wateringAdvice)
+                if (isPhalaenopsis) {
+                    PlantDetailInfo(
+                        stringResource(R.string.plant_detail_stat_light),
+                        stringResource(R.string.plant_detail_phalaenopsis_light)
+                    )
+                }
+                TextButton(
+                    onClick = onCheckSoilClick,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        .testTag("plant_detail_add_observation_button")
+                ) {
+                    Text(stringResource(R.string.plant_detail_start_check))
+                }
+            }
+        }
+
+        if (fact != null) {
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(stringResource(R.string.plant_detail_facts), style = MaterialTheme.typography.titleLarge)
+                    FlowersSurfaceCard {
+                        Text(fact, modifier = Modifier.padding(14.dp))
                     }
                 }
             }
@@ -720,82 +706,14 @@ fun PlantDetailContent(
         item {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = onChatClick,
-                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
-                            .testTag("plant_detail_ask_lia_button"),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
-                    ) {
-                        Text(stringResource(R.string.plant_detail_ask_ai))
-                    }
-                    OutlinedButton(
-                        onClick = onDiagnosisClick,
-                        modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)
-                            .testTag("plant_detail_diagnosis_button"),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
-                    ) {
-                        Text(stringResource(R.string.plant_detail_diagnose))
-                    }
-                }
-                TextButton(
-                    onClick = onCheckSoilClick,
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                        .testTag("plant_detail_add_observation_button")
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.plant_detail_add_observation))
-                }
-                TextButton(
-                    onClick = { showCareHistory = true },
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                        .testTag("plant_detail_care_history_button")
-                ) {
-                    Icon(Icons.Default.Schedule, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.plant_detail_history_title, events.size))
+                Text(stringResource(R.string.plant_detail_safety), style = MaterialTheme.typography.titleLarge)
+                FlowersSurfaceCard {
+                    SafetyNotice(toxic = speciesToxic, modifier = Modifier.padding(14.dp))
                 }
             }
         }
-
-        // 7. Growth History with real local user photos and empty state
-        item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.plant_detail_growth_history),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                GrowthHistoryRow(
-                    photos = growthPhotos,
-                    onAddPhotoClick = onAddPhotoClick,
-                    modifier = Modifier.testTag("plant_detail_growth_history")
-                )
-            }
-        }
-
-        // Safety Notice (if toxic or unverified)
-        if (speciesToxic || !plant.toxicityInfo.isNullOrBlank()) {
-            item {
-                Box(modifier = Modifier.padding(horizontal = 16.dp)) {
-                    FlowersSurfaceCard {
-                        SafetyNotice(
-                            toxic = speciesToxic,
-                            modifier = Modifier.padding(14.dp)
-                        )
-                    }
-                }
-            }
-        }
-
     }
 
     if (showCareHistory) {
@@ -899,6 +817,62 @@ fun CareEventItem(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun PlantDetailAction(
+    label: String,
+    icon: ImageVector,
+    tag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    OutlinedButton(
+        onClick = onClick,
+        modifier = modifier.defaultMinSize(minHeight = 48.dp).testTag(tag),
+        shape = RoundedCornerShape(14.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label)
+    }
+}
+
+@Composable
+private fun PlantHistoryAction(
+    label: String,
+    tag: String,
+    expanded: Boolean = false,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag(tag)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            Icon(
+                if (expanded) Icons.Default.ExpandLess else Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlantDetailInfo(title: String, text: String) {
+    FlowersSurfaceCard {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(text, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

@@ -88,7 +88,9 @@ class RoomBackupRestoreInstrumentedTest {
 
     private fun createCoordinator(
         apiLevel: Int = Build.VERSION.SDK_INT,
-        availableBytesProvider: (File) -> Long = { Long.MAX_VALUE }
+        availableBytesProvider: (File) -> Long = { Long.MAX_VALUE },
+        beforeDatabaseRestore: suspend () -> Unit = {},
+        detachUnboundPlansAfterInterruptedRestore: suspend () -> Unit = {}
     ): BackupRestoreCoordinator {
         return BackupRestoreCoordinator(
             filesDir = filesDir,
@@ -103,7 +105,9 @@ class RoomBackupRestoreInstrumentedTest {
                 noBackupFilesDir = noBackupDir,
                 availableBytesProvider = availableBytesProvider
             ),
-            availableBytesProvider = availableBytesProvider
+            availableBytesProvider = availableBytesProvider,
+            beforeDatabaseRestore = beforeDatabaseRestore,
+            detachUnboundPlansAfterInterruptedRestore = detachUnboundPlansAfterInterruptedRestore
         )
     }
 
@@ -416,7 +420,11 @@ class RoomBackupRestoreInstrumentedTest {
             }
         )
         assertTrue(r4.isFailure)
-        assertTrue(coordinator.recoverPendingOperationIfNeeded() is RecoveryOutcome.RolledBackCleanly)
+        val rollbackCoordinator = createCoordinator(
+            beforeDatabaseRestore = { assertNotNull(db.plantDao().getPlantById(1L)) },
+            detachUnboundPlansAfterInterruptedRestore = { error("Rollback must retain legacy plan bindings") }
+        )
+        assertTrue(rollbackCoordinator.recoverPendingOperationIfNeeded() is RecoveryOutcome.RolledBackCleanly)
         assertNotNull(db.plantDao().getPlantById(1L))
         assertNull(db.plantDao().getPlantById(22L))
         assertTrue(File(filesDir, "plants/plant_1.jpg").exists())
@@ -433,7 +441,13 @@ class RoomBackupRestoreInstrumentedTest {
         assertTrue(r5.isFailure)
         assertEquals(RecoveryState.DB_COMMITTING, RecoveryJournal(noBackupDir).readEntry()?.state)
         // Автоматичне відновлення при старті (RecoveryJournal) розпізнає COMMIT за дайджестом 6 таблиць і докачує фото!
-        val outcome5 = coordinator.recoverPendingOperationIfNeeded()
+        var detached = false
+        val forwardCoordinator = createCoordinator(
+            beforeDatabaseRestore = { error("Forward recovery must not bind legacy plans to restored rows") },
+            detachUnboundPlansAfterInterruptedRestore = { detached = true }
+        )
+        val outcome5 = forwardCoordinator.recoverPendingOperationIfNeeded()
+        assertTrue(detached)
         assertTrue(outcome5 is RecoveryOutcome.CompletedForwardRecovery)
         assertNotNull(db.plantDao().getPlantById(22L))
         assertTrue(File(filesDir, "plants/plant_22.jpg").exists())

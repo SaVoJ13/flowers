@@ -191,11 +191,12 @@ class RecoveryJournal(
      *
      * Має викликатися під [BackupRestoreLock] до фонового автозаповнення Room та очищення фото.
      */
-    fun recoverIfNeeded(
+    suspend fun recoverIfNeeded(
         liveDb: SupportSQLiteDatabase,
         sqliteManager: SqliteSnapshotManager,
         photoManager: PhotoSnapshotManager,
-        userPreferences: UserPreferences? = null
+        userPreferences: UserPreferences? = null,
+        onDatabaseIdentityResolved: suspend (alreadyRestored: Boolean) -> Unit = {}
     ): RecoveryOutcome {
         if (!hasPendingJournal()) return RecoveryOutcome.NothingToRecover
         val entry = try {
@@ -215,6 +216,7 @@ class RecoveryJournal(
 
         return when (entry.state) {
             RecoveryState.STAGING_VALIDATED -> {
+                onDatabaseIdentityResolved(false)
                 BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, stagingDir)
                 clear()
                 RecoveryOutcome.RolledBackCleanly(entry.state)
@@ -222,6 +224,7 @@ class RecoveryJournal(
 
             RecoveryState.PHOTOS_BACKING_UP,
             RecoveryState.PHOTOS_BACKED_UP -> {
+                onDatabaseIdentityResolved(false)
                 photoManager.rollbackPhotosIdempotent(rollbackDir)
                 BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, stagingDir)
                 clear()
@@ -233,6 +236,7 @@ class RecoveryJournal(
                 when {
                     !entry.expectedRestoreDigestSha256.isNullOrBlank() &&
                         actualDigest == entry.expectedRestoreDigestSha256 -> {
+                        onDatabaseIdentityResolved(actualDigest != entry.preRestoreDigestSha256)
                         // COMMIT у SQLite вже завершився успішно — переходимо в DB_COMMITTED і завершуємо Етап 4
                         val committedEntry = entry.copy(state = RecoveryState.DB_COMMITTED)
                         writeEntry(committedEntry)
@@ -248,6 +252,7 @@ class RecoveryJournal(
 
                     !entry.preRestoreDigestSha256.isNullOrBlank() &&
                         actualDigest == entry.preRestoreDigestSha256 -> {
+                        onDatabaseIdentityResolved(false)
                         // SQLite відкотив транзакцію — повертаємо фото з rollback
                         photoManager.rollbackPhotosIdempotent(rollbackDir)
                         BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, stagingDir)
@@ -274,6 +279,7 @@ class RecoveryJournal(
             }
 
             RecoveryState.DB_COMMITTED -> {
+                onDatabaseIdentityResolved(true)
                 finishStage4FromDbCommitted(
                     entry = entry,
                     fromState = RecoveryState.DB_COMMITTED,
@@ -285,6 +291,7 @@ class RecoveryJournal(
             }
 
             RecoveryState.PHOTOS_APPLIED -> {
+                onDatabaseIdentityResolved(true)
                 BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, rollbackDir)
                 BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, stagingDir)
                 clear()

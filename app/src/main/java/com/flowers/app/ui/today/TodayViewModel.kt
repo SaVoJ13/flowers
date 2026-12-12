@@ -86,7 +86,8 @@ class TodayViewModel(
         ) { plants, now, plans, events ->
             val byId = plants.associateBy { it.id }
             val pending = plans.filter { it.status == RecoveryPlanStatus.ACTIVE }.flatMap { plan ->
-                val plant = byId[plan.plantId] ?: return@flatMap emptyList()
+                val plant = byId[plan.plantId]?.takeIf { it.createdAt == plan.plantCreatedAt }
+                    ?: return@flatMap emptyList()
                 plan.steps.filter {
                     it.status == RecoveryStepStatus.PENDING
                 }.map { TodayPlanTask(plant, it) }
@@ -98,7 +99,8 @@ class TodayViewModel(
             }.mapNotNull { event ->
                 byId[event.plantId]?.let { TodayCompletion(it, event.timestamp, eventType = event.eventType) }
             } + plans.flatMap { plan ->
-                val plant = byId[plan.plantId] ?: return@flatMap emptyList()
+                val plant = byId[plan.plantId]?.takeIf { it.createdAt == plan.plantCreatedAt }
+                    ?: return@flatMap emptyList()
                 plan.steps.mapNotNull { step ->
                     val timestamp = step.completedAtMillis ?: return@mapNotNull null
                     if (step.status == RecoveryStepStatus.COMPLETED && timestamp in start until nextDay) {

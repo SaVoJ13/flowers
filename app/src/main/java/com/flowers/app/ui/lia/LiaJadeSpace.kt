@@ -126,13 +126,11 @@ internal fun LiaJadeSpace(
                     .testTag("lia_jade_touch"),
                 contentAlignment = Alignment.Center
             ) {
-                if (!compact) {
-                    LiaAvatar(
-                        state = if (touched) LiaPresenceState.Delighted else LiaPresenceState.Idle,
-                        size = liaSize,
-                        reduceMotion = !motionEnabled
-                    )
-                }
+                LiaAvatar(
+                    state = if (touched) LiaPresenceState.Delighted else LiaPresenceState.Idle,
+                    size = if (compact) 48.dp else liaSize,
+                    reduceMotion = !motionEnabled
+                )
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(

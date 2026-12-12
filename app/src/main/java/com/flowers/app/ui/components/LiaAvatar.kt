@@ -257,7 +257,12 @@ fun LiaAvatar(
                 drawRosette(::p, u, rosette, flowPhase * 360f)
             }
 
-            val sway = if (normalizedState == LiaPresenceState.Idle && !reduceMotion) (breathPhase - 0.5f) * 5f else 0f
+            val sway = when {
+                reduceMotion -> 0f
+                normalizedState == LiaPresenceState.Idle -> (breathPhase - 0.5f) * 5f
+                normalizedState == LiaPresenceState.Encouraged -> (breathPhase - 0.5f) * 4f
+                else -> 0f
+            }
             val leafScale = 1f - 0.22f * rosette + 0.05f * delighted
             val lift = -5f * u * delighted
             val base = p(50f, 104f)

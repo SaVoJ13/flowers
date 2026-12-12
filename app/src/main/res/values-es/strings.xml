@@ -552,14 +552,17 @@
     <string name="today_last_watered_today">regada hoy</string>
     <plurals name="today_last_watered_days">
         <item quantity="one">regada hace %1$d día</item>
+        <item quantity="many">regada hace %1$d días</item>
         <item quantity="other">regada hace %1$d días</item>
     </plurals>
     <plurals name="lia_today_soil_checks">
         <item quantity="one">Hoy toca %1$d revisión del sustrato.</item>
+        <item quantity="many">Hoy tocan %1$d revisiones del sustrato.</item>
         <item quantity="other">Hoy tocan %1$d revisiones del sustrato.</item>
     </plurals>
     <plurals name="lia_today_plan_steps">
         <item quantity="one">Hoy hay %1$d paso del plan de recuperación.</item>
+        <item quantity="many">Hoy hay %1$d pasos del plan de recuperación.</item>
         <item quantity="other">Hoy hay %1$d pasos del plan de recuperación.</item>
     </plurals>
     <string name="lia_today_plan_progress">%1$s: paso %2$d de %3$d del plan de recuperación.</string>

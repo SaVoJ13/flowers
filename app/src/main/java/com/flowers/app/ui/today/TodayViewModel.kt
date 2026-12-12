@@ -108,8 +108,10 @@ class TodayViewModel(
                 val plant = byId[plan.plantId]?.takeIf { it.createdAt == plan.plantCreatedAt }
                     ?: return@mapNotNull null
                 if (plan.steps.isEmpty()) return@mapNotNull null
-                val done = plan.steps.count { it.status != RecoveryStepStatus.PENDING }
-                TodayPlanProgress(plant, (done + 1).coerceAtMost(plan.steps.size), plan.steps.size)
+                // Steps can be closed in any order, so the current step is the first one still pending.
+                val firstPending = plan.steps.indexOfFirst { it.status == RecoveryStepStatus.PENDING }
+                val current = if (firstPending >= 0) firstPending + 1 else plan.steps.size
+                TodayPlanProgress(plant, current, plan.steps.size)
             }
             val start = ReminderCalculator.normalizeToStartOfDay(now)
             val nextDay = ReminderCalculator.calculateSnoozeDate(1, now)

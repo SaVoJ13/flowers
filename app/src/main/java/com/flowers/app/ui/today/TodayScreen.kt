@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,10 +57,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -262,6 +265,7 @@ fun TodayScreen(
                         } else {
                             task.plant.customName
                         },
+                        tag = "today_plan_row",
                         onClick = { onNavigateToLia(task.plant.id) }
                     )
                 }
@@ -505,7 +509,12 @@ private fun DueSoilCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .clickable(enabled = enabled, onClick = onCheckSoil)
+                    .clickable(
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.today_due_action_check_soil),
+                        onClick = onCheckSoil
+                    )
                     .testTag("today_task_row"),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -535,24 +544,41 @@ private fun DueSoilCard(
                     )
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = onCheckSoil,
-                    enabled = enabled,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = forest),
-                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).testTag("today_check_soil_${plant.id}")
-                ) {
-                    Text(stringResource(R.string.today_due_action_check_soil), textAlign = TextAlign.Center)
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                // Large fonts or narrow screens: stack the buttons so words are never split mid-word.
+                val stack = LocalDensity.current.fontScale >= 1.25f || maxWidth < 325.dp
+                val checkButton: @Composable (Modifier) -> Unit = { m ->
+                    Button(
+                        onClick = onCheckSoil,
+                        enabled = enabled,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = forest),
+                        modifier = m.defaultMinSize(minHeight = 48.dp).testTag("today_check_soil_${plant.id}")
+                    ) {
+                        Text(stringResource(R.string.today_due_action_check_soil), textAlign = TextAlign.Center)
+                    }
                 }
-                OutlinedButton(
-                    onClick = onStillMoist,
-                    enabled = enabled,
-                    shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp).testTag("today_still_moist_${plant.id}")
-                ) {
-                    Text(stringResource(R.string.today_due_action_still_moist), color = forest, textAlign = TextAlign.Center)
+                val moistButton: @Composable (Modifier) -> Unit = { m ->
+                    OutlinedButton(
+                        onClick = onStillMoist,
+                        enabled = enabled,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = m.defaultMinSize(minHeight = 48.dp).testTag("today_still_moist_${plant.id}")
+                    ) {
+                        Text(stringResource(R.string.today_due_action_still_moist), color = forest, textAlign = TextAlign.Center)
+                    }
+                }
+                if (stack) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        checkButton(Modifier.fillMaxWidth())
+                        moistButton(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        checkButton(Modifier.weight(1f))
+                        moistButton(Modifier.weight(1f))
+                    }
                 }
             }
         }

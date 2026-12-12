@@ -577,4 +577,5 @@
         <item quantity="other">В плане восстановления на сегодня %1$d шага.</item>
     </plurals>
     <string name="lia_today_plan_progress">%1$s: шаг %2$d из %3$d плана восстановления.</string>
+    <string name="lia_thinking_long">Ещё немного — внимательно просматриваю записи.</string>
 </resources>

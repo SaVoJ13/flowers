@@ -566,4 +566,5 @@
         <item quantity="other">Hoy hay %1$d pasos del plan de recuperación.</item>
     </plurals>
     <string name="lia_today_plan_progress">%1$s: paso %2$d de %3$d del plan de recuperación.</string>
+    <string name="lia_thinking_long">Un momento más, reviso los registros con cuidado.</string>
 </resources>

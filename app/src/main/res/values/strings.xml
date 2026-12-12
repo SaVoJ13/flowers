@@ -577,4 +577,5 @@
         <item quantity="other">У плані відновлення на сьогодні %1$d кроку.</item>
     </plurals>
     <string name="lia_today_plan_progress">%1$s: крок %2$d з %3$d плану відновлення.</string>
+    <string name="lia_thinking_long">Ще трохи — уважно переглядаю записи.</string>
 </resources>

@@ -563,4 +563,5 @@
         <item quantity="other">Heute %1$d Schritte im Erholungsplan.</item>
     </plurals>
     <string name="lia_today_plan_progress">%1$s: Schritt %2$d von %3$d des Erholungsplans.</string>
+    <string name="lia_thinking_long">Gleich fertig, ich gehe die Einträge sorgfältig durch.</string>
 </resources>

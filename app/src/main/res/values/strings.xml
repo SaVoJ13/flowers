@@ -554,4 +554,27 @@
     <string name="today_next_task">Найближча справа</string>
     <string name="today_tomorrow">Завтра</string>
     <string name="today_completed">Виконано сьогодні</string>
+    <!-- CR-001 крок 2: «Сьогодні» -->
+    <string name="today_section_lia_plan">План Лії</string>
+    <string name="today_plan_step_progress">%1$s • крок %2$d з %3$d</string>
+    <string name="today_last_watered_today">полив сьогодні</string>
+    <plurals name="today_last_watered_days">
+        <item quantity="one">полив %1$d день тому</item>
+        <item quantity="few">полив %1$d дні тому</item>
+        <item quantity="many">полив %1$d днів тому</item>
+        <item quantity="other">полив %1$d дня тому</item>
+    </plurals>
+    <plurals name="lia_today_soil_checks">
+        <item quantity="one">Сьогодні %1$d перевірка ґрунту.</item>
+        <item quantity="few">Сьогодні %1$d перевірки ґрунту.</item>
+        <item quantity="many">Сьогодні %1$d перевірок ґрунту.</item>
+        <item quantity="other">Сьогодні %1$d перевірки ґрунту.</item>
+    </plurals>
+    <plurals name="lia_today_plan_steps">
+        <item quantity="one">У плані відновлення на сьогодні %1$d крок.</item>
+        <item quantity="few">У плані відновлення на сьогодні %1$d кроки.</item>
+        <item quantity="many">У плані відновлення на сьогодні %1$d кроків.</item>
+        <item quantity="other">У плані відновлення на сьогодні %1$d кроку.</item>
+    </plurals>
+    <string name="lia_today_plan_progress">%1$s: крок %2$d з %3$d плану відновлення.</string>
 </resources>

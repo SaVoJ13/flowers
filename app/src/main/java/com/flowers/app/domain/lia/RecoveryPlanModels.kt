@@ -31,7 +31,8 @@ data class RecoveryPlan(
     val updatedAtMillis: Long,
     val status: RecoveryPlanStatus = RecoveryPlanStatus.ACTIVE,
     val adjustmentNote: String? = null,
-    val steps: List<RecoveryStep> = emptyList()
+    val steps: List<RecoveryStep> = emptyList(),
+    val plantCreatedAt: Long? = null
 ) {
     val completedStepsCount: Int get() = steps.count { it.status == RecoveryStepStatus.COMPLETED }
     val allStepsDone: Boolean get() = steps.isNotEmpty() && steps.all { it.status != RecoveryStepStatus.PENDING }

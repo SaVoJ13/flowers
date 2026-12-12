@@ -65,7 +65,10 @@ class FlowersApplication : Application() {
     val aiReportRepository by lazy { AiReportRepository(AndroidNetworkChecker(this), FirestoreReportSink()) }
 
     val recoveryPlanStore by lazy {
-        RecoveryPlanStore(File(filesDir, "lia_recovery_plans.json"))
+        RecoveryPlanStore(
+            File(filesDir, "lia_recovery_plans.json"),
+            activePlants = database.plantDao().getAllActivePlants()
+        )
     }
 
     val backupRestoreCoordinator by lazy {
@@ -75,7 +78,9 @@ class FlowersApplication : Application() {
             liveDbFileProvider = { getDatabasePath(BackupRestoreCoordinator.DATABASE_FILE_NAME) },
             userPreferences = UserPreferences(this),
             lock = BackupRestoreLock.global,
-            onDatabaseMutated = { database.invalidationTracker.refreshVersionsAsync() }
+            onDatabaseMutated = { database.invalidationTracker.refreshVersionsAsync() },
+            beforeDatabaseRestore = { bindLegacyRecoveryPlans() },
+            detachUnboundPlansAfterInterruptedRestore = { recoveryPlanStore.bindLegacyPlans(emptyMap()) }
         )
     }
 
@@ -115,9 +120,25 @@ class FlowersApplication : Application() {
         startupRecoveryCoordinator.onApplicationCreate(hasPendingJournal)
     }
 
+    private suspend fun bindLegacyRecoveryPlans() {
+        val identities = database.openHelper.readableDatabase.query("SELECT id, createdAt FROM plants").use { rows ->
+            buildMap {
+                while (rows.moveToNext()) put(rows.getLong(0), rows.getLong(1))
+            }
+        }
+        recoveryPlanStore.bindLegacyPlans(identities)
+    }
+
     private fun startReadyBackgroundWork() {
         ReminderScheduler.syncSchedule(this, UserPreferences(this))
         applicationScope.launch {
+            try {
+                BackupRestoreLock.global.withOperationLock { bindLegacyRecoveryPlans() }
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                android.util.Log.w("FlowersApplication", "Could not bind legacy recovery plans", error)
+            }
             recoveryPlanStore.observePlans().collect { plans ->
                 try {
                     RecoveryStepReminders.sync(this@FlowersApplication, plans)

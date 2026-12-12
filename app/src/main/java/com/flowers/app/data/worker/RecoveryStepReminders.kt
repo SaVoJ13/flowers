@@ -118,7 +118,7 @@ class RecoveryStepReminderWorker(
             val plant = app.database.plantDao().getPlantById(plantId)
                 ?.takeUnless { it.isArchived } ?: return@withOperationLock Result.success()
             var result = Result.success()
-            app.recoveryPlanStore.withActivePlan(plantId) { plan ->
+            app.recoveryPlanStore.withActivePlan(plant) { plan ->
                 val reminder = RecoveryStepReminder.pending(plan).firstOrNull { it.key == key }
                     ?: return@withActivePlan
                 if (LiaNotificationPolicy.canSendNotification(prefs, permitted, category, hasFactualTrigger = true)) {

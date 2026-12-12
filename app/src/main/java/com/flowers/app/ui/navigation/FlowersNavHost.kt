@@ -89,12 +89,12 @@ fun FlowersApp(
     LaunchedEffect(recoveryReminder) {
         val key = recoveryReminder ?: return@LaunchedEffect
         val plantId = RecoveryStepReminder.plantId(key)
-        if (plantId != null &&
-            application.database.plantDao().getPlantById(plantId)?.isArchived == false &&
-            application.recoveryPlanStore.activePlanForPlant(plantId)
+        val plant = plantId?.let { application.database.plantDao().getPlantById(it) }
+        if (plant != null && !plant.isArchived &&
+            application.recoveryPlanStore.activePlanForPlant(plant.id, plant.createdAt)
                 ?.let { RecoveryStepReminder.pending(it).any { reminder -> reminder.key == key } } == true
         ) {
-            navController.navigate(Screen.Lia.createRoute(plantId)) { launchSingleTop = true }
+            navController.navigate(Screen.Lia.createRoute(plant.id)) { launchSingleTop = true }
         }
         onRecoveryReminderHandled()
     }

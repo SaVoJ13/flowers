@@ -13,6 +13,8 @@ import com.flowers.app.data.worker.LiaNotificationPolicy
 import com.flowers.app.data.worker.RecoveryStepReminder
 import com.flowers.app.domain.PlantChatContextBuilder
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -30,6 +32,36 @@ class LiaPersonaTestSuite {
 
     @get:Rule
     val tempFolder = TemporaryFolder()
+
+    @Test
+    fun restoredRowsWithReusedIdsDoNotInheritPlansOrReminders() = runTest {
+        val file = File(tempFolder.root, "restore-bindings.json")
+        val original = PlantEntity(id = 1, customName = "Monstera", createdAt = 100)
+        val unchanged = PlantEntity(id = 2, customName = "Orchid", createdAt = 200)
+        val replacement = original.copy(customName = "Fern", createdAt = 50)
+        val plants = MutableStateFlow(listOf(original, unchanged))
+        val store = RecoveryPlanStore(file, plants) { 1_000L }
+        val proposal = LiaRecoveryPlanProposal("Check leaves", "Spots", 7, listOf(
+            LiaRecoveryStepProposal("Look under leaves", 0),
+            LiaRecoveryStepProposal("Check soil", 2),
+            LiaRecoveryStepProposal("Take photo", 6)
+        ))
+        val originalPlan = store.createConfirmedPlan(original.id, proposal)
+        val unchangedPlan = store.createConfirmedPlan(unchanged.id, proposal)
+        store.bindLegacyPlans(plants.value.associate { it.id to it.createdAt })
+        assertEquals(2, store.observePlans().first().size)
+
+        plants.value = listOf(replacement, unchanged)
+        val restarted = RecoveryPlanStore(file, plants) { 2_000L }
+        restarted.bindLegacyPlans(plants.value.associate { it.id to it.createdAt })
+        assertEquals(listOf(unchangedPlan.id), restarted.observePlans().first().map { it.id })
+        assertNull(restarted.activePlanForPlant(replacement.id, replacement.createdAt))
+        restarted.withActivePlan(replacement) { error("Replacement plant inherited a notification") }
+        val newPlan = restarted.createPlanIfNoneActive(replacement.id, proposal, replacement.createdAt)
+        assertNotNull(newPlan)
+        assertEquals(originalPlan.id, restarted.activePlanForPlant(original.id, original.createdAt)?.id)
+        assertEquals(newPlan?.id, restarted.activePlanForPlant(replacement.id, replacement.createdAt)?.id)
+    }
 
     @Test
     fun `plain text offers confirmation and summary includes only recorded completed steps`() = runTest {

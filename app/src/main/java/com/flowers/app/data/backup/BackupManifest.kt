@@ -123,7 +123,7 @@ data class BackupManifest(
 
     companion object {
         const val CURRENT_FORMAT_VERSION = 1
-        const val SUPPORTED_MAX_DB_VERSION = 5
+        const val SUPPORTED_MAX_DB_VERSION = SqliteSnapshotManager.SUPPORTED_DB_VERSION
         const val MANIFEST_ENTRY_NAME = "backup_manifest.json"
 
         private val SHA256_HEX_REGEX = Regex("^[0-9a-fA-F]{64}$")

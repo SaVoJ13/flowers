@@ -709,7 +709,7 @@ class FlowersRepositoryImpl(
                 emptySet()
             }
 
-            val activePlan = recoveryPlanStore?.activePlanForPlant(plant.id)
+            val activePlan = recoveryPlanStore?.activePlanForPlant(plant.id, plant.createdAt)
             val prompt = com.flowers.app.domain.PlantChatContextBuilder.buildPrompt(
                 plant = plant,
                 careEvents = careEvents,

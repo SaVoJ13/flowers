@@ -552,4 +552,28 @@
     <string name="today_next_task">Ближайшее дело</string>
     <string name="today_tomorrow">На завтра</string>
     <string name="today_completed">Выполнено сегодня</string>
+    <!-- CR-001 шаг 2: «Сегодня» -->
+    <string name="today_section_lia_plan">План Лии</string>
+    <string name="today_plan_step_progress">%1$s • шаг %2$d из %3$d</string>
+    <string name="today_last_watered_today">полив сегодня</string>
+    <plurals name="today_last_watered_days">
+        <item quantity="one">полив %1$d день назад</item>
+        <item quantity="few">полив %1$d дня назад</item>
+        <item quantity="many">полив %1$d дней назад</item>
+        <item quantity="other">полив %1$d дня назад</item>
+    </plurals>
+    <plurals name="lia_today_soil_checks">
+        <item quantity="one">Сегодня %1$d проверка почвы.</item>
+        <item quantity="few">Сегодня %1$d проверки почвы.</item>
+        <item quantity="many">Сегодня %1$d проверок почвы.</item>
+        <item quantity="other">Сегодня %1$d проверки почвы.</item>
+    </plurals>
+    <plurals name="lia_today_plan_steps">
+        <item quantity="one">В плане восстановления на сегодня %1$d шаг.</item>
+        <item quantity="few">В плане восстановления на сегодня %1$d шага.</item>
+        <item quantity="many">В плане восстановления на сегодня %1$d шагов.</item>
+        <item quantity="other">В плане восстановления на сегодня %1$d шага.</item>
+    </plurals>
+    <string name="lia_today_plan_progress">%1$s: шаг %2$d из %3$d плана восстановления.</string>
+    <string name="lia_thinking_long">Ещё немного — внимательно просматриваю записи.</string>
 </resources>

@@ -544,4 +544,22 @@
     <string name="today_next_task">Nächste Aufgabe</string>
     <string name="today_tomorrow">Morgen</string>
     <string name="today_completed">Heute erledigt</string>
+    <!-- CR-001 Schritt 2: Heute -->
+    <string name="today_section_lia_plan">LIAs Plan</string>
+    <string name="today_plan_step_progress">%1$s • Schritt %2$d von %3$d</string>
+    <string name="today_last_watered_today">heute gegossen</string>
+    <plurals name="today_last_watered_days">
+        <item quantity="one">vor %1$d Tag gegossen</item>
+        <item quantity="other">vor %1$d Tagen gegossen</item>
+    </plurals>
+    <plurals name="lia_today_soil_checks">
+        <item quantity="one">Heute %1$d Erdprüfung.</item>
+        <item quantity="other">Heute %1$d Erdprüfungen.</item>
+    </plurals>
+    <plurals name="lia_today_plan_steps">
+        <item quantity="one">Heute %1$d Schritt im Erholungsplan.</item>
+        <item quantity="other">Heute %1$d Schritte im Erholungsplan.</item>
+    </plurals>
+    <string name="lia_today_plan_progress">%1$s: Schritt %2$d von %3$d des Erholungsplans.</string>
+    <string name="lia_thinking_long">Gleich fertig, ich gehe die Einträge sorgfältig durch.</string>
 </resources>

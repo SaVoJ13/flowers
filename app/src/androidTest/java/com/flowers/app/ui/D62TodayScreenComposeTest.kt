@@ -123,8 +123,8 @@ class D62TodayScreenComposeTest {
             }
         }
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        onNodeWithText(context.getString(R.string.empty_plants_title)).assertIsDisplayed()
-        onNodeWithText(context.getString(R.string.empty_plants_add_first)).assertIsDisplayed().performClick()
+        onNodeWithText(context.getString(R.string.calm_today_empty_title)).assertIsDisplayed()
+        onNodeWithText(context.getString(R.string.today_add_button)).assertIsDisplayed().performClick()
         assertTrue(addClicked)
     }
 

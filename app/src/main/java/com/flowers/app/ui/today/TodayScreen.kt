@@ -2,8 +2,10 @@ package com.flowers.app.ui.today
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,6 +38,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,8 +57,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,6 +73,10 @@ import com.flowers.app.R
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.domain.SoilCheckAdvisor
 import com.flowers.app.ui.components.ProfileButton
+import com.flowers.app.ui.components.calmForestColor
+import com.flowers.app.ui.components.calmSageContainerColor
+import com.flowers.app.ui.plants.RoomLocationLocalizer
+import kotlin.math.roundToInt
 import com.flowers.app.ui.components.rememberResolvedPlantPhoto
 import com.flowers.app.ui.theme.CalmCoachColors
 
@@ -122,17 +133,28 @@ fun TodayScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = stringResource(R.string.nav_today),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                    Column(
                         modifier = Modifier
                             .weight(1f)
                             .padding(end = 12.dp)
-                    )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.nav_today),
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        if (uiState.now > 0) {
+                            Text(
+                                text = rememberTodayDateLabel(uiState.now),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.testTag("today_date_label")
+                            )
+                        }
+                    }
                     ProfileButton(onClick = onNavigateToSettings)
                 }
             }
@@ -211,18 +233,39 @@ fun TodayScreen(
                         }
                     }
                 }
+                if (uiState.duePlants.isNotEmpty() || uiState.duePlanSteps.isNotEmpty()) {
+                    item(key = "lia_today_note") { LiaTodayNote(uiState) }
+                }
+                if (uiState.duePlants.isNotEmpty()) {
+                    item(key = "soil_header") {
+                        TodaySectionHeader(stringResource(R.string.today_section_due, uiState.duePlants.size))
+                    }
+                }
                 items(uiState.duePlants, key = { "soil_${it.id}" }) { plant ->
-                    TodayTaskRow(
+                    val enabled = plant.id !in uiState.processingPlantIds
+                    DueSoilCard(
                         plant = plant,
-                        action = stringResource(R.string.today_due_action_check_soil),
-                        enabled = plant.id !in uiState.processingPlantIds,
-                        onClick = { soilCheckTarget = plant }
+                        now = uiState.now,
+                        enabled = enabled,
+                        onCheckSoil = { soilCheckTarget = plant },
+                        onStillMoist = { viewModel.onSnoozeTwoDaysClicked(plant) }
                     )
+                }
+                if (uiState.duePlanSteps.isNotEmpty()) {
+                    item(key = "plan_header") {
+                        TodaySectionHeader(stringResource(R.string.today_section_lia_plan))
+                    }
                 }
                 items(uiState.duePlanSteps, key = { "plan_${it.plant.id}_${it.step.id}" }) { task ->
                     TodayTaskRow(
                         plant = task.plant,
                         action = task.step.description,
+                        subtitle = if (task.stepNumber > 0) {
+                            stringResource(R.string.today_plan_step_progress, task.plant.customName, task.stepNumber, task.totalSteps)
+                        } else {
+                            task.plant.customName
+                        },
+                        tag = "today_plan_row",
                         onClick = { onNavigateToLia(task.plant.id) }
                     )
                 }
@@ -374,6 +417,171 @@ fun TodayScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun rememberTodayDateLabel(now: Long): String {
+    val context = LocalContext.current
+    val locale = context.resources.configuration.locales[0]
+    val day = ReminderCalculator.normalizeToStartOfDay(now)
+    return remember(day, locale) {
+        val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM")
+        java.text.SimpleDateFormat(pattern, locale).format(Date(day))
+            .replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
+    }
+}
+
+@Composable
+private fun TodaySectionHeader(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(top = 4.dp, start = 2.dp)
+    )
+}
+
+/** LIA's short factual summary of the day (CR-001): only counts and plan progress from local data. */
+@Composable
+private fun LiaTodayNote(uiState: TodayUiState) {
+    val soil = uiState.duePlants.size
+    val steps = uiState.duePlanSteps.size
+    val soilText = if (soil > 0) pluralStringResource(R.plurals.lia_today_soil_checks, soil, soil) else null
+    val planText = if (steps > 0) {
+        pluralStringResource(R.plurals.lia_today_plan_steps, steps, steps)
+    } else {
+        uiState.activePlans.singleOrNull()?.let {
+            stringResource(R.string.lia_today_plan_progress, it.plant.customName, it.currentStep, it.totalSteps)
+        }
+    }
+    val text = listOfNotNull(soilText, planText).joinToString(" ")
+    if (text.isBlank()) return
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = calmSageContainerColor().copy(alpha = 0.55f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+        modifier = Modifier.fillMaxWidth().testTag("lia_today_note")
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 6.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            LiaAvatar(size = 52.dp, showHalo = false)
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun DueSoilCard(
+    plant: PlantEntity,
+    now: Long,
+    enabled: Boolean,
+    onCheckSoil: () -> Unit,
+    onStillMoist: () -> Unit
+) {
+    val photo = rememberResolvedPlantPhoto(plant.photoUri)
+    val room = RoomLocationLocalizer.localizedRoomName(plant.roomLocation)
+    val lastWatered = plant.lastWateredDate
+    val wateredText = if (lastWatered != null && now > 0) {
+        val days = ((ReminderCalculator.normalizeToStartOfDay(now) - ReminderCalculator.normalizeToStartOfDay(lastWatered)) / 86_400_000.0)
+            .roundToInt().coerceAtLeast(0)
+        if (days == 0) stringResource(R.string.today_last_watered_today)
+        else pluralStringResource(R.plurals.today_last_watered_days, days, days)
+    } else null
+    val forest = calmForestColor()
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+        modifier = Modifier.fillMaxWidth().testTag("today_soil_card_${plant.id}")
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(
+                        enabled = enabled,
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.today_due_action_check_soil),
+                        onClick = onCheckSoil
+                    )
+                    .testTag("today_task_row"),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (photo != null) {
+                        AsyncImage(
+                            model = photo,
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Icon(Icons.Default.Eco, contentDescription = null)
+                    }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(plant.customName, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        listOfNotNull(room, wateredText).joinToString(" • "),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                // Large fonts or narrow screens: stack the buttons so words are never split mid-word.
+                val stack = LocalDensity.current.fontScale >= 1.25f || maxWidth < 325.dp
+                val checkButton: @Composable (Modifier) -> Unit = { m ->
+                    Button(
+                        onClick = onCheckSoil,
+                        enabled = enabled,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = forest),
+                        modifier = m.defaultMinSize(minHeight = 48.dp).testTag("today_check_soil_${plant.id}")
+                    ) {
+                        Text(stringResource(R.string.today_due_action_check_soil), textAlign = TextAlign.Center)
+                    }
+                }
+                val moistButton: @Composable (Modifier) -> Unit = { m ->
+                    OutlinedButton(
+                        onClick = onStillMoist,
+                        enabled = enabled,
+                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = m.defaultMinSize(minHeight = 48.dp).testTag("today_still_moist_${plant.id}")
+                    ) {
+                        Text(stringResource(R.string.today_due_action_still_moist), color = forest, textAlign = TextAlign.Center)
+                    }
+                }
+                if (stack) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        checkButton(Modifier.fillMaxWidth())
+                        moistButton(Modifier.fillMaxWidth())
+                    }
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        checkButton(Modifier.weight(1f))
+                        moistButton(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
     }
 }
 

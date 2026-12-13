@@ -1043,7 +1043,8 @@ private fun LiaAssistantCard(
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = calmCardSurfaceColor().copy(alpha = LIA_REPLY_CARD_ALPHA)),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isDark) 0.dp else 1.5.dp),
+        // No shadow: under a translucent card it shows through as a grey inner rectangle.
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = if (isDark) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else BorderStroke(0.5.dp, CalmCoachColors.SoftDivider),
         modifier = Modifier.fillMaxWidth()
     ) {

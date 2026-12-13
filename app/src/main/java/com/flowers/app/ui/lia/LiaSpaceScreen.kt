@@ -78,9 +78,14 @@ internal fun LiaGeneralChatScreen(
     val entrance = rememberLiaMessageEntranceTracker()
 
     LaunchedEffect(Unit) { entrance.prime(messages.map { it.id }) }
+    var initialScrollDone by remember { mutableStateOf(false) }
     LaunchedEffect(messages.size, busy) {
         val last = messages.size + (if (busy) 1 else 0) - 1
-        if (last >= 0) listState.animateScrollToItem(last)
+        if (last >= 0) {
+            // History opens already at the end; only new messages scroll smoothly.
+            if (initialScrollDone) listState.animateScrollToItem(last) else listState.scrollToItem(last)
+            initialScrollDone = true
+        }
     }
     Column(
         Modifier.fillMaxSize()

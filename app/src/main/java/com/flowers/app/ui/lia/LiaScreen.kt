@@ -753,7 +753,7 @@ private fun LiaHeaderSection(
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            LiaAvatar(state = liaState, size = if (compact) 28.dp else 42.dp)
+            LiaAvatar(state = liaState, size = if (compact) 56.dp else 84.dp)
             Text(
                 text = stringResource(R.string.lia_title),
                 style = MaterialTheme.typography.labelMedium,
@@ -900,7 +900,7 @@ private fun LiaEmptyConversationState(selectedPlant: PlantEntity?) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = calmSageContainerColor(),
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(96.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         LiaAvatar(
@@ -909,7 +909,7 @@ private fun LiaEmptyConversationState(selectedPlant: PlantEntity?) {
                             } else {
                                 LiaPresenceState.Idle
                             },
-                            size = 38.dp,
+                            size = 76.dp,
                             showHalo = false
                         )
                     }
@@ -1066,13 +1066,13 @@ private fun LiaAssistantCard(
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = calmSageContainerColor(),
-                        modifier = Modifier.size(42.dp)
+                        modifier = Modifier.size(84.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             LiaAvatar(
                                 state = insight?.emotion?.toPresenceState()
                                     ?: if (insight?.isCaution == true) LiaPresenceState.Concerned else LiaPresenceState.Idle,
-                                size = 34.dp,
+                                size = 68.dp,
                                 showHalo = false
                             )
                         }
@@ -1342,7 +1342,7 @@ private fun LiaProactiveBanner(
             ) {
                 LiaAvatar(
                     state = observation.emotion.toPresenceState(),
-                    size = 32.dp,
+                    size = 64.dp,
                     showHalo = false
                 )
                 Text(

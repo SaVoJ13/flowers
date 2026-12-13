@@ -67,8 +67,11 @@ import kotlinx.coroutines.launch
 
 /** Short-lived reactions LIA shows in the chat header after the person's actions. */
 enum class LiaChatReaction(val state: LiaPresenceState, val durationMs: Long) {
-    /** The person rated a reply as helpful, finished a plan step or logged a suggested action. */
-    Pleased(LiaPresenceState.Delighted, 1800L),
+    /**
+     * The person rated a reply as helpful or finished a plan step. Shown as ENCOURAGED: DELIGHTED stays
+     * reserved for real plant growth or confirmed recovery (LIA_PERSONA.md §4).
+     */
+    Pleased(LiaPresenceState.Encouraged, 1800L),
     /** A smaller positive moment, e.g. a suggested action was saved. */
     Encouraged(LiaPresenceState.Encouraged, 1600L),
     /** The reply did not help: LIA takes a moment to reconsider. */

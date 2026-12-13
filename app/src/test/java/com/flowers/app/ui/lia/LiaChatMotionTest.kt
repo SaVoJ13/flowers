@@ -69,7 +69,7 @@ class LiaChatMotionTest {
     @Test
     fun reaction_wins_over_typing_and_typing_wins_over_base() {
         assertEquals(
-            LiaPresenceState.Delighted,
+            LiaPresenceState.Encouraged,
             resolveLiaHeaderState(LiaPresenceState.Idle, LiaChatReaction.Pleased, isTyping = true)
         )
         assertEquals(
@@ -84,7 +84,8 @@ class LiaChatMotionTest {
 
     @Test
     fun every_reaction_is_short_and_maps_to_a_matching_state() {
-        assertEquals(LiaPresenceState.Delighted, LiaChatReaction.Pleased.state)
+        assertEquals(LiaPresenceState.Encouraged, LiaChatReaction.Pleased.state)
+        assertTrue(LiaChatReaction.entries.none { it.state == LiaPresenceState.Delighted })
         assertEquals(LiaPresenceState.Thoughtful, LiaChatReaction.Reconsidering.state)
         assertEquals(LiaPresenceState.Curious, LiaChatReaction.Interested.state)
         assertEquals(LiaPresenceState.Encouraged, LiaChatReaction.Encouraged.state)

@@ -1391,3 +1391,8 @@
 
 ### 2026-12-13 — Лія 2.0, R1 (`claude-sonnet-5-5`)
 - Гілка `feat/lia-r1-voice`: `LiaVoice`, новий порядок скорочення запиту, інструкція чату рослини ≤1800 символів, тексти на «ти». `testDebugUnitTest assembleDebug compileDebugAndroidTestKotlin` успішно. Живих відповідей не перевірено. Наступне: незалежна QA.
+
+### 2026-12-13 — ніч: реліз у `main`, R1, тестова збірка (`claude-sonnet-5-5`)
+- PR #108, #109 злито. R1: перша QA `Not Verified` (розмова зникала в найважчому випадку, скорочені правила безпеки), виправлено, повторна `QA Verified`. Базова інструкція ≤2000 символів замість ≤1800.
+- AAB `Flowers-1.0.23-27.aab`, 8 436 908 байтів, SHA-256 `9be66921fe4f0134291c66619fea6c2926f2bf1bfb3d0167c3153802e42f4d88`, `jar verified`, той самий upload-сертифікат, без `DebugAppCheckProviderFactory`; `clean testDebugUnitTest bundleRelease` успішно.
+- Один пробний живий запит із емулятора відхилено App Check; витрат немає. Налаштування Firebase не змінювалися.

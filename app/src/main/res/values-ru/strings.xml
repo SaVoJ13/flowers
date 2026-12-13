@@ -460,11 +460,9 @@
     <string name="lia_confidence_high">Высокая уверенность</string>
     <string name="lia_confidence_medium">Средняя уверенность</string>
     <string name="lia_confidence_low">Низкая уверенность</string>
-    <string name="lia_action_add_check">Добавить проверку</string>
     <string name="lia_action_remind_later">Напомнить позже</string>
-    <string name="lia_action_add_observation">Добавить наблюдение</string>
     <string name="lia_action_photo_diagnosis">Перейти к фото-диагностике</string>
-    <string name="lia_action_done_snackbar">Запись сохранена в истории ухода</string>
+    <string name="lia_action_reminder_moved">Проверка перенесена: напомню через 2 дня</string>
     <string name="lia_offline_banner">Нет подключения к интернету. История диалога доступна, новые ответы Лии появятся онлайн.</string>
     <string name="lia_rate_limit_banner">ИИ временно недоступен. Остальные функции работают.</string>
     <string name="lia_unavailable_banner">Сервис Лии временно недоступен. Попробуйте повторить запрос позже.</string>

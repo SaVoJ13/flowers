@@ -452,11 +452,9 @@
     <string name="lia_confidence_high">Confianza alta</string>
     <string name="lia_confidence_medium">Confianza media</string>
     <string name="lia_confidence_low">Confianza baja</string>
-    <string name="lia_action_add_check">Añadir revisión</string>
     <string name="lia_action_remind_later">Recordar más tarde</string>
-    <string name="lia_action_add_observation">Añadir observación</string>
     <string name="lia_action_photo_diagnosis">Ir al diagnóstico por foto</string>
-    <string name="lia_action_done_snackbar">Guardado en el historial de cuidados</string>
+    <string name="lia_action_reminder_moved">Revisión aplazada: te lo recordaré en 2 días</string>
     <string name="lia_offline_banner">Sin conexión a internet. El historial está disponible y LIA responderá cuando vuelvas a conectarte.</string>
     <string name="lia_rate_limit_banner">La IA no está disponible temporalmente. El resto de funciones sigue activo.</string>
     <string name="lia_unavailable_banner">LIA no está disponible temporalmente. Inténtalo más tarde.</string>

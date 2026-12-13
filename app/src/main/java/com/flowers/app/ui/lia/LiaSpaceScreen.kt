@@ -108,7 +108,7 @@ internal fun LiaGeneralChatScreen(
                     reaction = null,
                     isTyping = draft.isNotBlank() && !busy
                 ),
-                size = 40.dp
+                size = 80.dp
             )
             Text(stringResource(R.string.lia_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             if (messages.isNotEmpty()) {
@@ -143,7 +143,7 @@ internal fun LiaGeneralChatScreen(
                     verticalAlignment = Alignment.Bottom
                 ) {
                     if (!fromUser) {
-                        LiaAvatar(state = LiaPresenceState.Idle, size = 30.dp, showHalo = false)
+                        LiaAvatar(state = LiaPresenceState.Idle, size = 60.dp, showHalo = false)
                         Spacer(Modifier.width(6.dp))
                     }
                     Surface(

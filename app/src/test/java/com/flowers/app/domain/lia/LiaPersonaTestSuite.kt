@@ -89,6 +89,7 @@ class LiaPersonaTestSuite {
         assertTrue(summary.contains("Злити воду"))
         assertFalse(summary.contains("Перевірити ґрунт"))
         assertFalse(summary.contains("Зробити фото"))
+        assertFalse("user gender must not be assumed", summary.contains("позначив"))
         assertEquals(active, store.activePlanForPlant(plan.plantId))
         assertEquals(RecoveryPlanStatus.COMPLETED, store.finishPlanEarly(active.id, expected = active)?.status)
         assertNull(store.activePlanForPlant(plan.plantId))

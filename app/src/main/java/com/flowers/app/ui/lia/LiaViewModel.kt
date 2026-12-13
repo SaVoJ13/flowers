@@ -25,6 +25,7 @@ import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.data.remote.AiErrorMapper
 import com.flowers.app.data.remote.PlantChatResult
 import com.flowers.app.data.repository.FlowersRepository
+import com.flowers.app.domain.ReminderCalculator
 import com.flowers.app.domain.lia.LiaEmotion
 import com.flowers.app.domain.lia.LiaPersonaEngine
 import com.flowers.app.domain.lia.LiaProactiveObserver
@@ -65,10 +66,9 @@ enum class LiaConnectionIssue {
     UNAVAILABLE
 }
 
+/** Дії під відповіддю. Жодна не записує в журнал догляду: натискання кнопки не доводить, що щось зроблено. */
 enum class LiaSuggestedAction {
-    ADD_CHECK,
     REMIND_LATER,
-    ADD_OBSERVATION,
     OPEN_PHOTO_DIAGNOSIS
 }
 
@@ -128,30 +128,6 @@ object LiaReplyAnalyzer {
         "токсич", "ядовит", "опасн", "специалист"
     )
 
-    private val PHOTO_DIAGNOSIS_MARKERS = listOf(
-        "фото-діагностик", "діагностик", "знімок", "листя", "плям", "шкідник",
-        "photo diagnosis", "take a photo", "clearer photo", "spots", "pests",
-        "fotodiagnose", "foto", "flecken", "schädlinge",
-        "diagnóstico por foto", "manchas", "plagas",
-        "фото-диагностик", "пятн", "вредител"
-    )
-
-    private val REMIND_LATER_MARKERS = listOf(
-        "через 2 дні", "через два дні", "пізніше", "не поливаємо", "вологим",
-        "in 2 days", "in two days", "later", "still moist", "do not water today",
-        "in 2 tagen", "später", "noch feucht", "nicht gießen",
-        "en 2 días", "más tarde", "todavía húmedo", "no regar hoy",
-        "через 2 дня", "через два дня", "позже", "не поливаем", "влажным"
-    )
-
-    private val CHECK_SOIL_MARKERS = listOf(
-        "перевір", "ґрунт", "полив", "полит",
-        "check", "soil", "water",
-        "prüfe", "erde", "gießen",
-        "revisa", "sustrato", "riego",
-        "проверь", "грунт", "полив"
-    )
-
     fun analyze(replyText: String): LiaReplyInsight {
         val lower = replyText.lowercase()
         val isCaution = CAUTION_MARKERS.any { lower.contains(it) }
@@ -159,12 +135,6 @@ object LiaReplyAnalyzer {
             LOW_CONFIDENCE_MARKERS.any { lower.contains(it) } -> ConfidenceLevel.LOW
             MEDIUM_CONFIDENCE_MARKERS.any { lower.contains(it) } -> ConfidenceLevel.MEDIUM
             else -> ConfidenceLevel.HIGH
-        }
-        val action = when {
-            REMIND_LATER_MARKERS.any { lower.contains(it) } -> LiaSuggestedAction.REMIND_LATER
-            PHOTO_DIAGNOSIS_MARKERS.any { lower.contains(it) } -> LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS
-            CHECK_SOIL_MARKERS.any { lower.contains(it) } -> LiaSuggestedAction.ADD_CHECK
-            else -> null
         }
         val emotion = LiaEmotion.parseOrNull(
             LiaPersonaEngine.parseStructuredOrPlain(replyText).emotion
@@ -174,7 +144,7 @@ object LiaReplyAnalyzer {
         }
         return LiaReplyInsight(
             confidence = confidence,
-            suggestedAction = action,
+            suggestedAction = null,
             isCaution = isCaution || confidence == ConfidenceLevel.LOW,
             emotion = emotion
         )
@@ -661,7 +631,7 @@ class LiaViewModel(
 
                 val analyzed = LiaReplyAnalyzer.analyze(displayText)
                 val insight = analyzed.copy(
-                    suggestedAction = if (finishOffer == null) analyzed.suggestedAction else null,
+                    suggestedAction = if (finishOffer == null) suggestedActionFor(structured.primaryAction?.type) else null,
                     confidence = confidenceLevel,
                     emotion = resolvedEmotion,
                     safetyNotice = structured.safetyNotice
@@ -756,33 +726,19 @@ class LiaViewModel(
             return
         }
         viewModelScope.launch {
-            when (action) {
-                LiaSuggestedAction.ADD_CHECK -> {
-                    repository.logCareEvent(
-                        CareEventEntity(
-                            plantId = plant.id,
-                            eventType = "CHECK_STATE",
-                            notes = "LIA check-in"
-                        )
-                    )
-                }
-                LiaSuggestedAction.REMIND_LATER -> {
-                    repository.snoozePlant(plant, days = 2)
-                }
-                LiaSuggestedAction.ADD_OBSERVATION -> {
-                    repository.logCareEvent(
-                        CareEventEntity(
-                            plantId = plant.id,
-                            eventType = "CHECK_STATE",
-                            notes = "LIA observation"
-                        )
-                    )
-                }
-                LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS -> Unit
-            }
+            val current = repository.getPlantById(plant.id) ?: return@launch
+            repository.updatePlant(
+                current.copy(nextCheckDate = ReminderCalculator.calculateSnoozeDate(REMIND_LATER_DAYS, System.currentTimeMillis()))
+            )
             _uiState.update { it.copy(actionFeedbackMessageId = messageId) }
             onActionLogged()
         }
+    }
+
+    private fun suggestedActionFor(type: String?): LiaSuggestedAction? = when (type) {
+        "REMIND_LATER" -> LiaSuggestedAction.REMIND_LATER
+        "OPEN_PHOTO_DIAGNOSIS", "TAKE_PHOTO" -> LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS
+        else -> null
     }
 
     fun clearHistory() {
@@ -906,6 +862,7 @@ class LiaViewModel(
 
     companion object {
         const val MAX_QUESTION_LENGTH = 500
+        private const val REMIND_LATER_DAYS = 2
         private const val KEY_SELECTED_PLANT_ID = "selected_plant_id"
         private const val KEY_DRAFT_TEXT = "lia_draft_text"
 

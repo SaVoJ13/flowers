@@ -209,7 +209,7 @@ fun animatedLiaTint(target: Color): Color =
 fun LiaThinkingRow(
     text: String,
     modifier: Modifier = Modifier,
-    avatarSize: androidx.compose.ui.unit.Dp = 36.dp
+    avatarSize: androidx.compose.ui.unit.Dp = 72.dp
 ) {
     val reduceMotion = rememberReduceMotionEnabled()
     var longWait by remember { mutableStateOf(false) }

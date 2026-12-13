@@ -460,11 +460,9 @@
     <string name="lia_confidence_high">Висока впевненість</string>
     <string name="lia_confidence_medium">Середня впевненість</string>
     <string name="lia_confidence_low">Низька впевненість</string>
-    <string name="lia_action_add_check">Додати перевірку</string>
     <string name="lia_action_remind_later">Нагадати пізніше</string>
-    <string name="lia_action_add_observation">Додати спостереження</string>
     <string name="lia_action_photo_diagnosis">Перейти до фото-діагностики</string>
-    <string name="lia_action_done_snackbar">Запис збережено в історії догляду</string>
+    <string name="lia_action_reminder_moved">Перевірку перенесено: нагадаю через 2 дні</string>
     <string name="lia_offline_banner">Немає підключення до інтернету. Історія діалогу доступна, але нові відповіді Лії з\'являться онлайн.</string>
     <string name="lia_rate_limit_banner">ШІ тимчасово недоступний. Решта функцій працює.</string>
     <string name="lia_unavailable_banner">Сервіс Лії тимчасово недоступний. Спробуйте повторити запит пізніше.</string>

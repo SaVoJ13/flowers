@@ -452,11 +452,9 @@
     <string name="lia_confidence_high">High confidence</string>
     <string name="lia_confidence_medium">Medium confidence</string>
     <string name="lia_confidence_low">Low confidence</string>
-    <string name="lia_action_add_check">Add check</string>
     <string name="lia_action_remind_later">Remind later</string>
-    <string name="lia_action_add_observation">Add observation</string>
     <string name="lia_action_photo_diagnosis">Open photo diagnosis</string>
-    <string name="lia_action_done_snackbar">Saved to care history</string>
+    <string name="lia_action_reminder_moved">Check moved: I will remind you in 2 days</string>
     <string name="lia_offline_banner">No internet connection. Chat history is available, and LIA will reply once you are back online.</string>
     <string name="lia_rate_limit_banner">AI is temporarily unavailable. All other features work normally.</string>
     <string name="lia_unavailable_banner">LIA is temporarily unavailable. Please try again later.</string>

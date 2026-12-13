@@ -48,8 +48,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -211,7 +209,7 @@ fun LiaScreen(
         if (!uiState.isLoading) entrance.prime(uiState.messageItems.map { it.message.id })
     }
 
-    val actionDoneMsg = stringResource(R.string.lia_action_done_snackbar)
+    val actionDoneMsg = stringResource(R.string.lia_action_reminder_moved)
     val reduceMotion = rememberReduceMotionEnabled()
     val density = LocalDensity.current
     val isImeVisible = WindowInsets.ime.getBottom(density) > 0
@@ -755,7 +753,7 @@ private fun LiaHeaderSection(
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            LiaAvatar(state = liaState, size = if (compact) 28.dp else 42.dp)
+            LiaAvatar(state = liaState, size = if (compact) 56.dp else 84.dp)
             Text(
                 text = stringResource(R.string.lia_title),
                 style = MaterialTheme.typography.labelMedium,
@@ -902,7 +900,7 @@ private fun LiaEmptyConversationState(selectedPlant: PlantEntity?) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = calmSageContainerColor(),
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(96.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         LiaAvatar(
@@ -911,7 +909,7 @@ private fun LiaEmptyConversationState(selectedPlant: PlantEntity?) {
                             } else {
                                 LiaPresenceState.Idle
                             },
-                            size = 38.dp,
+                            size = 76.dp,
                             showHalo = false
                         )
                     }
@@ -1068,13 +1066,13 @@ private fun LiaAssistantCard(
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = calmSageContainerColor(),
-                        modifier = Modifier.size(42.dp)
+                        modifier = Modifier.size(84.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             LiaAvatar(
                                 state = insight?.emotion?.toPresenceState()
                                     ?: if (insight?.isCaution == true) LiaPresenceState.Concerned else LiaPresenceState.Idle,
-                                size = 34.dp,
+                                size = 68.dp,
                                 showHalo = false
                             )
                         }
@@ -1095,14 +1093,10 @@ private fun LiaAssistantCard(
                     SafetyNotice(toxic = isToxic)
                 }
 
-                val action = insight?.suggestedAction?.takeIf {
-                    it != LiaSuggestedAction.ADD_OBSERVATION
-                }
+                val action = insight?.suggestedAction
                 if (action != null) {
                     val (actionIcon, actionLabelRes) = when (action) {
-                        LiaSuggestedAction.ADD_CHECK -> Icons.Default.CalendarToday to R.string.lia_action_add_check
                         LiaSuggestedAction.REMIND_LATER -> Icons.Default.Schedule to R.string.lia_action_remind_later
-                        LiaSuggestedAction.ADD_OBSERVATION -> Icons.Default.Add to R.string.lia_action_add_observation
                         LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS -> Icons.Default.CameraAlt to R.string.lia_action_photo_diagnosis
                     }
                     Button(
@@ -1348,7 +1342,7 @@ private fun LiaProactiveBanner(
             ) {
                 LiaAvatar(
                     state = observation.emotion.toPresenceState(),
-                    size = 32.dp,
+                    size = 64.dp,
                     showHalo = false
                 )
                 Text(

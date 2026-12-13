@@ -452,11 +452,9 @@
     <string name="lia_confidence_high">High confidence</string>
     <string name="lia_confidence_medium">Medium confidence</string>
     <string name="lia_confidence_low">Low confidence</string>
-    <string name="lia_action_add_check">Add check</string>
     <string name="lia_action_remind_later">Remind later</string>
-    <string name="lia_action_add_observation">Add observation</string>
     <string name="lia_action_photo_diagnosis">Open photo diagnosis</string>
-    <string name="lia_action_done_snackbar">Saved to care history</string>
+    <string name="lia_action_reminder_moved">Check moved: I will remind you in 2 days</string>
     <string name="lia_offline_banner">No internet connection. Chat history is available, and LIA will reply once you are back online.</string>
     <string name="lia_rate_limit_banner">AI is temporarily unavailable. All other features work normally.</string>
     <string name="lia_unavailable_banner">LIA is temporarily unavailable. Please try again later.</string>
@@ -546,4 +544,22 @@
     <string name="today_next_task">Next task</string>
     <string name="today_tomorrow">Tomorrow</string>
     <string name="today_completed">Completed today</string>
+    <!-- CR-001 step 2: Today -->
+    <string name="today_section_lia_plan">LIA\'s plan</string>
+    <string name="today_plan_step_progress">%1$s • step %2$d of %3$d</string>
+    <string name="today_last_watered_today">watered today</string>
+    <plurals name="today_last_watered_days">
+        <item quantity="one">watered %1$d day ago</item>
+        <item quantity="other">watered %1$d days ago</item>
+    </plurals>
+    <plurals name="lia_today_soil_checks">
+        <item quantity="one">%1$d soil check today.</item>
+        <item quantity="other">%1$d soil checks today.</item>
+    </plurals>
+    <plurals name="lia_today_plan_steps">
+        <item quantity="one">%1$d recovery plan step for today.</item>
+        <item quantity="other">%1$d recovery plan steps for today.</item>
+    </plurals>
+    <string name="lia_today_plan_progress">%1$s: recovery plan step %2$d of %3$d.</string>
+    <string name="lia_thinking_long">Almost there, going carefully through the records.</string>
 </resources>

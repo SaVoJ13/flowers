@@ -1,5 +1,16 @@
 package com.flowers.app.ui.lia
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.graphics.graphicsLayer
+import com.flowers.app.ui.components.rememberReduceMotionEnabled
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -37,8 +48,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -151,6 +160,8 @@ fun LiaScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val reactions = rememberLiaReactionController()
+    val entrance = rememberLiaMessageEntranceTracker()
 
     var showPlantPickerSheet by remember { mutableStateOf(false) }
     var showPhotoSourceSheet by remember { mutableStateOf(false) }
@@ -169,6 +180,7 @@ fun LiaScreen(
     ) { uri: Uri? ->
         if (uri != null) {
             viewModel.attachPhoto(uri, context, PendingChatPhotoOrigin.GALLERY)
+            reactions.react(LiaChatReaction.Interested)
         }
     }
 
@@ -181,6 +193,7 @@ fun LiaScreen(
             val file = File(path)
             if (file.exists() && file.length() > 0L) {
                 viewModel.attachPhoto(file, PendingChatPhotoOrigin.CAMERA)
+                reactions.react(LiaChatReaction.Interested)
             }
         } else if (!path.isNullOrBlank()) {
             File(path).delete()
@@ -192,8 +205,12 @@ fun LiaScreen(
             listState.animateScrollToItem(uiState.messageItems.lastIndex)
         }
     }
+    LaunchedEffect(uiState.isLoading) {
+        if (!uiState.isLoading) entrance.prime(uiState.messageItems.map { it.message.id })
+    }
 
-    val actionDoneMsg = stringResource(R.string.lia_action_done_snackbar)
+    val actionDoneMsg = stringResource(R.string.lia_action_reminder_moved)
+    val reduceMotion = rememberReduceMotionEnabled()
     val density = LocalDensity.current
     val isImeVisible = WindowInsets.ime.getBottom(density) > 0
 
@@ -211,7 +228,11 @@ fun LiaScreen(
         ) {
             LiaHeaderSection(
                 totalPlantCount = uiState.totalPlantCount,
-                liaState = uiState.liaState,
+                liaState = resolveLiaHeaderState(
+                    base = uiState.liaState,
+                    reaction = reactions.current,
+                    isTyping = uiState.draftText.isNotBlank() && !uiState.isSending
+                ),
                 selectedPlant = uiState.selectedPlant,
                 hasMessages = uiState.messageItems.isNotEmpty(),
                 compact = isImeVisible,
@@ -235,13 +256,22 @@ fun LiaScreen(
 
             // Proactive observation banner (only real triggers)
             val proactive = uiState.proactiveObservation
-            if (proactive != null && uiState.plants.isNotEmpty()) {
-                LiaProactiveBanner(
-                    observation = proactive,
-                    onTakePhotoClick = { showPhotoSourceSheet = true },
-                    onDismissClick = { viewModel.dismissProactiveObservation() },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                )
+            // Keep the last observation on screen while the banner animates out.
+            var lastProactive by remember { mutableStateOf(proactive) }
+            LaunchedEffect(proactive) { if (proactive != null) lastProactive = proactive }
+            AnimatedVisibility(
+                visible = proactive != null && uiState.plants.isNotEmpty(),
+                enter = if (reduceMotion) EnterTransition.None else fadeIn(tween(260)) + expandVertically(tween(320)),
+                exit = if (reduceMotion) ExitTransition.None else fadeOut(tween(180)) + shrinkVertically(tween(240))
+            ) {
+                lastProactive?.let { observation ->
+                    LiaProactiveBanner(
+                        observation = observation,
+                        onTakePhotoClick = { showPhotoSourceSheet = true },
+                        onDismissClick = { viewModel.dismissProactiveObservation() },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
+                }
             }
 
             // Pending recovery plan proposal (requires user confirmation)
@@ -271,8 +301,14 @@ fun LiaScreen(
             if (activePlan != null && planChange == null) {
                 RecoveryPlanCard(
                     plan = activePlan,
-                    onCompleteStep = { stepId -> viewModel.completeRecoveryStep(stepId) },
-                    onSkipStep = { stepId -> viewModel.skipRecoveryStep(stepId) },
+                    onCompleteStep = { stepId ->
+                        viewModel.completeRecoveryStep(stepId)
+                        reactions.react(LiaChatReaction.Pleased)
+                    },
+                    onSkipStep = { stepId ->
+                        viewModel.skipRecoveryStep(stepId)
+                        reactions.react(LiaChatReaction.Interested)
+                    },
                     onFinishEarly = { viewModel.finishRecoveryPlanEarly() },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
@@ -316,7 +352,16 @@ fun LiaScreen(
                                 val plantName = uiState.selectedPlant?.customName.orEmpty()
                                 val hasToxicityNotice = !uiState.selectedPlant?.toxicityInfo.isNullOrBlank()
 
-                                if (item.message.role == MessageRole.USER) {
+                                val fromUser = item.message.role == MessageRole.USER
+                                val animateIn = remember(item.message.id) {
+                                    entrance.shouldAnimate(item.message.id, item.message.timestamp, System.currentTimeMillis())
+                                }
+                                Box(
+                                    Modifier
+                                        .animateItem(fadeInSpec = null, fadeOutSpec = null)
+                                        .liaMessageEntrance(animate = animateIn, fromUser = fromUser)
+                                ) {
+                                if (fromUser) {
                                     LiaUserMessageBubble(
                                         item = item,
                                         onRetryClick = { viewModel.retryMessage(item.message.id) }
@@ -335,13 +380,17 @@ fun LiaScreen(
                                         } ?: false,
                                         actionCompleted = uiState.actionFeedbackMessageId == item.message.id,
                                         ratedHelpful = uiState.ratedMessageIds[item.message.id],
-                                        onRateHelpful = { helpful -> viewModel.markReplyHelpful(item.message.id, helpful) },
+                                        onRateHelpful = { helpful ->
+                                            viewModel.markReplyHelpful(item.message.id, helpful)
+                                            reactions.react(if (helpful) LiaChatReaction.Pleased else LiaChatReaction.Reconsidering)
+                                        },
                                         onActionClick = { action ->
                                             viewModel.executeSuggestedAction(
                                                 messageId = item.message.id,
                                                 action = action,
                                                 onOpenPhotoDiagnosis = onNavigateToDiagnosis,
                                                 onActionLogged = {
+                                                    reactions.react(LiaChatReaction.Encouraged)
                                                     scope.launch {
                                                         snackbarHostState.showSnackbar(actionDoneMsg)
                                                     }
@@ -350,12 +399,14 @@ fun LiaScreen(
                                         }
                                     )
                                 }
+                                }
                             }
 
                             if (uiState.isSending) {
                                 item(key = "lia_thinking_indicator") {
                                     LiaThinkingIndicator(
-                                        plantName = uiState.selectedPlant?.customName.orEmpty()
+                                        plantName = uiState.selectedPlant?.customName.orEmpty(),
+                                        modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
                                     )
                                 }
                             }
@@ -702,7 +753,7 @@ private fun LiaHeaderSection(
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            LiaAvatar(state = liaState, size = if (compact) 28.dp else 42.dp)
+            LiaAvatar(state = liaState, size = if (compact) 56.dp else 84.dp)
             Text(
                 text = stringResource(R.string.lia_title),
                 style = MaterialTheme.typography.labelMedium,
@@ -849,7 +900,7 @@ private fun LiaEmptyConversationState(selectedPlant: PlantEntity?) {
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = calmSageContainerColor(),
-                    modifier = Modifier.size(42.dp)
+                        modifier = Modifier.size(96.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         LiaAvatar(
@@ -858,7 +909,7 @@ private fun LiaEmptyConversationState(selectedPlant: PlantEntity?) {
                             } else {
                                 LiaPresenceState.Idle
                             },
-                            size = 28.dp,
+                            size = 76.dp,
                             showHalo = false
                         )
                     }
@@ -875,29 +926,15 @@ private fun LiaEmptyConversationState(selectedPlant: PlantEntity?) {
 }
 
 @Composable
-private fun LiaThinkingIndicator(plantName: String) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = calmMutedSurfaceColor(),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            LiaAvatar(state = LiaPresenceState.Thinking, size = 28.dp, showHalo = false)
-            Text(
-                text = if (plantName.isNotBlank()) {
-                    stringResource(R.string.lia_thinking_plant, plantName)
-                } else {
-                    stringResource(R.string.lia_state_thinking_cd)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
+private fun LiaThinkingIndicator(plantName: String, modifier: Modifier = Modifier) {
+    LiaThinkingRow(
+        text = if (plantName.isNotBlank()) {
+            stringResource(R.string.lia_thinking_plant, plantName)
+        } else {
+            stringResource(R.string.lia_state_thinking_cd)
+        },
+        modifier = modifier
+    )
 }
 
 @Composable
@@ -1004,7 +1041,8 @@ private fun LiaAssistantCard(
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = calmCardSurfaceColor().copy(alpha = LIA_REPLY_CARD_ALPHA)),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isDark) 0.dp else 1.5.dp),
+        // No shadow: under a translucent card it shows through as a grey inner rectangle.
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = if (isDark) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else BorderStroke(0.5.dp, CalmCoachColors.SoftDivider),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -1028,13 +1066,13 @@ private fun LiaAssistantCard(
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = calmSageContainerColor(),
-                        modifier = Modifier.size(38.dp)
+                        modifier = Modifier.size(84.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             LiaAvatar(
                                 state = insight?.emotion?.toPresenceState()
                                     ?: if (insight?.isCaution == true) LiaPresenceState.Concerned else LiaPresenceState.Idle,
-                                size = 26.dp,
+                                size = 68.dp,
                                 showHalo = false
                             )
                         }
@@ -1055,14 +1093,10 @@ private fun LiaAssistantCard(
                     SafetyNotice(toxic = isToxic)
                 }
 
-                val action = insight?.suggestedAction?.takeIf {
-                    it != LiaSuggestedAction.ADD_OBSERVATION
-                }
+                val action = insight?.suggestedAction
                 if (action != null) {
                     val (actionIcon, actionLabelRes) = when (action) {
-                        LiaSuggestedAction.ADD_CHECK -> Icons.Default.CalendarToday to R.string.lia_action_add_check
                         LiaSuggestedAction.REMIND_LATER -> Icons.Default.Schedule to R.string.lia_action_remind_later
-                        LiaSuggestedAction.ADD_OBSERVATION -> Icons.Default.Add to R.string.lia_action_add_observation
                         LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS -> Icons.Default.CameraAlt to R.string.lia_action_photo_diagnosis
                     }
                     Button(
@@ -1078,11 +1112,15 @@ private fun LiaAssistantCard(
                             .defaultMinSize(minHeight = 48.dp)
                             .testTag("lia_suggested_action_button")
                     ) {
-                        Icon(
-                            imageVector = if (actionCompleted && action != LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS) Icons.Default.Check else actionIcon,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        val showDone = actionCompleted && action != LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS
+                        val donePop = rememberLiaPopScale(showDone)
+                        Crossfade(targetState = showDone, animationSpec = tween(220), label = "lia_action_done") { done ->
+                            Icon(
+                                imageVector = if (done) Icons.Default.Check else actionIcon,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp).graphicsLayer { scaleX = donePop; scaleY = donePop }
+                            )
+                        }
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(actionLabelRes),
@@ -1109,22 +1147,24 @@ private fun LiaAssistantCard(
                             onClick = { onRateHelpful(true) },
                             modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         ) {
+                            val upPop = rememberLiaPopScale(ratedHelpful == true)
                             Icon(
                                 imageVector = Icons.Default.ThumbUp,
                                 contentDescription = stringResource(R.string.lia_helpful_cd),
-                                tint = if (ratedHelpful == true) calmForestColor() else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
+                                tint = animatedLiaTint(if (ratedHelpful == true) calmForestColor() else MaterialTheme.colorScheme.onSurfaceVariant),
+                                modifier = Modifier.size(18.dp).graphicsLayer { scaleX = upPop; scaleY = upPop }
                             )
                         }
                         IconButton(
                             onClick = { onRateHelpful(false) },
                             modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                         ) {
+                            val downPop = rememberLiaPopScale(ratedHelpful == false)
                             Icon(
                                 imageVector = Icons.Default.ThumbDown,
                                 contentDescription = stringResource(R.string.lia_not_helpful_cd),
-                                tint = if (ratedHelpful == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(18.dp)
+                                tint = animatedLiaTint(if (ratedHelpful == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant),
+                                modifier = Modifier.size(18.dp).graphicsLayer { scaleX = downPop; scaleY = downPop }
                             )
                         }
                     }
@@ -1302,7 +1342,7 @@ private fun LiaProactiveBanner(
             ) {
                 LiaAvatar(
                     state = observation.emotion.toPresenceState(),
-                    size = 32.dp,
+                    size = 64.dp,
                     showHalo = false
                 )
                 Text(
@@ -1453,6 +1493,7 @@ private fun RecoveryPlanCard(
                     Text(stringResource(R.string.lia_plan_finish_early))
                 }
             }
+            LiaPlanProgressSegments(statuses = plan.steps.map { it.status })
             plan.steps.forEach { step ->
                 val isDone = step.status == RecoveryStepStatus.COMPLETED
                 val isSkipped = step.status == RecoveryStepStatus.SKIPPED

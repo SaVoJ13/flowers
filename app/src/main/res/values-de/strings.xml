@@ -452,11 +452,9 @@
     <string name="lia_confidence_high">Hohe Sicherheit</string>
     <string name="lia_confidence_medium">Mittlere Sicherheit</string>
     <string name="lia_confidence_low">Geringe Sicherheit</string>
-    <string name="lia_action_add_check">Prüfung eintragen</string>
     <string name="lia_action_remind_later">Später erinnern</string>
-    <string name="lia_action_add_observation">Beobachtung hinzufügen</string>
     <string name="lia_action_photo_diagnosis">Zur Fotodiagnose</string>
-    <string name="lia_action_done_snackbar">Im Pflegeverlauf gespeichert</string>
+    <string name="lia_action_reminder_moved">Prüfung verschoben: Ich erinnere dich in 2 Tagen</string>
     <string name="lia_offline_banner">Keine Internetverbindung. Der Verlauf bleibt verfügbar, neue Antworten folgen online.</string>
     <string name="lia_rate_limit_banner">KI ist vorübergehend nicht verfügbar. Alle anderen Funktionen arbeiten normal.</string>
     <string name="lia_unavailable_banner">LIA ist vorübergehend nicht verfügbar. Bitte später erneut versuchen.</string>
@@ -546,4 +544,22 @@
     <string name="today_next_task">Nächste Aufgabe</string>
     <string name="today_tomorrow">Morgen</string>
     <string name="today_completed">Heute erledigt</string>
+    <!-- CR-001 Schritt 2: Heute -->
+    <string name="today_section_lia_plan">LIAs Plan</string>
+    <string name="today_plan_step_progress">%1$s • Schritt %2$d von %3$d</string>
+    <string name="today_last_watered_today">heute gegossen</string>
+    <plurals name="today_last_watered_days">
+        <item quantity="one">vor %1$d Tag gegossen</item>
+        <item quantity="other">vor %1$d Tagen gegossen</item>
+    </plurals>
+    <plurals name="lia_today_soil_checks">
+        <item quantity="one">Heute %1$d Erdprüfung.</item>
+        <item quantity="other">Heute %1$d Erdprüfungen.</item>
+    </plurals>
+    <plurals name="lia_today_plan_steps">
+        <item quantity="one">Heute %1$d Schritt im Erholungsplan.</item>
+        <item quantity="other">Heute %1$d Schritte im Erholungsplan.</item>
+    </plurals>
+    <string name="lia_today_plan_progress">%1$s: Schritt %2$d von %3$d des Erholungsplans.</string>
+    <string name="lia_thinking_long">Gleich fertig, ich gehe die Einträge sorgfältig durch.</string>
 </resources>

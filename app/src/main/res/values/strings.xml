@@ -446,14 +446,14 @@
         <item quantity="many">Знає ваші %1$d рослин</item>
         <item quantity="other">Знає ваші %1$d рослин</item>
     </plurals>
-    <string name="lia_knows_no_plants">Готова познайомитися з вашими рослинами</string>
-    <string name="lia_select_plant">Оберіть рослину</string>
+    <string name="lia_knows_no_plants">Готова познайомитися з твоїми рослинами</string>
+    <string name="lia_select_plant">Обери рослину</string>
     <string name="lia_change_plant_cd">Змінити рослину</string>
-    <string name="lia_input_placeholder">Запитайте Лію…</string>
+    <string name="lia_input_placeholder">Запитай Лію…</string>
     <string name="lia_empty_title">Спокійний діалог із Лією</string>
-    <string name="lia_empty_subtitle">Оберіть рослину та запитайте про полив, світло або зміни на листках.</string>
-    <string name="lia_no_plants_title">Спочатку додайте рослину</string>
-    <string name="lia_no_plants_subtitle">Щоб Лія могла спиратися на контекст і історію догляду, додайте хоча б одну рослину.</string>
+    <string name="lia_empty_subtitle">Обери рослину та запитай про полив, світло або зміни на листках.</string>
+    <string name="lia_no_plants_title">Спочатку додай рослину</string>
+    <string name="lia_no_plants_subtitle">Щоб Лія могла спиратися на контекст і історію догляду, додай хоча б одну рослину.</string>
     <string name="lia_quick_yellow_leaves">Жовтіє листя</string>
     <string name="lia_quick_check_light">Перевірити світло</string>
     <string name="lia_quick_care_plan">План догляду</string>
@@ -465,7 +465,7 @@
     <string name="lia_action_reminder_moved">Перевірку перенесено: нагадаю через 2 дні</string>
     <string name="lia_offline_banner">Немає підключення до інтернету. Історія діалогу доступна, але нові відповіді Лії з\'являться онлайн.</string>
     <string name="lia_rate_limit_banner">ШІ тимчасово недоступний. Решта функцій працює.</string>
-    <string name="lia_unavailable_banner">Сервіс Лії тимчасово недоступний. Спробуйте повторити запит пізніше.</string>
+    <string name="lia_unavailable_banner">Сервіс Лії тимчасово недоступний. Спробуй повторити запит пізніше.</string>
 
     <!-- Calm Coach Plant Detail -->
     <string name="plant_detail_menu_cd">Меню рослини</string>

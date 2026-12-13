@@ -36,4 +36,21 @@ class LiaConversationContextTest {
         assertTrue(LiaConversationContext.matchesTitle("Згадай (МАРТА).", "Марта"))
         assertFalse(LiaConversationContext.matchesTitle("Згадай Мартас", "Марта"))
     }
+
+    @Test
+    fun `both chats share one voice`() {
+        val prompt = LiaConversationContext.build("Привіт", "uk", emptyList())
+        assertTrue(prompt.systemInstruction.contains(LiaVoice.RULES))
+    }
+
+    @Test
+    fun `long answer is cut at a sentence boundary`() {
+        val text = "Перше речення про ґрунт. ".repeat(40)
+        val cut = LiaResponseValidator.boundAtSentence(text, LiaResponseValidator.MAX_MESSAGE_LENGTH)
+        assertTrue(cut.length <= LiaResponseValidator.MAX_MESSAGE_LENGTH)
+        assertTrue(cut.endsWith("."))
+        val oneLine = LiaResponseValidator.boundAtSentence("слово ".repeat(200), LiaResponseValidator.MAX_MESSAGE_LENGTH)
+        assertTrue(oneLine.length <= LiaResponseValidator.MAX_MESSAGE_LENGTH)
+        assertTrue(oneLine.endsWith("слово…"))
+    }
 }

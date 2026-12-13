@@ -292,14 +292,17 @@ class PlantChatContextBuilderTest {
     @Test
     fun `budgetReduction dropsOldestChatMessagesFirst`() {
         val plant = testPlant(id = 1L)
-        // 6 повідомлень по ~280 символів = ~1700 символів
-        // Загальний промпт без скорочення вийде ~3600 символів (перевищує ліміт 3500)
+        // 6 повідомлень по ~290 символів плюс великий журнал не вміщаються в ліміт
+        // Скорочується найстаріше, а два останні обміни лишаються
         val messages = (1..6).map { i ->
             msg(plantId = 1L, content = "Повідомлення_$i " + "детальний опис стану листя та ґрунту ".repeat(8), ts = i * 100L)
         }
-        val prompt = PlantChatContextBuilder.buildPrompt(plant, emptyList(), messages, "Чи потрібен полив?", "uk")
+        val events = (1..10).map { i ->
+            event(plantId = 1L, type = "DELAY", ts = i * 1000L, notes = "довга нотатка перевірки стану ".repeat(5))
+        }
+        val prompt = PlantChatContextBuilder.buildPrompt(plant, events, messages, "Чи потрібен полив? ".repeat(25), "uk")
 
-        assertTrue("Загальний промпт <= 3500: ${prompt.combinedPrompt.length}",
+        assertTrue("Загальний промпт <= 4700: ${prompt.combinedPrompt.length}",
             prompt.combinedPrompt.length <= PlantChatContextBuilder.MAX_TOTAL_PROMPT_CHARS)
 
         // Перевіряємо, що найстаріші репліки відкинуто, а новіші залишились
@@ -316,9 +319,16 @@ class PlantChatContextBuilderTest {
         }
         val longQuestion = "Питання: " + "чому в'януть листки ".repeat(25) // ~500 символів
 
-        val prompt = PlantChatContextBuilder.buildPrompt(plant, events, emptyList(), longQuestion, "uk")
+        val plan = com.flowers.app.domain.lia.RecoveryPlan(
+            id = "p", plantId = 1L, title = "План", reason = "Перелив", durationDays = 5,
+            createdAtMillis = 0L, updatedAtMillis = 0L,
+            steps = (1..6).map { com.flowers.app.domain.lia.RecoveryStep("$it", "крок перевірки ґрунту ".repeat(6), 0L) }
+        )
+        val prompt = PlantChatContextBuilder.buildPrompt(
+            plant, events, emptyList(), longQuestion, "uk", hasCurrentPhoto = true, activeRecoveryPlan = plan
+        )
 
-        assertTrue("Загальний промпт <= 3500: ${prompt.combinedPrompt.length}",
+        assertTrue("Загальний промпт <= 4700: ${prompt.combinedPrompt.length}",
             prompt.combinedPrompt.length <= PlantChatContextBuilder.MAX_TOTAL_PROMPT_CHARS)
 
         // Перевіряємо, що найстаріша подія догляду була відкинута для вписування у бюджет
@@ -493,5 +503,38 @@ class PlantChatContextBuilderTest {
         assertTrue(prompt.systemInstruction.contains("лише попередній текстовий опис"))
         assertTrue(prompt.systemInstruction.contains("не можу визначити, чи змінилася пляма"))
         assertTrue(prompt.systemInstruction.contains("Не кажи «порівнюючи знімки»"))
+    }
+
+    @Test
+    fun `base instruction with Lia voice stays within 1800 characters`() {
+        val prompt = PlantChatContextBuilder.buildPrompt(testPlant(), emptyList(), emptyList(), "Привіт", "uk")
+        assertTrue("Інструкція: ${prompt.systemInstruction.length}", prompt.systemInstruction.length <= 1800)
+        assertTrue(prompt.systemInstruction.contains("без пестицидів"))
+        assertTrue(prompt.systemInstruction.contains("лікар або ветеринар"))
+    }
+
+    @Test
+    fun `active plan and new photo still keep the last two exchanges`() {
+        val plan = com.flowers.app.domain.lia.RecoveryPlan(
+            id = "p", plantId = 1L, title = "План", reason = "Перелив", durationDays = 5,
+            createdAtMillis = 0L, updatedAtMillis = 0L,
+            steps = (1..5).map {
+                com.flowers.app.domain.lia.RecoveryStep("$it", "Крок $it: перевірити ґрунт і нові пониклі листки ".repeat(2), 0L)
+            }
+        )
+        val events = (1..10).map { i ->
+            event(plantId = 1L, type = "DELAY", ts = i * 1000L, id = i.toLong(), notes = "нотатка перевірки ".repeat(6))
+        }
+        val messages = (1..6).map { i ->
+            msg(plantId = 1L, id = i.toLong(), ts = i * 100L, content = "Репліка_$i " + "опис стану листя та ґрунту ".repeat(12),
+                role = if (i % 2 == 1) MessageRole.USER else MessageRole.MODEL)
+        }
+        val prompt = PlantChatContextBuilder.buildPrompt(
+            testPlant(), events, messages, "Чи стало краще після перевірки ґрунту?", "uk",
+            hasCurrentPhoto = true, activeRecoveryPlan = plan
+        )
+        assertTrue("Обсяг ${prompt.combinedPrompt.length}", prompt.combinedPrompt.length <= PlantChatContextBuilder.MAX_TOTAL_PROMPT_CHARS)
+        for (i in 3..6) assertTrue("Репліка $i", prompt.userPrompt.contains("Репліка_$i "))
+        assertTrue(prompt.userPrompt.contains("<active_recovery_plan>"))
     }
 }

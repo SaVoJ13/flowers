@@ -452,11 +452,9 @@
     <string name="lia_confidence_high">Hohe Sicherheit</string>
     <string name="lia_confidence_medium">Mittlere Sicherheit</string>
     <string name="lia_confidence_low">Geringe Sicherheit</string>
-    <string name="lia_action_add_check">Prüfung eintragen</string>
     <string name="lia_action_remind_later">Später erinnern</string>
-    <string name="lia_action_add_observation">Beobachtung hinzufügen</string>
     <string name="lia_action_photo_diagnosis">Zur Fotodiagnose</string>
-    <string name="lia_action_done_snackbar">Im Pflegeverlauf gespeichert</string>
+    <string name="lia_action_reminder_moved">Prüfung verschoben: Ich erinnere dich in 2 Tagen</string>
     <string name="lia_offline_banner">Keine Internetverbindung. Der Verlauf bleibt verfügbar, neue Antworten folgen online.</string>
     <string name="lia_rate_limit_banner">KI ist vorübergehend nicht verfügbar. Alle anderen Funktionen arbeiten normal.</string>
     <string name="lia_unavailable_banner">LIA ist vorübergehend nicht verfügbar. Bitte später erneut versuchen.</string>

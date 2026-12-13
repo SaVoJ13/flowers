@@ -1,6 +1,7 @@
 package com.flowers.app.ui.lia
 
 import androidx.lifecycle.SavedStateHandle
+import com.flowers.app.domain.ReminderCalculator
 import com.flowers.app.data.local.entity.CareEventEntity
 import com.flowers.app.data.local.entity.CarePodEntity
 import com.flowers.app.data.local.entity.CatalogPlantEntity
@@ -130,7 +131,7 @@ class LiaViewModelTest {
         val insight = state.insightsByMessageId[modelMsg.id]
         assertNotNull(insight)
         assertEquals(ConfidenceLevel.HIGH, insight?.confidence)
-        assertEquals(LiaSuggestedAction.REMIND_LATER, insight?.suggestedAction)
+        assertNull(insight?.suggestedAction)
         assertEquals(LiaPresenceState.Idle, state.liaState)
     }
 
@@ -242,46 +243,60 @@ class LiaViewModelTest {
     }
 
     @Test
-    fun `executeSuggestedAction logs care event or snoozes or opens diagnosis`() = runTest(testDispatcher) {
+    fun `button comes only from the model action and never from a check request`() = runTest(testDispatcher) {
         val repo = FakeLiaRepository(samplePlants())
-        val vm = LiaViewModel(
-            repository = repo,
-            savedStateHandle = SavedStateHandle(),
-            language = "uk",
-            ioDispatcher = testDispatcher
-        )
+        val vm = LiaViewModel(repo, SavedStateHandle(), "uk", ioDispatcher = testDispatcher)
         advanceUntilIdle()
 
-        var diagnosisOpenedForId: Long? = null
-        var callbackCount = 0
+        fun actionFor(type: String): LiaSuggestedAction? {
+            repo.nextChatResult = PlantChatResult.Success(
+                """{"message":"Відповідь","primaryAction":{"type":"$type","label":"Дія"}}"""
+            )
+            vm.updateDraftText("Що далі?")
+            vm.sendMessage()
+            advanceUntilIdle()
+            val state = vm.uiState.value
+            return state.insightsByMessageId.getValue(state.messageItems.last().message.id).suggestedAction
+        }
 
-        vm.executeSuggestedAction(
-            messageId = 10L,
-            action = LiaSuggestedAction.ADD_CHECK,
-            onOpenPhotoDiagnosis = { diagnosisOpenedForId = it },
-            onActionLogged = { callbackCount++ }
-        )
+        assertEquals(LiaSuggestedAction.REMIND_LATER, actionFor("REMIND_LATER"))
+        assertEquals(LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS, actionFor("OPEN_PHOTO_DIAGNOSIS"))
+        assertEquals(LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS, actionFor("TAKE_PHOTO"))
+        assertNull(actionFor("ADD_CHECK"))
+        assertNull(actionFor("ADD_OBSERVATION"))
+        assertTrue(repo.loggedEvents.isEmpty())
+    }
+
+    @Test
+    fun `remind later moves the next check without writing to the care journal`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants())
+        val vm = LiaViewModel(repo, SavedStateHandle(), "uk", ioDispatcher = testDispatcher)
         advanceUntilIdle()
-        assertEquals(1, repo.loggedEvents.size)
-        assertEquals(1, callbackCount)
+        val before = System.currentTimeMillis()
+        var confirmed = 0
 
-        vm.executeSuggestedAction(
-            messageId = 11L,
-            action = LiaSuggestedAction.REMIND_LATER,
-            onOpenPhotoDiagnosis = { diagnosisOpenedForId = it },
-            onActionLogged = { callbackCount++ }
-        )
+        vm.executeSuggestedAction(11L, LiaSuggestedAction.REMIND_LATER, {}, { confirmed++ })
         advanceUntilIdle()
-        assertEquals(2, repo.snoozedDays.single())
-        assertEquals(2, callbackCount)
 
-        vm.executeSuggestedAction(
-            messageId = 12L,
-            action = LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS,
-            onOpenPhotoDiagnosis = { diagnosisOpenedForId = it },
-            onActionLogged = { callbackCount++ }
-        )
-        assertEquals(1L, diagnosisOpenedForId)
+        val plant = requireNotNull(repo.getPlantById(1L))
+        assertEquals(1, confirmed)
+        assertTrue(plant.nextCheckDate >= ReminderCalculator.calculateSnoozeDate(2, before))
+        assertTrue(plant.nextCheckDate <= ReminderCalculator.calculateSnoozeDate(2, System.currentTimeMillis()))
+        assertTrue(repo.loggedEvents.isEmpty())
+        assertTrue(repo.snoozedDays.isEmpty())
+    }
+
+    @Test
+    fun `photo diagnosis action only navigates`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants())
+        val vm = LiaViewModel(repo, SavedStateHandle(), "uk", ioDispatcher = testDispatcher)
+        advanceUntilIdle()
+        var openedFor: Long? = null
+
+        vm.executeSuggestedAction(12L, LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS, { openedFor = it }, {})
+
+        assertEquals(1L, openedFor)
+        assertTrue(repo.loggedEvents.isEmpty())
     }
 
     @Test
@@ -317,7 +332,9 @@ class LiaViewModelTest {
             plantsFlow.map { list -> list.firstOrNull { it.id == plantId } }
 
         override suspend fun insertPlant(plant: PlantEntity): Long = 1L
-        override suspend fun updatePlant(plant: PlantEntity) {}
+        override suspend fun updatePlant(plant: PlantEntity) {
+            plantsFlow.value = plantsFlow.value.map { if (it.id == plant.id) plant else it }
+        }
         override suspend fun deletePlant(plant: PlantEntity) {}
         override fun getEventsForPlant(plantId: Long): Flow<List<CareEventEntity>> = emptyFlow()
         override suspend fun getLastWateringEvent(plantId: Long): CareEventEntity? = null

@@ -37,8 +37,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
@@ -193,7 +191,7 @@ fun LiaScreen(
         }
     }
 
-    val actionDoneMsg = stringResource(R.string.lia_action_done_snackbar)
+    val actionDoneMsg = stringResource(R.string.lia_action_reminder_moved)
     val density = LocalDensity.current
     val isImeVisible = WindowInsets.ime.getBottom(density) > 0
 
@@ -1055,14 +1053,10 @@ private fun LiaAssistantCard(
                     SafetyNotice(toxic = isToxic)
                 }
 
-                val action = insight?.suggestedAction?.takeIf {
-                    it != LiaSuggestedAction.ADD_OBSERVATION
-                }
+                val action = insight?.suggestedAction
                 if (action != null) {
                     val (actionIcon, actionLabelRes) = when (action) {
-                        LiaSuggestedAction.ADD_CHECK -> Icons.Default.CalendarToday to R.string.lia_action_add_check
                         LiaSuggestedAction.REMIND_LATER -> Icons.Default.Schedule to R.string.lia_action_remind_later
-                        LiaSuggestedAction.ADD_OBSERVATION -> Icons.Default.Add to R.string.lia_action_add_observation
                         LiaSuggestedAction.OPEN_PHOTO_DIAGNOSIS -> Icons.Default.CameraAlt to R.string.lia_action_photo_diagnosis
                     }
                     Button(

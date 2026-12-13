@@ -49,7 +49,7 @@ internal object LiaPlanCompletion {
             "de" -> Triple("Diese Schritte hast du als erledigt markiert:", "Noch kein Schritt ist als erledigt markiert.", "Möchtest du den Plan beenden?")
             "es" -> Triple("Estos son los pasos que marcaste como completados:", "Aún no has marcado ningún paso como completado.", "¿Quieres finalizar el plan?")
             "ru" -> Triple("Вот что отмечено как выполненное:", "В плане пока нет выполненных шагов.", "Завершим план?")
-            else -> Triple("Ось що ти позначив у картці як виконане:", "У картці ще немає кроків, позначених як виконані.", "Завершуємо план?")
+            else -> Triple("Ось що в картці позначено як виконане:", "У картці ще немає кроків, позначених як виконані.", "Завершуємо план?")
         }
         val completed = completedDescriptions(plan)
         val summary = if (completed.isEmpty()) labels.second else

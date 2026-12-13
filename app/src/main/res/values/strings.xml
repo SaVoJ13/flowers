@@ -441,10 +441,10 @@
     <string name="lia_state_offline_cd">Лія зараз без підключення до мережі</string>
     <string name="lia_title">Лія</string>
     <plurals name="lia_knows_plants_count">
-        <item quantity="one">Знає вашу %1$d рослину</item>
-        <item quantity="few">Знає ваші %1$d рослини</item>
-        <item quantity="many">Знає ваші %1$d рослин</item>
-        <item quantity="other">Знає ваші %1$d рослин</item>
+        <item quantity="one">Знає твою %1$d рослину</item>
+        <item quantity="few">Знає твої %1$d рослини</item>
+        <item quantity="many">Знає твої %1$d рослин</item>
+        <item quantity="other">Знає твої %1$d рослин</item>
     </plurals>
     <string name="lia_knows_no_plants">Готова познайомитися з твоїми рослинами</string>
     <string name="lia_select_plant">Обери рослину</string>

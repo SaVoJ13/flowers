@@ -58,6 +58,9 @@ object PlantChatContextBuilder {
     private const val SHORT_NOTE_CHARS = 80
     private const val PLAN_STEP_CHARS = 100
     private const val SHORT_PLAN_STEP_CHARS = 70
+    private const val MIN_PLAN_STEP_CHARS = 50
+    private const val MIN_MESSAGE_CHARS = 120
+    private const val SHORT_PASSPORT_CHARS = 60
 
     const val LOCAL_PATH_PLACEHOLDER = "[локальний_шлях]"
 
@@ -190,6 +193,7 @@ object PlantChatContextBuilder {
         var messageChars = MAX_MESSAGE_CONTENT_CHARS
         var noteChars = MAX_NOTE_CHARS
         var planStepChars = PLAN_STEP_CHARS
+        var passportChars = MAX_TEXT_FIELD_CHARS
 
         fun render(): String {
             val planFacts = activePlan?.let { plan ->
@@ -205,7 +209,9 @@ object PlantChatContextBuilder {
                 languageCode = normalizedLangCode,
                 photoMessageIds = photoMessageIds,
                 messageChars = messageChars,
-                noteChars = noteChars
+                noteChars = noteChars,
+                passportChars = passportChars,
+                compactPassport = passportChars == SHORT_PASSPORT_CHARS
             )
         }
 
@@ -231,12 +237,19 @@ object PlantChatContextBuilder {
             planStepChars = SHORT_PLAN_STEP_CHARS
             userPrompt = render()
         }
-        while (overBudget() && currentChatList.size > 2) {
-            currentChatList = currentChatList.drop(1)
-            userPrompt = render()
-        }
+        // Розмова важливіша за старі записи журналу та довгі описи.
         while (overBudget() && currentEventList.isNotEmpty()) {
             currentEventList = currentEventList.dropLast(1)
+            userPrompt = render()
+        }
+        if (overBudget()) {
+            planStepChars = MIN_PLAN_STEP_CHARS
+            passportChars = SHORT_PASSPORT_CHARS
+            messageChars = MIN_MESSAGE_CHARS
+            userPrompt = render()
+        }
+        while (overBudget() && currentChatList.size > 2) {
+            currentChatList = currentChatList.drop(1)
             userPrompt = render()
         }
         while (overBudget() && currentChatList.isNotEmpty()) {
@@ -269,9 +282,9 @@ $userPrompt
 2. Лише кімнатні рослини; поза темою м'яко відмов. Якщо людині важко — коротко порадь близьких чи фахівця.
 """.trimIndent()
         val tail = """
-Без фото працюй з описом. Фото-оцінка — попереднє припущення. Згадуй про токсичність; радь фахівця, коли даних мало.
-Локальна дата: $today (${today.dayOfWeek}). На питання про дату відповідай без порад.
-Мова: виключно $languageName. Поверни JSON без markdown: {"emotion":"CALM|CURIOUS|CONCERNED|ENCOURAGED|DELIGHTED|THOUGHTFUL|UNCERTAIN","headline":"","message":"","confidence":"HIGH|MEDIUM|LOW","primaryAction":null,"followUpQuestion":null,"recoveryPlanProposal":null}. За потреби primaryAction: type (ADD_CHECK, REMIND_LATER, OPEN_PHOTO_DIAGNOSIS, TAKE_PHOTO) і label.
+Без фото працюй з описом. Фото-оцінка — попереднє припущення. Нагадуй про токсичність для тварин і дітей; радь фахівця, коли даних мало.
+Локальна дата: $today (${today.dayOfWeek}). Для «сьогодні» бери її, а не дати з журналу; на питання про дату відповідай точно й без порад.
+Мова: виключно $languageName, без службових тегів. Поверни JSON без markdown: {"emotion":"CALM|CURIOUS|CONCERNED|ENCOURAGED|DELIGHTED|THOUGHTFUL|UNCERTAIN","headline":"","message":"","confidence":"HIGH|MEDIUM|LOW","primaryAction":null,"followUpQuestion":null,"recoveryPlanProposal":null}. За потреби primaryAction: type (ADD_CHECK, REMIND_LATER, OPEN_PHOTO_DIAGNOSIS, TAKE_PHOTO) і label.
 Новий план: recoveryPlanProposal {title,reason,durationDays,steps:[{description,dayOffset}]}, 3–6 непорожніх кроків. Не кажи, що план створено до підтвердження.
 """.trimIndent()
         return "$head\n${LiaVoice.RULES}\n$tail"
@@ -285,30 +298,32 @@ $userPrompt
         languageCode: String = "uk",
         photoMessageIds: Set<Long> = emptySet(),
         messageChars: Int = MAX_MESSAGE_CONTENT_CHARS,
-        noteChars: Int = MAX_NOTE_CHARS
+        noteChars: Int = MAX_NOTE_CHARS,
+        passportChars: Int = MAX_TEXT_FIELD_CHARS,
+        compactPassport: Boolean = false
     ): String {
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
 
         val plantPassport = buildString {
             appendLine("<plant_passport>")
             appendLine("Назва: ${sanitizeText(plant.customName, MAX_NAME_CHARS)}")
-            appendLine("Вид: ${sanitizeText(plant.speciesName ?: plant.botanicalName ?: "Вид не визначено", MAX_TEXT_FIELD_CHARS)}")
-            if (!plant.botanicalName.isNullOrBlank() && plant.botanicalName != plant.speciesName) {
-                appendLine("Ботанічна назва: ${sanitizeText(plant.botanicalName, MAX_TEXT_FIELD_CHARS)}")
+            appendLine("Вид: ${sanitizeText(plant.speciesName ?: plant.botanicalName ?: "Вид не визначено", passportChars)}")
+            if (!compactPassport && !plant.botanicalName.isNullOrBlank() && plant.botanicalName != plant.speciesName) {
+                appendLine("Ботанічна назва: ${sanitizeText(plant.botanicalName, passportChars)}")
             }
-            appendLine("Кімната / розташування: ${sanitizeText(plant.roomLocation, MAX_TEXT_FIELD_CHARS)}")
-            appendLine("Освітлення: ${sanitizeText(plant.lightLevel, MAX_TEXT_FIELD_CHARS)}")
+            appendLine("Кімната / розташування: ${sanitizeText(plant.roomLocation, passportChars)}")
+            appendLine("Освітлення: ${sanitizeText(plant.lightLevel, passportChars)}")
             appendLine("Базовий інтервал перевірки ґрунту: кожні ${plant.checkIntervalDays} днів")
             if (plant.lastWateredDate != null) {
                 appendLine("Останній зафіксований полив: ${dateFormat.format(Date(plant.lastWateredDate))}")
             } else {
                 appendLine("Останній зафіксований полив: Дані про полив відсутні")
             }
-            if (!plant.wateringAdvice.isNullOrBlank()) {
-                appendLine("Порада щодо поливу виду: ${sanitizeText(plant.wateringAdvice, MAX_TEXT_FIELD_CHARS)}")
+            if (!compactPassport && !plant.wateringAdvice.isNullOrBlank()) {
+                appendLine("Порада щодо поливу виду: ${sanitizeText(plant.wateringAdvice, passportChars)}")
             }
-            if (!plant.soilType.isNullOrBlank()) {
-                appendLine("Тип ґрунту: ${sanitizeText(plant.soilType, MAX_TEXT_FIELD_CHARS)}")
+            if (!compactPassport && !plant.soilType.isNullOrBlank()) {
+                appendLine("Тип ґрунту: ${sanitizeText(plant.soilType, passportChars)}")
             }
             if (!plant.toxicityInfo.isNullOrBlank()) {
                 appendLine("Безпека для тварин/дітей: ${sanitizeText(plant.toxicityInfo, MAX_TEXT_FIELD_CHARS)}")

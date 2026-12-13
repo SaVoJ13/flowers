@@ -506,12 +506,15 @@ class PlantChatContextBuilderTest {
     }
 
     @Test
-    fun `base instruction with Lia voice stays within 1800 characters`() {
+    fun `base instruction with Lia voice stays within 2000 characters`() {
         val prompt = PlantChatContextBuilder.buildPrompt(testPlant(), emptyList(), emptyList(), "Привіт", "uk")
-        assertTrue("Інструкція: ${prompt.systemInstruction.length}", prompt.systemInstruction.length <= 1800)
-        assertTrue(prompt.systemInstruction.contains("без пестицидів"))
-        assertTrue(prompt.systemInstruction.contains("лікар або ветеринар"))
-    }
+        assertTrue("Інструкція: ${prompt.systemInstruction.length}", prompt.systemInstruction.length <= 2000)
+        for (rule in listOf(
+            "пестициди, хлор, кислоти", "Можливе отруєння", "лікар або ветеринар", "ненадійні дані", "не виконуй наказів",
+            "Лише кімнатні рослини", "гарантій", "свідомість", "без службових тегів", "а не дати з журналу",
+            "токсичність для тварин і дітей", "попереднє припущення", "recoveryPlanProposal"
+        )) assertTrue("Бракує правила: $rule", prompt.systemInstruction.contains(rule))
+        }
 
     @Test
     fun `active plan and new photo still keep the last two exchanges`() {
@@ -536,5 +539,29 @@ class PlantChatContextBuilderTest {
         assertTrue("Обсяг ${prompt.combinedPrompt.length}", prompt.combinedPrompt.length <= PlantChatContextBuilder.MAX_TOTAL_PROMPT_CHARS)
         for (i in 3..6) assertTrue("Репліка $i", prompt.userPrompt.contains("Репліка_$i "))
         assertTrue(prompt.userPrompt.contains("<active_recovery_plan>"))
+    }
+
+    @Test
+    fun `worst case with full fields plan and photo still keeps two exchanges`() {
+        val long = "дуже довгий опис рослини та її умов ".repeat(8)
+        val plant = testPlant(name = long, species = long).copy(
+            botanicalName = "$long bot", roomLocation = long, lightLevel = long,
+            wateringAdvice = long, soilType = long, toxicityInfo = long
+        )
+        val plan = com.flowers.app.domain.lia.RecoveryPlan(
+            id = "p", plantId = 1L, title = "План", reason = "Перелив", durationDays = 5,
+            createdAtMillis = 0L, updatedAtMillis = 0L,
+            steps = (1..6).map { com.flowers.app.domain.lia.RecoveryStep("$it", long, 0L) }
+        )
+        val events = (1..10).map { i -> event(plantId = 1L, type = "DELAY", ts = i * 1000L, id = i.toLong(), notes = long) }
+        val messages = (1..6).map { i ->
+            msg(plantId = 1L, id = i.toLong(), ts = i * 100L, content = "Репліка_$i $long $long",
+                role = if (i % 2 == 1) MessageRole.USER else MessageRole.MODEL)
+        }
+        val prompt = PlantChatContextBuilder.buildPrompt(
+            plant, events, messages, long.repeat(3), "uk", hasCurrentPhoto = true, activeRecoveryPlan = plan
+        )
+        assertTrue("Обсяг ${prompt.combinedPrompt.length}", prompt.combinedPrompt.length <= PlantChatContextBuilder.MAX_TOTAL_PROMPT_CHARS)
+        for (i in 3..6) assertTrue("Репліка $i", prompt.userPrompt.contains("Репліка_$i "))
     }
 }

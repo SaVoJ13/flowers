@@ -75,9 +75,17 @@ internal fun LiaGeneralChatScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val context = LocalContext.current
+    val entrance = rememberLiaMessageEntranceTracker()
 
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex)
+    LaunchedEffect(Unit) { entrance.prime(messages.map { it.id }) }
+    var initialScrollDone by remember { mutableStateOf(false) }
+    LaunchedEffect(messages.size, busy) {
+        val last = messages.size + (if (busy) 1 else 0) - 1
+        if (last >= 0) {
+            // History opens already at the end; only new messages scroll smoothly.
+            if (initialScrollDone) listState.animateScrollToItem(last) else listState.scrollToItem(last)
+            initialScrollDone = true
+        }
     }
     Column(
         Modifier.fillMaxSize()
@@ -90,7 +98,18 @@ internal fun LiaGeneralChatScreen(
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.lia_space_back))
             }
-            LiaAvatar(state = if (busy) LiaPresenceState.Thinking else LiaPresenceState.Idle, size = 38.dp)
+            LiaAvatar(
+                state = resolveLiaHeaderState(
+                    base = when {
+                        busy -> LiaPresenceState.Thinking
+                        error != null -> LiaPresenceState.Uncertain
+                        else -> LiaPresenceState.Idle
+                    },
+                    reaction = null,
+                    isTyping = draft.isNotBlank() && !busy
+                ),
+                size = 40.dp
+            )
             Text(stringResource(R.string.lia_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
             if (messages.isNotEmpty()) {
                 IconButton(onClick = { confirmDelete = true }, enabled = !busy) {
@@ -107,29 +126,56 @@ internal fun LiaGeneralChatScreen(
             items(messages, key = { it.id }) { message ->
                 val fromUser = message.role == MessageRole.USER
                 val colorScheme = MaterialTheme.colorScheme
+                val animateIn = remember(message.id) {
+                    entrance.shouldAnimate(message.id, message.timestamp, System.currentTimeMillis())
+                }
                 val bubbleColor = if (fromUser) {
                     colorScheme.secondaryContainer.copy(alpha = LIA_USER_BUBBLE_ALPHA)
                 } else {
                     colorScheme.surface.copy(alpha = LIA_REPLY_CARD_ALPHA)
                 }
-                Surface(
-                    color = bubbleColor,
-                    contentColor = if (fromUser) colorScheme.onSecondaryContainer else colorScheme.onSurface,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth()
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .animateItem(fadeInSpec = null, fadeOutSpec = null)
+                        .liaMessageEntrance(animate = animateIn, fromUser = fromUser),
+                    horizontalArrangement = if (fromUser) Arrangement.End else Arrangement.Start,
+                    verticalAlignment = Alignment.Bottom
                 ) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(message.content)
-                        if (!fromUser) AiReportButton(
-                            feature = AiReport.FEATURE_PLANT_CHAT,
-                            plantQuery = stringResource(R.string.lia_title),
-                            responseText = message.content
-                        )
+                    if (!fromUser) {
+                        LiaAvatar(state = LiaPresenceState.Idle, size = 30.dp, showHalo = false)
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Surface(
+                        color = bubbleColor,
+                        contentColor = if (fromUser) colorScheme.onSecondaryContainer else colorScheme.onSurface,
+                        shape = if (fromUser) {
+                            RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 6.dp)
+                        } else {
+                            RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 6.dp, bottomEnd = 18.dp)
+                        },
+                        modifier = if (fromUser) Modifier.widthIn(max = 300.dp) else Modifier.weight(1f)
+                    ) {
+                        Column(Modifier.padding(12.dp)) {
+                            Text(message.content)
+                            if (!fromUser) AiReportButton(
+                                feature = AiReport.FEATURE_PLANT_CHAT,
+                                plantQuery = stringResource(R.string.lia_title),
+                                responseText = message.content
+                            )
+                        }
                     }
                 }
             }
+            if (busy) {
+                item(key = "lia_general_thinking") {
+                    LiaThinkingRow(
+                        text = stringResource(R.string.lia_state_thinking_cd),
+                        modifier = Modifier.animateItem()
+                    )
+                }
+            }
         }
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         error?.let { Text(AiErrorMapper.localize(context, it), Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.error) }
         if (sourceUnavailable) {
             Text(stringResource(R.string.lia_space_empty_source), Modifier.padding(horizontal = 12.dp))

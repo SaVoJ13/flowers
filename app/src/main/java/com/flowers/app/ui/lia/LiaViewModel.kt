@@ -794,7 +794,9 @@ class LiaViewModel(
     }
 
     fun dismissError() {
-        _uiState.update { it.copy(errorMessage = null, photoErrorMessage = null) }
+        _uiState.update {
+            it.copy(errorMessage = null, photoErrorMessage = null, connectionIssue = LiaConnectionIssue.NONE)
+        }
     }
 
     private fun refreshProactiveObservation() {

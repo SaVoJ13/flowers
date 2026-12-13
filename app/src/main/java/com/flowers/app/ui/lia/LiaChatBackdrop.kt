@@ -5,13 +5,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.paint
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import com.flowers.app.R
 import com.flowers.app.ui.theme.CalmCoachColors
 
 internal const val LIA_USER_BUBBLE_ALPHA = 0.62f
@@ -22,26 +19,35 @@ internal fun liaBackdropBaseColor(): Color =
     if (MaterialTheme.colorScheme.background.luminance() < 0.5f) CalmCoachColors.DarkBackground
     else CalmCoachColors.WarmIvoryBackground
 
+/**
+ * "Light glass" backdrop shared by LIA chats (CR-001): soft sage and warm light over the ivory canvas.
+ * Replaces the old two-leaf sprout picture so the chats match the new leaf LIA.
+ */
 @Composable
 internal fun Modifier.liaChatBackdrop(): Modifier {
     val baseColor = liaBackdropBaseColor()
     val dark = baseColor.luminance() < 0.5f
     return background(baseColor)
-        .paint(
-            painter = painterResource(R.drawable.lia_jade_space),
-            sizeToIntrinsics = false,
-            contentScale = ContentScale.Crop,
-            alpha = if (dark) 0.40f else 0.28f
-        )
         .drawWithCache {
-            val fade = Brush.verticalGradient(
-                0f to baseColor,
-                0.14f to baseColor.copy(alpha = 0.84f),
-                0.30f to Color.Transparent,
-                0.70f to Color.Transparent,
-                0.87f to baseColor.copy(alpha = 0.90f),
-                1f to baseColor
+            val sage = Brush.radialGradient(
+                listOf(Color(0xFFD8EBCB).copy(alpha = if (dark) 0.08f else 0.70f), Color.Transparent),
+                center = Offset(size.width * 1.02f, size.height * 0.04f),
+                radius = size.width * 0.75f
             )
-            onDrawBehind { drawRect(fade) }
+            val fresh = Brush.radialGradient(
+                listOf(Color(0xFFE9F1D6).copy(alpha = if (dark) 0.06f else 0.65f), Color.Transparent),
+                center = Offset(size.width * -0.05f, size.height * 0.48f),
+                radius = size.width * 0.70f
+            )
+            val warm = Brush.radialGradient(
+                listOf(Color(0xFFFFF1CF).copy(alpha = if (dark) 0.04f else 0.40f), Color.Transparent),
+                center = Offset(size.width * 0.70f, size.height * 0.78f),
+                radius = size.width * 0.60f
+            )
+            onDrawBehind {
+                drawRect(sage)
+                drawRect(fresh)
+                drawRect(warm)
+            }
         }
 }

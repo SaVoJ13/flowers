@@ -408,7 +408,7 @@ fun LiaScreen(
                                 item(key = "lia_thinking_indicator") {
                                     LiaThinkingIndicator(
                                         plantName = uiState.selectedPlant?.customName.orEmpty(),
-                                        modifier = Modifier.animateItem()
+                                        modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
                                     )
                                 }
                             }

@@ -1341,3 +1341,11 @@
 ### 2026-12-13 — Підготовка збірки Flowers 1.0.21 (25) для Internal testing (`build/flowers-1.0.21`)
 - Доручення Власника: нова збірка для внутрішнього тестування Google Play, щоб перевірити ШІ. База: `release/flowers-1.0.20` з PR #99–#101 (аватар Лії, «Сьогодні», анімації чату).
 - Змінено лише `versionCode 24 → 25`, `versionName 1.0.20 → 1.0.21`. Підписаний AAB збирається на комп'ютері Власника (ключ там); у цьому середовищі ключа немає. Завантаження в Play Console виконує Власник. `0 PLN`.
+
+### 2026-12-13 — Підписаний AAB Flowers 1.0.21 (25) зібрано (`claude-sonnet-5-5`)
+- Код збірки: `db53434` (`build/flowers-1.0.21`), JDK 21, `clean testDebugUnitTest bundleRelease`: BUILD SUCCESSFUL, 518/518 тестів.
+- `jarsigner -verify`: `jar verified`. SHA-256 upload-сертифіката збігається з `Flowers-1.0.20-24-internal.aab`.
+- Маніфест: `com.savoj.flowers`, `versionCode 25`, `versionName 1.0.21`, `minSdk 26`, `targetSdk 36`, не debuggable.
+- `DebugAppCheckProviderFactory`: немає ні в dex, ні в R8 mapping.
+- AAB `Flowers-1.0.21-25.aab`: 8 434 389 байтів, SHA-256 `184C09C77F82F5374B6E7385109AECBA374A38215752CEC69A41AC0C4AF2D8F7`. Менший за 1.0.20 здебільшого через вилучені старі зображення Лії.
+- Нічого не злито й не опубліковано. Наступний крок Власника: завантажити AAB у Play Console → Internal testing.

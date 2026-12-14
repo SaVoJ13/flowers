@@ -720,7 +720,8 @@ class FlowersRepositoryImpl(
                 photoMessageIds = historyPhotoMessageIds,
                 hasCurrentPhoto = hasCurrentPhoto,
                 historicalCareEvent = historicalCareEvent,
-                activeRecoveryPlan = activePlan
+                activeRecoveryPlan = activePlan,
+                moments = careEventDao.getMoments(plantId)
             )
 
             // 4. Виконання запиту:

@@ -38,7 +38,7 @@ object LiaProactiveObserver {
         nowMillis: Long = System.currentTimeMillis()
     ): ProactiveObservation? {
         val plantEvents = events
-            .filter { it.plantId == plant.id }
+            .filter { it.plantId == plant.id && it.eventType != LiaMoment.EVENT_TYPE }
             .sortedByDescending { it.timestamp }
 
         val latestEvent = plantEvents.firstOrNull()

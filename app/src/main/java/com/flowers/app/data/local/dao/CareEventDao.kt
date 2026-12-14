@@ -20,9 +20,23 @@ interface CareEventDao {
 
     @Query(
         "SELECT * FROM care_events WHERE plantId = :plantId " +
-            "AND (:eventType IS NULL OR eventType = :eventType) ORDER BY timestamp DESC, id DESC LIMIT :limit"
+            "AND ((:eventType IS NULL AND eventType != 'MOMENT') OR eventType = :eventType) " +
+            "ORDER BY timestamp DESC, id DESC LIMIT :limit"
     )
     suspend fun getRecentEventsForPlant(plantId: Long, limit: Int = 10, eventType: String? = null): List<CareEventEntity>
+
+    /** Записи щоденника моментів. Лише їх можна виправити чи видалити. */
+    @Query(
+        "SELECT * FROM care_events WHERE plantId = :plantId AND eventType = 'MOMENT' " +
+            "ORDER BY timestamp DESC, id DESC LIMIT :limit"
+    )
+    suspend fun getMoments(plantId: Long, limit: Int = 50): List<CareEventEntity>
+
+    @Query("UPDATE care_events SET notes = :text WHERE id = :id AND eventType = 'MOMENT'")
+    suspend fun updateMoment(id: Long, text: String): Int
+
+    @Query("DELETE FROM care_events WHERE id = :id AND eventType = 'MOMENT'")
+    suspend fun deleteMoment(id: Long): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertEvent(event: CareEventEntity): Long

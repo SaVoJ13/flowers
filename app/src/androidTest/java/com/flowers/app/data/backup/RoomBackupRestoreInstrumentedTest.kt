@@ -260,6 +260,9 @@ class RoomBackupRestoreInstrumentedTest {
             timestamp = 42
         )
         liaDao.insertTurn(listOf(generalMessage))
+        db.careEventDao().insertEvent(
+            CareEventEntity(plantId = 11L, eventType = "MOMENT", timestamp = 1_700_200_000_000L, notes = "Новий листок")
+        )
         userPrefs.isPremium = false
         userPrefs.notificationsEnabled = false
 
@@ -272,7 +275,7 @@ class RoomBackupRestoreInstrumentedTest {
         assertEquals(2, exportResult.manifest.counts.catalogPlants)
         assertEquals(1, exportResult.manifest.counts.carePods)
         assertEquals(1, exportResult.manifest.counts.plants)
-        assertEquals(1, exportResult.manifest.counts.careEvents)
+        assertEquals(2, exportResult.manifest.counts.careEvents)
         assertEquals(1, exportResult.manifest.counts.chatMessages)
         assertEquals(1, exportResult.manifest.counts.chatAttachments)
         assertEquals(3, exportResult.stagedPhotosCount)
@@ -295,6 +298,7 @@ class RoomBackupRestoreInstrumentedTest {
         assertEquals(listOf(generalMessage), liaDao.recentMessages(generalMessage.conversationId, 4))
         assertEquals(3, cleanRestore.restoredPhotosCount)
 
+        assertEquals(listOf("Новий листок"), db.careEventDao().getMoments(11L).map { it.notes })
         val restoredPlant = db.plantDao().getPlantById(11L)!!
         assertEquals("Монстера Альба", restoredPlant.customName)
         assertTrue(restoredPlant.isAiGenerated)

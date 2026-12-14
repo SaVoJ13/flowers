@@ -61,6 +61,21 @@ class LiaReplyGuardTest {
     }
 
     @Test
+    fun `warnings and advice survive even when phrased like a claim`() {
+        listOf(
+            "uk" to "Позначу головне: тримай подалі від кота, листя токсичне.",
+            "ru" to "Отмечу: сок токсичен, работай в перчатках.",
+            "en" to "I've noted the plant is toxic to cats, so keep it out of reach.",
+            "uk" to "Запишу коротко: полив раз на тиждень.",
+            "uk" to "Я це записала, а ще перевір ґрунт.",
+            "en" to "I noted that the plant sits near a cold window, so move it.",
+            "de" to "Ich entferne die Zweifel: Es ist Staunässe."
+        ).forEach { (lang, reply) ->
+            assertTrue(reply, apply(reply, lang = lang).startsWith(reply))
+        }
+    }
+
+    @Test
     fun `ordinary questions and advice stay untouched`() {
         listOf(
             "Постав діагноз: чому полита, а в'яне?",

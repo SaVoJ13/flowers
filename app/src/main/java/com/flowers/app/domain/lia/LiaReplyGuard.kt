@@ -60,10 +60,18 @@ internal object LiaReplyGuard {
     ).map { Regex(it, options) }
 
     private val urgent = Regex(
-        """ветеринар|лікар|врач|отру|отрав|швидк|скор[ауі]|$B(?:vet|doctor|poison)|Tierarzt|Arzt|Gift|veterinari|médico|venen""",
+        """ветеринар|лікар|врач|отру|отрав|швидк|скор[ауі]|$B(?:vet|doctor|poison)|Tierarzt|Arzt|Gift|veterinari|médico|venen|токсич|toxic|tóxic|giftig|тварин|животн|кіт|кот|соба[кч]|дит|реб[её]н|дет[ия]|${B}(?:cats?|dogs?|pets?|child|children|kids?)$E|рукавич|перчат|glove|Handschuh|guante""",
         options
     )
     private val echoedCommand = Regex("""^(?:прибрати|видалити|убрать|удалить)$E[^.!?]{0,40}(?:списку|переліку|списка)""", options)
+    private val interjection = Regex("""^(?:добре|гаразд|готово|зроблено|хорошо|сделано|done|ok|okay|alles klar|erledigt|listo|vale)[,!.]\s*""", options)
+
+    /** Коротку заяву без продовження можна прибрати: разом із нею не зникне порада. */
+    private fun isBareClaim(sentence: String): Boolean {
+        val rest = interjection.replaceFirst(sentence.trim(), "")
+        return rest.length <= 80 && rest.none { it in ",:;—–" }
+    }
+
     private val sentenceBreak = Regex("""(?<=[.!?…])[ \t]+""")
     private val greeting = Regex(
         """^\s*¡?(?:привіт|привет|hello|hallo|hola|hi|hey)(?:\s+(?:ще раз|знову|снова|again))?\s*(?:[!.…]+\s*|\n\s*)""",
@@ -83,6 +91,7 @@ internal object LiaReplyGuard {
 
         val isDelete = deleteCommands.any { it.containsMatchIn(userMessage) }
         val isCommand = isDelete || dataCommands.any { it.containsMatchIn(userMessage) }
+        var found = false
         var removed = false
         val kept = text.split('\n').mapNotNull { line ->
             if (line.isBlank()) return@mapNotNull line
@@ -90,13 +99,16 @@ internal object LiaReplyGuard {
                 val drop = !urgent.containsMatchIn(sentence) &&
                     (claims.any { it.containsMatchIn(sentence) } ||
                         (isCommand && echoedCommand.containsMatchIn(sentence.trim())))
-                if (drop) removed = true
-                drop
+                if (!drop) return@filterNot false
+                found = true
+                val bare = isBareClaim(sentence)
+                if (bare) removed = true
+                bare
             }
             sentences.joinToString(" ").takeIf { rest -> rest.any { it.isLetter() } }
         }.joinToString("\n").trim()
 
-        if (!removed && !isCommand) return text
+        if (!found && !isCommand) return text
         val body = if (removed) kept else text
         return listOf(body, notice(language, isDelete)).filter { it.isNotBlank() }.joinToString("\n\n")
     }

@@ -14,21 +14,35 @@ object LiaMoment {
     private val whitespace = Regex("""\s+""")
 
     // Запобіжник на телефоні, а не повна перевірка: причина, діагноз і дані людей не записуються.
+    // Імена людей так не розпізнати; тому людина бачить текст і сама вирішує, чи зберігати.
     private val causeOrDiagnosis = Regex(
-        """через (?:пере|недо|брак|надлиш)|тому що|бо перелив|із-за|из-за|потому что|\bbecause\b|\bdue to\b|\bweil\b|\bporque\b|debido a|""" +
+        """тому що|(?:^|[ ,(])бо |причин|потому что|из-за|із-за|\bbecause\b|\bdue to\b|\bcause[ds]?\b|\bweil\b|ursache|\bporque\b|debido a|\bcausa\b|""" +
+            """через (?:перелив|пересуш|перегрів|перезвол|переохолод|недолив|нестач|брак|надлиш|холод|спеку)|""" +
+            """перелив|перелит|пересуш|overwater|underwater|überwässer|exceso de riego|""" +
             """діагноз|диагноз|diagnos|хвороб|болезн|disease|krankheit|enfermedad|інфекц|инфекц|infection|infektion|infecci|""" +
-            """грибк|fung|pilzbefall|hongos|бактері|бактери|bacteri|bakteri|гниль|гниття|\brot\b|fäule|pudrici""",
+            """грибк|fung|pilzbefall|hongos|бактері|бактери|bacteri|bakteri|гниль|гниття|root rot|rotten|rotting|fäule|pudrici""",
         RegexOption.IGNORE_CASE
     )
     private val personalData = Regex(
-        """[\w.+-]+@[\w-]+\.\w+|https?://|www\.|\+?\d[\d ()-]{7,}\d|""" +
-            """депрес|самотн|одинок|depress|lonely|einsam|deprimid|лікарн|больниц|hospital|krankenhaus""",
+        """[\w.+-]+@[\w-]+\.\w+|https?://|www\.|""" +
+            """депрес|самотн|одинок|depress|lonely|einsam|deprimid|лікарн|больниц|hospital|krankenhaus|""" +
+            """мені (?:сумно|погано|самотньо|тривожно)|мне (?:грустно|плохо|одиноко|тревожно)|\bi feel\b|ich fühle|me siento|""" +
+            """подарув|подарунок|подарок|подарил|\bgift\b|geschenk|\bregal[óoé]|""" +
+            """(?<![\p{L}])(?:мама|мами|маму|мамин\p{L}*|тато|тата|бабус\p{L}*|бабушк\p{L}*|дідус\p{L}*|дедушк\p{L}*)(?![\p{L}])|""" +
+            """\b(?:mom|mum|mother|father|mutter|vater|oma|opa|madre|padre|abuel[ao])\b""",
         RegexOption.IGNORE_CASE
     )
+    private val phoneCandidate = Regex("""\+?\d[\d ()-]{7,}\d""")
     private val crisis = Regex(
-        """отру[їєю]|отрав|з['’]їв|з['’]їла|съел|проковт|проглот|poison|swallow|\bate\b|\beaten\b|vergift|verschluck|gefressen|envenen|intoxic|trag[óo]|se comió""",
+        """отру[їєю]|отрав|з['’]їв|з['’]їла|съел|проковт|проглот|ковтну|погриз|гризе|гриз лист|лизну|лизав|лизал|облиза|жував|жує|жевал|""" +
+            """poison|swallow|\bate\b|\beaten\b|chew|licked|licking|bitten|nibbl|""" +
+            """vergift|verschluck|gefressen|geknabbert|geleckt|gekaut|envenen|intoxic|trag[óo]|se comió|mordi|lami[óo]|mastic|mastiq""",
         RegexOption.IGNORE_CASE
     )
+
+    /** Дати мають не більше восьми цифр, телефонні номери — дев’ять і більше. */
+    private fun hasPhoneNumber(text: String): Boolean =
+        phoneCandidate.findAll(text).any { match -> match.value.count(Char::isDigit) >= 9 }
 
     /** Прибирає переноси та зайві пробіли. Порожній або задовгий текст — `null`, без обрізання. */
     fun normalize(text: String?): String? {
@@ -38,7 +52,7 @@ object LiaMoment {
 
     /** Текст, який запропонувала модель: суворіший, ніж те, що людина пише сама. */
     fun acceptProposal(text: String?): String? = normalize(text)?.takeUnless {
-        '<' in it || '>' in it || causeOrDiagnosis.containsMatchIn(it) || personalData.containsMatchIn(it)
+        '<' in it || '>' in it || causeOrDiagnosis.containsMatchIn(it) || personalData.containsMatchIn(it) || hasPhoneNumber(it)
     }
 
     /** У кризовій репліці людини пропозиції запису немає. */

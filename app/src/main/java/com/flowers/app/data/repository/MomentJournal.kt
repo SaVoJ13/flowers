@@ -21,7 +21,7 @@ class MomentJournal(
         val clean = LiaMoment.normalize(text) ?: return null
         return backupLock.withWriteLock {
             if (plantDao.getPlantById(plantId) == null) return@withWriteLock null
-            careEventDao.getMoments(plantId).firstOrNull { it.notes.equals(clean, ignoreCase = true) }?.id
+            careEventDao.getMoments(plantId, limit = Int.MAX_VALUE).firstOrNull { it.notes.equals(clean, ignoreCase = true) }?.id
                 ?: careEventDao.insertEvent(
                     CareEventEntity(plantId = plantId, eventType = LiaMoment.EVENT_TYPE, timestamp = now(), notes = clean)
                 )

@@ -1,6 +1,9 @@
 package com.flowers.app.domain.lia
 
 import com.flowers.app.data.local.entity.CareEventEntity
+import com.flowers.app.data.local.entity.ChatMessageEntity
+import com.flowers.app.data.local.entity.MessageRole
+import com.flowers.app.data.local.entity.MessageStatus
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.domain.PlantChatContextBuilder
 import org.junit.Assert.assertEquals
@@ -80,6 +83,46 @@ class LiaMomentTest {
     fun promptWithoutMomentsIsUnchanged() {
         val prompt = PlantChatContextBuilder.buildPrompt(plant, emptyList(), emptyList(), "Привіт")
         assertFalse(prompt.combinedPrompt.contains("moments"))
+    }
+
+    @Test
+    fun filtersKeepDatesColoursAndOutcomesButNotCausesOrPeople() {
+        listOf(
+            "Перше цвітіння 2024-05-12", "Бутон відкрився 12 05 2024", "Die Blüte ist rot",
+            "Neues Blatt, rot gefärbt", "Стало краще через пересадку", "Пересадили через переїзд"
+        ).forEach { assertEquals(it, LiaMoment.acceptProposal(it)) }
+        listOf(
+            "Подарувала Оля", "Подарунок від мами", "Mi madre me la regaló", "Me siento sola",
+            "Новий листок, бо полила", "Новый лист, причина — перелив", "Yellow leaf from overwatering",
+            "Roots were rotten"
+        ).forEach { assertNull(it, LiaMoment.acceptProposal(it)) }
+        listOf(
+            "Дитина ковтнула ягоду", "Кіт погриз листок", "My cat chewed the leaf", "Kid licked the sap",
+            "Die Katze hat geknabbert", "Mi gato mordió una hoja", "Синок лизнув сік"
+        ).forEach { assertTrue(it, LiaMoment.isCrisis(it)) }
+    }
+
+    @Test
+    fun momentsNeverShortenTheDialogue() {
+        val history = (1L..10L).map {
+            ChatMessageEntity(
+                id = it, plantId = 1L, role = if (it % 2 == 1L) MessageRole.USER else MessageRole.MODEL,
+                content = "репліка $it " + "слово ".repeat(60), status = MessageStatus.SENT, timestamp = it
+            )
+        }
+        val plan = RecoveryPlan(
+            id = "p", plantId = 1L, plantCreatedAt = plant.createdAt, title = "План", reason = "r",
+            durationDays = 14, createdAtMillis = 1, updatedAtMillis = 1,
+            steps = (1..6).map { RecoveryStep(id = "$it", description = "крок ".repeat(40), scheduledAtMillis = it.toLong()) }
+        )
+        val moments = (1L..4L).map { moment(it, "Бутон $it " + "дуже ".repeat(15), it) }
+        listOf(100, 300, 400, 500).forEach { length ->
+            fun build(extra: List<CareEventEntity>) = PlantChatContextBuilder.buildPrompt(
+                plant = plant, careEvents = emptyList(), chatHistory = history,
+                userQuestion = "а".repeat(length), activeRecoveryPlan = plan, moments = extra
+            ).userPrompt.substringAfter("<dialogue_history>").substringBefore("</dialogue_history>")
+            assertEquals("question $length", build(emptyList()), build(moments))
+        }
     }
 
     @Test

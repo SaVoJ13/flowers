@@ -21,6 +21,14 @@ class LiaReplyGuardTest {
     }
 
     @Test
+    fun `explanation copied by the model is not shown twice`() {
+        val full = apply("Гаразд.", "Прибери його зі списку.").substringAfter("\n\n")
+        assertEquals(full, apply("$full Прибираю.", "Прибери його зі списку."))
+        assertEquals(full, apply(full, "Прибери його зі списку."))
+        assertEquals(full, apply("$full Прибираю.", "Усунення цю рослину зі списку"))
+    }
+
+    @Test
     fun `claim after an opening word is removed`() {
         listOf(
             "Зробила, прибрала його зі списку.",

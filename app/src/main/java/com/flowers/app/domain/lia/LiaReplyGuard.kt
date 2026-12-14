@@ -111,11 +111,17 @@ internal object LiaReplyGuard {
 
         if (!found && !isCommand) return text
         val body = if (removed) kept else text
-        return listOf(body, notice(language, isDelete)).filter { it.isNotBlank() }.joinToString("\n\n")
+        val (main, history) = notice(language)
+        // Модель може повторити пояснення з історії розмови — вдруге його не додаємо.
+        val additions = listOfNotNull(
+            main.takeUnless { it in body },
+            history.takeIf { isDelete && it !in body }
+        ).joinToString(" ")
+        return listOf(body, additions).filter { it.isNotBlank() }.joinToString("\n\n")
     }
 
-    private fun notice(language: String, isDelete: Boolean): String {
-        val (main, delete) = when (LiaResponseValidator.normalizeLanguage(language)) {
+    private fun notice(language: String): Pair<String, String> =
+        when (LiaResponseValidator.normalizeLanguage(language)) {
             "uk" -> "Сама з чату я нічого не записую й не видаляю: це роблять у картці рослини." to
                 "Разом із карткою зникне й історія догляду."
             "ru" -> "Сама из чата я ничего не записываю и не удаляю: это делают в карточке растения." to
@@ -127,6 +133,4 @@ internal object LiaReplyGuard {
             else -> "I don't record or delete anything from the chat myself: that's done on the plant card." to
                 "Deleting the card also removes its care history."
         }
-        return if (isDelete) "$main $delete" else main
-    }
 }

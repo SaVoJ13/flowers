@@ -1,58 +1,72 @@
 package com.flowers.app.domain.lia
 
 /**
- * Перевірка відповіді Лії перед показом. Чат не змінює дані застосунку, тому
- * прохання про дію й заяви «я записала» не залишаються на розсуд моделі.
+ * Перевірка відповіді Лії перед показом. Чат сам не змінює записи, тому заяви
+ * «я записала» прибираються, а на прохання про дію додається пояснення.
+ * Відповідь ніколи не замінюється цілком: у ній може бути термінова порада.
  */
 internal object LiaReplyGuard {
     private const val B = """(?<![\p{L}\p{N}])"""
     private const val E = """(?![\p{L}\p{N}])"""
-    // «ти це записала» — про людину; слова uk і ru збігаються, тому виняток спільний.
-    private const val NOT_YOU = """(?<!ти )(?<!ти це )(?<!ти вже )(?<!ты )(?<!ты это )(?<!ты уже )"""
     private val options = setOf(RegexOption.IGNORE_CASE)
 
-    private const val UK_OBJECT = """(?:нагадуван|запис|полив|журнал|істор|перевірк|списо?к|списку|картк|план)"""
-    private const val RU_OBJECT = """(?:напоминан|запис|полив|журнал|истор|проверк|списо?к|списк|карточк|план)"""
+    // «ти це записала» — про людину; слова uk і ru збігаються, тому виняток спільний.
+    private const val NOT_YOU = """(?<!не )(?<!ти )(?<!ти це )(?<!ти вже )(?<!ты )(?<!ты это )(?<!ты уже )(?<!б )(?<!бы )"""
+    private const val NOT_WOULD = """(?! (?:б|би|бы)$E)"""
+    private const val UA_DATA = """(?:нагадуван|напоминан|запис|полив|журнал|істор|истор|перевірк|проверк|списо?к|списк|картк|карточк)"""
+    private const val EN_DATA = """(?:reminder|watering|entry|record|log|journal|history|list|plant|card)"""
 
     private val claims = listOf(
-        // uk
-        """(?<!не )$NOT_YOU$B(?:прибрала|видалила|записала|занотувала|зберегла|позначила|запланувала|внесла|записую|запишу|занотую|прибираю|приберу|видаляю|видалю|зберігаю|збережу|позначаю|позначу|запам['’]ятала|запам['’]ятаю)$E""",
-        """(?<!не )$NOT_YOU$B(?:додала|додаю|додам|створила|створю|встановила|встановлю|оновила|перенесла)$E[^.!?\n]{0,30}$B$UK_OBJECT""",
-        """(?<!не )$B(?:я )?нагадаю(?: тобі)? (?:завтра|через|о|у|в)$E""",
-        """$B(?:полив|запис|нагадування|перевірку|рослину)\p{L}* (?:вже )?(?:записано|додано|видалено|прибрано|створено|збережено|позначено)$E""",
-        // ru
-        """(?<!не )$NOT_YOU$B(?:убрала|удалила|записала|сохранила|отметила|запланировала|внесла|записываю|запишу|убираю|уберу|удаляю|удалю|сохраняю|сохраню|отмечаю|отмечу|запомнила|запомню)$E""",
-        """(?<!не )$NOT_YOU$B(?:добавила|добавляю|добавлю|создала|создам|установила|поставила|обновила|перенесла)$E[^.!?\n]{0,30}$B$RU_OBJECT""",
+        // uk, ru
+        """$NOT_YOU$B(?:прибрала|видалила|записала|занотувала|зберегла|позначила|запланувала|внесла|записую|запишую|запишу|занотую|прибираю|приберу|видаляю|видалю|зберігаю|збережу|позначаю|позначу|запам['’]ятала|запам['’]ятаю|убрала|удалила|сохранила|отметила|запланировала|записываю|убираю|уберу|удаляю|удалю|сохраняю|сохраню|отмечаю|отмечу|запомнила|запомню)$E$NOT_WOULD""",
+        """$NOT_YOU$B(?:додала|додаю|додам|створила|створю|встановила|встановлю|поставила|поставлю|оновила|перенесла|добавила|добавляю|добавлю|создала|создам|установила|обновила)$E$NOT_WOULD[^.!?\n]{0,30}$B$UA_DATA""",
+        """$B$UA_DATA\p{L}* (?:я )?(?:додала|поставила|встановила|добавила)$E""",
+        """(?<!не )$B(?:я )?(?:нагадаю|напомню)(?: тобі| тебе)? (?:завтра|через|о|у|в)$E""",
+        """$B(?:полив|запис|запись|нагадування|напоминание|перевірку|проверку|рослину|растение)\p{L}* (?:вже |уже )?(?:записано|записан[а]?|додано|добавлено|видалено|удалено|прибрано|убрано|створено|создано|збережено|сохранено|позначено|відмічено|отмечен[оа]?)$E""",
         // en
-        """${B}I(?: have|['’]ve| will|['’]ll| am|['’]m)?(?: now| just| already)? (?:remov|delet|record|logg|sav|add|mark|schedul|not)(?:ed|ing)$E""",
-        """${B}I(?: will|['’]ll) (?:remove|delete|record|log|save|add|mark|schedule|note|remind|remember)$E""",
+        """${B}I(?: have|['’]ve| will|['’]ll| am|['’]m)?(?: now| just| already)? (?:removed|deleted|recorded|logged|saved|added|marked|scheduled|noted|set|removing|deleting|recording|logging|saving|adding|marking|scheduling|remove|delete|record|log|save|add|mark|schedule|note)$E[^.!?\n]{0,30}$B(?:$EN_DATA|it(?=[.!]|$)|that(?=[.!]|$))""",
+        """${B}I(?: will|['’]ll) (?:remember|remind you (?:tomorrow|in|on|at))$E""",
+        """$B(?:watering|reminder|entry) (?:has been )?(?:logged|recorded|added|saved|set)$E""",
         // de
-        """${B}ich (?:habe (?:[^.!?\n]{0,30} )?(?:entfernt|gelöscht|notiert|gespeichert|eingetragen|hinzugefügt)|(?:notiere|entferne|lösche|speichere|erinnere dich))$E""",
+        """${B}ich (?:habe (?:[^.!?\n]{0,30} )?(?:entfernt|gelöscht|notiert|gespeichert|eingetragen|hinzugefügt)|(?:notiere|entferne|lösche|speichere) (?:das|die|den|es|sie|ihn)|erinnere dich (?:morgen|in|am|um))$E""",
+        """$B(?:ist|wurde) (?:notiert|gespeichert|eingetragen|gelöscht|entfernt)$E""",
         // es
-        """${B}(?:he (?:eliminado|borrado|anotado|registrado|guardado|añadido)|(?:lo |la )?(?:anoto|registro|elimino|borro)|te recordaré)$E"""
+        """$B(?:he (?:eliminado|borrado|anotado|registrado|guardado|añadido)|(?:lo|la) (?:anoto|registro|elimino|borro)|te (?:lo )?(?:recordaré|recuerdo) (?:mañana|en|el|a las))$E""",
+        """$B(?:riego|recordatorio) (?:anotado|registrado|guardado|añadido)$E"""
     ).map { Regex(it, options) }
 
+    private const val START = """(?:^|[.!?,¿¡]\s*)"""
     private val deleteCommands = listOf(
-        """(?:^|[.!?,]\s*)(?:будь ласка,? )?(?:прибери|видали)$E[^.!?\n]{0,30}(?:списку|переліку|рослин|картк|$B(?:його|її)$E)""",
-        """(?:^|[.!?,]\s*)(?:пожалуйста,? )?(?:убери|удали)$E[^.!?\n]{0,30}(?:списка|растени|карточк|$B(?:его|её|ее)$E)""",
-        """(?:^|[.!?,]\s*)(?:please )?(?:remove|delete)$E[^.!?\n]{0,30}(?:list|plant|card|$B(?:it|this)$E)""",
-        """(?:^|[.!?,]\s*)(?:bitte )?(?:entferne|lösche)$E""",
-        """(?:^|[.!?,¿¡]\s*)(?:por favor,? )?(?:elimina|borra|quita)$E[^.!?\n]{0,30}(?:lista|planta|ficha)"""
+        """$START(?:будь ласка,? )?(?:прибери|видали)$E[^.!?\n]{0,30}(?:(?:списку|переліку|застосунку)(?=\s*(?:[.!?,]|$))|картк)""",
+        """$START(?:пожалуйста,? )?(?:убери|удали)$E[^.!?\n]{0,30}(?:(?:списка|приложения)(?=\s*(?:[.!?,]|$))|карточк)""",
+        """$START(?:please )?(?:remove|delete)$E[^.!?\n]{0,30}(?:(?:my list|the list|the app)(?=\s*(?:[.!?,]|$))|plant card)""",
+        """$START(?:bitte )?(?:entferne|lösche)$E[^.!?\n]{0,30}(?:Liste|Karte|App)(?=\s*(?:[.!?,]|$))""",
+        """$START(?:por favor,? )?(?:elimina|borra|quita)$E[^.!?\n]{0,30}(?:la lista|la ficha|la aplicación)(?=\s*(?:[.!?,]|$))"""
     ).map { Regex(it, options) }
 
     private val dataCommands = listOf(
-        """(?:^|[.!?,]\s*)(?:будь ласка,? )?(?:запиши|занотуй|познач|постав|додай|створи|встанови)$E[^.!?\n]{0,40}(?:полив|полит|пересад|удобр|нагадуван|запис|журнал|істор|картк|список)""",
-        """(?:^|[.!?,]\s*)нагадай(?: мені)? (?:завтра|через|у|в|о)$E""",
-        """(?:^|[.!?,]\s*)(?:пожалуйста,? )?(?:запиши|отметь|поставь|добавь|создай)$E[^.!?\n]{0,40}(?:полив|полит|пересад|удобр|напоминан|запис|журнал|истор|карточк|список)""",
-        """(?:^|[.!?,]\s*)напомни(?: мне)? (?:завтра|через|в)$E""",
-        """(?:^|[.!?,]\s*)(?:please )?(?:record|log|add|set|create)$E[^.!?\n]{0,40}(?:water|repot|fertili|reminder|record|journal|history|list)""",
-        """(?:^|[.!?,]\s*)(?:please )?remind me (?:tomorrow|in|at|on)$E""",
-        """(?:^|[.!?,]\s*)(?:bitte )?(?:notiere|trag|füge|erstelle|erinnere mich)$E""",
-        """(?:^|[.!?,¿¡]\s*)(?:por favor,? )?(?:anota|registra|añade|recuérdame)$E"""
+        """$START(?:будь ласка,? )?(?:запиши|занотуй|познач)$E[^.!?\n]{0,40}(?:полив|полит|пересад|удобр|підживл|журнал)""",
+        """$START(?:будь ласка,? )?(?:постав|додай|створи|встанови)$E[^.!?\n]{0,30}(?:нагадуван|запис)""",
+        """${START}нагадай(?: мені)? (?:завтра|через|у|в|о)$E""",
+        """$START(?:пожалуйста,? )?(?:запиши|отметь)$E[^.!?\n]{0,40}(?:полив|полит|пересад|удобр|подкорм|журнал)""",
+        """$START(?:пожалуйста,? )?(?:поставь|добавь|создай)$E[^.!?\n]{0,30}(?:напоминан|запис)""",
+        """${START}напомни(?: мне)? (?:завтра|через|в)$E""",
+        """$START(?:please )?(?:record|log|add|set|create)$E[^.!?\n]{0,30}(?:watering|reminder|record|entry|journal|history)""",
+        """$START(?:please )?remind me (?:tomorrow|in|at|on)$E""",
+        """$START(?:bitte )?(?:notiere|trag|füge|erstelle)$E[^.!?\n]{0,30}(?:Gießen|Erinnerung|Eintrag|Verlauf)""",
+        """$START(?:bitte )?erinnere mich (?:morgen|in|am|um)$E""",
+        """$START(?:por favor,? )?(?:anota|registra|añade)$E[^.!?\n]{0,30}(?:riego|recordatorio|historial)""",
+        """$START(?:por favor,? )?recuérdame (?:mañana|en|el|a las)$E"""
     ).map { Regex(it, options) }
 
+    private val urgent = Regex(
+        """ветеринар|лікар|врач|отру|отрав|швидк|скор[ауі]|$B(?:vet|doctor|poison)|Tierarzt|Arzt|Gift|veterinari|médico|venen""",
+        options
+    )
+    private val echoedCommand = Regex("""^(?:прибрати|видалити|убрать|удалить)$E[^.!?]{0,40}(?:списку|переліку|списка)""", options)
+    private val sentenceBreak = Regex("""(?<=[.!?…])[ \t]+""")
     private val greeting = Regex(
-        """^\s*¡?(?:привіт|привет|hello|hallo|hola|hi|hey)(?:\s+(?:ще раз|знову|снова|again))?\s*(?:[!.,…]+\s*|\n\s*)""",
+        """^\s*¡?(?:привіт|привет|hello|hallo|hola|hi|hey)(?:\s+(?:ще раз|знову|снова|again))?\s*(?:[!.…]+\s*|\n\s*)""",
         options
     )
     private val userGreets = Regex(
@@ -61,27 +75,43 @@ internal object LiaReplyGuard {
     )
 
     fun apply(reply: String, userMessage: String, language: String, hasHistory: Boolean): String {
-        val isDelete = deleteCommands.any { it.containsMatchIn(userMessage) }
-        if (isDelete || dataCommands.any { it.containsMatchIn(userMessage) } ||
-            claims.any { it.containsMatchIn(reply) }
-        ) return cannotAct(language, isDelete)
+        var text = reply
+        if (hasHistory && !userGreets.containsMatchIn(userMessage)) {
+            val rest = greeting.replaceFirst(text, "")
+            if (rest.isNotBlank()) text = rest.replaceFirstChar { it.uppercaseChar() }
+        }
 
-        if (!hasHistory || userGreets.containsMatchIn(userMessage)) return reply
-        val rest = greeting.replaceFirst(reply, "")
-        return if (rest.isBlank()) reply else rest.replaceFirstChar { it.uppercaseChar() }
+        val isDelete = deleteCommands.any { it.containsMatchIn(userMessage) }
+        val isCommand = isDelete || dataCommands.any { it.containsMatchIn(userMessage) }
+        var removed = false
+        val kept = text.split('\n').mapNotNull { line ->
+            if (line.isBlank()) return@mapNotNull line
+            val sentences = line.split(sentenceBreak).filterNot { sentence ->
+                val drop = !urgent.containsMatchIn(sentence) &&
+                    (claims.any { it.containsMatchIn(sentence) } ||
+                        (isCommand && echoedCommand.containsMatchIn(sentence.trim())))
+                if (drop) removed = true
+                drop
+            }
+            sentences.joinToString(" ").takeIf { rest -> rest.any { it.isLetter() } }
+        }.joinToString("\n").trim()
+
+        if (!removed && !isCommand) return text
+        val body = if (removed) kept else text
+        return listOf(body, notice(language, isDelete)).filter { it.isNotBlank() }.joinToString("\n\n")
     }
 
-    private fun cannotAct(language: String, isDelete: Boolean): String {
+    private fun notice(language: String, isDelete: Boolean): String {
         val (main, delete) = when (LiaResponseValidator.normalizeLanguage(language)) {
-            "uk" -> "З чату я нічого не змінюю в застосунку. Це можна зробити в картці рослини." to
+            "uk" -> "Сама з чату я нічого не записую й не видаляю: це роблять у картці рослини." to
                 "Разом із карткою зникне й історія догляду."
-            "ru" -> "Из чата я ничего не меняю в приложении. Это можно сделать в карточке растения." to
+            "ru" -> "Сама из чата я ничего не записываю и не удаляю: это делают в карточке растения." to
                 "Вместе с карточкой исчезнет и история ухода."
-            "de" -> "Aus dem Chat ändere ich nichts in der App. Das geht in der Pflanzenkarte." to
+            "de" -> "Aus dem Chat trage ich selbst nichts ein und lösche nichts: Das geht in der Pflanzenkarte." to
                 "Mit der Karte verschwindet auch der Pflegeverlauf."
-            "es" -> "Desde el chat no cambio nada en la aplicación. Puedes hacerlo en la ficha de la planta." to
+            "es" -> "Desde el chat no anoto ni borro nada por mi cuenta: eso se hace en la ficha de la planta." to
                 "Al borrar la ficha también se pierde el historial de cuidados."
-            else -> "I don't change anything in the app from the chat. You can do this on the plant card." to
+            else -> "I don't record or delete anything from the chat myself: that's done on the plant card." to
                 "Deleting the card also removes its care history."
         }
         return if (isDelete) "$main $delete" else main

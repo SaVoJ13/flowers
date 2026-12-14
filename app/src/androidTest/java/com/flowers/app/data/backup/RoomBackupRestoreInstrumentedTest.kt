@@ -10,6 +10,8 @@ import com.flowers.app.data.image.AppPhotoPathResolver
 import com.flowers.app.data.image.ChatPhotoManager
 import com.flowers.app.data.image.ImageSource
 import com.flowers.app.data.local.FlowersDatabase
+import com.flowers.app.data.local.RecoveryPlanStore
+import com.flowers.app.domain.lia.LiaRecoveryPlanProposal
 import com.flowers.app.data.repository.FlowersRepositoryImpl
 import com.flowers.app.data.local.entity.CareEventEntity
 import com.flowers.app.data.local.entity.CarePodEntity
@@ -90,7 +92,8 @@ class RoomBackupRestoreInstrumentedTest {
         apiLevel: Int = Build.VERSION.SDK_INT,
         availableBytesProvider: (File) -> Long = { Long.MAX_VALUE },
         beforeDatabaseRestore: suspend () -> Unit = {},
-        detachUnboundPlansAfterInterruptedRestore: suspend () -> Unit = {}
+        detachUnboundPlansAfterInterruptedRestore: suspend () -> Unit = {},
+        plans: RecoveryPlanStore? = null
     ): BackupRestoreCoordinator {
         return BackupRestoreCoordinator(
             filesDir = filesDir,
@@ -107,7 +110,9 @@ class RoomBackupRestoreInstrumentedTest {
             ),
             availableBytesProvider = availableBytesProvider,
             beforeDatabaseRestore = beforeDatabaseRestore,
-            detachUnboundPlansAfterInterruptedRestore = detachUnboundPlansAfterInterruptedRestore
+            detachUnboundPlansAfterInterruptedRestore = detachUnboundPlansAfterInterruptedRestore,
+            exportRecoveryPlans = { plans?.exportForBackup() },
+            restoreRecoveryPlans = { plans?.restoreFromBackup(it) }
         )
     }
 
@@ -319,6 +324,41 @@ class RoomBackupRestoreInstrumentedTest {
         assertEquals(1, db.chatAttachmentDao().getAttachmentsForMessage(301L).size)
         assertEquals(listOf(generalMessage), liaDao.recentMessages(generalMessage.conversationId, 4))
         assertEquals("chat_photos/plant_11/chat_1.jpg", db.chatAttachmentDao().getAttachmentsForMessage(301L).first().filePath)
+        assertFalse(RecoveryJournal(noBackupDir).hasPendingJournal())
+    }
+
+    @Test
+    fun recoveryPlans_travelWithBackupAndSurviveInterruptedRestore() = runBlocking {
+        seedRichCollection(plantId = 22L, plantName = "Нова Алоказія")
+        val plans = RecoveryPlanStore(File(filesDir, "lia_recovery_plans.json"))
+        val coordinator = createCoordinator(plans = plans)
+
+        val withoutPlans = ByteArrayOutputStream()
+        assertEquals(1, coordinator.exportBackup(withoutPlans).getOrThrow().manifest.formatVersion)
+
+        val saved = plans.createConfirmedPlan(22L, LiaRecoveryPlanProposal(title = "План із копії"))
+        val withPlans = ByteArrayOutputStream()
+        assertEquals(2, coordinator.exportBackup(withPlans, "secret".toCharArray()).getOrThrow().manifest.formatVersion)
+
+        plans.deletePlansForPlant(22L)
+        plans.createConfirmedPlan(22L, LiaRecoveryPlanProposal(title = "Пізніший план"))
+
+        // Стара копія без планів поточні плани не чіпає.
+        coordinator.restoreBackup(ByteArrayInputStream(withoutPlans.toByteArray())).getOrThrow()
+        assertEquals("Пізніший план", plans.activePlanForPlant(22L)?.title)
+
+        // Перерване після COMMIT відновлення докачує і плани.
+        val interrupted = coordinator.restoreBackup(
+            ByteArrayInputStream(withPlans.toByteArray()),
+            password = "secret".toCharArray(),
+            faultInjector = object : BackupFaultInjector {
+                override fun onAfterDbCommitBeforeJournalUpdate() = throw SimulatedRecoveryCrashException("crash")
+            }
+        )
+        assertTrue(interrupted.isFailure)
+        assertEquals("Пізніший план", plans.activePlanForPlant(22L)?.title)
+        assertTrue(coordinator.recoverPendingOperationIfNeeded() is RecoveryOutcome.CompletedForwardRecovery)
+        assertEquals(saved.id, plans.activePlanForPlant(22L)?.id)
         assertFalse(RecoveryJournal(noBackupDir).hasPendingJournal())
     }
 

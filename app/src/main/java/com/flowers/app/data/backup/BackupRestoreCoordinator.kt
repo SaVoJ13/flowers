@@ -125,7 +125,9 @@ class BackupRestoreCoordinator(
     },
     private val onDatabaseMutated: () -> Unit = {},
     private val beforeDatabaseRestore: suspend () -> Unit = {},
-    private val detachUnboundPlansAfterInterruptedRestore: suspend () -> Unit = {}
+    private val detachUnboundPlansAfterInterruptedRestore: suspend () -> Unit = {},
+    private val exportRecoveryPlans: suspend () -> ByteArray? = { null },
+    private val restoreRecoveryPlans: suspend (File) -> Unit = {}
 ) {
     private val resolvedArchiveManager: BackupArchiveManager by lazy {
         archiveManager ?: BackupArchiveManager(
@@ -142,7 +144,9 @@ class BackupRestoreCoordinator(
         lock: BackupRestoreLock = BackupRestoreLock.global,
         onDatabaseMutated: () -> Unit = {},
         beforeDatabaseRestore: suspend () -> Unit = {},
-        detachUnboundPlansAfterInterruptedRestore: suspend () -> Unit = {}
+        detachUnboundPlansAfterInterruptedRestore: suspend () -> Unit = {},
+        exportRecoveryPlans: suspend () -> ByteArray? = { null },
+        restoreRecoveryPlans: suspend (File) -> Unit = {}
     ) : this(
         filesDir = context.applicationContext.filesDir,
         noBackupFilesDir = context.applicationContext.noBackupFilesDir,
@@ -152,7 +156,9 @@ class BackupRestoreCoordinator(
         lock = lock,
         onDatabaseMutated = onDatabaseMutated,
         beforeDatabaseRestore = beforeDatabaseRestore,
-        detachUnboundPlansAfterInterruptedRestore = detachUnboundPlansAfterInterruptedRestore
+        detachUnboundPlansAfterInterruptedRestore = detachUnboundPlansAfterInterruptedRestore,
+        exportRecoveryPlans = exportRecoveryPlans,
+        restoreRecoveryPlans = restoreRecoveryPlans
     )
 
     /**
@@ -213,6 +219,11 @@ class BackupRestoreCoordinator(
                 archiveFiles[BackupArchiveManager.ENTRY_DATABASE] = snapshotDbFile
                 archiveFiles[BackupArchiveManager.ENTRY_PREFERENCES] = prefsFile
                 archiveFiles.putAll(stagedPhotos.archiveFiles)
+                exportRecoveryPlans()?.let { bytes ->
+                    val plansFile = File(tempDir, BackupArchiveManager.ENTRY_RECOVERY_PLANS)
+                    plansFile.writeBytes(bytes)
+                    archiveFiles[BackupArchiveManager.ENTRY_RECOVERY_PLANS] = plansFile
+                }
 
                 PhaseASnapshot(
                     snapshotInfo = snapshotInfo,
@@ -226,7 +237,11 @@ class BackupRestoreCoordinator(
 
             val useEncryption = password != null && password.isNotEmpty()
             val manifest = BackupManifest(
-                formatVersion = BackupManifest.CURRENT_FORMAT_VERSION,
+                formatVersion = if (BackupArchiveManager.ENTRY_RECOVERY_PLANS in phaseAResult.archiveFiles) {
+                    BackupManifest.CURRENT_FORMAT_VERSION
+                } else {
+                    BackupManifest.BASE_FORMAT_VERSION
+                },
                 appVersionName = appVersionName,
                 dbVersion = phaseAResult.snapshotInfo.dbVersion,
                 createdAtEpochMs = clock(),
@@ -643,6 +658,7 @@ class BackupRestoreCoordinator(
                     failAfterCopiedFilesCount = faultInjector.failAfterRestoredPhotosCount()
                 )
                 RecoveryJournal.applyPreferencesFromStaging(stagingDir, userPreferences)
+                applyStagedRecoveryPlans(stagingDir)
                 copied
             } catch (t: Throwable) {
                 onKeepStagingForRecovery()
@@ -696,7 +712,8 @@ class BackupRestoreCoordinator(
                             liveDb = liveDbProvider(),
                             sqliteManager = sqliteManager,
                             photoManager = photoManager,
-                            userPreferences = userPreferences
+                            userPreferences = userPreferences,
+                            onApplyStagedExtras = ::applyStagedRecoveryPlans
                         )
                     }
                     if (outcome is RecoveryOutcome.PausedInsufficientSpace) {
@@ -789,6 +806,7 @@ class BackupRestoreCoordinator(
                 sqliteManager = sqliteManager,
                 photoManager = photoManager,
                 userPreferences = userPreferences,
+                onApplyStagedExtras = ::applyStagedRecoveryPlans,
                 onDatabaseIdentityResolved = { alreadyRestored ->
                     if (alreadyRestored) detachUnboundPlansAfterInterruptedRestore() else beforeDatabaseRestore()
                 }
@@ -805,6 +823,11 @@ class BackupRestoreCoordinator(
             }
             outcome
         }
+    }
+
+    private suspend fun applyStagedRecoveryPlans(stagingDir: File) {
+        val staged = File(stagingDir, BackupArchiveManager.ENTRY_RECOVERY_PLANS)
+        if (staged.isFile) restoreRecoveryPlans(staged)
     }
 
     private fun estimateExportNeededBytes(): Long {

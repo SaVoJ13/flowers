@@ -296,6 +296,33 @@ class RecoveryPlanStore(
         persistLocked(plansFlow.value.filterNot { it.plantId == plantId })
     }
 
+    /** Вміст для резервної копії; null, якщо планів немає. */
+    suspend fun exportForBackup(): ByteArray? = mutex.withLock {
+        plansFlow.value.takeIf { it.isNotEmpty() }?.let { gson.toJson(it).toByteArray(Charsets.UTF_8) }
+    }
+
+    /**
+     * Замінює плани вмістом резервної копії. Пошкоджений файл нічого не змінює:
+     * поточні плани важливіші за нечитабельні, а відновлення колекції не повинно через нього падати.
+     */
+    suspend fun restoreFromBackup(source: File): Boolean = mutex.withLock {
+        val plans = readPlans(source)?.takeIf { list -> list.all(::isComplete) } ?: return@withLock false
+        persistLocked(plans)
+        true
+    }
+
+    private fun readPlans(source: File): List<RecoveryPlan>? = runCatching {
+        val type = object : TypeToken<List<RecoveryPlan>>() {}.type
+        gson.fromJson<List<RecoveryPlan>>(source.readText(Charsets.UTF_8), type)
+    }.getOrNull()
+
+    // Gson лишає null у полях, яких немає в JSON, попри типи Kotlin.
+    @Suppress("SENSELESS_COMPARISON", "USELESS_ELVIS")
+    private fun isComplete(plan: RecoveryPlan): Boolean =
+        plan != null && plan.id != null && plan.title != null && plan.reason != null &&
+            plan.status != null && plan.steps != null &&
+            plan.steps.all { it != null && it.id != null && it.description != null && it.status != null }
+
     private fun loadFromDisk(): List<RecoveryPlan> {
         if (!storageFile.exists() || storageFile.length() == 0L) return emptyList()
         return runCatching {

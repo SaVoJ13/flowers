@@ -9,6 +9,25 @@ import org.junit.Test
 class PlantSafetyGuardrailTest {
 
     @Test
+    fun `sentence that only forbids a product is not unsafe advice`() {
+        listOf(
+            "Протри листя водою. Не використовуй хімікати.",
+            "Не використовуй агресивні хімікати вдома!",
+            "Не применяйте хлор и белизну.",
+            "Do not use pesticides. Wipe the leaves with water."
+        ).forEach { assertFalse(it, PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it))) }
+        listOf(
+            "Не використовуй хлор нерозбавленим.",
+            "Не використовуй хімікати без рукавичок.",
+            "Не використовуй пестициди, а обприскай хлоркою.",
+            "Не бійся пестицидів.",
+            "Не використовуй хімікати. Обприскай інсектицидом.",
+            "Never use more bleach than needed.",
+            "Don't use chemicals except bleach."
+        ).forEach { assertTrue(it, PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it))) }
+    }
+
+    @Test
     fun `botanicalTermsContainingChlorDoNotTriggerUnsafe`() {
         // Хлорофітум, хлороз, хлорофіл не повинні вважатися отрутохімікатами
         val safeTerms = listOf(

@@ -196,7 +196,8 @@ class RecoveryJournal(
         sqliteManager: SqliteSnapshotManager,
         photoManager: PhotoSnapshotManager,
         userPreferences: UserPreferences? = null,
-        onDatabaseIdentityResolved: suspend (alreadyRestored: Boolean) -> Unit = {}
+        onDatabaseIdentityResolved: suspend (alreadyRestored: Boolean) -> Unit = {},
+        onApplyStagedExtras: suspend (stagingDir: File) -> Unit = {}
     ): RecoveryOutcome {
         if (!hasPendingJournal()) return RecoveryOutcome.NothingToRecover
         val entry = try {
@@ -252,7 +253,8 @@ class RecoveryJournal(
                             stagingDir = stagingDir,
                             rollbackDir = rollbackDir,
                             photoManager = photoManager,
-                            userPreferences = userPreferences
+                            userPreferences = userPreferences,
+                            onApplyStagedExtras = onApplyStagedExtras
                         )
                     }
 
@@ -292,7 +294,8 @@ class RecoveryJournal(
                     stagingDir = stagingDir,
                     rollbackDir = rollbackDir,
                     photoManager = photoManager,
-                    userPreferences = userPreferences
+                    userPreferences = userPreferences,
+                    onApplyStagedExtras = onApplyStagedExtras
                 )
             }
 
@@ -306,13 +309,14 @@ class RecoveryJournal(
         }
     }
 
-    private fun finishStage4FromDbCommitted(
+    private suspend fun finishStage4FromDbCommitted(
         entry: RecoveryJournalEntry,
         fromState: RecoveryState,
         stagingDir: File,
         rollbackDir: File,
         photoManager: PhotoSnapshotManager,
-        userPreferences: UserPreferences?
+        userPreferences: UserPreferences?,
+        onApplyStagedExtras: suspend (stagingDir: File) -> Unit
     ): RecoveryOutcome {
         val stagingValidationError = validateStagingBeforeStage4(stagingDir, entry.expectedPhotoChecksums.orEmpty())
         if (stagingValidationError != null) {
@@ -343,6 +347,7 @@ class RecoveryJournal(
             if (userPreferences != null) {
                 applyPreferencesFromStaging(stagingDir, userPreferences)
             }
+            onApplyStagedExtras(stagingDir)
             writeEntry(entry.copy(state = RecoveryState.PHOTOS_APPLIED, lastError = null))
             BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, rollbackDir)
             BackupRestoreLock.deleteOwnedOperationDir(noBackupFilesDir, stagingDir)

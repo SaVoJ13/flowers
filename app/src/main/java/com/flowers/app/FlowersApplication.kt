@@ -80,7 +80,9 @@ class FlowersApplication : Application() {
             lock = BackupRestoreLock.global,
             onDatabaseMutated = { database.invalidationTracker.refreshVersionsAsync() },
             beforeDatabaseRestore = { bindLegacyRecoveryPlans() },
-            detachUnboundPlansAfterInterruptedRestore = { recoveryPlanStore.bindLegacyPlans(emptyMap()) }
+            detachUnboundPlansAfterInterruptedRestore = { recoveryPlanStore.bindLegacyPlans(emptyMap()) },
+            exportRecoveryPlans = { recoveryPlanStore.exportForBackup() },
+            restoreRecoveryPlans = { recoveryPlanStore.restoreFromBackup(it) }
         )
     }
 

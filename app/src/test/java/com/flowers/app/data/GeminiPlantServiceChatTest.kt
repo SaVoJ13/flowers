@@ -115,7 +115,7 @@ class GeminiPlantServiceChatTest {
         assertTrue(result is PlantChatResult.Success)
 
         // 1. SystemInstruction передається окремо й містить системну роль та динамічну мову
-        assertTrue(capturedSystemInstruction!!.contains("Ти — ботанічний помічник"))
+        assertTrue(capturedSystemInstruction!!.contains("Ти Лія (LIA), ШІ-помічниця"))
         assertTrue(capturedSystemInstruction!!.contains("English"))
         assertFalse(capturedSystemInstruction!!.contains("Фікус Каучуконосний"))
         assertFalse(capturedSystemInstruction!!.contains("Спальня"))
@@ -125,7 +125,7 @@ class GeminiPlantServiceChatTest {
         assertTrue(capturedUserPrompt!!.contains("<plant_passport>"))
         assertTrue(capturedUserPrompt!!.contains("Фікус Каучуконосний"))
         assertTrue(capturedUserPrompt!!.contains("Яке світло потрібне?"))
-        assertFalse(capturedUserPrompt!!.contains("Ти — ботанічний помічник"))
+        assertFalse(capturedUserPrompt!!.contains("Ти Лія (LIA), ШІ-помічниця"))
     }
 
     @Test

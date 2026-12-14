@@ -31,6 +31,8 @@ import com.flowers.app.domain.lia.LiaPersonaEngine
 import com.flowers.app.domain.lia.LiaProactiveObserver
 import com.flowers.app.domain.lia.LiaRecoveryPlanProposal
 import com.flowers.app.domain.lia.LiaPlanCompletion
+import com.flowers.app.domain.lia.LiaReplyGuard
+import com.flowers.app.domain.lia.LiaResponseValidator
 import com.flowers.app.domain.lia.ProactiveObservation
 import com.flowers.app.domain.lia.RecoveryPlan
 import com.flowers.app.domain.lia.RecoveryPlanStatus
@@ -573,7 +575,11 @@ class LiaViewModel(
             is PlantChatResult.Success -> {
                 val plant = _uiState.value.selectedPlant ?: PlantEntity(id = plantId, customName = "")
                 val validated = LiaPersonaEngine.processModelOutput(
-                    rawModelText = result.reply,
+                    rawModelText = if (result.isSafetySanitized) {
+                        LiaResponseValidator.localizedSafeCareFallback(language)
+                    } else {
+                        result.reply
+                    },
                     plant = plant,
                     careEvents = latestCareEvents,
                     languageCode = language
@@ -582,7 +588,8 @@ class LiaViewModel(
                 val finishOffer = planAtRequest?.takeIf {
                     LiaPlanCompletion.shouldOffer(userMessage, structured)
                 }
-                val displayText = finishOffer?.let { LiaPlanCompletion.message(it, language) } ?: buildString {
+                val hasHistory = _uiState.value.messageItems.any { it.message.role == MessageRole.MODEL }
+                val replyText = buildString {
                     if (structured.headline.isNotBlank()) {
                         append(structured.headline).append("\n")
                     }
@@ -591,6 +598,8 @@ class LiaViewModel(
                         append("\n\n").append(structured.followUpQuestion)
                     }
                 }.trim()
+                val displayText = finishOffer?.let { LiaPlanCompletion.message(it, language) }
+                    ?: LiaReplyGuard.apply(replyText, userMessage, language, hasHistory)
 
                 val resolvedEmotion = LiaEmotion.parseOrNull(structured.emotion) ?: LiaEmotion.CALM
                 val confidenceLevel = when (structured.confidence.uppercase()) {

@@ -441,19 +441,19 @@
     <string name="lia_state_offline_cd">Лия сейчас без подключения к сети</string>
     <string name="lia_title">Лия</string>
     <plurals name="lia_knows_plants_count">
-        <item quantity="one">Знает ваше %1$d растение</item>
-        <item quantity="few">Знает ваши %1$d растения</item>
-        <item quantity="many">Знает ваши %1$d растений</item>
-        <item quantity="other">Знает ваши %1$d растений</item>
+        <item quantity="one">Знает твоё %1$d растение</item>
+        <item quantity="few">Знает твои %1$d растения</item>
+        <item quantity="many">Знает твои %1$d растений</item>
+        <item quantity="other">Знает твои %1$d растений</item>
     </plurals>
-    <string name="lia_knows_no_plants">Готова познакомиться с вашими растениями</string>
-    <string name="lia_select_plant">Выберите растение</string>
+    <string name="lia_knows_no_plants">Готова познакомиться с твоими растениями</string>
+    <string name="lia_select_plant">Выбери растение</string>
     <string name="lia_change_plant_cd">Сменить растение</string>
-    <string name="lia_input_placeholder">Спросите Лию…</string>
+    <string name="lia_input_placeholder">Спроси Лию…</string>
     <string name="lia_empty_title">Спокойный диалог с Лией</string>
-    <string name="lia_empty_subtitle">Выберите растение и спросите о поливе, освещении или изменениях на листьях.</string>
-    <string name="lia_no_plants_title">Сначала добавьте растение</string>
-    <string name="lia_no_plants_subtitle">Чтобы Лия опиралась на контекст и историю ухода, добавьте хотя бы одно растение.</string>
+    <string name="lia_empty_subtitle">Выбери растение и спроси о поливе, освещении или изменениях на листьях.</string>
+    <string name="lia_no_plants_title">Сначала добавь растение</string>
+    <string name="lia_no_plants_subtitle">Чтобы Лия опиралась на контекст и историю ухода, добавь хотя бы одно растение.</string>
     <string name="lia_quick_yellow_leaves">Желтеют листья</string>
     <string name="lia_quick_check_light">Проверить свет</string>
     <string name="lia_quick_care_plan">План ухода</string>
@@ -465,7 +465,7 @@
     <string name="lia_action_reminder_moved">Проверка перенесена: напомню через 2 дня</string>
     <string name="lia_offline_banner">Нет подключения к интернету. История диалога доступна, новые ответы Лии появятся онлайн.</string>
     <string name="lia_rate_limit_banner">ИИ временно недоступен. Остальные функции работают.</string>
-    <string name="lia_unavailable_banner">Сервис Лии временно недоступен. Попробуйте повторить запрос позже.</string>
+    <string name="lia_unavailable_banner">Сервис Лии временно недоступен. Попробуй повторить запрос позже.</string>
 
     <!-- Calm Coach Plant Detail -->
     <string name="plant_detail_menu_cd">Меню растения</string>

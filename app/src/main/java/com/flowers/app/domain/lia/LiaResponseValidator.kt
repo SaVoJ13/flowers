@@ -115,7 +115,7 @@ object LiaResponseValidator {
             facts = facts.copy(confidence = normalizedConfidence)
         )
 
-        val boundedMessage = sanitizedMessageText.trim().take(MAX_MESSAGE_LENGTH)
+        val boundedMessage = boundAtSentence(sanitizedMessageText.trim(), MAX_MESSAGE_LENGTH)
 
         // Enforce at most one follow-up question
         val cleanFollowUp = raw.followUpQuestion
@@ -179,12 +179,23 @@ object LiaResponseValidator {
         )
     }
 
+    /** Скорочує по межі речення, а якщо її нема — по слову. */
+    internal fun boundAtSentence(text: String, max: Int): String {
+        if (text.length <= max) return text
+        val head = text.take(max)
+        val sentenceEnd = head.indexOfLast { it == '.' || it == '!' || it == '?' || it == '…' || it == '\n' }
+        if (sentenceEnd >= max / 2) return head.take(sentenceEnd + 1).trimEnd()
+        val shorter = text.take(max - 1)
+        val space = shorter.lastIndexOf(' ')
+        return (if (space > 0) shorter.take(space) else shorter).trimEnd() + "…"
+    }
+
     fun buildFallbackResponse(languageCode: String, isPlantToxic: Boolean = false): LiaStructuredResponse {
         val lang = normalizeLanguage(languageCode)
         val (headline, message, actionLabel) = when (lang) {
             "uk" -> Triple(
                 "Потрібно трохи більше даних",
-                "Я поки не можу впевнено оцінити ситуацію. Перевірте верхній шар ґрунту та зробіть чітке фото листка.",
+                "Я поки не можу впевнено оцінити ситуацію. Перевір верхній шар ґрунту та зроби чітке фото листка.",
                 "Додати перевірку"
             )
             "de" -> Triple(
@@ -199,7 +210,7 @@ object LiaResponseValidator {
             )
             "ru" -> Triple(
                 "Нужно немного больше данных",
-                "Я пока не могу уверенно оценить ситуацию. Проверьте верхний слой грунта и сделайте чёткое фото листа.",
+                "Я пока не могу уверенно оценить ситуацию. Проверь верхний слой грунта и сделай чёткое фото листа.",
                 "Добавить проверку"
             )
             else -> Triple(
@@ -219,10 +230,10 @@ object LiaResponseValidator {
     }
 
     fun localizedSafetyNotice(languageCode: String): String = when (normalizeLanguage(languageCode)) {
-        "uk" -> "Будьте обережні: рослина може бути токсичною для тварин і дітей. Не використовуйте агресивні хімікати; за сумнівів порадьтеся з фахівцем."
+        "uk" -> "Обережно: рослина може бути токсичною для тварин і дітей. Не використовуй агресивні хімікати; за сумнівів порадься з фахівцем."
         "de" -> "Bitte Vorsicht: Die Pflanze kann für Haustiere und Kinder giftig sein. Keine aggressiven Chemikalien verwenden; im Zweifel Fachrat einholen."
         "es" -> "Precaución: la planta puede ser tóxica para mascotas y niños. Evita químicos agresivos y consulta a un especialista ante dudas."
-        "ru" -> "Будьте осторожны: растение может быть токсичным для животных и детей. Не используйте агрессивные химикаты; при сомнениях обратитесь к специалисту."
+        "ru" -> "Осторожно: растение может быть токсичным для животных и детей. Не используй агрессивные химикаты; при сомнениях обратись к специалисту."
         else -> "Please take care: this plant may be toxic to pets and children. Avoid harsh chemicals and consult a specialist when unsure."
     }
 
@@ -234,11 +245,11 @@ object LiaResponseValidator {
         else -> "Safe home care"
     }
 
-    private fun localizedSafeCareFallback(languageCode: String): String = when (normalizeLanguage(languageCode)) {
-        "uk" -> "Для безпеки не використовуйте агресивні хімікати вдома. Ізолюйте рослину, перевірте ґрунт і за потреби порадьтеся з фахівцем щодо безпечного засобу (дотримуйтеся інструкції виробника)."
+    internal fun localizedSafeCareFallback(languageCode: String): String = when (normalizeLanguage(languageCode)) {
+        "uk" -> "Для безпеки не використовуй агресивні хімікати вдома. Ізолюй рослину, перевір ґрунт і за потреби порадься з фахівцем щодо безпечного засобу (дотримуйся інструкції виробника)."
         "de" -> "Verwende zu Hause bitte keine aggressiven Chemikalien. Isoliere die Pflanze, prüfe die Erde und frage bei Bedarf im Fachhandel nach einem sicheren Mittel (Herstellerhinweise beachten)."
         "es" -> "Por seguridad, evita químicos agresivos en casa. Aísla la planta, revisa el sustrato y consulta a un especialista si necesitas un producto adecuado siguiendo las indicaciones del fabricante."
-        "ru" -> "Для безопасности не используйте агрессивные химикаты дома. Изолируйте растение, проверьте грунт и при необходимости обратитесь к специалисту (следуйте инструкции производителя)."
+        "ru" -> "Для безопасности не используй агрессивные химикаты дома. Изолируй растение, проверь грунт и при необходимости обратись к специалисту (следуй инструкции производителя)."
         else -> "For safety, avoid harsh chemicals at home. Isolate the plant, check the soil, and consult a specialist if a targeted treatment is needed (always follow manufacturer instructions)."
     }
 

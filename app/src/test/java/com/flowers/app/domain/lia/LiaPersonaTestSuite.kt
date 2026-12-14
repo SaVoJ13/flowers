@@ -34,6 +34,27 @@ class LiaPersonaTestSuite {
     val tempFolder = TemporaryFolder()
 
     @Test
+    fun `backup snapshot replaces plans and a damaged snapshot changes nothing`() = runTest {
+        val source = RecoveryPlanStore(File(tempFolder.root, "source.json"))
+        assertNull(source.exportForBackup())
+        val saved = source.createConfirmedPlan(5L, LiaRecoveryPlanProposal(title = "Saved"))
+        val snapshot = File(tempFolder.root, "snapshot.json").apply { writeBytes(requireNotNull(source.exportForBackup())) }
+
+        val targetFile = File(tempFolder.root, "target.json")
+        val target = RecoveryPlanStore(targetFile)
+        target.createConfirmedPlan(6L, LiaRecoveryPlanProposal(title = "Current"))
+        listOf("", "not json", "{}", "[{\"id\":\"x\"}]", "[null]").forEach { damaged ->
+            val file = File(tempFolder.root, "damaged.json").apply { writeText(damaged) }
+            assertFalse(damaged, target.restoreFromBackup(file))
+            assertEquals(listOf("Current"), target.observePlans().first().map { it.title })
+        }
+
+        assertTrue(target.restoreFromBackup(snapshot))
+        assertEquals(listOf(saved), target.observePlans().first())
+        assertEquals(listOf(saved), RecoveryPlanStore(targetFile).observePlans().first())
+    }
+
+    @Test
     fun restoredRowsWithReusedIdsDoNotInheritPlansOrReminders() = runTest {
         val file = File(tempFolder.root, "restore-bindings.json")
         val original = PlantEntity(id = 1, customName = "Monstera", createdAt = 100)

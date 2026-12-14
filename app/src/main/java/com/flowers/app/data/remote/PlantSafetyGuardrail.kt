@@ -67,6 +67,15 @@ object PlantSafetyGuardrail {
         Regex("(?<!\\p{L})кип'ят(?:ок|ком|ку|ка)?(?!\\p{L})|(?<!\\p{L})кипят(?:ок|ком|ку|ка)?(?!\\p{L})", RegexOption.IGNORE_CASE)
     )
 
+    // Речення, що лише забороняє засіб («Не використовуй хімікати.»), не є порадою його застосувати.
+    // Виняток навмисно вузький: після назв засобів речення одразу закінчується.
+    private const val BANNED_THING =
+        """(?:(?:агресивн|жодн|ніяк|агрессивн|никаки)\p{L}* |any |harsh )?(?:хімікат|химикат|пестицид|інсектицид|инсектицид|фунгіцид|фунгицид|хлор|білизн|белизн|chemical|pesticide|insecticide|fungicide|bleach)\p{L}*"""
+    private val PURE_PROHIBITION = Regex(
+        """(?<=^|[.!?]\s)(?:не (?:використовуй|використовуйте|застосовуй|застосовуйте|используй|используйте|применяй|применяйте)|(?:do not|don't|never) (?:use|apply)) $BANNED_THING(?:(?: і| чи| та| и| или| or| and|,) $BANNED_THING)*(?: вдома| дома| at home)?[.!](?=\s|$)""",
+        RegexOption.IGNORE_CASE
+    )
+
     val SAFE_DEFAULT_FIRST_AID_STEPS = listOf(
         "Ізолюйте рослину від інших вазонів для запобігання поширенню можливих шкідників або інфекції.",
         "Обережно огляньте листя з обох боків та перевірте вологість ґрунту дерев'яною шпажкою на глибині 3-4 см.",
@@ -83,7 +92,7 @@ object PlantSafetyGuardrail {
      */
     fun containsUnsafeAdvice(steps: List<String>): Boolean {
         for (step in steps) {
-            var lower = step.lowercase()
+            var lower = PURE_PROHIBITION.replace(step.lowercase().trim(), "safe_prohibition")
 
             // 1. Спочатку замінюємо безпечні ботанічні терміни на нейтральний маркер за точними патернами
             var textWithoutBotanical = lower

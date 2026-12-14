@@ -26,7 +26,7 @@
     <string name="chat_retry">Reintentar</string>
     <string name="chat_photo_missing">Foto no disponible (el archivo no está en la copia de seguridad)</string>
     <string name="chat_plant_deleted_title">Planta eliminada</string>
-    <string name="chat_plant_deleted_message">Esta planta fue eliminada. Regrese a la lista de plantas.</string>
+    <string name="chat_plant_deleted_message">Esta planta fue eliminada. Vuelve a la lista de plantas.</string>
     <string name="chat_return_to_plants">A la lista de plantas</string>
     <string name="chat_status_sending">Enviando…</string>
     <string name="chat_status_error">Error al enviar</string>

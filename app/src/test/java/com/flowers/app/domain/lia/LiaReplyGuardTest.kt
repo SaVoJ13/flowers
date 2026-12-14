@@ -21,6 +21,16 @@ class LiaReplyGuardTest {
     }
 
     @Test
+    fun `claim after an opening word is removed`() {
+        listOf(
+            "Зробила, прибрала його зі списку.",
+            "Зрозуміла, прибираю спатифілум із твого списку."
+        ).forEach { reply ->
+            assertFalse(reply, apply(reply, "Прибери цю рослину зі списку.").contains(reply))
+        }
+    }
+
+    @Test
     fun `claims are removed in every language`() {
         listOf(
             "uk" to "Добре, я це записала.",

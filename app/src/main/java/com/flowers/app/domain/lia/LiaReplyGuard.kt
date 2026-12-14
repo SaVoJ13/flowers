@@ -64,7 +64,8 @@ internal object LiaReplyGuard {
         options
     )
     private val echoedCommand = Regex("""^(?:прибрати|видалити|убрать|удалить)$E[^.!?]{0,40}(?:списку|переліку|списка)""", options)
-    private val interjection = Regex("""^(?:добре|гаразд|готово|зроблено|хорошо|сделано|done|ok|okay|alles klar|erledigt|listo|vale)[,!.]\s*""", options)
+    // «Зрозуміла, прибираю…» — вступне слово не робить заяву порадою.
+    private val interjection = Regex("""^(?:(?:добре|гаразд|готово|зроблено|зробила|виконала|зрозуміла|звісно|так|хорошо|сделано|сделала|поняла|конечно|да|done|ok|okay|sure|yes|got it|alles klar|erledigt|klar|listo|vale|claro|entendido)[,!.]\s*)+""", options)
 
     /** Коротку заяву без продовження можна прибрати: разом із нею не зникне порада. */
     private fun isBareClaim(sentence: String): Boolean {

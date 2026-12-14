@@ -245,7 +245,7 @@ object LiaResponseValidator {
         else -> "Safe home care"
     }
 
-    private fun localizedSafeCareFallback(languageCode: String): String = when (normalizeLanguage(languageCode)) {
+    internal fun localizedSafeCareFallback(languageCode: String): String = when (normalizeLanguage(languageCode)) {
         "uk" -> "Для безпеки не використовуй агресивні хімікати вдома. Ізолюй рослину, перевір ґрунт і за потреби порадься з фахівцем щодо безпечного засобу (дотримуйся інструкції виробника)."
         "de" -> "Verwende zu Hause bitte keine aggressiven Chemikalien. Isoliere die Pflanze, prüfe die Erde und frage bei Bedarf im Fachhandel nach einem sicheren Mittel (Herstellerhinweise beachten)."
         "es" -> "Por seguridad, evita químicos agresivos en casa. Aísla la planta, revisa el sustrato y consulta a un especialista si necesitas un producto adecuado siguiendo las indicaciones del fabricante."

@@ -14,6 +14,7 @@ import com.flowers.app.domain.lia.LiaContextLine
 import com.flowers.app.domain.lia.LiaConversationContext
 import com.flowers.app.domain.lia.LiaEmotionFacts
 import com.flowers.app.domain.lia.LiaPersonaEngine
+import com.flowers.app.domain.lia.LiaReplyGuard
 import com.flowers.app.domain.lia.LiaResponseValidator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.*
@@ -89,9 +90,14 @@ internal class LiaSpaceViewModel(
                 when (val result = application.repository.sendLiaConversation(prompt)) {
                     is PlantChatResult.Success -> {
                         val parsed = LiaPersonaEngine.parseStructuredOrPlain(result.reply)
-                        val reply = LiaResponseValidator.validate(
-                            parsed, LiaEmotionFacts(confidence = parsed.confidence), language
-                        ).response.message
+                        val validated = if (result.isSafetySanitized) {
+                            LiaResponseValidator.localizedSafeCareFallback(language)
+                        } else {
+                            LiaResponseValidator.validate(
+                                parsed, LiaEmotionFacts(confidence = parsed.confidence), language
+                            ).response.message
+                        }
+                        val reply = LiaReplyGuard.apply(validated, question, language, current.isNotEmpty())
                         val timestamp = System.currentTimeMillis()
                         val turnId = UUID.randomUUID().toString()
                         BackupRestoreLock.global.withWriteLock {

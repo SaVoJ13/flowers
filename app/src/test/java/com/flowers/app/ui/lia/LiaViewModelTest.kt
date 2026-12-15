@@ -347,13 +347,26 @@ class LiaViewModelTest {
 
         repo.declined.clear()
         repo.eventsFlow.value = listOf(
-            CareEventEntity(id = 9L, plantId = plantId, eventType = "MOMENT", timestamp = 1L, notes = "перша  квітка")
+            CareEventEntity(id = 9L, plantId = plantId, eventType = "MOMENT", timestamp = System.currentTimeMillis(), notes = "перша  квітка")
         )
         advanceUntilIdle()
         vm.updateDraftText("І ще раз")
         vm.sendMessage()
         advanceUntilIdle()
         assertNull(vm.uiState.value.pendingMoment)
+
+        // Схожий момент, збережений понад два тижні тому, вже не заважає.
+        repo.eventsFlow.value = listOf(
+            CareEventEntity(
+                id = 9L, plantId = plantId, eventType = "MOMENT",
+                timestamp = System.currentTimeMillis() - 15L * 24 * 60 * 60 * 1000, notes = "перша  квітка"
+            )
+        )
+        advanceUntilIdle()
+        vm.updateDraftText("Знову квітка")
+        vm.sendMessage()
+        advanceUntilIdle()
+        assertEquals("Перша квітка", vm.uiState.value.pendingMoment?.text)
     }
 
     @Test

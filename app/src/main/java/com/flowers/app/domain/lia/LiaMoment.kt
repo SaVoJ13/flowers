@@ -11,6 +11,9 @@ object LiaMoment {
     const val EVENT_TYPE = "MOMENT"
     const val MAX_TEXT_CHARS = 120
 
+    /** Збережений момент блокує схожу пропозицію лише стільки часу: повторні події («ще один листок») знову пропонуються. */
+    const val SAVED_REPEAT_WINDOW_MS = 14L * 24 * 60 * 60 * 1000
+
     private val whitespace = Regex("""\s+""")
 
     // Запобіжник на телефоні, а не повна перевірка: причина, діагноз і дані людей не записуються.

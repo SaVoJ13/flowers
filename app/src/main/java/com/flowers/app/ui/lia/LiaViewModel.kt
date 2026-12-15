@@ -676,7 +676,11 @@ class LiaViewModel(
                         !LiaMoment.isCrisis(userMessage)
                 }?.takeUnless { text ->
                     declineCooldownPlantId == plantId ||
-                        latestCareEvents.any { it.eventType == LiaMoment.EVENT_TYPE && LiaMoment.sameFact(it.notes, text) } ||
+                        latestCareEvents.any {
+                            it.eventType == LiaMoment.EVENT_TYPE &&
+                                it.timestamp >= System.currentTimeMillis() - LiaMoment.SAVED_REPEAT_WINDOW_MS &&
+                                LiaMoment.sameFact(it.notes, text)
+                        } ||
                         runCatching { repository.isMomentDeclined(plantId, text) }.getOrDefault(false)
                 }
                 if (declineCooldownPlantId == plantId) declineCooldownPlantId = null

@@ -846,6 +846,7 @@ class LiaViewModel(
 
     fun acceptMomentProposal() {
         val moment = _uiState.value.pendingMoment ?: return
+        val tokenAtAccept = activeRequestToken
         _uiState.update { it.copy(pendingMoment = null) }
         viewModelScope.launch {
             val saved = try {
@@ -857,7 +858,10 @@ class LiaViewModel(
             }
             _uiState.update { state ->
                 when {
-                    state.selectedPlant?.id != moment.plantId -> state
+                    state.selectedPlant?.id != moment.plantId ||
+                        state.selectedPlant.createdAt != moment.plantCreatedAt -> state
+                    // Після нового повідомлення стара картка й рядок уже не стосуються відповіді.
+                    tokenAtAccept != activeRequestToken -> if (saved) state else state.copy(momentSaveFailed = true)
                     saved -> state.copy(savedMomentPlantId = moment.plantId)
                     // Картка повертається, щоб можна було спробувати ще раз.
                     else -> state.copy(pendingMoment = state.pendingMoment ?: moment, momentSaveFailed = true)

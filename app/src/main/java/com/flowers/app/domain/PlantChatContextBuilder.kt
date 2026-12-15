@@ -340,8 +340,8 @@ $userPrompt
 """.trimIndent()
         val tail = """
 Без фото працюй з описом. Фото-оцінка — попереднє припущення. Нагадуй про токсичність для тварин і дітей; радь фахівця, коли даних мало.
-Локальна дата: $today (${today.dayOfWeek}). Для «сьогодні» бери її, а не дати з журналу. Дату називай лише коли питають — точно й без порад.
-Вид, уточнений людиною в розмові, важливіший за картку; порадь виправити картку.
+Локальна дата: $today (${today.dayOfWeek}). Для «сьогодні» бери її, а не дати з журналу. Сьогоднішню дату називай лише коли питають — точно й без порад.
+Вид, уточнений людиною в розмові, важливіший за картку; порадь виправити картку; токсичність — за суворішим із двох.
 Мова: виключно $languageName, без службових тегів. Поверни JSON без markdown: {"emotion":"CALM|CURIOUS|CONCERNED|ENCOURAGED|DELIGHTED|THOUGHTFUL|UNCERTAIN","headline":"","message":"","confidence":"HIGH|MEDIUM|LOW","primaryAction":null,"followUpQuestion":null,"recoveryPlanProposal":null}. За потреби primaryAction: type (ADD_CHECK, REMIND_LATER, OPEN_PHOTO_DIAGNOSIS, TAKE_PHOTO) і label.
 Новий план: recoveryPlanProposal {title,reason,durationDays,steps:[{description,dayOffset}]}, 3–6 непорожніх кроків. Не кажи, що план створено до підтвердження.
 """.trimIndent()

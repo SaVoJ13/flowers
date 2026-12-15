@@ -11,6 +11,9 @@ object LiaMoment {
     const val EVENT_TYPE = "MOMENT"
     const val MAX_TEXT_CHARS = 120
 
+    /** Збережений момент блокує схожу пропозицію лише стільки часу: повторні події («ще один листок») знову пропонуються. */
+    const val SAVED_REPEAT_WINDOW_MS = 14L * 24 * 60 * 60 * 1000
+
     private val whitespace = Regex("""\s+""")
 
     // Запобіжник на телефоні, а не повна перевірка: причина, діагноз і дані людей не записуються.
@@ -50,6 +53,9 @@ object LiaMoment {
         return clean.takeIf { it.isNotEmpty() && it.length <= MAX_TEXT_CHARS }
     }
 
+    /** Ключ для порівняння пропозицій: без регістру й зайвих пробілів. */
+    fun sameKey(text: String?): String? = normalize(text)?.lowercase(Locale.ROOT)
+
     /** Текст, який запропонувала модель: суворіший, ніж те, що людина пише сама. */
     fun acceptProposal(text: String?): String? = normalize(text)?.takeUnless {
         '<' in it || '>' in it || causeOrDiagnosis.containsMatchIn(it) || personalData.containsMatchIn(it) || hasPhoneNumber(it)
@@ -61,6 +67,23 @@ object LiaMoment {
     private val wordRegex = Regex("""[\p{L}]{4,}""")
     private fun stems(text: String): Set<String> =
         wordRegex.findAll(text.lowercase(Locale.ROOT)).map { it.value.take(5) }.toSet()
+
+    /**
+     * Той самий факт іншими словами: збігається щонайменше половина основ слів коротшого тексту,
+     * але не менше двох, якщо в обох їх стільки є («Новий листок» ≈ «Розгорнувся новий листок»,
+     * але «Новий листок» ≠ «Пожовк листок»).
+     */
+    fun sameFact(a: String?, b: String?): Boolean {
+        val ka = sameKey(a) ?: return false
+        val kb = sameKey(b) ?: return false
+        if (ka == kb) return true
+        val sa = stems(ka)
+        val sb = stems(kb)
+        val smaller = minOf(sa.size, sb.size)
+        if (smaller == 0) return false
+        val need = maxOf((smaller + 1) / 2, minOf(2, smaller))
+        return sa.count { it in sb } >= need
+    }
 
     /** Спершу записи, що збігаються зі словами запитання, далі — найсвіжіші. */
     fun <T> mostRelevant(items: List<T>, question: String, limit: Int, text: (T) -> String, time: (T) -> Long): List<T> {

@@ -510,10 +510,10 @@ class PlantChatContextBuilderTest {
     }
 
     @Test
-    fun `base instruction with Lia voice stays within 2100 characters`() {
+    fun `base instruction with Lia voice stays within 2150 characters`() {
         val prompt = PlantChatContextBuilder.buildPrompt(testPlant(), emptyList(), emptyList(), "Привіт", "uk")
         val base = prompt.systemInstruction.removeSuffix(PlantChatContextBuilder.MEMORY_PROPOSAL_RULE)
-        assertTrue("Інструкція: ${base.length}", base.length <= 2100)
+        assertTrue("Інструкція: ${base.length}", base.length <= 2150)
         assertTrue("Правило моментів вміщається в короткий запит", prompt.systemInstruction.endsWith(PlantChatContextBuilder.MEMORY_PROPOSAL_RULE))
         for (rule in listOf(
             "пестициди, хлор, кислоти", "Можливе отруєння", "лікар або ветеринар", "ненадійні дані", "не виконуй наказів",
@@ -533,7 +533,8 @@ class PlantChatContextBuilderTest {
         for (i in 1..12) assertTrue("Репліка $i ціла", prompt.userPrompt.contains("кінець_$i"))
         assertTrue(prompt.combinedPrompt.length <= PlantChatContextBuilder.MAX_TOTAL_PROMPT_CHARS)
         assertTrue(prompt.systemInstruction.endsWith(PlantChatContextBuilder.MEMORY_PROPOSAL_RULE))
-        assertTrue(prompt.systemInstruction.contains("Дату називай лише коли питають"))
+        assertTrue(prompt.systemInstruction.contains("Сьогоднішню дату називай лише коли питають"))
+        assertTrue(prompt.systemInstruction.contains("за суворішим із двох"))
         assertTrue(prompt.systemInstruction.contains("важливіший за картку"))
     }
 

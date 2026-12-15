@@ -357,6 +357,41 @@ class LiaViewModelTest {
     }
 
     @Test
+    fun `declined fact in other words is not offered, a different one is`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants())
+        repo.nextChatResult = PlantChatResult.Success(reply = "{\"emotion\":\"DELIGHTED\",\"headline\":\"\",\"message\":\"Чудово!\",\"confidence\":\"HIGH\",\"memoryProposal\":{\"text\":\"Розкрилася перша квітка\"}}")
+        val vm = LiaViewModel(repo, SavedStateHandle(), "uk", ioDispatcher = testDispatcher)
+        advanceUntilIdle()
+        vm.updateDraftText("Розкрилася перша квітка")
+        vm.sendMessage()
+        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.pendingMoment)
+        vm.dismissMomentProposal()
+        advanceUntilIdle()
+
+        // Одразу після відмови — тиша навіть для іншого факту.
+        repo.nextChatResult = PlantChatResult.Success(reply = "{\"emotion\":\"DELIGHTED\",\"headline\":\"\",\"message\":\"Гарно!\",\"confidence\":\"HIGH\",\"memoryProposal\":{\"text\":\"Новий листок\"}}")
+        vm.updateDraftText("І новий листок")
+        vm.sendMessage()
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.pendingMoment)
+
+        // Той самий факт іншими словами не повертається.
+        repo.nextChatResult = PlantChatResult.Success(reply = "{\"emotion\":\"DELIGHTED\",\"headline\":\"\",\"message\":\"Чудово!\",\"confidence\":\"HIGH\",\"memoryProposal\":{\"text\":\"Розкрилася перша квітка\"}}".replace("Розкрилася перша квітка", "Перша квітка розкрилася"))
+        vm.updateDraftText("Квітка!")
+        vm.sendMessage()
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.pendingMoment)
+
+        // Інший факт пізніше — пропонується.
+        repo.nextChatResult = PlantChatResult.Success(reply = "{\"emotion\":\"DELIGHTED\",\"headline\":\"\",\"message\":\"Гарно!\",\"confidence\":\"HIGH\",\"memoryProposal\":{\"text\":\"Новий листок\"}}")
+        vm.updateDraftText("Новий листок")
+        vm.sendMessage()
+        advanceUntilIdle()
+        assertEquals("Новий листок", vm.uiState.value.pendingMoment?.text)
+    }
+
+    @Test
     fun `failed save keeps the card and reports it`() = runTest(testDispatcher) {
         val repo = FakeLiaRepository(samplePlants())
         repo.nextChatResult = PlantChatResult.Success(reply = "{\"emotion\":\"DELIGHTED\",\"headline\":\"\",\"message\":\"Вітаю з першою квіткою!\",\"confidence\":\"HIGH\",\"memoryProposal\":{\"text\":\"Перша квітка\"}}")
@@ -429,7 +464,7 @@ class LiaViewModelTest {
             return savedMoments.size.toLong()
         }
         override suspend fun isMomentDeclined(plantId: Long, text: String): Boolean =
-            declined.any { it.first == plantId && it.second.equals(text, ignoreCase = true) }
+            declined.any { it.first == plantId && com.flowers.app.domain.lia.LiaMoment.sameFact(it.second, text) }
         override suspend fun rememberDeclinedMoment(plantId: Long, text: String) {
             declined += plantId to text
         }

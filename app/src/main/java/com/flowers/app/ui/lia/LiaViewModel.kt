@@ -184,6 +184,8 @@ class LiaViewModel(
 
     private var activeJob: Job? = null
     private var activeRequestToken: Long = 0L
+    /** Після «Не треба» наступна відповідь для цієї рослини нічого не пропонує. */
+    private var declineCooldownPlantId: Long? = null
     private var latestCareEvents: List<CareEventEntity> = emptyList()
     private var hasTrackedOpen = false
     private var lastTrackedProactiveKey: String? = null
@@ -673,10 +675,11 @@ class LiaViewModel(
                     pendingChange == null && !result.isSafetySanitized && structured.safetyNotice.isNullOrBlank() &&
                         !LiaMoment.isCrisis(userMessage)
                 }?.takeUnless { text ->
-                    val key = LiaMoment.sameKey(text)
-                    latestCareEvents.any { it.eventType == LiaMoment.EVENT_TYPE && LiaMoment.sameKey(it.notes) == key } ||
+                    declineCooldownPlantId == plantId ||
+                        latestCareEvents.any { it.eventType == LiaMoment.EVENT_TYPE && LiaMoment.sameFact(it.notes, text) } ||
                         runCatching { repository.isMomentDeclined(plantId, text) }.getOrDefault(false)
                 }
+                if (declineCooldownPlantId == plantId) declineCooldownPlantId = null
                 _uiState.update { state ->
                     state.copy(
                         pendingMoment = momentText?.let { LiaPendingMoment(plantId, plantCreatedAt, it) }
@@ -872,6 +875,7 @@ class LiaViewModel(
 
     fun dismissMomentProposal() {
         val moment = _uiState.value.pendingMoment ?: return
+        declineCooldownPlantId = moment.plantId
         _uiState.update { it.copy(pendingMoment = null) }
         viewModelScope.launch {
             try {

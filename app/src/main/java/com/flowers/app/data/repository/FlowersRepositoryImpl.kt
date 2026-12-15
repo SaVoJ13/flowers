@@ -172,7 +172,7 @@ class FlowersRepositoryImpl(
 
     override suspend fun isMomentDeclined(plantId: Long, text: String): Boolean = withContext(Dispatchers.IO) {
         val key = LiaMoment.sameKey(text) ?: return@withContext false
-        runCatching { key in readDeclines(plantId) }.getOrDefault(false)
+        runCatching { readDeclines(plantId).any { LiaMoment.sameFact(it, key) } }.getOrDefault(false)
     }
 
     override suspend fun rememberDeclinedMoment(plantId: Long, text: String) = withContext(Dispatchers.IO) {

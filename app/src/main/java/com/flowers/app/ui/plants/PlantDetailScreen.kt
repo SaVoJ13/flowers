@@ -103,6 +103,8 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.flowers.app.domain.lia.LiaMoment
+import androidx.compose.material3.OutlinedTextField
 
 private val PillShape = RoundedCornerShape(999.dp)
 
@@ -193,6 +195,8 @@ fun PlantDetailScreen(
                 pods = uiState.pods,
                 events = uiState.events,
                 dateFormat = dateFormat,
+                onMomentEdit = viewModel::editMoment,
+                onMomentDelete = viewModel::deleteMoment,
                 contentPadding = PaddingValues(
                     bottom = innerPadding.calculateBottomPadding() + 32.dp
                 ),
@@ -368,6 +372,8 @@ fun PlantDetailContent(
     pods: List<CarePodEntity>,
     events: List<CareEventEntity>,
     dateFormat: SimpleDateFormat,
+    onMomentEdit: ((Long, String) -> Unit)? = null,
+    onMomentDelete: ((Long) -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(bottom = 24.dp),
     onCheckSoilClick: () -> Unit,
     onDiagnosisClick: () -> Unit,
@@ -737,7 +743,7 @@ fun PlantDetailContent(
                     item { Text(stringResource(R.string.plant_detail_history_empty)) }
                 } else {
                     items(events, key = { it.id }) { event ->
-                        CareEventItem(event = event, dateFormat = dateFormat)
+                        CareEventItem(event = event, dateFormat = dateFormat, onMomentEdit = onMomentEdit, onMomentDelete = onMomentDelete)
                     }
                 }
             }
@@ -748,8 +754,14 @@ fun PlantDetailContent(
 @Composable
 fun CareEventItem(
     event: CareEventEntity,
-    dateFormat: SimpleDateFormat
+    dateFormat: SimpleDateFormat,
+    onMomentEdit: ((Long, String) -> Unit)? = null,
+    onMomentDelete: ((Long) -> Unit)? = null
 ) {
+    val isMoment = event.eventType == LiaMoment.EVENT_TYPE
+    var menuOpen by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     val dateString = remember(event.timestamp, dateFormat) { dateFormat.format(Date(event.timestamp)) }
     val (icon, title) = when (event.eventType) {
         "WATER" -> Icons.Default.WaterDrop to stringResource(R.string.plant_detail_event_water)
@@ -757,16 +769,51 @@ fun CareEventItem(
         "SKIP" -> Icons.Default.SkipNext to stringResource(R.string.plant_detail_event_skip)
         "CHECK_STATE" -> Icons.Default.MedicalServices to stringResource(R.string.plant_detail_event_check_state)
         "HEALTH_CHECK" -> Icons.Default.CameraAlt to stringResource(R.string.plant_detail_event_health_check)
+        LiaMoment.EVENT_TYPE -> Icons.Default.Eco to stringResource(R.string.plant_detail_event_moment)
         else -> Icons.Default.Eco to stringResource(R.string.plant_detail_event_other)
+    }
+
+    if (editing && onMomentEdit != null) {
+        MomentEditDialog(
+            initial = event.notes.orEmpty(),
+            onSave = { onMomentEdit(event.id, it); editing = false },
+            onDismiss = { editing = false }
+        )
+    }
+    if (deleting && onMomentDelete != null) {
+        MomentDeleteDialog(
+            onConfirm = { onMomentDelete(event.id); deleting = false },
+            onDismiss = { deleting = false }
+        )
     }
 
     FlowersSurfaceCard {
         Column(modifier = Modifier.padding(14.dp)) {
-            CareHistoryRow(
-                icon = icon,
-                title = title,
-                subtitle = dateString
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CareHistoryRow(
+                    icon = icon,
+                    title = title,
+                    subtitle = dateString,
+                    modifier = Modifier.weight(1f)
+                )
+                if (isMoment && onMomentEdit != null && onMomentDelete != null) {
+                    Box {
+                        IconButton(onClick = { menuOpen = true }) {
+                            Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.moment_menu_cd))
+                        }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.moment_menu_edit)) },
+                                onClick = { menuOpen = false; editing = true }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.moment_menu_delete)) },
+                                onClick = { menuOpen = false; deleting = true }
+                            )
+                        }
+                    }
+                }
+            }
             if (!event.photoUri.isNullOrBlank()) {
                 val context = LocalContext.current
                 val resolver = remember(context) { AppPhotoPathResolver(context.filesDir) }
@@ -819,6 +866,43 @@ fun CareEventItem(
             }
         }
     }
+}
+
+@Composable
+private fun MomentEditDialog(initial: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var text by remember { mutableStateOf(initial) }
+    val clean = LiaMoment.normalize(text)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.moment_edit_title)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it.take(LiaMoment.MAX_TEXT_CHARS) },
+                supportingText = { Text("${text.length}/${LiaMoment.MAX_TEXT_CHARS}") },
+                minLines = 2
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { clean?.let(onSave) }, enabled = clean != null) {
+                Text(stringResource(R.string.moment_save))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.moment_cancel)) } }
+    )
+}
+
+@Composable
+private fun MomentDeleteDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.moment_delete_title)) },
+        text = { Text(stringResource(R.string.moment_delete_body)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(R.string.moment_menu_delete)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.moment_cancel)) } }
+    )
 }
 
 @Composable

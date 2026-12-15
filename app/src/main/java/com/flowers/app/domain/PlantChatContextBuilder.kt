@@ -54,6 +54,8 @@ object PlantChatContextBuilder {
     const val MAX_TOTAL_PROMPT_CHARS = 4700
     const val MAX_MOMENTS = 4
     const val MAX_MOMENTS_CHARS = 400
+    /** Необов'язкове правило: додається, лише коли вміщається без скорочення решти запиту. */
+    const val MEMORY_PROPOSAL_RULE = "\nОсоблива мить (перша квітка, новий листок): додай до JSON \"memoryProposal\":{\"text\":\"\"} — лише факт, до 100 символів. Інакше не додавай."
     private const val MOMENT_RULE = "\nmoments — записи, які людина зберегла. Згадуй їх лише з датою й без домислів."
 
     /** Стільки символів розмови не віддається заради старіших записів журналу. */
@@ -297,6 +299,10 @@ object PlantChatContextBuilder {
         if (candidateMoments.isEmpty()) {
             systemInstruction = baseInstruction
             userPrompt = basePrompt
+        }
+
+        if (isWithinBudget(systemInstruction + MEMORY_PROPOSAL_RULE, userPrompt)) {
+            systemInstruction += MEMORY_PROPOSAL_RULE
         }
 
         val combinedPrompt = """

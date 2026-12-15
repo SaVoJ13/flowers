@@ -562,4 +562,18 @@
     </plurals>
     <string name="lia_today_plan_progress">%1$s: recovery plan step %2$d of %3$d.</string>
     <string name="lia_thinking_long">Almost there, going carefully through the records.</string>
+    <string name="plant_detail_event_moment">Moment</string>
+    <string name="moment_menu_cd">Moment actions</string>
+    <string name="moment_menu_edit">Edit</string>
+    <string name="moment_menu_delete">Delete</string>
+    <string name="moment_edit_title">Edit moment</string>
+    <string name="moment_save">Save</string>
+    <string name="moment_cancel">Cancel</string>
+    <string name="moment_delete_title">Delete this moment?</string>
+    <string name="moment_delete_body">The entry will disappear from the history and cannot be restored.</string>
+    <string name="moment_offer_title">Remember this moment?</string>
+    <string name="moment_offer_accept">Remember</string>
+    <string name="moment_offer_decline">No thanks</string>
+    <string name="moment_saved">Saved to the journal.</string>
+    <string name="moment_saved_view">View</string>
 </resources>

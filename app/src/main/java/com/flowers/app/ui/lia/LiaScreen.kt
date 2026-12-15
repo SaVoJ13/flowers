@@ -151,7 +151,8 @@ import java.util.Locale
 fun LiaScreen(
     viewModel: LiaViewModel,
     onNavigateToAddPlant: () -> Unit,
-    onNavigateToDiagnosis: (Long) -> Unit
+    onNavigateToDiagnosis: (Long) -> Unit,
+    onNavigateToPlant: (Long) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -399,6 +400,33 @@ fun LiaScreen(
                                         }
                                     )
                                 }
+                                }
+                            }
+
+                            val moment = uiState.pendingMoment?.takeIf { it.plantId == uiState.selectedPlant?.id }
+                            val savedMomentPlantId = uiState.savedMomentPlantId?.takeIf { it == uiState.selectedPlant?.id }
+                            if (moment != null) {
+                                item(key = "lia_moment_offer") {
+                                    MomentOfferCard(
+                                        text = moment.text,
+                                        onAccept = { viewModel.acceptMomentProposal() },
+                                        onDecline = { viewModel.dismissMomentProposal() }
+                                    )
+                                }
+                            } else if (savedMomentPlantId != null) {
+                                item(key = "lia_moment_saved") {
+                                    val savedId = savedMomentPlantId
+                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("lia_moment_saved")) {
+                                        Text(
+                                            text = stringResource(R.string.moment_saved),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        TextButton(
+                                            onClick = { onNavigateToPlant(savedId) },
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                        ) { Text(stringResource(R.string.moment_saved_view)) }
+                                    }
                                 }
                             }
 
@@ -1451,6 +1479,41 @@ private fun RecoveryPlanProposalCard(
                 ) {
                     Text(confirmLabel)
                 }
+            }
+        }
+    }
+}
+
+/** Пропозиція запису в щоденник (CR-002): нічого не зберігається без «Запам'ятати». */
+@Composable
+private fun MomentOfferCard(text: String, onAccept: () -> Unit, onDecline: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = calmCardSurfaceColor(),
+        border = BorderStroke(1.dp, calmForestColor().copy(alpha = 0.25f)),
+        modifier = Modifier.fillMaxWidth().testTag("lia_moment_offer")
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.moment_offer_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDecline, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
+                    Text(stringResource(R.string.moment_offer_decline))
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Button(
+                    onClick = onAccept,
+                    shape = RoundedCornerShape(999.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CalmCoachColors.DeepForestGreen,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) { Text(stringResource(R.string.moment_offer_accept)) }
             }
         }
     }

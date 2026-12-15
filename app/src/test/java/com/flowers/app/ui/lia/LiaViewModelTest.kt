@@ -300,6 +300,58 @@ class LiaViewModelTest {
     }
 
     @Test
+    fun `moment proposal is saved only after accept`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants())
+        repo.nextChatResult = PlantChatResult.Success(reply = "{\"emotion\":\"DELIGHTED\",\"headline\":\"\",\"message\":\"Вітаю з першою квіткою!\",\"confidence\":\"HIGH\",\"memoryProposal\":{\"text\":\"Перша квітка\"}}")
+        val vm = LiaViewModel(repo, SavedStateHandle(), "uk", ioDispatcher = testDispatcher)
+        advanceUntilIdle()
+
+        vm.updateDraftText("Сьогодні розкрилася перша квітка")
+        vm.sendMessage()
+        advanceUntilIdle()
+        val plantId = vm.uiState.value.selectedPlant!!.id
+        assertEquals(LiaPendingMoment(plantId, "Перша квітка"), vm.uiState.value.pendingMoment)
+        assertTrue(repo.savedMoments.isEmpty())
+
+        vm.acceptMomentProposal()
+        advanceUntilIdle()
+        assertEquals(listOf(plantId to "Перша квітка"), repo.savedMoments)
+        assertNull(vm.uiState.value.pendingMoment)
+        assertEquals(plantId, vm.uiState.value.savedMomentPlantId)
+
+        vm.updateDraftText("Дякую")
+        vm.sendMessage()
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.savedMomentPlantId)
+    }
+
+    @Test
+    fun `moment proposal is dropped on decline, crisis and sanitized reply`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants())
+        repo.nextChatResult = PlantChatResult.Success(reply = "{\"emotion\":\"DELIGHTED\",\"headline\":\"\",\"message\":\"Вітаю з першою квіткою!\",\"confidence\":\"HIGH\",\"memoryProposal\":{\"text\":\"Перша квітка\"}}")
+        val vm = LiaViewModel(repo, SavedStateHandle(), "uk", ioDispatcher = testDispatcher)
+        advanceUntilIdle()
+
+        vm.updateDraftText("Перша квітка!")
+        vm.sendMessage()
+        advanceUntilIdle()
+        vm.dismissMomentProposal()
+        assertNull(vm.uiState.value.pendingMoment)
+
+        vm.updateDraftText("Кіт з'їв листок і квітку")
+        vm.sendMessage()
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.pendingMoment)
+
+        repo.nextChatResult = PlantChatResult.Success(reply = "{\"emotion\":\"DELIGHTED\",\"headline\":\"\",\"message\":\"Вітаю з першою квіткою!\",\"confidence\":\"HIGH\",\"memoryProposal\":{\"text\":\"Перша квітка\"}}", isSafetySanitized = true)
+        vm.updateDraftText("Ще квітка")
+        vm.sendMessage()
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.pendingMoment)
+        assertTrue(repo.savedMoments.isEmpty())
+    }
+
+    @Test
     fun `analyzer detects caution and low confidence markers`() {
         val insight = LiaReplyAnalyzer.analyze(
             "На жаль, за цим описом складно сказати точно. Рослина може бути токсична для котів — зверніться до фахівця."
@@ -318,6 +370,11 @@ class LiaViewModelTest {
         var nextChatResult: PlantChatResult = PlantChatResult.Success("Спокійна порада.")
         val loggedEvents = mutableListOf<CareEventEntity>()
         val snoozedDays = mutableListOf<Int>()
+        val savedMoments = mutableListOf<Pair<Long, String>>()
+        override suspend fun saveMoment(plantId: Long, text: String): Long? {
+            savedMoments += plantId to text
+            return savedMoments.size.toLong()
+        }
 
         override val userPreferences: UserPreferences
             get() = Proxy.newProxyInstance(

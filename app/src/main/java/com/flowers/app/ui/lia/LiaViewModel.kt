@@ -27,6 +27,7 @@ import com.flowers.app.data.remote.PlantChatResult
 import com.flowers.app.data.repository.FlowersRepository
 import com.flowers.app.domain.ReminderCalculator
 import com.flowers.app.domain.lia.LiaEmotion
+import com.flowers.app.domain.lia.LiaMoment
 import com.flowers.app.domain.lia.LiaPersonaEngine
 import com.flowers.app.domain.lia.LiaProactiveObserver
 import com.flowers.app.domain.lia.LiaRecoveryPlanProposal
@@ -82,6 +83,8 @@ data class LiaReplyInsight(
     val safetyNotice: String? = null
 )
 
+data class LiaPendingMoment(val plantId: Long, val text: String)
+
 data class LiaUiState(
     val plants: List<PlantEntity> = emptyList(),
     val selectedPlant: PlantEntity? = null,
@@ -90,6 +93,9 @@ data class LiaUiState(
     val proactiveObservation: ProactiveObservation? = null,
     val activeRecoveryPlan: RecoveryPlan? = null,
     val pendingPlanChange: LiaPendingPlanChange? = null,
+    /** Пропозиція запису в щоденник; нічого не зберігає без «Запам'ятати». */
+    val pendingMoment: LiaPendingMoment? = null,
+    val savedMomentPlantId: Long? = null,
     val ratedMessageIds: Map<Long, Boolean> = emptyMap(),
     val draftText: String = "",
     val pendingPhoto: PendingChatPhoto? = null,
@@ -334,6 +340,8 @@ class LiaViewModel(
             it.copy(
                 selectedPlant = matched,
                 pendingPlanChange = null,
+                pendingMoment = null,
+                savedMomentPlantId = null,
                 connectionIssue = LiaConnectionIssue.NONE,
                 errorMessage = null
             )
@@ -404,6 +412,8 @@ class LiaViewModel(
                 errorMessage = null,
                 photoErrorMessage = null,
                 connectionIssue = LiaConnectionIssue.NONE,
+                pendingMoment = null,
+                savedMomentPlantId = null,
                 liaState = LiaPresenceState.Thinking
             )
         }
@@ -655,8 +665,14 @@ class LiaViewModel(
                         LiaPendingPlanChange.Proposal(plantId, plantCreatedAt, planAtRequest, proposal)
                     else -> null
                 }
+                // Одна пропозиція на відповідь: план важливіший; у кризі й після заміни відповіді моменту немає.
+                val momentText = structured.memoryProposal?.text?.takeIf {
+                    pendingChange == null && !result.isSafetySanitized && !LiaMoment.isCrisis(userMessage)
+                }
                 _uiState.update { state ->
                     state.copy(
+                        pendingMoment = momentText?.let { LiaPendingMoment(plantId, it) }
+                            ?.takeIf { state.selectedPlant?.id == plantId },
                         connectionIssue = LiaConnectionIssue.NONE,
                         errorMessage = null,
                         pendingPlanChange = pendingChange?.takeIf { state.selectedPlant?.id == plantId && state.selectedPlant.createdAt == plantCreatedAt },
@@ -817,6 +833,29 @@ class LiaViewModel(
                 LiaAnalyticsParams(planStatus = updated.status, appLanguage = language)
             )
         }
+    }
+
+    fun acceptMomentProposal() {
+        val moment = _uiState.value.pendingMoment ?: return
+        _uiState.update { it.copy(pendingMoment = null) }
+        viewModelScope.launch {
+            val saved = try {
+                repository.saveMoment(moment.plantId, moment.text) != null
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Exception) {
+                false
+            }
+            if (saved) {
+                _uiState.update { state ->
+                    if (state.selectedPlant?.id == moment.plantId) state.copy(savedMomentPlantId = moment.plantId) else state
+                }
+            }
+        }
+    }
+
+    fun dismissMomentProposal() {
+        _uiState.update { it.copy(pendingMoment = null) }
     }
 
     fun dismissRecoveryPlanProposal() {

@@ -7,7 +7,7 @@ permalink: /privacy/en/
 # PRIVACY POLICY — FLOWERS
 **App:** Flowers (Android, `com.savoj.flowers`) — houseplant care.
 
-**Last updated:** December 8, 2026 (updated for Gemini API Paid Tier 1 / Firebase Blaze)
+**Last updated:** December 15, 2026 (added Lia's moment journal)
 
 **Contact for privacy questions and deletion requests:** appvsdeveloper@gmail.com
 
@@ -21,7 +21,7 @@ permalink: /privacy/en/
 - There are no ads, analytics or tracking.
 
 ## 2. What is stored on your device
-Plants, watering dates and events, notes, settings, saved care cards (including AI-created ones), per-plant AI chat history, and locally optimized copies of plant/chat photos (`plants/`, `chat_photos/`). This data is not sent to us. You can delete it by removing a plant/chat/entry in the app, clearing app data in Android settings, or uninstalling the app.
+Plants, watering dates and events, notes, settings, saved care cards (including AI-created ones), per-plant AI chat history, moment journal entries you saved, the list of Lia's suggestions you declined, and locally optimized copies of plant/chat photos (`plants/`, `chat_photos/`). This data is not sent to us. You can delete it by removing a plant/chat/entry in the app, clearing app data in Android settings, or uninstalling the app.
 **Android backup and local encrypted archives.**
 - *Android Cloud Backup (`cloud-backup` / Android 11 and below):* backs up only the local Room database and preferences file (without photos) if Android Auto Backup is enabled on your device.
 - *Direct device-to-device transfer (`device-transfer`, Android 12+):* per `data_extraction_rules.xml`, the system may transfer the database, preferences, and local photo directories (`plants/` and `chat_photos/`) when migrating to a new device; we have no access to these copies.
@@ -32,7 +32,7 @@ Plants, watering dates and events, notes, settings, saved care cards (including 
 **Notifications.** The app can show local reminders (`POST_NOTIFICATIONS` permission, plus `RECEIVE_BOOT_COMPLETED` to reschedule reminders after device reboot); they are created on the device, without a server.
 
 ## 3. AI features (Google Gemini)
-When you voluntarily trigger care card generation by name, species identification from a photo, leaf photo-diagnosis, or per-plant AI chat, the app sends your text input, limited plant/care context (with local file paths sanitized), and any photo you chose to attach (stripped of EXIF/GPS) to Google services (Firebase AI Logic / Gemini Developer API).
+When you voluntarily trigger care card generation by name, species identification from a photo, leaf photo-diagnosis, or per-plant AI chat, the app sends your text input, limited plant/care context (with local file paths sanitized), and any photo you chose to attach (stripped of EXIF/GPS) to Google services (Firebase AI Logic / Gemini Developer API); in the per-plant chat it also sends up to four moments you saved.
 - **Do not enter personal data** in text fields and do not photograph unrelated objects or people.
 - AI features run on the **paid tier** (`Paid Services` / Gemini API Paid Tier 1 on Firebase Blaze). Under Google's `Gemini API Additional Terms of Service` and `Cloud Data Processing Addendum`, **Google processes submitted prompts, EXIF/GPS-stripped images, and responses solely as a service provider on our instructions and does NOT use them to improve its products or train models** (nor are they reviewed by human annotators for product improvement). See the Gemini API terms and Google's privacy policy.
 - To prevent abuse, Firebase App Check (Play Integrity) sends Google an **app/device integrity attestation token**; Firebase SDKs also create technical installation identifiers (Firebase installation ID). We do not link them to you.

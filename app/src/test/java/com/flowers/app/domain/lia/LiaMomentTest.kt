@@ -32,6 +32,16 @@ class LiaMomentTest {
     }
 
     @Test
+    fun sameFactMatchesParaphrasesButNotOtherFacts() {
+        assertTrue(LiaMoment.sameFact("Новий листок", "Розгорнувся новий листок"))
+        assertTrue(LiaMoment.sameFact("Новий листок, два прорізи", "новий  листок із прорізами"))
+        assertTrue(LiaMoment.sameFact("Перша квітка", "ПЕРША КВІТКА"))
+        assertFalse(LiaMoment.sameFact("Новий листок", "Пожовк листок"))
+        assertFalse(LiaMoment.sameFact("Перша квітка", "Новий листок"))
+        assertFalse(LiaMoment.sameFact(null, "Новий листок"))
+    }
+
+    @Test
     fun personsOwnEditIsOnlyBoundedByLength() {
         assertEquals("Листок пожовк, бо перелив", LiaMoment.normalize("Листок пожовк, бо перелив"))
         assertNull(LiaMoment.normalize("   "))

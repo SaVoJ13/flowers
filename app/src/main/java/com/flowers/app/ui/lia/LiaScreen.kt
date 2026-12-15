@@ -64,6 +64,7 @@ import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -403,11 +404,14 @@ fun LiaScreen(
                                 }
                             }
 
-                            val moment = uiState.pendingMoment?.takeIf { it.plantId == uiState.selectedPlant?.id }
+                            val moment = uiState.pendingMoment?.takeIf {
+                                it.plantId == uiState.selectedPlant?.id && it.plantCreatedAt == uiState.selectedPlant?.createdAt
+                            }
                             val savedMomentPlantId = uiState.savedMomentPlantId?.takeIf { it == uiState.selectedPlant?.id }
                             if (moment != null) {
                                 item(key = "lia_moment_offer") {
                                     MomentOfferCard(
+                                        plantName = uiState.selectedPlant?.customName.orEmpty(),
                                         text = moment.text,
                                         onAccept = { viewModel.acceptMomentProposal() },
                                         onDecline = { viewModel.dismissMomentProposal() }
@@ -1486,7 +1490,7 @@ private fun RecoveryPlanProposalCard(
 
 /** Пропозиція запису в щоденник (CR-002): нічого не зберігається без «Запам'ятати». */
 @Composable
-private fun MomentOfferCard(text: String, onAccept: () -> Unit, onDecline: () -> Unit) {
+private fun MomentOfferCard(plantName: String, text: String, onAccept: () -> Unit, onDecline: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = calmCardSurfaceColor(),
@@ -1495,16 +1499,12 @@ private fun MomentOfferCard(text: String, onAccept: () -> Unit, onDecline: () ->
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = stringResource(R.string.moment_offer_title),
+                text = stringResource(R.string.moment_offer_title, plantName),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDecline, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
-                    Text(stringResource(R.string.moment_offer_decline))
-                }
-                Spacer(modifier = Modifier.width(8.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = onAccept,
                     shape = RoundedCornerShape(999.dp),
@@ -1514,6 +1514,11 @@ private fun MomentOfferCard(text: String, onAccept: () -> Unit, onDecline: () ->
                     ),
                     modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) { Text(stringResource(R.string.moment_offer_accept)) }
+                OutlinedButton(
+                    onClick = onDecline,
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) { Text(stringResource(R.string.moment_offer_decline), color = calmForestColor()) }
             }
         }
     }

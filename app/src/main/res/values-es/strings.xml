@@ -574,9 +574,10 @@
     <string name="moment_cancel">Cancelar</string>
     <string name="moment_delete_title">¿Eliminar este momento?</string>
     <string name="moment_delete_body">La entrada desaparecerá del historial y no se podrá recuperar.</string>
-    <string name="moment_offer_title">¿Recordar este momento?</string>
+    <string name="moment_offer_title">¿Guardar en el diario de «%1$s»?</string>
     <string name="moment_offer_accept">Recordar</string>
     <string name="moment_offer_decline">No, gracias</string>
     <string name="moment_saved">Guardado en el diario.</string>
     <string name="moment_saved_view">Ver</string>
+    <string name="plant_detail_event_moment_subtitle">Momento • %1$s</string>
 </resources>

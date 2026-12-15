@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.WaterDrop
@@ -769,7 +770,7 @@ fun CareEventItem(
         "SKIP" -> Icons.Default.SkipNext to stringResource(R.string.plant_detail_event_skip)
         "CHECK_STATE" -> Icons.Default.MedicalServices to stringResource(R.string.plant_detail_event_check_state)
         "HEALTH_CHECK" -> Icons.Default.CameraAlt to stringResource(R.string.plant_detail_event_health_check)
-        LiaMoment.EVENT_TYPE -> Icons.Default.Eco to stringResource(R.string.plant_detail_event_moment)
+        LiaMoment.EVENT_TYPE -> Icons.Default.AutoAwesome to event.notes.orEmpty()
         else -> Icons.Default.Eco to stringResource(R.string.plant_detail_event_other)
     }
 
@@ -793,7 +794,7 @@ fun CareEventItem(
                 CareHistoryRow(
                     icon = icon,
                     title = title,
-                    subtitle = dateString,
+                    subtitle = if (isMoment) stringResource(R.string.plant_detail_event_moment_subtitle, dateString) else dateString,
                     modifier = Modifier.weight(1f)
                 )
                 if (isMoment && onMomentEdit != null && onMomentDelete != null) {
@@ -856,7 +857,7 @@ fun CareEventItem(
                     }
                 }
             }
-            if (!event.notes.isNullOrBlank()) {
+            if (!isMoment && !event.notes.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = event.notes,

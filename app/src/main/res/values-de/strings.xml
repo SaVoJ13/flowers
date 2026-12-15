@@ -571,9 +571,10 @@
     <string name="moment_cancel">Abbrechen</string>
     <string name="moment_delete_title">Moment löschen?</string>
     <string name="moment_delete_body">Der Eintrag verschwindet aus dem Verlauf und kann nicht wiederhergestellt werden.</string>
-    <string name="moment_offer_title">Diesen Moment merken?</string>
+    <string name="moment_offer_title">Im Journal von „%1$s“ merken?</string>
     <string name="moment_offer_accept">Merken</string>
     <string name="moment_offer_decline">Nein danke</string>
     <string name="moment_saved">Im Journal gespeichert.</string>
     <string name="moment_saved_view">Ansehen</string>
+    <string name="plant_detail_event_moment_subtitle">Moment • %1$s</string>
 </resources>

@@ -310,7 +310,7 @@ class LiaViewModelTest {
         vm.sendMessage()
         advanceUntilIdle()
         val plantId = vm.uiState.value.selectedPlant!!.id
-        assertEquals(LiaPendingMoment(plantId, "Перша квітка"), vm.uiState.value.pendingMoment)
+        assertEquals(LiaPendingMoment(plantId, vm.uiState.value.selectedPlant!!.createdAt, "Перша квітка"), vm.uiState.value.pendingMoment)
         assertTrue(repo.savedMoments.isEmpty())
 
         vm.acceptMomentProposal()

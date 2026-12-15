@@ -83,7 +83,7 @@ data class LiaReplyInsight(
     val safetyNotice: String? = null
 )
 
-data class LiaPendingMoment(val plantId: Long, val text: String)
+data class LiaPendingMoment(val plantId: Long, val plantCreatedAt: Long, val text: String)
 
 data class LiaUiState(
     val plants: List<PlantEntity> = emptyList(),
@@ -518,6 +518,8 @@ class LiaViewModel(
                 isSending = true,
                 errorMessage = null,
                 connectionIssue = LiaConnectionIssue.NONE,
+                pendingMoment = null,
+                savedMomentPlantId = null,
                 liaState = LiaPresenceState.Thinking
             )
         }
@@ -667,12 +669,13 @@ class LiaViewModel(
                 }
                 // Одна пропозиція на відповідь: план важливіший; у кризі й після заміни відповіді моменту немає.
                 val momentText = structured.memoryProposal?.text?.takeIf {
-                    pendingChange == null && !result.isSafetySanitized && !LiaMoment.isCrisis(userMessage)
+                    pendingChange == null && !result.isSafetySanitized && structured.safetyNotice.isNullOrBlank() &&
+                        !LiaMoment.isCrisis(userMessage)
                 }
                 _uiState.update { state ->
                     state.copy(
-                        pendingMoment = momentText?.let { LiaPendingMoment(plantId, it) }
-                            ?.takeIf { state.selectedPlant?.id == plantId },
+                        pendingMoment = momentText?.let { LiaPendingMoment(plantId, plantCreatedAt, it) }
+                            ?.takeIf { state.selectedPlant?.id == plantId && state.selectedPlant.createdAt == plantCreatedAt },
                         connectionIssue = LiaConnectionIssue.NONE,
                         errorMessage = null,
                         pendingPlanChange = pendingChange?.takeIf { state.selectedPlant?.id == plantId && state.selectedPlant.createdAt == plantCreatedAt },
@@ -769,6 +772,7 @@ class LiaViewModel(
     fun clearHistory() {
         val plant = _uiState.value.selectedPlant ?: return
         if (_uiState.value.isSending) return
+        _uiState.update { it.copy(pendingMoment = null, savedMomentPlantId = null) }
         viewModelScope.launch {
             repository.clearChatHistory(plant.id)
         }

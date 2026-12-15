@@ -585,9 +585,10 @@
     <string name="moment_cancel">Отмена</string>
     <string name="moment_delete_title">Удалить момент?</string>
     <string name="moment_delete_body">Запись исчезнет из истории и не вернётся.</string>
-    <string name="moment_offer_title">Запомнить этот момент?</string>
+    <string name="moment_offer_title">Запомнить в журнале «%1$s»?</string>
     <string name="moment_offer_accept">Запомнить</string>
     <string name="moment_offer_decline">Не нужно</string>
     <string name="moment_saved">Сохранено в журнале.</string>
     <string name="moment_saved_view">Посмотреть</string>
+    <string name="plant_detail_event_moment_subtitle">Памятный момент • %1$s</string>
 </resources>

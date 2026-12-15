@@ -577,4 +577,6 @@
     <string name="moment_saved">Im Journal gespeichert.</string>
     <string name="moment_saved_view">Ansehen</string>
     <string name="plant_detail_event_moment_subtitle">Moment • %1$s</string>
+    <string name="moment_save_failed">Speichern fehlgeschlagen. Versuche es noch einmal.</string>
+    <string name="moment_clear_chat_note">Gespeicherte Momente bleiben im Pflegeverlauf.</string>
 </resources>

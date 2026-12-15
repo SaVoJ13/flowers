@@ -73,6 +73,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 
 import androidx.compose.ui.platform.testTag
@@ -127,6 +128,8 @@ fun PlantDetailScreen(
     var showPhotoPickerDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    val momentFailedMsg = stringResource(R.string.moment_save_failed)
+    val momentFailedToast = { Toast.makeText(context, momentFailedMsg, Toast.LENGTH_SHORT).show() }
     var cameraTempPath by rememberSaveable { mutableStateOf<String?>(null) }
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -196,8 +199,8 @@ fun PlantDetailScreen(
                 pods = uiState.pods,
                 events = uiState.events,
                 dateFormat = dateFormat,
-                onMomentEdit = viewModel::editMoment,
-                onMomentDelete = viewModel::deleteMoment,
+                onMomentEdit = { id, text -> viewModel.editMoment(id, text) { momentFailedToast() } },
+                onMomentDelete = { id -> viewModel.deleteMoment(id) { momentFailedToast() } },
                 contentPadding = PaddingValues(
                     bottom = innerPadding.calculateBottomPadding() + 32.dp
                 ),

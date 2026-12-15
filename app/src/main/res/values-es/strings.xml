@@ -580,4 +580,6 @@
     <string name="moment_saved">Guardado en el diario.</string>
     <string name="moment_saved_view">Ver</string>
     <string name="plant_detail_event_moment_subtitle">Momento • %1$s</string>
+    <string name="moment_save_failed">No se pudo guardar. Inténtalo de nuevo.</string>
+    <string name="moment_clear_chat_note">Los momentos guardados permanecen en el historial de cuidados.</string>
 </resources>

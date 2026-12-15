@@ -32,7 +32,7 @@ data class PlantChatPrompt(
 object PlantChatContextBuilder {
 
     const val MAX_CARE_EVENTS = 10
-    const val MAX_CHAT_MESSAGES = 6
+    const val MAX_CHAT_MESSAGES = 12
 
     private val careTopics = listOf(
         "REPOT" to Regex("""пересад|repot|umtopf|trasplant"""),
@@ -47,11 +47,11 @@ object PlantChatContextBuilder {
     }
 
     const val MAX_USER_QUESTION_CHARS = 500
-    const val MAX_MESSAGE_CONTENT_CHARS = 300
+    const val MAX_MESSAGE_CONTENT_CHARS = 360
     const val MAX_NOTE_CHARS = 150
     const val MAX_NAME_CHARS = 80
     const val MAX_TEXT_FIELD_CHARS = 120
-    const val MAX_TOTAL_PROMPT_CHARS = 4700
+    const val MAX_TOTAL_PROMPT_CHARS = 8000
     const val MAX_MOMENTS = 4
     const val MAX_MOMENTS_CHARS = 400
     /** Необов'язкове правило: додається, лише коли вміщається без скорочення решти запиту. */
@@ -158,7 +158,8 @@ object PlantChatContextBuilder {
         historicalCareEvent: CareEventEntity? = null,
         clock: Clock = Clock.systemDefaultZone(),
         activeRecoveryPlan: RecoveryPlan? = null,
-        moments: List<CareEventEntity> = emptyList()
+        moments: List<CareEventEntity> = emptyList(),
+        maxPromptChars: Int = MAX_TOTAL_PROMPT_CHARS
     ): PlantChatPrompt {
         val normalizedLangCode = normalizeLanguageCode(language)
         val targetLanguageName = SUPPORTED_LANGUAGES[normalizedLangCode] ?: SUPPORTED_LANGUAGES["uk"]!!
@@ -207,7 +208,7 @@ object PlantChatContextBuilder {
 
         val headerTemplate = "\n\nДАНІ РОСЛИНИ ТА ЗАПИТ КОРИСТУВАЧА:\n"
         fun isWithinBudget(instruction: String, body: String): Boolean =
-            (instruction.length + headerTemplate.length + body.length) <= MAX_TOTAL_PROMPT_CHARS
+            (instruction.length + headerTemplate.length + body.length) <= maxPromptChars
 
         // Побудова блоків даних із контролем бюджету символів.
         var currentChatList = validChatHistory
@@ -339,7 +340,8 @@ $userPrompt
 """.trimIndent()
         val tail = """
 Без фото працюй з описом. Фото-оцінка — попереднє припущення. Нагадуй про токсичність для тварин і дітей; радь фахівця, коли даних мало.
-Локальна дата: $today (${today.dayOfWeek}). Для «сьогодні» бери її, а не дати з журналу; на питання про дату відповідай точно й без порад.
+Локальна дата: $today (${today.dayOfWeek}). Для «сьогодні» бери її, а не дати з журналу. Сьогоднішню дату називай лише коли питають — точно й без порад.
+Вид, уточнений людиною в розмові, важливіший за картку; порадь виправити картку; токсичність — за суворішим із двох.
 Мова: виключно $languageName, без службових тегів. Поверни JSON без markdown: {"emotion":"CALM|CURIOUS|CONCERNED|ENCOURAGED|DELIGHTED|THOUGHTFUL|UNCERTAIN","headline":"","message":"","confidence":"HIGH|MEDIUM|LOW","primaryAction":null,"followUpQuestion":null,"recoveryPlanProposal":null}. За потреби primaryAction: type (ADD_CHECK, REMIND_LATER, OPEN_PHOTO_DIAGNOSIS, TAKE_PHOTO) і label.
 Новий план: recoveryPlanProposal {title,reason,durationDays,steps:[{description,dayOffset}]}, 3–6 непорожніх кроків. Не кажи, що план створено до підтвердження.
 """.trimIndent()

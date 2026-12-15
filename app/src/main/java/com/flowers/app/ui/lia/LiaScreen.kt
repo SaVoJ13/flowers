@@ -212,6 +212,13 @@ fun LiaScreen(
     }
 
     val actionDoneMsg = stringResource(R.string.lia_action_reminder_moved)
+    val momentFailedMsg = stringResource(R.string.moment_save_failed)
+    LaunchedEffect(uiState.momentSaveFailed) {
+        if (uiState.momentSaveFailed) {
+            viewModel.consumeMomentSaveFailed()
+            snackbarHostState.showSnackbar(momentFailedMsg)
+        }
+    }
     val reduceMotion = rememberReduceMotionEnabled()
     val density = LocalDensity.current
     val isImeVisible = WindowInsets.ime.getBottom(density) > 0
@@ -723,7 +730,9 @@ fun LiaScreen(
             onDismissRequest = { showClearHistoryDialog = false },
             shape = RoundedCornerShape(24.dp),
             title = { Text(stringResource(R.string.chat_clear_dialog_title)) },
-            text = { Text(stringResource(R.string.chat_clear_dialog_message)) },
+            text = {
+                Text(stringResource(R.string.chat_clear_dialog_message) + "\n\n" + stringResource(R.string.moment_clear_chat_note))
+            },
             confirmButton = {
                 Button(
                     onClick = {

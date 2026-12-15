@@ -96,6 +96,7 @@ data class LiaUiState(
     /** Пропозиція запису в щоденник; нічого не зберігає без «Запам'ятати». */
     val pendingMoment: LiaPendingMoment? = null,
     val savedMomentPlantId: Long? = null,
+    val momentSaveFailed: Boolean = false,
     val ratedMessageIds: Map<Long, Boolean> = emptyMap(),
     val draftText: String = "",
     val pendingPhoto: PendingChatPhoto? = null,
@@ -183,6 +184,8 @@ class LiaViewModel(
 
     private var activeJob: Job? = null
     private var activeRequestToken: Long = 0L
+    /** Після «Не треба» наступна відповідь для цієї рослини нічого не пропонує. */
+    private var declineCooldownPlantId: Long? = null
     private var latestCareEvents: List<CareEventEntity> = emptyList()
     private var hasTrackedOpen = false
     private var lastTrackedProactiveKey: String? = null
@@ -671,7 +674,16 @@ class LiaViewModel(
                 val momentText = structured.memoryProposal?.text?.takeIf {
                     pendingChange == null && !result.isSafetySanitized && structured.safetyNotice.isNullOrBlank() &&
                         !LiaMoment.isCrisis(userMessage)
+                }?.takeUnless { text ->
+                    declineCooldownPlantId == plantId ||
+                        latestCareEvents.any {
+                            it.eventType == LiaMoment.EVENT_TYPE &&
+                                it.timestamp >= System.currentTimeMillis() - LiaMoment.SAVED_REPEAT_WINDOW_MS &&
+                                LiaMoment.sameFact(it.notes, text)
+                        } ||
+                        runCatching { repository.isMomentDeclined(plantId, text) }.getOrDefault(false)
                 }
+                if (declineCooldownPlantId == plantId) declineCooldownPlantId = null
                 _uiState.update { state ->
                     state.copy(
                         pendingMoment = momentText?.let { LiaPendingMoment(plantId, plantCreatedAt, it) }
@@ -841,6 +853,7 @@ class LiaViewModel(
 
     fun acceptMomentProposal() {
         val moment = _uiState.value.pendingMoment ?: return
+        val tokenAtAccept = activeRequestToken
         _uiState.update { it.copy(pendingMoment = null) }
         viewModelScope.launch {
             val saved = try {
@@ -850,16 +863,36 @@ class LiaViewModel(
             } catch (_: Exception) {
                 false
             }
-            if (saved) {
-                _uiState.update { state ->
-                    if (state.selectedPlant?.id == moment.plantId) state.copy(savedMomentPlantId = moment.plantId) else state
+            _uiState.update { state ->
+                when {
+                    state.selectedPlant?.id != moment.plantId ||
+                        state.selectedPlant.createdAt != moment.plantCreatedAt -> state
+                    // Після нового повідомлення стара картка й рядок уже не стосуються відповіді.
+                    tokenAtAccept != activeRequestToken -> if (saved) state else state.copy(momentSaveFailed = true)
+                    saved -> state.copy(savedMomentPlantId = moment.plantId)
+                    // Картка повертається, щоб можна було спробувати ще раз.
+                    else -> state.copy(pendingMoment = state.pendingMoment ?: moment, momentSaveFailed = true)
                 }
             }
         }
     }
 
     fun dismissMomentProposal() {
+        val moment = _uiState.value.pendingMoment ?: return
+        declineCooldownPlantId = moment.plantId
         _uiState.update { it.copy(pendingMoment = null) }
+        viewModelScope.launch {
+            try {
+                repository.rememberDeclinedMoment(moment.plantId, moment.text)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun consumeMomentSaveFailed() {
+        _uiState.update { it.copy(momentSaveFailed = false) }
     }
 
     fun dismissRecoveryPlanProposal() {

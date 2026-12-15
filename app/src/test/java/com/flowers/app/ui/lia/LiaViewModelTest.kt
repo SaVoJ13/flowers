@@ -326,6 +326,56 @@ class LiaViewModelTest {
     }
 
     @Test
+    fun `declined or already saved moment is not offered again`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants())
+        repo.nextChatResult = PlantChatResult.Success(reply = "{\"emotion\":\"DELIGHTED\",\"headline\":\"\",\"message\":\"Вітаю з першою квіткою!\",\"confidence\":\"HIGH\",\"memoryProposal\":{\"text\":\"Перша квітка\"}}")
+        val vm = LiaViewModel(repo, SavedStateHandle(), "uk", ioDispatcher = testDispatcher)
+        advanceUntilIdle()
+        val plantId = vm.uiState.value.selectedPlant!!.id
+
+        vm.updateDraftText("Перша квітка!")
+        vm.sendMessage()
+        advanceUntilIdle()
+        vm.dismissMomentProposal()
+        advanceUntilIdle()
+        assertEquals(listOf(plantId to "Перша квітка"), repo.declined)
+
+        vm.updateDraftText("Знову про квітку")
+        vm.sendMessage()
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.pendingMoment)
+
+        repo.declined.clear()
+        repo.eventsFlow.value = listOf(
+            CareEventEntity(id = 9L, plantId = plantId, eventType = "MOMENT", timestamp = 1L, notes = "перша  квітка")
+        )
+        advanceUntilIdle()
+        vm.updateDraftText("І ще раз")
+        vm.sendMessage()
+        advanceUntilIdle()
+        assertNull(vm.uiState.value.pendingMoment)
+    }
+
+    @Test
+    fun `failed save keeps the card and reports it`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants())
+        repo.nextChatResult = PlantChatResult.Success(reply = "{\"emotion\":\"DELIGHTED\",\"headline\":\"\",\"message\":\"Вітаю з першою квіткою!\",\"confidence\":\"HIGH\",\"memoryProposal\":{\"text\":\"Перша квітка\"}}")
+        repo.failSave = true
+        val vm = LiaViewModel(repo, SavedStateHandle(), "uk", ioDispatcher = testDispatcher)
+        advanceUntilIdle()
+        vm.updateDraftText("Перша квітка!")
+        vm.sendMessage()
+        advanceUntilIdle()
+        vm.acceptMomentProposal()
+        advanceUntilIdle()
+        assertNotNull(vm.uiState.value.pendingMoment)
+        assertTrue(vm.uiState.value.momentSaveFailed)
+        assertNull(vm.uiState.value.savedMomentPlantId)
+        vm.consumeMomentSaveFailed()
+        assertFalse(vm.uiState.value.momentSaveFailed)
+    }
+
+    @Test
     fun `moment proposal is dropped on decline, crisis and sanitized reply`() = runTest(testDispatcher) {
         val repo = FakeLiaRepository(samplePlants())
         repo.nextChatResult = PlantChatResult.Success(reply = "{\"emotion\":\"DELIGHTED\",\"headline\":\"\",\"message\":\"Вітаю з першою квіткою!\",\"confidence\":\"HIGH\",\"memoryProposal\":{\"text\":\"Перша квітка\"}}")
@@ -371,9 +421,17 @@ class LiaViewModelTest {
         val loggedEvents = mutableListOf<CareEventEntity>()
         val snoozedDays = mutableListOf<Int>()
         val savedMoments = mutableListOf<Pair<Long, String>>()
+        var failSave = false
+        val declined = mutableListOf<Pair<Long, String>>()
         override suspend fun saveMoment(plantId: Long, text: String): Long? {
+            if (failSave) return null
             savedMoments += plantId to text
             return savedMoments.size.toLong()
+        }
+        override suspend fun isMomentDeclined(plantId: Long, text: String): Boolean =
+            declined.any { it.first == plantId && it.second.equals(text, ignoreCase = true) }
+        override suspend fun rememberDeclinedMoment(plantId: Long, text: String) {
+            declined += plantId to text
         }
 
         override val userPreferences: UserPreferences
@@ -393,7 +451,8 @@ class LiaViewModelTest {
             plantsFlow.value = plantsFlow.value.map { if (it.id == plant.id) plant else it }
         }
         override suspend fun deletePlant(plant: PlantEntity) {}
-        override fun getEventsForPlant(plantId: Long): Flow<List<CareEventEntity>> = emptyFlow()
+        val eventsFlow = MutableStateFlow<List<CareEventEntity>>(emptyList())
+        override fun getEventsForPlant(plantId: Long): Flow<List<CareEventEntity>> = eventsFlow
         override suspend fun getLastWateringEvent(plantId: Long): CareEventEntity? = null
         override suspend fun logCareEvent(event: CareEventEntity): Long {
             loggedEvents.add(event)

@@ -96,6 +96,7 @@ data class LiaUiState(
     /** Пропозиція запису в щоденник; нічого не зберігає без «Запам'ятати». */
     val pendingMoment: LiaPendingMoment? = null,
     val savedMomentPlantId: Long? = null,
+    val momentSaveFailed: Boolean = false,
     val ratedMessageIds: Map<Long, Boolean> = emptyMap(),
     val draftText: String = "",
     val pendingPhoto: PendingChatPhoto? = null,
@@ -671,6 +672,10 @@ class LiaViewModel(
                 val momentText = structured.memoryProposal?.text?.takeIf {
                     pendingChange == null && !result.isSafetySanitized && structured.safetyNotice.isNullOrBlank() &&
                         !LiaMoment.isCrisis(userMessage)
+                }?.takeUnless { text ->
+                    val key = LiaMoment.sameKey(text)
+                    latestCareEvents.any { it.eventType == LiaMoment.EVENT_TYPE && LiaMoment.sameKey(it.notes) == key } ||
+                        runCatching { repository.isMomentDeclined(plantId, text) }.getOrDefault(false)
                 }
                 _uiState.update { state ->
                     state.copy(
@@ -850,16 +855,32 @@ class LiaViewModel(
             } catch (_: Exception) {
                 false
             }
-            if (saved) {
-                _uiState.update { state ->
-                    if (state.selectedPlant?.id == moment.plantId) state.copy(savedMomentPlantId = moment.plantId) else state
+            _uiState.update { state ->
+                when {
+                    state.selectedPlant?.id != moment.plantId -> state
+                    saved -> state.copy(savedMomentPlantId = moment.plantId)
+                    // Картка повертається, щоб можна було спробувати ще раз.
+                    else -> state.copy(pendingMoment = state.pendingMoment ?: moment, momentSaveFailed = true)
                 }
             }
         }
     }
 
     fun dismissMomentProposal() {
+        val moment = _uiState.value.pendingMoment ?: return
         _uiState.update { it.copy(pendingMoment = null) }
+        viewModelScope.launch {
+            try {
+                repository.rememberDeclinedMoment(moment.plantId, moment.text)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun consumeMomentSaveFailed() {
+        _uiState.update { it.copy(momentSaveFailed = false) }
     }
 
     fun dismissRecoveryPlanProposal() {

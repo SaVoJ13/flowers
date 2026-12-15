@@ -591,4 +591,6 @@
     <string name="moment_saved">Сохранено в журнале.</string>
     <string name="moment_saved_view">Посмотреть</string>
     <string name="plant_detail_event_moment_subtitle">Памятный момент • %1$s</string>
+    <string name="moment_save_failed">Не удалось сохранить. Попробуйте ещё раз.</string>
+    <string name="moment_clear_chat_note">Записи журнала моментов останутся в истории ухода.</string>
 </resources>

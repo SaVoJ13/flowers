@@ -50,6 +50,9 @@ object LiaMoment {
         return clean.takeIf { it.isNotEmpty() && it.length <= MAX_TEXT_CHARS }
     }
 
+    /** Ключ для порівняння пропозицій: без регістру й зайвих пробілів. */
+    fun sameKey(text: String?): String? = normalize(text)?.lowercase(Locale.ROOT)
+
     /** Текст, який запропонувала модель: суворіший, ніж те, що людина пише сама. */
     fun acceptProposal(text: String?): String? = normalize(text)?.takeUnless {
         '<' in it || '>' in it || causeOrDiagnosis.containsMatchIn(it) || personalData.containsMatchIn(it) || hasPhoneNumber(it)

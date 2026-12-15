@@ -118,12 +118,16 @@ class PlantsViewModel(
         initialValue = PlantsListUiState()
     )
 
-    fun editMoment(momentId: Long, text: String) {
-        viewModelScope.launch { runCatching { repository.editMoment(momentId, text) } }
+    fun editMoment(momentId: Long, text: String, onFailed: () -> Unit = {}) {
+        viewModelScope.launch {
+            if (!runCatching { repository.editMoment(momentId, text) }.getOrDefault(false)) onFailed()
+        }
     }
 
-    fun deleteMoment(momentId: Long) {
-        viewModelScope.launch { runCatching { repository.deleteMoment(momentId) } }
+    fun deleteMoment(momentId: Long, onFailed: () -> Unit = {}) {
+        viewModelScope.launch {
+            if (!runCatching { repository.deleteMoment(momentId) }.getOrDefault(false)) onFailed()
+        }
     }
 
     fun onRoomSelected(room: String) {

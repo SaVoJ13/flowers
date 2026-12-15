@@ -172,7 +172,11 @@ object LiaResponseValidator {
                 recoveryPlanProposal = cleanPlan,
                 recoveryPlanCompletionReason = raw.recoveryPlanCompletionReason
                     ?.trim()?.take(200)?.takeIf { it.isNotBlank() && cleanPlan == null },
-                safetyNotice = safetyNotice
+                safetyNotice = safetyNotice,
+                memoryProposal = raw.memoryProposal
+                    ?.takeUnless { wasChemicallySanitized }
+                    ?.let { LiaMoment.acceptProposal(it.text) }
+                    ?.let { LiaMemoryProposal(it) }
             ),
             isFallback = false,
             violations = emptyList()

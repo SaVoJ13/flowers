@@ -36,7 +36,16 @@ data class LiaStructuredResponse(
     val recoveryPlanCompletionReason: String? = null,
 
     @SerializedName("safetyNotice")
-    val safetyNotice: String? = null
+    val safetyNotice: String? = null,
+
+    /** Пропозиція запису в щоденник; сама нічого не зберігає. */
+    @SerializedName("memoryProposal")
+    val memoryProposal: LiaMemoryProposal? = null
+)
+
+data class LiaMemoryProposal(
+    @SerializedName("text")
+    val text: String? = null
 )
 
 data class LiaObservation(

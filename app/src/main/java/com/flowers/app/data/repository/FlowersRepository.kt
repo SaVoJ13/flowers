@@ -32,6 +32,11 @@ interface FlowersRepository {
     suspend fun getLastWateringEvent(plantId: Long): CareEventEntity?
     suspend fun logCareEvent(event: CareEventEntity): Long
 
+    /** Щоденник моментів: лише за прямою дією людини. */
+    suspend fun saveMoment(plantId: Long, text: String): Long? = null
+    suspend fun editMoment(momentId: Long, text: String): Boolean = false
+    suspend fun deleteMoment(momentId: Long): Boolean = false
+
     fun getAllCatalogPlants(): Flow<List<CatalogPlantEntity>>
     fun searchCatalog(query: String): Flow<List<CatalogPlantEntity>>
     suspend fun getCatalogPlantById(speciesId: String): CatalogPlantEntity?

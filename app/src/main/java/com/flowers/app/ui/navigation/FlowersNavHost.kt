@@ -295,7 +295,8 @@ fun FlowersApp(
                 LiaScreen(
                     viewModel = liaViewModel,
                     onNavigateToAddPlant = { navController.navigate(Screen.AddPlant.createRoute()) },
-                    onNavigateToDiagnosis = { id -> navController.navigate(Screen.PlantDiagnosis.createRoute(id)) }
+                    onNavigateToDiagnosis = { id -> navController.navigate(Screen.PlantDiagnosis.createRoute(id)) },
+                    onNavigateToPlant = { id -> navController.navigate(Screen.PlantDetail.createRoute(id)) }
                 )
             }
 

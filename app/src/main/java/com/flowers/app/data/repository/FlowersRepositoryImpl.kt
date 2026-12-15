@@ -154,6 +154,12 @@ class FlowersRepositoryImpl(
     override suspend fun getLastWateringEvent(plantId: Long): CareEventEntity? =
         careEventDao.getLastWateringEvent(plantId)
 
+    private val momentJournal by lazy { MomentJournal(careEventDao, plantDao, backupLock) }
+
+    override suspend fun saveMoment(plantId: Long, text: String): Long? = momentJournal.save(plantId, text)
+    override suspend fun editMoment(momentId: Long, text: String): Boolean = momentJournal.edit(momentId, text)
+    override suspend fun deleteMoment(momentId: Long): Boolean = momentJournal.delete(momentId)
+
     override suspend fun logCareEvent(event: CareEventEntity): Long = backupLock.withWriteLock {
         careEventDao.insertEvent(event)
     }
@@ -720,7 +726,8 @@ class FlowersRepositoryImpl(
                 photoMessageIds = historyPhotoMessageIds,
                 hasCurrentPhoto = hasCurrentPhoto,
                 historicalCareEvent = historicalCareEvent,
-                activeRecoveryPlan = activePlan
+                activeRecoveryPlan = activePlan,
+                moments = careEventDao.getMoments(plantId)
             )
 
             // 4. Виконання запиту:

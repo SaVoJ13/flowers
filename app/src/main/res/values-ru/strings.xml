@@ -576,4 +576,19 @@
     </plurals>
     <string name="lia_today_plan_progress">%1$s: шаг %2$d из %3$d плана восстановления.</string>
     <string name="lia_thinking_long">Ещё немного — внимательно просматриваю записи.</string>
+    <string name="plant_detail_event_moment">Памятный момент</string>
+    <string name="moment_menu_cd">Действия с моментом</string>
+    <string name="moment_menu_edit">Исправить</string>
+    <string name="moment_menu_delete">Удалить</string>
+    <string name="moment_edit_title">Исправить момент</string>
+    <string name="moment_save">Сохранить</string>
+    <string name="moment_cancel">Отмена</string>
+    <string name="moment_delete_title">Удалить момент?</string>
+    <string name="moment_delete_body">Запись исчезнет из истории и не вернётся.</string>
+    <string name="moment_offer_title">Запомнить в журнале «%1$s»?</string>
+    <string name="moment_offer_accept">Запомнить</string>
+    <string name="moment_offer_decline">Не нужно</string>
+    <string name="moment_saved">Сохранено в журнале.</string>
+    <string name="moment_saved_view">Посмотреть</string>
+    <string name="plant_detail_event_moment_subtitle">Памятный момент • %1$s</string>
 </resources>

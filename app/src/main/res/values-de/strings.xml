@@ -562,4 +562,19 @@
     </plurals>
     <string name="lia_today_plan_progress">%1$s: Schritt %2$d von %3$d des Erholungsplans.</string>
     <string name="lia_thinking_long">Gleich fertig, ich gehe die Einträge sorgfältig durch.</string>
+    <string name="plant_detail_event_moment">Moment</string>
+    <string name="moment_menu_cd">Aktionen für den Moment</string>
+    <string name="moment_menu_edit">Bearbeiten</string>
+    <string name="moment_menu_delete">Löschen</string>
+    <string name="moment_edit_title">Moment bearbeiten</string>
+    <string name="moment_save">Speichern</string>
+    <string name="moment_cancel">Abbrechen</string>
+    <string name="moment_delete_title">Moment löschen?</string>
+    <string name="moment_delete_body">Der Eintrag verschwindet aus dem Verlauf und kann nicht wiederhergestellt werden.</string>
+    <string name="moment_offer_title">Im Journal von „%1$s“ merken?</string>
+    <string name="moment_offer_accept">Merken</string>
+    <string name="moment_offer_decline">Nein danke</string>
+    <string name="moment_saved">Im Journal gespeichert.</string>
+    <string name="moment_saved_view">Ansehen</string>
+    <string name="plant_detail_event_moment_subtitle">Moment • %1$s</string>
 </resources>

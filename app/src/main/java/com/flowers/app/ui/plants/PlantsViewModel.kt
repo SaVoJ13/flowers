@@ -118,6 +118,14 @@ class PlantsViewModel(
         initialValue = PlantsListUiState()
     )
 
+    fun editMoment(momentId: Long, text: String) {
+        viewModelScope.launch { runCatching { repository.editMoment(momentId, text) } }
+    }
+
+    fun deleteMoment(momentId: Long) {
+        viewModelScope.launch { runCatching { repository.deleteMoment(momentId) } }
+    }
+
     fun onRoomSelected(room: String) {
         _selectedRoom.value = room
     }

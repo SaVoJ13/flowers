@@ -108,7 +108,7 @@ object LiaPersonaEngine {
             trend = trend,
             confidence = parsed.confidence,
             requiresMoreData = parsed.photoSuggestion?.requested == true,
-            noImportantChange = careEvents.isEmpty() && !isDue && !newGrowth &&
+            noImportantChange = careEvents.none { it.eventType != LiaMoment.EVENT_TYPE } && !isDue && !newGrowth &&
                 trend == PlantHealthTrend.STABLE && LiaEmotion.parseOrNull(parsed.emotion) == LiaEmotion.CALM
         )
     }

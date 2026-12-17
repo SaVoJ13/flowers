@@ -252,7 +252,7 @@ class GeminiPlantService(
         }
 
         /**
-         * Конфігурація генерації для персонального чату на `gemini-3.5-flash-lite` (TASK-056 / PR №45 / TASK-057).
+         * Конфігурація генерації для персонального чату на `gemini-4-carbon` (TASK-056 / PR №45 / TASK-057).
          * Застарілі параметри семплювання (`temperature`, `topP`, `topK`) вилучено згідно з офіційною
          * документацією Gemini 3.5 Flash-Lite (`gemini-api-guides/whats-new-gemini-3.6.md`).
          * Задано `maxOutputTokens = CHAT_MAX_OUTPUT_TOKENS` для безпечного виведення відповідей і контролю вартості.
@@ -791,7 +791,7 @@ class GeminiPlantService(
 
     /**
      * Надсилає репліку користувача з ізольованим контекстом рослини (та опціональною фотографією)
-     * до Gemini (`gemini-3.5-flash-lite`) через Firebase AI Logic (TASK-056 / Крок 2 та PR №45).
+     * до Gemini (`gemini-4-carbon`) через Firebase AI Logic (TASK-056 / Крок 2 та PR №45).
      *
      * Режими роботи:
      * - Mode A (`imageFile == null`): суто текстовий запит без читання зображень та без зайвих токенів.

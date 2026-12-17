@@ -1178,7 +1178,9 @@ private fun EditPlantContent(
                             description = newSpecies?.let { "" },
                             wateringAdvice = newSpecies?.let { "" },
                             soilType = newSpecies?.let { "" },
-                            toxicityInfo = newSpecies?.let { "UNKNOWN" },
+                            toxicityInfo = newSpecies?.let {
+                                if (catalog != null && !catalog.isAiGenerated && catalog.toxicToPets) "Токсична для тварин (за каталогом)" else "UNKNOWN"
+                            },
                             customName = customName.trim(),
                             speciesId = selectedSpecies?.id,
                             roomLocation = roomLocation,

@@ -166,6 +166,12 @@ data class RawChatGenerationResponse(
     val billableTokens: LiaBillableTokens? = null
 )
 
+private fun sumBillable(a: LiaBillableTokens?, b: LiaBillableTokens?): LiaBillableTokens? = when {
+    a == null -> b
+    b == null -> a
+    else -> LiaBillableTokens(a.input + b.input, a.cachedInput + b.cachedInput, a.output + b.output, a.thinking + b.thinking)
+}
+
 private fun com.google.firebase.ai.type.GenerateContentResponse.billableTokens(): LiaBillableTokens? =
     usageMetadata?.let {
         LiaBillableTokens(it.promptTokenCount, it.cachedContentTokenCount,
@@ -255,7 +261,7 @@ class GeminiPlantService(
         }
 
         /**
-         * Конфігурація генерації для персонального чату на `gemini-4-carbon` (TASK-056 / PR №45 / TASK-057).
+         * Конфігурація генерації для персонального чату на `gemini-4-hydrogen` (TASK-056 / PR №45 / TASK-057).
          * Застарілі параметри семплювання (`temperature`, `topP`, `topK`) вилучено згідно з офіційною
          * документацією Gemini 3.5 Flash-Lite (`gemini-api-guides/whats-new-gemini-3.6.md`).
          * Задано `maxOutputTokens = CHAT_MAX_OUTPUT_TOKENS` для безпечного виведення відповідей і контролю вартості.
@@ -264,8 +270,8 @@ class GeminiPlantService(
             generationConfig {
                 responseMimeType = "text/plain"
                 maxOutputTokens = CHAT_MAX_OUTPUT_TOKENS
-                // Нижчий рівень міркування: швидша відповідь, якість тримається на контексті (пам'ять, правила експерта).
-                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.LOW }
+                // Тест верхньої межі якості gemini-4-hydrogen; якщо надто повільно — знизити до MEDIUM/LOW.
+                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.HIGH }
             }
         }
 
@@ -796,7 +802,7 @@ class GeminiPlantService(
 
     /**
      * Надсилає репліку користувача з ізольованим контекстом рослини (та опціональною фотографією)
-     * до Gemini (`gemini-4-carbon`) через Firebase AI Logic (TASK-056 / Крок 2 та PR №45).
+     * до Gemini (`gemini-4-hydrogen`) через Firebase AI Logic (TASK-056 / Крок 2 та PR №45).
      *
      * Режими роботи:
      * - Mode A (`imageFile == null`): суто текстовий запит без читання зображень та без зайвих токенів.
@@ -868,21 +874,21 @@ class GeminiPlantService(
             appCheckPreflight()
 
             attempted = true
-            val rawGenResponse = kotlinx.coroutines.withTimeout(90_000L) {
+            suspend fun generateOnce(userText: String): RawChatGenerationResponse {
                 val multimodalGenerator = generateChatMultimodal
-                when {
+                return when {
                     multimodalGenerator != null -> {
-                        multimodalGenerator(prompt.systemInstruction, prompt.userPrompt, bitmapForRequest)
+                        multimodalGenerator(prompt.systemInstruction, userText, bitmapForRequest)
                     }
                     bitmapForRequest == null && generateChatText != null ->
-                        RawChatGenerationResponse(generateChatText.invoke(prompt.systemInstruction, prompt.userPrompt))
+                        RawChatGenerationResponse(generateChatText.invoke(prompt.systemInstruction, userText))
                     else -> {
                         val model = createChatGenerativeModel(prompt.systemInstruction)
                         val inputContent = content {
                             bitmapForRequest?.let { image(it) }
-                            text(prompt.userPrompt)
+                            text(userText)
                         }
-                        val response = if (bitmapForRequest == null) model.generateContent(prompt.userPrompt)
+                        val response = if (bitmapForRequest == null) model.generateContent(userText)
                         else model.generateContent(inputContent)
                         val usage = response.usageMetadata
                         RawChatGenerationResponse(
@@ -893,6 +899,19 @@ class GeminiPlantService(
                             billableTokens = response.billableTokens()
                         )
                     }
+                }
+            }
+
+            val rawGenResponse = kotlinx.coroutines.withTimeout(90_000L) {
+                val first = generateOnce(prompt.userPrompt)
+                // Захист від вигадок: розміри, яких немає в даних, — одна повторна генерація з поправкою.
+                val ungrounded = first.text?.let {
+                    com.flowers.app.domain.lia.UngroundedFacts.find(it, prompt.systemInstruction + "\n" + prompt.userPrompt)
+                }.orEmpty()
+                if (ungrounded.isEmpty()) first
+                else {
+                    val second = generateOnce(prompt.userPrompt + com.flowers.app.domain.lia.UngroundedFacts.correctionNote(ungrounded))
+                    second.copy(billableTokens = sumBillable(first.billableTokens, second.billableTokens))
                 }
             }
 

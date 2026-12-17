@@ -5,4 +5,4 @@ package com.flowers.app.data.remote
  * Щоб змінити модель — правити лише [GEMINI_MODEL].
  * Доступ авторизується через Firebase AI Logic та захищається Firebase App Check.
  */
-const val GEMINI_MODEL = "gemini-4-carbon"
+const val GEMINI_MODEL = "gemini-4-hydrogen"

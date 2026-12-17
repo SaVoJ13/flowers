@@ -17,10 +17,10 @@ data class LiaBillableTokens(
     val output: Int,
     val thinking: Int
 ) {
-    // USD per million tokens, gemini-4-carbon (input $4, output incl. thinking $20; cached input assumed $0.40 - unverified), 2026-12-17.
+    // USD per million tokens, gemini-4-hydrogen (input $1.5, output incl. thinking $7.5; cached input assumed $0.40 - unverified), 2026-12-17.
     fun estimatedUsd(): Double =
-        ((input - cachedInput).coerceAtLeast(0) * 4.00 + cachedInput * 0.40 +
-            (output.toLong() + thinking) * 20.0) / 1_000_000
+        ((input - cachedInput).coerceAtLeast(0) * 1.50 + cachedInput * 0.15 +
+            (output.toLong() + thinking) * 7.5) / 1_000_000
 }
 
 class LiaCostLedger(private val file: File) {

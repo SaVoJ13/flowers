@@ -22,6 +22,8 @@ import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.ThinkingLevel
+import com.google.firebase.ai.type.thinkingConfig
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.Dispatchers
@@ -247,6 +249,7 @@ class GeminiPlantService(
                 generationConfig = generationConfig {
                     responseMimeType = "application/json"
                     maxOutputTokens = DEFAULT_MAX_OUTPUT_TOKENS
+                    thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.LOW }
                 }
             )
         }
@@ -261,6 +264,8 @@ class GeminiPlantService(
             generationConfig {
                 responseMimeType = "text/plain"
                 maxOutputTokens = CHAT_MAX_OUTPUT_TOKENS
+                // Нижчий рівень міркування: швидша відповідь, якість тримається на контексті (пам'ять, правила експерта).
+                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.LOW }
             }
         }
 

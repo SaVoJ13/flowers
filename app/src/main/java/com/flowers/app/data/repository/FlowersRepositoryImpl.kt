@@ -36,6 +36,8 @@ import com.flowers.app.domain.lia.LiaMoment
 import com.flowers.app.domain.ReminderCalculator
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -751,7 +753,8 @@ class FlowersRepositoryImpl(
                 hasCurrentPhoto = hasCurrentPhoto,
                 historicalCareEvent = historicalCareEvent,
                 activeRecoveryPlan = activePlan,
-                moments = careEventDao.getMoments(plantId)
+                moments = careEventDao.getMoments(plantId),
+                otherPlants = plantDao.getAllActivePlants().firstOrNull().orEmpty()
             )
 
             // 4. Виконання запиту:

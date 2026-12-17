@@ -301,7 +301,7 @@ class GeminiPlantServiceChatTest {
             config.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(config)
 
         assertEquals("text/plain", readField("responseMimeType"))
-        assertEquals(800, readField("maxOutputTokens"))
+        assertEquals(8192, readField("maxOutputTokens"))
         assertEquals(null, readField("temperature"))
         assertEquals(null, readField("topP"))
         assertEquals(null, readField("topK"))

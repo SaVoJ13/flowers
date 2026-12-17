@@ -236,17 +236,16 @@ class GeminiPlantService(
             "Недостатньо оперативної пам'яті для обробки фотографії."
 
         /** Ліміт вихідних токенів для структурованих JSON-запитів (картка догляду, розпізнавання, діагностика) для контролю вартості. */
-        const val DEFAULT_MAX_OUTPUT_TOKENS = 1024
+        const val DEFAULT_MAX_OUTPUT_TOKENS = 8192
 
         /** Ліміт вихідних токенів для персонального ШІ-чату (ADR-027 / контроль вартості). */
-        const val CHAT_MAX_OUTPUT_TOKENS = 800
+        const val CHAT_MAX_OUTPUT_TOKENS = 8192
 
         private val defaultModel by lazy {
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
                 modelName = GEMINI_MODEL,
                 generationConfig = generationConfig {
                     responseMimeType = "application/json"
-                    temperature = 0.2f
                     maxOutputTokens = DEFAULT_MAX_OUTPUT_TOKENS
                 }
             )
@@ -864,7 +863,7 @@ class GeminiPlantService(
             appCheckPreflight()
 
             attempted = true
-            val rawGenResponse = kotlinx.coroutines.withTimeout(20_000L) {
+            val rawGenResponse = kotlinx.coroutines.withTimeout(90_000L) {
                 val multimodalGenerator = generateChatMultimodal
                 when {
                     multimodalGenerator != null -> {

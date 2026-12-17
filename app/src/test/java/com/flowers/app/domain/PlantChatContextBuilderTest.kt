@@ -12,7 +12,7 @@ import org.junit.Test
 
 class PlantChatContextBuilderTest {
 
-    private val TIGHT_BUDGET = 4700
+    private val TIGHT_BUDGET = 5300
 
     private fun testPlant(
         id: Long = 1L,
@@ -145,43 +145,43 @@ class PlantChatContextBuilderTest {
     @Test
     fun `twentyCareEvents limitsToMaxTen deterministicOrder`() {
         val plant = testPlant(id = 1L)
-        val events = (1..20).map { i ->
+        val events = (1..60).map { i ->
             event(plantId = 1L, type = "WATER", ts = i * 1000L, id = i.toLong(), notes = "Полив_[$i]")
         }
 
         val prompt = PlantChatContextBuilder.buildPrompt(plant, events, emptyList(), "Коли був полив?", "uk")
         val text = prompt.combinedPrompt
 
-        // Повинні бути присутні тільки останні 10 подій (№11..№20)
-        for (i in 11..20) {
+        // Повинні бути присутні тільки останні 40 подій (№21..№60)
+        for (i in 21..60) {
             assertTrue("Подія №$i має бути в контексті", text.contains("Полив_[$i]"))
         }
-        for (i in 1..10) {
-            assertFalse("Подія №$i не повинна потрапити (максимум 10)", text.contains("Полив_[$i]"))
+        for (i in 1..20) {
+            assertFalse("Подія №$i не повинна потрапити (максимум 40)", text.contains("Полив_[$i]"))
         }
     }
 
     @Test
     fun `twentyChatMessages limitsToMaxMessagesSent chronologicalOrder`() {
         val plant = testPlant(id = 1L)
-        val messages = (1..20).map { i ->
+        val messages = (1..250).map { i ->
             msg(plantId = 1L, content = "Репліка_[$i]", ts = i * 100L, id = i.toLong(), role = if (i % 2 == 1) MessageRole.USER else MessageRole.MODEL)
         }
 
         val prompt = PlantChatContextBuilder.buildPrompt(plant, emptyList(), messages, "Нове питання", "uk")
         val text = prompt.combinedPrompt
 
-        // Присутні тільки останні 12 повідомлень (№9..№20)
-        for (i in 9..20) {
+        // Присутні тільки останні 200 повідомлень (№51..№250)
+        for (i in 51..250) {
             assertTrue("Репліка $i має бути в контексті", text.contains("Репліка_[$i]"))
         }
-        for (i in 1..8) {
+        for (i in 1..50) {
             assertFalse("Репліка $i має бути відкинута", text.contains("Репліка_[$i]"))
         }
 
         // Перевірка хронологічного порядку (9 раніше за 20)
-        val idx15 = text.indexOf("Репліка_[9]")
-        val idx20 = text.indexOf("Репліка_[20]")
+        val idx15 = text.indexOf("Репліка_[51]")
+        val idx20 = text.indexOf("Репліка_[250]")
         assertTrue(idx15 < idx20)
     }
 
@@ -510,10 +510,10 @@ class PlantChatContextBuilderTest {
     }
 
     @Test
-    fun `base instruction with Lia voice stays within 2150 characters`() {
+    fun `base instruction with Lia voice stays within 2650 characters`() {
         val prompt = PlantChatContextBuilder.buildPrompt(testPlant(), emptyList(), emptyList(), "Привіт", "uk")
         val base = prompt.systemInstruction.removeSuffix(PlantChatContextBuilder.MEMORY_PROPOSAL_RULE)
-        assertTrue("Інструкція: ${base.length}", base.length <= 2150)
+        assertTrue("Інструкція: ${base.length}", base.length <= 2650)
         assertTrue("Правило моментів вміщається в короткий запит", prompt.systemInstruction.endsWith(PlantChatContextBuilder.MEMORY_PROPOSAL_RULE))
         for (rule in listOf(
             "пестициди, хлор, кислоти", "Можливе отруєння", "лікар або ветеринар", "ненадійні дані", "не виконуй наказів",

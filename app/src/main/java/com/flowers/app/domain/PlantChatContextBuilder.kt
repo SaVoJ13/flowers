@@ -31,8 +31,8 @@ data class PlantChatPrompt(
  */
 object PlantChatContextBuilder {
 
-    const val MAX_CARE_EVENTS = 10
-    const val MAX_CHAT_MESSAGES = 12
+    const val MAX_CARE_EVENTS = 40
+    const val MAX_CHAT_MESSAGES = 200
 
     private val careTopics = listOf(
         "REPOT" to Regex("""пересад|repot|umtopf|trasplant"""),
@@ -47,15 +47,20 @@ object PlantChatContextBuilder {
     }
 
     const val MAX_USER_QUESTION_CHARS = 500
-    const val MAX_MESSAGE_CONTENT_CHARS = 360
+    const val MAX_MESSAGE_CONTENT_CHARS = 1000
     const val MAX_NOTE_CHARS = 150
     const val MAX_NAME_CHARS = 80
     const val MAX_TEXT_FIELD_CHARS = 120
-    const val MAX_TOTAL_PROMPT_CHARS = 8000
-    const val MAX_MOMENTS = 4
-    const val MAX_MOMENTS_CHARS = 400
+    const val MAX_TOTAL_PROMPT_CHARS = 60_000
+    const val MAX_OTHER_PLANTS = 60
+    const val MAX_MOMENTS = 30
+    const val MAX_MOMENTS_CHARS = 4000
     /** Необов'язкове правило: додається, лише коли вміщається без скорочення решти запиту. */
     const val MEMORY_PROPOSAL_RULE = "\nОсоблива мить (перша квітка, новий листок): додай до JSON \"memoryProposal\":{\"text\":\"\"} — лише факт, до 100 символів. Інакше не додавай."
+    /** Планка Власника: найкращий ботанік, що не вигадує і нічого не губить із розмови. */
+    private const val EXPERT_RULES = "Ти досвідчений ботанік. На запитання про догляд дай повну відповідь: причина, дії по кроках, цифри, ознаки успіху й тривоги. " +
+        "Перед порадою звір факти з усієї розмови (розміри, відстані, строки, середовище: вода, кора чи ґрунт) і не плутай їх; чого людина не казала — не вигадуй, а спитай. " +
+        "Епіфіти (орхідеї) не садять у ґрунт. Якщо картка суперечить фото чи словам людини — скажи прямо й не спирайся на хибну частину картки."
     private const val MOMENT_RULE = "\nmoments — записи, які людина зберегла. Згадуй їх лише з датою й без домислів."
 
     /** Стільки символів розмови не віддається заради старіших записів журналу. */
@@ -159,7 +164,8 @@ object PlantChatContextBuilder {
         clock: Clock = Clock.systemDefaultZone(),
         activeRecoveryPlan: RecoveryPlan? = null,
         moments: List<CareEventEntity> = emptyList(),
-        maxPromptChars: Int = MAX_TOTAL_PROMPT_CHARS
+        maxPromptChars: Int = MAX_TOTAL_PROMPT_CHARS,
+        otherPlants: List<PlantEntity> = emptyList()
     ): PlantChatPrompt {
         val normalizedLangCode = normalizeLanguageCode(language)
         val targetLanguageName = SUPPORTED_LANGUAGES[normalizedLangCode] ?: SUPPORTED_LANGUAGES["uk"]!!
@@ -225,7 +231,7 @@ object PlantChatContextBuilder {
                 }
             }.orEmpty()
             val momentFacts = if (currentMoments.isEmpty()) "" else momentsBlock(currentMoments) + "\n\n"
-            return planFacts + momentFacts + constructUserPrompt(
+            return planFacts + momentFacts + otherPlantsBlock(otherPlants, plant.id) + constructUserPrompt(
                 plant = plant,
                 careEvents = currentEventList.sortedWith(eventOrder),
                 chatHistory = currentChatList,
@@ -322,6 +328,17 @@ $userPrompt
         )
     }
 
+    /** Решта колекції людини: Лія знає, які ще рослини є вдома. */
+    private fun otherPlantsBlock(plants: List<PlantEntity>, currentId: Long): String {
+        val others = plants.filter { it.id != currentId }.take(MAX_OTHER_PLANTS)
+        if (others.isEmpty()) return ""
+        return others.joinToString("\n", prefix = "<other_plants>\n", postfix = "\n</other_plants>\n\n") {
+            "- ${sanitizeText(it.customName, MAX_NAME_CHARS)}: " +
+                "${sanitizeText(it.speciesName ?: it.botanicalName ?: "вид не визначено", MAX_NAME_CHARS)}, " +
+                sanitizeText(it.roomLocation, MAX_NAME_CHARS)
+        }
+    }
+
     private fun momentsBlock(moments: List<CareEventEntity>): String {
         val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
         return moments.sortedByDescending { it.timestamp }
@@ -339,6 +356,7 @@ $userPrompt
 2. Лише кімнатні рослини; поза темою м'яко відмов. Якщо людині важко — коротко порадь близьких чи фахівця.
 """.trimIndent()
         val tail = """
+$EXPERT_RULES
 Без фото працюй з описом. Фото-оцінка — попереднє припущення. Нагадуй про токсичність для тварин і дітей; радь фахівця, коли даних мало.
 Локальна дата: $today (${today.dayOfWeek}). Для «сьогодні» бери її, а не дати з журналу. Сьогоднішню дату називай лише коли питають — точно й без порад.
 Вид, уточнений людиною в розмові, важливіший за картку; порадь виправити картку; токсичність — за суворішим із двох.

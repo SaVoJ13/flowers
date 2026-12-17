@@ -45,11 +45,11 @@ class LiaConversationContextTest {
 
     @Test
     fun `long answer is cut at a sentence boundary`() {
-        val text = "Перше речення про ґрунт. ".repeat(40)
+        val text = "Перше речення про ґрунт. ".repeat(200)
         val cut = LiaResponseValidator.boundAtSentence(text, LiaResponseValidator.MAX_MESSAGE_LENGTH)
         assertTrue(cut.length <= LiaResponseValidator.MAX_MESSAGE_LENGTH)
         assertTrue(cut.endsWith("."))
-        val oneLine = LiaResponseValidator.boundAtSentence("слово ".repeat(200), LiaResponseValidator.MAX_MESSAGE_LENGTH)
+        val oneLine = LiaResponseValidator.boundAtSentence("слово ".repeat(700), LiaResponseValidator.MAX_MESSAGE_LENGTH)
         assertTrue(oneLine.length <= LiaResponseValidator.MAX_MESSAGE_LENGTH)
         assertTrue(oneLine.endsWith("слово…"))
     }

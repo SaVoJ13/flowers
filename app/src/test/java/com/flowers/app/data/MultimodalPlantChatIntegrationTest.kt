@@ -763,7 +763,7 @@ class MultimodalPlantChatIntegrationTest {
         careEventDao.events.clear()
         careEventDao.events.add(CareEventEntity(id = 1, plantId = 1, eventType = "WATER", timestamp = 1000, notes = "Примітка про давній полив"))
         careEventDao.events.add(CareEventEntity(id = 2, plantId = 2, eventType = "WATER", timestamp = 2000, notes = "Полив іншої рослини"))
-        repeat(15) { i ->
+        repeat(60) { i ->
             careEventDao.events.add(CareEventEntity(id = i + 3L, plantId = 1, eventType = "DELAY", timestamp = 3000L + i, notes = "Перевірка $i"))
         }
 

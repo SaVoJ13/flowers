@@ -15,7 +15,7 @@ data class LiaValidationResult(
 object LiaResponseValidator {
 
     const val MAX_HEADLINE_LENGTH = 90
-    const val MAX_MESSAGE_LENGTH = 600
+    const val MAX_MESSAGE_LENGTH = 3000
     const val MAX_FOLLOW_UP_LENGTH = 160
 
     private val ALLOWED_CONFIDENCE = setOf("HIGH", "MEDIUM", "LOW")

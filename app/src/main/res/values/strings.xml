@@ -164,7 +164,7 @@
     <string name="settings_notifications_rationale">Для показу ранкових нагадувань на Android 13+ потрібен системний дозвіл на сповіщення.</string>
     <string name="settings_notifications_open">Налаштування сповіщень</string>
     <string name="settings_privacy_title">Приватність та безпека</string>
-    <string name="settings_privacy_body">• Рослини, фото, журнал догляду та чат зберігаються лише на телефоні\n• Для ШІ-розпізнавання, діагностики й чату назва, повідомлення, фрагмент історії та вибрані фото без EXIF/GPS надсилаються до Google (як постачальника послуг без використання для покращення продуктів Google) через Firebase App Check\n• Скарга на відповідь ШІ надсилається в базу розробника (зберігається до 12 місяців)\n• Без реєстрації й реклами</string>
+    <string name="settings_privacy_body">• Рослини, фото, журнал догляду та чат зберігаються лише на телефоні\n• Для ШІ-розпізнавання, діагностики й чату картки ваших рослин, записи журналу, історія чатів та вибрані фото без EXIF/GPS надсилаються до Google (як постачальника послуг без використання для покращення продуктів Google) через Firebase App Check\n• Скарга на відповідь ШІ надсилається в базу розробника (зберігається до 12 місяців)\n• Без реєстрації й реклами</string>
     <string name="settings_about_title">Про Flowers</string>
     <string name="settings_about_version">Версія: %1$s</string>
     <string name="settings_about_license">Ліцензія: Proprietary (All rights reserved)</string>

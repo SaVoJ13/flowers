@@ -498,6 +498,8 @@
     <string name="lia_plan_decline">Not now</string>
     <string name="lia_plan_active_title">Recovery plan (%1$d/%2$d)</string>
     <string name="lia_plan_finish_early">Finish plan</string>
+    <string name="lia_plan_expand">Expand plan</string>
+    <string name="lia_plan_collapse">Collapse plan</string>
     <string name="lia_plan_skip_step">Skip</string>
     <string name="lia_helpful_cd">Helpful reply</string>
     <string name="lia_not_helpful_cd">Not helpful</string>
@@ -574,6 +576,11 @@
     <string name="moment_offer_title">Save in the journal of “%1$s”?</string>
     <string name="moment_offer_accept">Remember</string>
     <string name="moment_offer_decline">No thanks</string>
+    <string name="card_correction_title">Lia suggests fixing the plant card</string>
+    <string name="card_correction_species">Species: %1$s</string>
+    <string name="card_correction_name">Name: %1$s</string>
+    <string name="card_correction_room">Room: %1$s</string>
+    <string name="card_correction_accept">Fix it</string>
     <string name="moment_saved">Saved to the journal.</string>
     <string name="moment_saved_view">View</string>
     <string name="plant_detail_event_moment_subtitle">Moment • %1$s</string>

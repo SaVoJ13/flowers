@@ -498,6 +498,8 @@
     <string name="lia_plan_decline">Ahora no</string>
     <string name="lia_plan_active_title">Plan de recuperación (%1$d/%2$d)</string>
     <string name="lia_plan_finish_early">Finalizar plan</string>
+    <string name="lia_plan_expand">Expandir plan</string>
+    <string name="lia_plan_collapse">Contraer plan</string>
     <string name="lia_plan_skip_step">Omitir</string>
     <string name="lia_helpful_cd">Respuesta útil</string>
     <string name="lia_not_helpful_cd">No fue útil</string>
@@ -577,6 +579,11 @@
     <string name="moment_offer_title">¿Guardar en el diario de «%1$s»?</string>
     <string name="moment_offer_accept">Recordar</string>
     <string name="moment_offer_decline">No, gracias</string>
+    <string name="card_correction_title">Lia sugiere corregir la ficha</string>
+    <string name="card_correction_species">Especie: %1$s</string>
+    <string name="card_correction_name">Nombre: %1$s</string>
+    <string name="card_correction_room">Habitación: %1$s</string>
+    <string name="card_correction_accept">Corregir</string>
     <string name="moment_saved">Guardado en el diario.</string>
     <string name="moment_saved_view">Ver</string>
     <string name="plant_detail_event_moment_subtitle">Momento • %1$s</string>

@@ -85,6 +85,8 @@ data class LiaReplyInsight(
 
 data class LiaPendingMoment(val plantId: Long, val plantCreatedAt: Long, val text: String)
 
+data class LiaPendingCardCorrection(val plantId: Long, val plantCreatedAt: Long, val correction: com.flowers.app.domain.lia.LiaCardCorrection)
+
 data class LiaUiState(
     val plants: List<PlantEntity> = emptyList(),
     val selectedPlant: PlantEntity? = null,
@@ -96,6 +98,8 @@ data class LiaUiState(
     /** Пропозиція запису в щоденник; нічого не зберігає без «Запам'ятати». */
     val pendingMoment: LiaPendingMoment? = null,
     val savedMomentPlantId: Long? = null,
+    /** Пропозиція виправити картку; змінює дані лише після «Виправити». */
+    val pendingCardCorrection: LiaPendingCardCorrection? = null,
     val momentSaveFailed: Boolean = false,
     val ratedMessageIds: Map<Long, Boolean> = emptyMap(),
     val draftText: String = "",
@@ -344,6 +348,7 @@ class LiaViewModel(
                 selectedPlant = matched,
                 pendingPlanChange = null,
                 pendingMoment = null,
+                pendingCardCorrection = null,
                 savedMomentPlantId = null,
                 connectionIssue = LiaConnectionIssue.NONE,
                 errorMessage = null
@@ -416,6 +421,7 @@ class LiaViewModel(
                 photoErrorMessage = null,
                 connectionIssue = LiaConnectionIssue.NONE,
                 pendingMoment = null,
+                pendingCardCorrection = null,
                 savedMomentPlantId = null,
                 liaState = LiaPresenceState.Thinking
             )
@@ -522,6 +528,7 @@ class LiaViewModel(
                 errorMessage = null,
                 connectionIssue = LiaConnectionIssue.NONE,
                 pendingMoment = null,
+                pendingCardCorrection = null,
                 savedMomentPlantId = null,
                 liaState = LiaPresenceState.Thinking
             )
@@ -671,8 +678,11 @@ class LiaViewModel(
                     else -> null
                 }
                 // Одна пропозиція на відповідь: план важливіший; у кризі й після заміни відповіді моменту немає.
+                val cardCorrection = structured.cardCorrection?.takeIf {
+                    pendingChange == null && !result.isSafetySanitized && structured.safetyNotice.isNullOrBlank()
+                }
                 val momentText = structured.memoryProposal?.text?.takeIf {
-                    pendingChange == null && !result.isSafetySanitized && structured.safetyNotice.isNullOrBlank() &&
+                    pendingChange == null && cardCorrection == null && !result.isSafetySanitized && structured.safetyNotice.isNullOrBlank() &&
                         !LiaMoment.isCrisis(userMessage)
                 }?.takeUnless { text ->
                     declineCooldownPlantId == plantId ||
@@ -686,6 +696,8 @@ class LiaViewModel(
                 if (declineCooldownPlantId == plantId) declineCooldownPlantId = null
                 _uiState.update { state ->
                     state.copy(
+                        pendingCardCorrection = cardCorrection?.let { LiaPendingCardCorrection(plantId, plantCreatedAt, it) }
+                            ?.takeIf { state.selectedPlant?.id == plantId && state.selectedPlant.createdAt == plantCreatedAt },
                         pendingMoment = momentText?.let { LiaPendingMoment(plantId, plantCreatedAt, it) }
                             ?.takeIf { state.selectedPlant?.id == plantId && state.selectedPlant.createdAt == plantCreatedAt },
                         connectionIssue = LiaConnectionIssue.NONE,
@@ -784,7 +796,7 @@ class LiaViewModel(
     fun clearHistory() {
         val plant = _uiState.value.selectedPlant ?: return
         if (_uiState.value.isSending) return
-        _uiState.update { it.copy(pendingMoment = null, savedMomentPlantId = null) }
+        _uiState.update { it.copy(pendingMoment = null, pendingCardCorrection = null, savedMomentPlantId = null) }
         viewModelScope.launch {
             repository.clearChatHistory(plant.id)
         }
@@ -875,6 +887,36 @@ class LiaViewModel(
                 }
             }
         }
+    }
+
+    fun acceptCardCorrection() {
+        val pending = _uiState.value.pendingCardCorrection ?: return
+        _uiState.update { it.copy(pendingCardCorrection = null) }
+        viewModelScope.launch {
+            try {
+                val plant = repository.getPlantById(pending.plantId) ?: return@launch
+                if (plant.createdAt != pending.plantCreatedAt) return@launch
+                val c = pending.correction
+                var updated = plant
+                c.name?.takeIf { it.isNotBlank() }?.let { updated = updated.copy(customName = it) }
+                c.room?.takeIf { it.isNotBlank() }?.let { updated = updated.copy(roomLocation = it) }
+                c.species?.takeIf { com.flowers.app.domain.SpeciesCorrection.changed(plant.speciesName.orEmpty(), it) }?.let {
+                    // Новий вид: дані попереднього виду більше не діють.
+                    updated = updated.copy(
+                        speciesName = it, speciesId = null, botanicalName = "", description = "",
+                        wateringAdvice = "", soilType = "", toxicityInfo = "UNKNOWN"
+                    )
+                }
+                repository.updatePlant(updated)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun dismissCardCorrection() {
+        _uiState.update { it.copy(pendingCardCorrection = null) }
     }
 
     fun dismissMomentProposal() {

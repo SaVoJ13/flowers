@@ -506,6 +506,8 @@
     <string name="lia_plan_decline">Не зараз</string>
     <string name="lia_plan_active_title">План відновлення (%1$d/%2$d)</string>
     <string name="lia_plan_finish_early">Завершити план</string>
+    <string name="lia_plan_expand">Розгорнути план</string>
+    <string name="lia_plan_collapse">Згорнути план</string>
     <string name="lia_plan_skip_step">Пропустити</string>
     <string name="lia_helpful_cd">Корисна відповідь</string>
     <string name="lia_not_helpful_cd">Відповідь не допомогла</string>
@@ -588,6 +590,11 @@
     <string name="moment_offer_title">Запам’ятати в журналі «%1$s»?</string>
     <string name="moment_offer_accept">Запам’ятати</string>
     <string name="moment_offer_decline">Не треба</string>
+    <string name="card_correction_title">Лія пропонує виправити картку</string>
+    <string name="card_correction_species">Вид: %1$s</string>
+    <string name="card_correction_name">Назва: %1$s</string>
+    <string name="card_correction_room">Кімната: %1$s</string>
+    <string name="card_correction_accept">Виправити</string>
     <string name="moment_saved">Записано в журнал.</string>
     <string name="moment_saved_view">Переглянути</string>
     <string name="plant_detail_event_moment_subtitle">Момент • %1$s</string>

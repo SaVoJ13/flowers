@@ -176,7 +176,14 @@ object LiaResponseValidator {
                 memoryProposal = raw.memoryProposal
                     ?.takeUnless { wasChemicallySanitized }
                     ?.let { LiaMoment.acceptProposal(it.text) }
-                    ?.let { LiaMemoryProposal(it) }
+                    ?.let { LiaMemoryProposal(it) },
+                cardCorrection = raw.cardCorrection
+                    ?.takeUnless { wasChemicallySanitized }
+                    ?.let { c ->
+                        fun clean(v: String?) = v?.replace('<', ' ')?.replace('>', ' ')?.trim()?.take(60)?.takeIf { it.isNotBlank() }
+                        LiaCardCorrection(clean(c.species), clean(c.name), clean(c.room))
+                    }
+                    ?.takeUnless { it.isEmpty() }
             ),
             isFallback = false,
             violations = emptyList()

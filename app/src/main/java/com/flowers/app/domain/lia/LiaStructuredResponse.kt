@@ -40,8 +40,20 @@ data class LiaStructuredResponse(
 
     /** Пропозиція запису в щоденник; сама нічого не зберігає. */
     @SerializedName("memoryProposal")
-    val memoryProposal: LiaMemoryProposal? = null
+    val memoryProposal: LiaMemoryProposal? = null,
+
+    /** Пропозиція виправити помилкові дані картки; нічого не змінює без згоди людини. */
+    @SerializedName("cardCorrection")
+    val cardCorrection: LiaCardCorrection? = null
 )
+
+data class LiaCardCorrection(
+    @SerializedName("species") val species: String? = null,
+    @SerializedName("name") val name: String? = null,
+    @SerializedName("room") val room: String? = null
+) {
+    fun isEmpty() = species.isNullOrBlank() && name.isNullOrBlank() && room.isNullOrBlank()
+}
 
 data class LiaMemoryProposal(
     @SerializedName("text")

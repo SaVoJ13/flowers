@@ -270,8 +270,8 @@ class GeminiPlantService(
             generationConfig {
                 responseMimeType = "text/plain"
                 maxOutputTokens = CHAT_MAX_OUTPUT_TOKENS
-                // Тест верхньої межі якості gemini-4-hydrogen; якщо надто повільно — знизити до MEDIUM/LOW.
-                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.HIGH }
+                // Рівень MEDIUM: баланс швидкості й якості (HIGH було надто повільним).
+                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.MEDIUM }
             }
         }
 

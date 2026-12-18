@@ -628,6 +628,8 @@ fun PlantDetailContent(
             }
         }
 
+        item { DossierBlock(plant) }
+
         item {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),

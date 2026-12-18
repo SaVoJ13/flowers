@@ -183,7 +183,10 @@ object LiaResponseValidator {
                         fun clean(v: String?) = v?.replace('<', ' ')?.replace('>', ' ')?.trim()?.take(60)?.takeIf { it.isNotBlank() }
                         LiaCardCorrection(clean(c.species), clean(c.name), clean(c.room))
                     }
-                    ?.takeUnless { it.isEmpty() }
+                    ?.takeUnless { it.isEmpty() },
+                dossier = raw.dossier
+                    ?.takeUnless { wasChemicallySanitized }
+                    ?.take(PlantDossier.MAX_OPS_PER_REPLY)
             ),
             isFallback = false,
             violations = emptyList()

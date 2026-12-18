@@ -60,7 +60,8 @@ internal class LiaSpaceViewModel(
                     name = plant.customName,
                     species = plant.speciesName ?: plant.botanicalName ?: "вид не визначено",
                     room = plant.roomLocation,
-                    moments = db.careEventDao().getMoments(plant.id).mapNotNull { it.notes },
+                    moments = application.dossierStore.entries(plant.id, plant.createdAt).map { "факт: ${it.text}" } +
+                        db.careEventDao().getMoments(plant.id).mapNotNull { it.notes },
                     said = db.chatMessageDao().getLastSentMessages(plant.id, LiaConversationContext.MAX_RECENT)
                         .filter { it.role == MessageRole.USER && it.content.isNotBlank() }
                         .map { it.content }

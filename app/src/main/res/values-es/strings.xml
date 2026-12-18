@@ -589,4 +589,11 @@
     <string name="plant_detail_event_moment_subtitle">Momento • %1$s</string>
     <string name="moment_save_failed">No se pudo guardar. Inténtalo de nuevo.</string>
     <string name="moment_clear_chat_note">Los momentos guardados permanecen en el historial de cuidados.</string>
+    <string name="dossier_title">Notas de Lia (%1$d)</string>
+    <string name="dossier_meta">peso %1$d · %2$s</string>
+    <string name="dossier_noted">Anotado: %1$s</string>
+    <string name="dossier_remove">Quitar</string>
+    <string name="dossier_edit">Editar nota</string>
+    <string name="dossier_save">Guardar</string>
+    <string name="dossier_cancel">Cancelar</string>
 </resources>

@@ -74,7 +74,8 @@ class FlowersRepositoryImpl(
     ),
     private val transactionRunner: (suspend (suspend () -> Unit) -> Unit)? = null,
     private val backupLock: BackupRestoreLock = BackupRestoreLock.global,
-    private val recoveryPlanStore: RecoveryPlanStore? = null
+    private val recoveryPlanStore: RecoveryPlanStore? = null,
+    private val dossierStore: com.flowers.app.data.local.PlantDossierStore? = null
 ) : FlowersRepository {
     suspend fun sendLiaConversation(prompt: com.flowers.app.domain.PlantChatPrompt):
         com.flowers.app.data.remote.PlantChatResult = geminiPlantService.sendPlantChatMessage(prompt)
@@ -150,6 +151,7 @@ class FlowersRepositoryImpl(
                 chatPhotoManager.deletePhotoForPlant(plantId, path)
             }
             chatPhotoManager.deleteAllPhotosForPlant(plantId)
+            runCatching { dossierStore?.deleteForPlant(plantId) }
             runCatching { momentDeclines.edit().remove(declinesKey(plantId)).apply() }
             Unit
         }
@@ -754,7 +756,8 @@ class FlowersRepositoryImpl(
                 historicalCareEvent = historicalCareEvent,
                 activeRecoveryPlan = activePlan,
                 moments = careEventDao.getMoments(plantId),
-                otherPlants = plantDao.getAllActivePlants().firstOrNull().orEmpty()
+                otherPlants = plantDao.getAllActivePlants().firstOrNull().orEmpty(),
+                dossier = dossierStore?.entries(plant.id, plant.createdAt).orEmpty()
             )
 
             // 4. Виконання запиту:

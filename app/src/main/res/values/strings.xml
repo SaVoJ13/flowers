@@ -600,4 +600,11 @@
     <string name="plant_detail_event_moment_subtitle">Момент • %1$s</string>
     <string name="moment_save_failed">Не вдалося зберегти. Спробуйте ще раз.</string>
     <string name="moment_clear_chat_note">Записи щоденника моментів залишаться в історії догляду.</string>
+    <string name="dossier_title">Досьє Лії (%1$d)</string>
+    <string name="dossier_meta">вага %1$d · %2$s</string>
+    <string name="dossier_noted">Записала: %1$s</string>
+    <string name="dossier_remove">Прибрати</string>
+    <string name="dossier_edit">Виправити запис</string>
+    <string name="dossier_save">Зберегти</string>
+    <string name="dossier_cancel">Скасувати</string>
 </resources>

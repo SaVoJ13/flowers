@@ -57,12 +57,17 @@ class FlowersApplication : Application() {
             chatAttachmentDao = database.chatAttachmentDao(),
             chatPhotoManager = chatPhotoManager,
             recoveryPlanStore = recoveryPlanStore,
+            dossierStore = dossierStore,
             transactionRunner = { block -> database.withTransaction { block() } }
         )
     }
 
     /** Скарги на відповіді ШІ (TASK-027); Firestore ініціалізується ліниво, лише при надсиланні. */
     val aiReportRepository by lazy { AiReportRepository(AndroidNetworkChecker(this), FirestoreReportSink()) }
+
+    val dossierStore by lazy {
+        com.flowers.app.data.local.PlantDossierStore(File(filesDir, "lia_dossier.json"))
+    }
 
     val recoveryPlanStore by lazy {
         RecoveryPlanStore(
@@ -82,7 +87,9 @@ class FlowersApplication : Application() {
             beforeDatabaseRestore = { bindLegacyRecoveryPlans() },
             detachUnboundPlansAfterInterruptedRestore = { recoveryPlanStore.bindLegacyPlans(emptyMap()) },
             exportRecoveryPlans = { recoveryPlanStore.exportForBackup() },
-            restoreRecoveryPlans = { recoveryPlanStore.restoreFromBackup(it) }
+            restoreRecoveryPlans = { recoveryPlanStore.restoreFromBackup(it) },
+            exportDossier = { dossierStore.exportForBackup() },
+            restoreDossier = { dossierStore.restoreFromBackup(it) }
         )
     }
 

@@ -586,4 +586,11 @@
     <string name="plant_detail_event_moment_subtitle">Moment • %1$s</string>
     <string name="moment_save_failed">Couldn’t save. Please try again.</string>
     <string name="moment_clear_chat_note">Saved moments stay in the care history.</string>
+    <string name="dossier_title">Lia\'s notes (%1$d)</string>
+    <string name="dossier_meta">weight %1$d · %2$s</string>
+    <string name="dossier_noted">Noted: %1$s</string>
+    <string name="dossier_remove">Remove</string>
+    <string name="dossier_edit">Edit note</string>
+    <string name="dossier_save">Save</string>
+    <string name="dossier_cancel">Cancel</string>
 </resources>

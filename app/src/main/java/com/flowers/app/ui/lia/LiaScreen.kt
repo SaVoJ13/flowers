@@ -416,6 +416,26 @@ fun LiaScreen(
                                 }
                             }
 
+                            uiState.dossierNotes.forEach { note ->
+                                item(key = "lia_dossier_note_${note.id}") {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.fillMaxWidth().testTag("lia_dossier_note")
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.dossier_noted, note.text),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        TextButton(
+                                            onClick = { viewModel.removeDossierNote(note.id) },
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                        ) { Text(stringResource(R.string.dossier_remove)) }
+                                    }
+                                }
+                            }
+
                             val cardFix = uiState.pendingCardCorrection?.takeIf {
                                 it.plantId == uiState.selectedPlant?.id && it.plantCreatedAt == uiState.selectedPlant?.createdAt
                             }

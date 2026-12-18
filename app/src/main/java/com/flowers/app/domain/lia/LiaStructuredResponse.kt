@@ -44,7 +44,11 @@ data class LiaStructuredResponse(
 
     /** Пропозиція виправити помилкові дані картки; нічого не змінює без згоди людини. */
     @SerializedName("cardCorrection")
-    val cardCorrection: LiaCardCorrection? = null
+    val cardCorrection: LiaCardCorrection? = null,
+
+    /** Операції з досьє рослини (пам'ять Лії). */
+    @SerializedName("dossier")
+    val dossier: List<LiaDossierOp>? = null
 )
 
 data class LiaCardCorrection(

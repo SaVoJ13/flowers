@@ -574,7 +574,7 @@ class BackupArchiveManager(
         BackupManifest.MANIFEST_ENTRY_NAME -> MAX_MANIFEST_BYTES
         ENTRY_DATABASE -> MAX_DB_BYTES
         ENTRY_PREFERENCES -> MAX_PREFS_BYTES
-        ENTRY_RECOVERY_PLANS -> MAX_RECOVERY_PLANS_BYTES
+        ENTRY_RECOVERY_PLANS, ENTRY_DOSSIER -> MAX_RECOVERY_PLANS_BYTES
         else -> MAX_PHOTO_BYTES
     }
 
@@ -601,6 +601,7 @@ class BackupArchiveManager(
         const val ENTRY_DATABASE = "flowers_database.db"
         const val ENTRY_PREFERENCES = "flowers_user_preferences.json"
         const val ENTRY_RECOVERY_PLANS = "lia_recovery_plans.json"
+        const val ENTRY_DOSSIER = "lia_dossier.json"
         const val TEMP_PLAIN_PREFIX = "backup_plain_"
         const val TEMP_DECRYPTED_PREFIX = "restore_dec_"
         const val TEMP_SUFFIX = ".zip.tmp"
@@ -642,6 +643,7 @@ class BackupArchiveManager(
             return entryName == ENTRY_DATABASE ||
                 entryName == ENTRY_PREFERENCES ||
                 entryName == ENTRY_RECOVERY_PLANS ||
+                entryName == ENTRY_DOSSIER ||
                 PLANT_FILE_REGEX.matches(entryName) ||
                 CHAT_FILE_REGEX.matches(entryName)
         }

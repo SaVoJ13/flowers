@@ -586,4 +586,11 @@
     <string name="plant_detail_event_moment_subtitle">Moment • %1$s</string>
     <string name="moment_save_failed">Speichern fehlgeschlagen. Versuche es noch einmal.</string>
     <string name="moment_clear_chat_note">Gespeicherte Momente bleiben im Pflegeverlauf.</string>
+    <string name="dossier_title">Lias Notizen (%1$d)</string>
+    <string name="dossier_meta">Gewicht %1$d · %2$s</string>
+    <string name="dossier_noted">Notiert: %1$s</string>
+    <string name="dossier_remove">Entfernen</string>
+    <string name="dossier_edit">Notiz bearbeiten</string>
+    <string name="dossier_save">Speichern</string>
+    <string name="dossier_cancel">Abbrechen</string>
 </resources>

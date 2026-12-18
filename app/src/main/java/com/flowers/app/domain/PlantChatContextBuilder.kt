@@ -33,6 +33,8 @@ object PlantChatContextBuilder {
 
     const val MAX_CARE_EVENTS = 40
     const val MAX_CHAT_MESSAGES = 200
+    const val DOSSIER_ENOUGH = 5
+    const val DOSSIER_CHAT_MESSAGES = 20
 
     private val careTopics = listOf(
         "REPOT" to Regex("""пересад|repot|umtopf|trasplant"""),
@@ -56,7 +58,7 @@ object PlantChatContextBuilder {
     const val MAX_MOMENTS = 30
     const val MAX_MOMENTS_CHARS = 4000
     /** Необов'язкове правило: додається, лише коли вміщається без скорочення решти запиту. */
-    const val MEMORY_PROPOSAL_RULE = "\nОсоблива мить (перша квітка, новий листок): додай до JSON \"memoryProposal\":{\"text\":\"\"} — лише факт, до 100 символів. Інакше не додавай.\nЯкщо з розмови видно помилку в картці (вид, назва, кімната) — додай \"cardCorrection\":{\"species\":\"\",\"name\":\"\",\"room\":\"\"} лише зі зміненими полями; без згоди людини нічого не змінюється."
+    const val MEMORY_PROPOSAL_RULE = "\nОсоблива мить (перша квітка, новий листок): додай до JSON \"memoryProposal\":{\"text\":\"\"} — лише факт, до 100 символів. Інакше не додавай.\nЯкщо з розмови видно помилку в картці (вид, назва, кімната) — додай \"cardCorrection\":{\"species\":\"\",\"name\":\"\",\"room\":\"\"} лише зі зміненими полями; без згоди людини нічого не змінюється.\nДосьє (<dossier>) — твоя пам'ять про рослину. Нові або змінені факти зі слів людини, фото чи картки записуй: \"dossier\":[{\"op\":\"add\",\"text\":\"\",\"weight\":3}]; вага 5 — вид, хвороба, критичне; 1 — дрібниці. Коли факт змінився — {\"op\":\"replace\",\"id\":\"…\",…}; хибний — {\"op\":\"remove\",\"id\":\"…\"}. Здогадів і загальних порад не записуй."
     /** Планка Власника: найкращий ботанік, що не вигадує і нічого не губить із розмови. */
     private const val EXPERT_RULES = "Ти досвідчений ботанік. На запитання про догляд дай повну відповідь: ймовірна причина (не остаточний діагноз), дії по кроках, цифри, ознаки успіху й тривоги; у тривозі спершу скажи, чого не робити. " +
         "Перед порадою звір факти з усієї розмови (розміри, відстані, строки, середовище: вода, кора чи ґрунт) і не плутай їх; чого людина не казала — не вигадуй, а спитай. " +
@@ -165,7 +167,8 @@ object PlantChatContextBuilder {
         activeRecoveryPlan: RecoveryPlan? = null,
         moments: List<CareEventEntity> = emptyList(),
         maxPromptChars: Int = MAX_TOTAL_PROMPT_CHARS,
-        otherPlants: List<PlantEntity> = emptyList()
+        otherPlants: List<PlantEntity> = emptyList(),
+        dossier: List<com.flowers.app.domain.lia.DossierEntry> = emptyList()
     ): PlantChatPrompt {
         val normalizedLangCode = normalizeLanguageCode(language)
         val targetLanguageName = SUPPORTED_LANGUAGES[normalizedLangCode] ?: SUPPORTED_LANGUAGES["uk"]!!
@@ -190,7 +193,12 @@ object PlantChatContextBuilder {
             .filter { it.plantId == plant.id && it.status == MessageStatus.SENT }
             .filter { currentMessageId == null || it.id != currentMessageId }
             .sortedWith(compareBy<ChatMessageEntity> { it.timestamp }.thenBy { it.id })
-            .takeLast(MAX_CHAT_MESSAGES)
+            // Коли досьє вже є, стара розмова потрібна лише на питання про минуле.
+            .takeLast(
+                if (dossier.size >= DOSSIER_ENOUGH && !com.flowers.app.domain.lia.PlantDossier.asksAboutPast(sanitizedQuestion)) {
+                    DOSSIER_CHAT_MESSAGES
+                } else MAX_CHAT_MESSAGES
+            )
 
         val activePlan = activeRecoveryPlan?.takeIf { it.plantId == plant.id && it.status == RecoveryPlanStatus.ACTIVE }
         val photoRule = if (hasCurrentPhoto || validChatHistory.any { it.id in photoMessageIds }) {
@@ -231,7 +239,7 @@ object PlantChatContextBuilder {
                 }
             }.orEmpty()
             val momentFacts = if (currentMoments.isEmpty()) "" else momentsBlock(currentMoments) + "\n\n"
-            return planFacts + momentFacts + otherPlantsBlock(otherPlants, plant.id) + constructUserPrompt(
+            return planFacts + momentFacts + dossierBlock(dossier, plant) + otherPlantsBlock(otherPlants, plant.id) + constructUserPrompt(
                 plant = plant,
                 careEvents = currentEventList.sortedWith(eventOrder),
                 chatHistory = currentChatList,
@@ -326,6 +334,12 @@ $userPrompt
             estimatedChars = combinedPrompt.length,
             hasPhoto = hasCurrentPhoto
         )
+    }
+
+    private fun dossierBlock(entries: List<com.flowers.app.domain.lia.DossierEntry>, plant: PlantEntity): String {
+        val mine = entries.filter { it.plantId == plant.id && it.plantCreatedAt == plant.createdAt }
+        val lines = com.flowers.app.domain.lia.PlantDossier.promptLines(mine)
+        return if (lines.isEmpty()) "" else lines.joinToString("\n", prefix = "<dossier>\n", postfix = "\n</dossier>\n\n")
     }
 
     /** Решта колекції людини: Лія знає, які ще рослини є вдома. */

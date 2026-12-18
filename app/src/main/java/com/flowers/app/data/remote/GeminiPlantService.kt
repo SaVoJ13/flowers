@@ -183,7 +183,7 @@ class GeminiPlantService(
     private val carePodDao: CarePodDao,
     private val networkChecker: NetworkChecker,
     /** Виклик моделі; за замовчуванням Firebase AI Logic. Підміняється в тестах. */
-    private val generateText: suspend (String) -> String? = { prompt -> defaultModel.generateContent(prompt).text },
+    private val generateText: suspend (String) -> String? = { prompt -> defaultModel().generateContent(prompt).text },
     /** Мультимодальний виклик моделі з передачею зображення та промпту (TASK-053). */
     private val generateMultimodal: (suspend (Bitmap?, String) -> String?)? = null,
     /** Текстовий виклик моделі для персонального ШІ-чату з передачею systemInstruction окремо (TASK-056 / Крок 2). */
@@ -215,7 +215,7 @@ class GeminiPlantService(
     private suspend fun generatePhotoResponse(bitmap: Bitmap?, prompt: String): RawChatGenerationResponse {
         val generator = generateMultimodal
         if (generator != null) return RawChatGenerationResponse(generator(bitmap, prompt))
-        val response = defaultModel.generateContent(content {
+        val response = defaultModel().generateContent(content {
             bitmap?.let { image(it) }
             text(prompt)
         })
@@ -249,9 +249,11 @@ class GeminiPlantService(
         /** Ліміт вихідних токенів для персонального ШІ-чату (ADR-027 / контроль вартості). */
         const val CHAT_MAX_OUTPUT_TOKENS = 8192
 
-        private val defaultModel by lazy {
+        private val defaultModels = java.util.concurrent.ConcurrentHashMap<String, com.google.firebase.ai.GenerativeModel>()
+
+        private fun defaultModel(): com.google.firebase.ai.GenerativeModel = defaultModels.getOrPut(GeminiModelChoice.current) {
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-                modelName = GEMINI_MODEL,
+                modelName = GeminiModelChoice.current,
                 generationConfig = generationConfig {
                     responseMimeType = "application/json"
                     maxOutputTokens = DEFAULT_MAX_OUTPUT_TOKENS
@@ -288,7 +290,7 @@ class GeminiPlantService(
 
         internal fun createChatGenerativeModel(sysInstruction: String) =
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-                modelName = GEMINI_MODEL,
+                modelName = GeminiModelChoice.current,
                 generationConfig = chatGenerationConfig,
                 systemInstruction = buildSystemInstructionContent(sysInstruction)
             )

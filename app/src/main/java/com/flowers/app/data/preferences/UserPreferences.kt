@@ -20,6 +20,10 @@ class UserPreferences private constructor(private val prefs: SharedPreferences) 
         get() = prefs.getBoolean(KEY_IS_PREMIUM, true) // Enabled by default for Owner / test device
         set(value) = prefs.edit().putBoolean(KEY_IS_PREMIUM, value).apply()
 
+    var aiModel: String
+        get() = prefs.getString("key_ai_model", null) ?: com.flowers.app.data.remote.GEMINI_MODEL
+        set(value) = prefs.edit().putString("key_ai_model", value).apply()
+
     var notificationsEnabled: Boolean
         get() = prefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_NOTIFICATIONS_ENABLED, value).apply()

@@ -114,6 +114,7 @@ class FlowersApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         Firebase.initialize(this)
+        com.flowers.app.data.remote.GeminiModelChoice.select(com.flowers.app.data.preferences.UserPreferences(this).aiModel)
         AppCheckHelper.initAppCheck()
         NotificationHelper.createNotificationChannel(AppLanguageManager.wrapContextWithSavedLocale(this))
         // Без ANR: лише швидкий File.exists() на головному потоці; за наявності журналу

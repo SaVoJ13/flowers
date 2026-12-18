@@ -164,7 +164,7 @@
     <string name="settings_notifications_rationale">Для показа утренних напоминаний на Android 13+ требуется системное разрешение на уведомления.</string>
     <string name="settings_notifications_open">Настройки уведомлений</string>
     <string name="settings_privacy_title">Приватность и безопасность</string>
-    <string name="settings_privacy_body">• Растения, фото, журнал ухода и чат хранятся только на телефоне\n• Для ИИ-распознавания, диагностики и чата карточки ваших растений, записи журнала, история чатов и выбранные фото без EXIF/GPS отправляются в Google (как поставщику услуг без использования для улучшения продуктов Google) через Firebase App Check\n• Жалоба на ответ ИИ отправляется в базу разработчика (хранится до 12 месяцев)\n• Без регистрации и рекламы</string>
+    <string name="settings_privacy_body">• Растения, фото, журнал ухода и чат хранятся только на телефоне\n• Для ИИ-распознавания, диагностики и чата карточки ваших растений, записи журнала, заметки Лии о растениях, история чатов и выбранные фото без EXIF/GPS отправляются в Google (как поставщику услуг без использования для улучшения продуктов Google) через Firebase App Check\n• Жалоба на ответ ИИ отправляется в базу разработчика (хранится до 12 месяцев)\n• Без регистрации и рекламы</string>
     <string name="settings_about_title">О Flowers</string>
     <string name="settings_about_version">Версия: %1$s</string>
     <string name="settings_about_license">Лицензия: Proprietary (All rights reserved)</string>

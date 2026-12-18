@@ -43,6 +43,20 @@ class PlantDossierStoreTest {
     }
 
     @Test
+    fun `unsafe or personal text is not stored`() = runBlocking {
+        val s = store()
+        assertTrue(s.apply(1, 10, listOf(LiaDossierOp("add", text = "Телефон власника +48 600 700 800"))).isEmpty())
+    }
+
+    @Test
+    fun `edited old fact is not written again`() = runBlocking {
+        val s = store()
+        val id = s.apply(1, 10, listOf(LiaDossierOp("add", text = "Це традесканція зебріна"))).single().id
+        s.edit(id, "Орхідея фаленопсис")
+        assertTrue(s.apply(1, 10, listOf(LiaDossierOp("add", text = "Це традесканція зебріна"))).isEmpty())
+    }
+
+    @Test
     fun `limit drops old unimportant entries first`() = runBlocking {
         var now = 0L
         val s = PlantDossierStore(File(folder.root, "d.json")) { ++now }

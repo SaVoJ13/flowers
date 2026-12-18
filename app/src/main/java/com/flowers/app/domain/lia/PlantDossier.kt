@@ -47,7 +47,7 @@ object PlantDossier {
     }
 
     private val PAST_WORDS = Regex(
-        "минул|раніше|пам'ята|памята|пам’ята|коли|було|місяц|тиждень тому|торік|remember|earlier|last (week|month)|помнишь|раньше",
+        "минул|раніше|пам'ята|памята|пам’ята|коли|було|місяц|тиждень тому|торік|remember|earlier|last (week|month)|помнишь|раньше|früher|erinnerst|letzte|antes|recuerdas|pasad",
         RegexOption.IGNORE_CASE
     )
 

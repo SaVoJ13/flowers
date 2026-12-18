@@ -61,6 +61,8 @@ object LiaMoment {
         '<' in it || '>' in it || causeOrDiagnosis.containsMatchIn(it) || personalData.containsMatchIn(it) || hasPhoneNumber(it)
     }
 
+    fun containsPersonalData(text: String): Boolean = personalData.containsMatchIn(text) || hasPhoneNumber(text)
+
     /** У кризовій репліці людини пропозиції запису немає. */
     fun isCrisis(userText: String): Boolean = crisis.containsMatchIn(userText.lowercase(Locale.ROOT))
 

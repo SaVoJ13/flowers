@@ -574,7 +574,8 @@ class BackupArchiveManager(
         BackupManifest.MANIFEST_ENTRY_NAME -> MAX_MANIFEST_BYTES
         ENTRY_DATABASE -> MAX_DB_BYTES
         ENTRY_PREFERENCES -> MAX_PREFS_BYTES
-        ENTRY_RECOVERY_PLANS, ENTRY_DOSSIER -> MAX_RECOVERY_PLANS_BYTES
+        ENTRY_RECOVERY_PLANS -> MAX_RECOVERY_PLANS_BYTES
+        ENTRY_DOSSIER -> MAX_DOSSIER_BYTES
         else -> MAX_PHOTO_BYTES
     }
 
@@ -618,6 +619,7 @@ class BackupArchiveManager(
         const val MAX_DB_BYTES = 50L * 1024L * 1024L
         const val MAX_PREFS_BYTES = 1L * 1024L * 1024L
         const val MAX_RECOVERY_PLANS_BYTES = 1L * 1024L * 1024L
+        const val MAX_DOSSIER_BYTES = 16L * 1024L * 1024L
         const val MAX_PHOTO_BYTES = 20L * 1024L * 1024L
         const val MAX_TOTAL_UNPACKED_BYTES = 500L * 1024L * 1024L
 

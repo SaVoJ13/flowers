@@ -1,6 +1,8 @@
 package com.flowers.app.data.local
 
+import com.flowers.app.data.remote.PlantSafetyGuardrail
 import com.flowers.app.domain.lia.DossierEntry
+import com.flowers.app.domain.lia.LiaMoment
 import com.flowers.app.domain.lia.LiaDossierOp
 import com.flowers.app.domain.lia.PlantDossier
 import com.google.gson.Gson
@@ -49,9 +51,11 @@ class PlantDossierStore(
         fun mine(e: DossierEntry) = e.plantId == plantId && e.plantCreatedAt == plantCreatedAt
         for (op in ops.take(PlantDossier.MAX_OPS_PER_REPLY)) {
             val text = PlantDossier.cleanText(op.text)
+            if (text.isNotBlank() && !isSafe(text)) continue
             val weight = (op.weight ?: 3).coerceIn(1, 5)
             val blocked = removed.any {
-                it.plantId == plantId && it.plantCreatedAt == plantCreatedAt && it.text.equals(text, ignoreCase = true)
+                it.plantId == plantId && it.plantCreatedAt == plantCreatedAt &&
+                    (it.text.equals(text, ignoreCase = true) || LiaMoment.sameFact(it.text, text))
             }
             val target = entries.firstOrNull { mine(it) && it.id == op.id }
             when (op.op?.lowercase()) {
@@ -73,7 +77,7 @@ class PlantDossierStore(
             val victim = entries.filter(::mine).minWith(compareBy<DossierEntry> { it.weight > 2 }.thenBy { it.updatedAtMillis })
             entries = entries - victim
         }
-        persistLocked(Snapshot(entries, removed))
+        if (entries != state.value.entries) persistLocked(Snapshot(entries, removed))
         changed
     }
 
@@ -83,7 +87,7 @@ class PlantDossierStore(
         persistLocked(
             Snapshot(
                 state.value.entries - entry,
-                (state.value.removed + Removed(entry.plantId, entry.plantCreatedAt, entry.text)).takeLast(200)
+                trimRemoved(state.value.removed + Removed(entry.plantId, entry.plantCreatedAt, entry.text))
             )
         )
     }
@@ -91,12 +95,24 @@ class PlantDossierStore(
     suspend fun edit(id: String, text: String) = mutex.withLock {
         val clean = PlantDossier.cleanText(text)
         if (clean.isBlank()) return@withLock
+        val old = state.value.entries.firstOrNull { it.id == id } ?: return@withLock
         persistLocked(
-            state.value.copy(entries = state.value.entries.map {
-                if (it.id == id) it.copy(text = clean, updatedAtMillis = nowProvider()) else it
-            })
+            Snapshot(
+                state.value.entries.map {
+                    if (it.id == id) it.copy(text = clean, updatedAtMillis = nowProvider()) else it
+                },
+                // Виправлений людиною старий факт не повинен повернутися.
+                if (LiaMoment.sameFact(old.text, clean)) state.value.removed
+                else trimRemoved(state.value.removed + Removed(old.plantId, old.plantCreatedAt, old.text))
+            )
         )
     }
+
+    private fun isSafe(text: String): Boolean =
+        !PlantSafetyGuardrail.containsUnsafeAdvice(listOf(text)) && !LiaMoment.containsPersonalData(text)
+
+    private fun trimRemoved(removed: List<Removed>): List<Removed> =
+        removed.groupBy { it.plantId to it.plantCreatedAt }.values.flatMap { it.takeLast(100) }
 
     suspend fun deleteForPlant(plantId: Long) = mutex.withLock {
         persistLocked(

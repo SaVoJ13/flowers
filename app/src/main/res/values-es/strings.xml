@@ -162,7 +162,7 @@
     <string name="settings_notifications_rationale">En Android 13+ se necesita permiso de notificaciones para mostrar avisos matutinos.</string>
     <string name="settings_notifications_open">Ajustes de notificaciones</string>
     <string name="settings_privacy_title">Privacidad y seguridad</string>
-    <string name="settings_privacy_body">• Las plantas, fotos, historial de cuidados y chat permanecen solo en el teléfono\n• Para reconocimiento, diagnóstico y chat con IA, las fichas de tus plantas, registros de cuidado, historial de chats y fotos seleccionadas sin EXIF/GPS se envían a Google (como proveedor de servicios, sin uso para mejorar productos de Google) mediante Firebase App Check\n• Los reportes sobre respuestas de IA se envían a la base del desarrollador (hasta 12 meses)\n• Sin registro y sin anuncios</string>
+    <string name="settings_privacy_body">• Las plantas, fotos, historial de cuidados y chat permanecen solo en el teléfono\n• Para reconocimiento, diagnóstico y chat con IA, las fichas de tus plantas, registros de cuidado, notas de Lia sobre las plantas, historial de chats y fotos seleccionadas sin EXIF/GPS se envían a Google (como proveedor de servicios, sin uso para mejorar productos de Google) mediante Firebase App Check\n• Los reportes sobre respuestas de IA se envían a la base del desarrollador (hasta 12 meses)\n• Sin registro y sin anuncios</string>
     <string name="settings_about_title">Acerca de Flowers</string>
     <string name="settings_about_version">Versión: %1$s</string>
     <string name="settings_about_license">Licencia: Proprietary (All rights reserved)</string>

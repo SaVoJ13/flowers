@@ -15,7 +15,7 @@ data class LiaValidationResult(
 object LiaResponseValidator {
 
     const val MAX_HEADLINE_LENGTH = 90
-    const val MAX_MESSAGE_LENGTH = 600
+    const val MAX_MESSAGE_LENGTH = 3000
     const val MAX_FOLLOW_UP_LENGTH = 160
 
     private val ALLOWED_CONFIDENCE = setOf("HIGH", "MEDIUM", "LOW")
@@ -176,7 +176,17 @@ object LiaResponseValidator {
                 memoryProposal = raw.memoryProposal
                     ?.takeUnless { wasChemicallySanitized }
                     ?.let { LiaMoment.acceptProposal(it.text) }
-                    ?.let { LiaMemoryProposal(it) }
+                    ?.let { LiaMemoryProposal(it) },
+                cardCorrection = raw.cardCorrection
+                    ?.takeUnless { wasChemicallySanitized }
+                    ?.let { c ->
+                        fun clean(v: String?) = v?.replace('<', ' ')?.replace('>', ' ')?.trim()?.take(60)?.takeIf { it.isNotBlank() }
+                        LiaCardCorrection(clean(c.species), clean(c.name), clean(c.room))
+                    }
+                    ?.takeUnless { it.isEmpty() },
+                dossier = raw.dossier
+                    ?.takeUnless { wasChemicallySanitized }
+                    ?.take(PlantDossier.MAX_OPS_PER_REPLY)
             ),
             isFallback = false,
             violations = emptyList()

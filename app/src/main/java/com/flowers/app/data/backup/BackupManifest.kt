@@ -123,7 +123,8 @@ data class BackupManifest(
     companion object {
         // 2 = копія містить плани відновлення Лії; копії без планів лишаються форматом 1,
         // щоб їх могли відновити й старіші версії застосунку.
-        const val CURRENT_FORMAT_VERSION = 2
+        const val CURRENT_FORMAT_VERSION = 3
+        const val PLANS_FORMAT_VERSION = 2
         const val BASE_FORMAT_VERSION = 1
         const val SUPPORTED_MAX_DB_VERSION = SqliteSnapshotManager.SUPPORTED_DB_VERSION
         const val MANIFEST_ENTRY_NAME = "backup_manifest.json"

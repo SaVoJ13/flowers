@@ -93,8 +93,8 @@ class AiErrorMapperTest {
 
     @Test
     fun `gemini plant service defines bounded maxOutputTokens for cost control`() {
-        assertEquals(1024, com.flowers.app.data.remote.GeminiPlantService.DEFAULT_MAX_OUTPUT_TOKENS)
-        assertEquals(800, com.flowers.app.data.remote.GeminiPlantService.CHAT_MAX_OUTPUT_TOKENS)
+        assertEquals(8192, com.flowers.app.data.remote.GeminiPlantService.DEFAULT_MAX_OUTPUT_TOKENS)
+        assertEquals(8192, com.flowers.app.data.remote.GeminiPlantService.CHAT_MAX_OUTPUT_TOKENS)
     }
 
     @Test

@@ -22,6 +22,8 @@ import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.ThinkingLevel
+import com.google.firebase.ai.type.thinkingConfig
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.Dispatchers
@@ -164,6 +166,12 @@ data class RawChatGenerationResponse(
     val billableTokens: LiaBillableTokens? = null
 )
 
+private fun sumBillable(a: LiaBillableTokens?, b: LiaBillableTokens?): LiaBillableTokens? = when {
+    a == null -> b
+    b == null -> a
+    else -> LiaBillableTokens(a.input + b.input, a.cachedInput + b.cachedInput, a.output + b.output, a.thinking + b.thinking)
+}
+
 private fun com.google.firebase.ai.type.GenerateContentResponse.billableTokens(): LiaBillableTokens? =
     usageMetadata?.let {
         LiaBillableTokens(it.promptTokenCount, it.cachedContentTokenCount,
@@ -175,7 +183,7 @@ class GeminiPlantService(
     private val carePodDao: CarePodDao,
     private val networkChecker: NetworkChecker,
     /** Виклик моделі; за замовчуванням Firebase AI Logic. Підміняється в тестах. */
-    private val generateText: suspend (String) -> String? = { prompt -> defaultModel.generateContent(prompt).text },
+    private val generateText: suspend (String) -> String? = { prompt -> defaultModel().generateContent(prompt).text },
     /** Мультимодальний виклик моделі з передачею зображення та промпту (TASK-053). */
     private val generateMultimodal: (suspend (Bitmap?, String) -> String?)? = null,
     /** Текстовий виклик моделі для персонального ШІ-чату з передачею systemInstruction окремо (TASK-056 / Крок 2). */
@@ -207,7 +215,7 @@ class GeminiPlantService(
     private suspend fun generatePhotoResponse(bitmap: Bitmap?, prompt: String): RawChatGenerationResponse {
         val generator = generateMultimodal
         if (generator != null) return RawChatGenerationResponse(generator(bitmap, prompt))
-        val response = defaultModel.generateContent(content {
+        val response = defaultModel().generateContent(content {
             bitmap?.let { image(it) }
             text(prompt)
         })
@@ -236,24 +244,26 @@ class GeminiPlantService(
             "Недостатньо оперативної пам'яті для обробки фотографії."
 
         /** Ліміт вихідних токенів для структурованих JSON-запитів (картка догляду, розпізнавання, діагностика) для контролю вартості. */
-        const val DEFAULT_MAX_OUTPUT_TOKENS = 1024
+        const val DEFAULT_MAX_OUTPUT_TOKENS = 8192
 
         /** Ліміт вихідних токенів для персонального ШІ-чату (ADR-027 / контроль вартості). */
-        const val CHAT_MAX_OUTPUT_TOKENS = 800
+        const val CHAT_MAX_OUTPUT_TOKENS = 8192
 
-        private val defaultModel by lazy {
+        private val defaultModels = java.util.concurrent.ConcurrentHashMap<String, com.google.firebase.ai.GenerativeModel>()
+
+        private fun defaultModel(): com.google.firebase.ai.GenerativeModel = defaultModels.getOrPut(GeminiModelChoice.current) {
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-                modelName = GEMINI_MODEL,
+                modelName = GeminiModelChoice.current,
                 generationConfig = generationConfig {
                     responseMimeType = "application/json"
-                    temperature = 0.2f
                     maxOutputTokens = DEFAULT_MAX_OUTPUT_TOKENS
+                    thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.LOW }
                 }
             )
         }
 
         /**
-         * Конфігурація генерації для персонального чату на `gemini-3.5-flash-lite` (TASK-056 / PR №45 / TASK-057).
+         * Конфігурація генерації для персонального чату на `gemini-4-hydrogen` (TASK-056 / PR №45 / TASK-057).
          * Застарілі параметри семплювання (`temperature`, `topP`, `topK`) вилучено згідно з офіційною
          * документацією Gemini 3.5 Flash-Lite (`gemini-api-guides/whats-new-gemini-3.6.md`).
          * Задано `maxOutputTokens = CHAT_MAX_OUTPUT_TOKENS` для безпечного виведення відповідей і контролю вартості.
@@ -262,6 +272,8 @@ class GeminiPlantService(
             generationConfig {
                 responseMimeType = "text/plain"
                 maxOutputTokens = CHAT_MAX_OUTPUT_TOKENS
+                // Рівень MEDIUM: баланс швидкості й якості (HIGH було надто повільним).
+                thinkingConfig = thinkingConfig { thinkingLevel = ThinkingLevel.MEDIUM }
             }
         }
 
@@ -278,7 +290,7 @@ class GeminiPlantService(
 
         internal fun createChatGenerativeModel(sysInstruction: String) =
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-                modelName = GEMINI_MODEL,
+                modelName = GeminiModelChoice.current,
                 generationConfig = chatGenerationConfig,
                 systemInstruction = buildSystemInstructionContent(sysInstruction)
             )
@@ -792,7 +804,7 @@ class GeminiPlantService(
 
     /**
      * Надсилає репліку користувача з ізольованим контекстом рослини (та опціональною фотографією)
-     * до Gemini (`gemini-3.5-flash-lite`) через Firebase AI Logic (TASK-056 / Крок 2 та PR №45).
+     * до Gemini (`gemini-4-hydrogen`) через Firebase AI Logic (TASK-056 / Крок 2 та PR №45).
      *
      * Режими роботи:
      * - Mode A (`imageFile == null`): суто текстовий запит без читання зображень та без зайвих токенів.
@@ -864,21 +876,21 @@ class GeminiPlantService(
             appCheckPreflight()
 
             attempted = true
-            val rawGenResponse = kotlinx.coroutines.withTimeout(20_000L) {
+            suspend fun generateOnce(userText: String): RawChatGenerationResponse {
                 val multimodalGenerator = generateChatMultimodal
-                when {
+                return when {
                     multimodalGenerator != null -> {
-                        multimodalGenerator(prompt.systemInstruction, prompt.userPrompt, bitmapForRequest)
+                        multimodalGenerator(prompt.systemInstruction, userText, bitmapForRequest)
                     }
                     bitmapForRequest == null && generateChatText != null ->
-                        RawChatGenerationResponse(generateChatText.invoke(prompt.systemInstruction, prompt.userPrompt))
+                        RawChatGenerationResponse(generateChatText.invoke(prompt.systemInstruction, userText))
                     else -> {
                         val model = createChatGenerativeModel(prompt.systemInstruction)
                         val inputContent = content {
                             bitmapForRequest?.let { image(it) }
-                            text(prompt.userPrompt)
+                            text(userText)
                         }
-                        val response = if (bitmapForRequest == null) model.generateContent(prompt.userPrompt)
+                        val response = if (bitmapForRequest == null) model.generateContent(userText)
                         else model.generateContent(inputContent)
                         val usage = response.usageMetadata
                         RawChatGenerationResponse(
@@ -889,6 +901,19 @@ class GeminiPlantService(
                             billableTokens = response.billableTokens()
                         )
                     }
+                }
+            }
+
+            val rawGenResponse = kotlinx.coroutines.withTimeout(90_000L) {
+                val first = generateOnce(prompt.userPrompt)
+                // Захист від вигадок: розміри, яких немає в даних, — одна повторна генерація з поправкою.
+                val ungrounded = first.text?.let {
+                    com.flowers.app.domain.lia.UngroundedFacts.find(it, prompt.systemInstruction + "\n" + prompt.userPrompt)
+                }.orEmpty()
+                if (ungrounded.isEmpty()) first
+                else {
+                    val second = generateOnce(prompt.userPrompt + com.flowers.app.domain.lia.UngroundedFacts.correctionNote(ungrounded))
+                    second.copy(billableTokens = sumBillable(first.billableTokens, second.billableTokens))
                 }
             }
 

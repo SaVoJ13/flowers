@@ -1,6 +1,6 @@
 package com.flowers.app.data.analytics
 
-import com.flowers.app.data.remote.GEMINI_MODEL
+import com.flowers.app.data.remote.GeminiModelChoice
 import java.io.File
 import java.io.OutputStream
 import java.time.Instant
@@ -17,10 +17,12 @@ data class LiaBillableTokens(
     val output: Int,
     val thinking: Int
 ) {
-    // USD per million tokens, Gemini Developer API Standard tier, 2026-12-11.
-    fun estimatedUsd(): Double =
-        ((input - cachedInput).coerceAtLeast(0) * 0.30 + cachedInput * 0.03 +
-            (output.toLong() + thinking) * 2.50) / 1_000_000
+    // USD per million tokens за вибраною моделлю (GeminiModelChoice); кешований вхід умовно 10% (не підтверджено).
+    fun estimatedUsd(model: String = GeminiModelChoice.current): Double {
+        val price = GeminiModelChoice.optionFor(model)
+        return ((input - cachedInput).coerceAtLeast(0) * price.inputUsd + cachedInput * price.inputUsd * 0.1 +
+            (output.toLong() + thinking) * price.outputUsd) / 1_000_000
+    }
 }
 
 class LiaCostLedger(private val file: File) {
@@ -34,7 +36,7 @@ class LiaCostLedger(private val file: File) {
         val day = Instant.now().truncatedTo(ChronoUnit.DAYS).atOffset(ZoneOffset.UTC).toLocalDate()
         file.appendText(
             listOf(
-                day, GEMINI_MODEL, feature.name, hasPhoto, outcome.name,
+                day, GeminiModelChoice.current, feature.name, hasPhoto, outcome.name,
                 tokens?.input, tokens?.cachedInput, tokens?.output, tokens?.thinking,
                 tokens?.estimatedUsd()?.let { java.math.BigDecimal.valueOf(it).toPlainString() },
                 if (tokens == null) "" else "gemini_standard_2026-12-11"

@@ -1,6 +1,7 @@
 package com.flowers.app.ui.plants
 
 import android.net.Uri
+import com.flowers.app.domain.SpeciesCorrection
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -279,6 +280,10 @@ private fun AddPlantPhotoFlowContent(
                         state = state,
                         viewModel = viewModel,
                         onSave = { name, species, botanical, room, light, interval, advice, soil, toxicity, confidence, isAi ->
+                            // Людина вписала інший вид, а латинська назва лишилася від розпізнаного.
+                            val renamed = state.identification.nameLatin.isNotBlank() &&
+                                botanical.trim() == state.identification.nameLatin.trim() &&
+                                SpeciesCorrection.changed(state.identification.nameUk, species)
                             viewModel.savePlant(
                                 plantId = null,
                                 customName = name,
@@ -288,11 +293,11 @@ private fun AddPlantPhotoFlowContent(
                                 checkIntervalDays = interval,
                                 photoUri = state.photoFile?.takeIf { it.exists() && it.isFile && it.length() > 0 }?.absolutePath,
                                 speciesName = species,
-                                botanicalName = botanical,
-                                description = state.identification.description,
-                                wateringAdvice = advice,
-                                soilType = soil,
-                                toxicityInfo = toxicity,
+                                botanicalName = if (renamed) "" else botanical,
+                                description = if (renamed) null else state.identification.description,
+                                wateringAdvice = if (renamed) SpeciesCorrection.keepIfEdited(advice, state.identification.wateringAdvice) else advice,
+                                soilType = if (renamed) SpeciesCorrection.keepIfEdited(soil, state.identification.soilType) else soil,
+                                toxicityInfo = if (renamed) "UNKNOWN" else toxicity,
                                 aiConfidence = confidence,
                                 isAiGenerated = isAi,
                                 onSaved = onNavigateBack
@@ -985,6 +990,9 @@ private fun EditPlantContent(
 
     var customName by remember { mutableStateOf("") }
     var selectedSpecies by remember { mutableStateOf<CatalogPlantEntity?>(null) }
+    var speciesText by remember { mutableStateOf("") }
+    var savedSpeciesText by remember { mutableStateOf("") }
+    var savedSpeciesId by remember { mutableStateOf<String?>(null) }
     var roomLocation by remember { mutableStateOf(RoomLocationLocalizer.DEFAULT_ROOM_KEY) }
     var lightLevel by remember { mutableStateOf("INDIRECT") }
     var checkIntervalDays by remember { mutableFloatStateOf(7f) }
@@ -997,6 +1005,9 @@ private fun EditPlantContent(
             roomLocation = plant.roomLocation
             lightLevel = plant.lightLevel
             checkIntervalDays = plant.checkIntervalDays.toFloat()
+            speciesText = plant.speciesName.orEmpty()
+            savedSpeciesText = plant.speciesName.orEmpty()
+            savedSpeciesId = plant.speciesId
             if (plant.speciesId != null) {
                 selectedSpecies = catalogPlants.find { it.id == plant.speciesId }
                     ?: repository.getCatalogPlantById(plant.speciesId)
@@ -1080,6 +1091,16 @@ private fun EditPlantContent(
                 }
             }
 
+            if (selectedSpecies == null) {
+                OutlinedTextField(
+                    value = speciesText,
+                    onValueChange = { speciesText = it },
+                    label = { Text(stringResource(R.string.add_plant_field_species)) },
+                    modifier = Modifier.fillMaxWidth().testTag("edit_species_field"),
+                    singleLine = true
+                )
+            }
+
             Text(
                 text = stringResource(R.string.add_plant_field_room),
                 style = MaterialTheme.typography.titleMedium,
@@ -1146,8 +1167,20 @@ private fun EditPlantContent(
             Button(
                 onClick = {
                     if (customName.isNotBlank() && !isSaving) {
+                        val catalog = selectedSpecies?.takeIf { it.id != savedSpeciesId }
+                        val newSpecies = catalog?.nameUk
+                            ?: speciesText.trim().takeIf { selectedSpecies == null && SpeciesCorrection.changed(savedSpeciesText, it) }
                         viewModel.savePlant(
                             plantId = plantId,
+                            // Новий вид: латинська назва й поради старого виду більше не діють.
+                            speciesName = newSpecies,
+                            botanicalName = newSpecies?.let { catalog?.nameLatin.orEmpty() },
+                            description = newSpecies?.let { "" },
+                            wateringAdvice = newSpecies?.let { "" },
+                            soilType = newSpecies?.let { "" },
+                            toxicityInfo = newSpecies?.let {
+                                if (catalog != null && !catalog.isAiGenerated && catalog.toxicToPets) "Токсична для тварин (за каталогом)" else "UNKNOWN"
+                            },
                             customName = customName.trim(),
                             speciesId = selectedSpecies?.id,
                             roomLocation = roomLocation,

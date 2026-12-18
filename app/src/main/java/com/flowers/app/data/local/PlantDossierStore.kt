@@ -55,7 +55,7 @@ class PlantDossierStore(
             val weight = (op.weight ?: 3).coerceIn(1, 5)
             val blocked = removed.any {
                 it.plantId == plantId && it.plantCreatedAt == plantCreatedAt &&
-                    (it.text.equals(text, ignoreCase = true) || LiaMoment.sameFact(it.text, text))
+                    sameRemovedFact(it.text, text)
             }
             val target = entries.firstOrNull { mine(it) && it.id == op.id }
             when (op.op?.lowercase()) {
@@ -102,11 +102,17 @@ class PlantDossierStore(
                     if (it.id == id) it.copy(text = clean, updatedAtMillis = nowProvider()) else it
                 },
                 // Виправлений людиною старий факт не повинен повернутися.
-                if (LiaMoment.sameFact(old.text, clean)) state.value.removed
+                if (sameRemovedFact(old.text, clean)) state.value.removed
                 else trimRemoved(state.value.removed + Removed(old.plantId, old.plantCreatedAt, old.text))
             )
         )
     }
+
+    /** Інші цифри — вже інший факт: прибране «8 см» не блокує «12 см». */
+    private fun sameRemovedFact(a: String, b: String): Boolean =
+        a.equals(b, ignoreCase = true) || (numbers(a) == numbers(b) && LiaMoment.sameFact(a, b))
+
+    private fun numbers(text: String) = Regex("""\d+(?:[.,]\d+)?""").findAll(text).map { it.value.replace(',', '.') }.toSet()
 
     private fun isSafe(text: String): Boolean =
         !PlantSafetyGuardrail.containsUnsafeAdvice(listOf(text)) && !LiaMoment.containsPersonalData(text)

@@ -57,6 +57,14 @@ class PlantDossierStoreTest {
     }
 
     @Test
+    fun `removed size does not block a new size`() = runBlocking {
+        val s = store()
+        val id = s.apply(1, 10, listOf(LiaDossierOp("add", text = "Висота 8 см"))).single().id
+        s.remove(id)
+        assertEquals(1, s.apply(1, 10, listOf(LiaDossierOp("add", text = "Висота 12 см"))).size)
+    }
+
+    @Test
     fun `limit drops old unimportant entries first`() = runBlocking {
         var now = 0L
         val s = PlantDossierStore(File(folder.root, "d.json")) { ++now }

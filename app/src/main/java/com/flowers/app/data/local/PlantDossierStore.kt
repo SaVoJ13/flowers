@@ -65,7 +65,7 @@ class PlantDossierStore(
                     val same = entries.firstOrNull { mine(it) && it.text.equals(text, ignoreCase = true) }
                     val old = if (op.op.equals("replace", true)) target ?: same else same
                     if (old != null && old.text == text && old.weight == weight) continue
-                    val entry = old?.copy(text = text, weight = weight, updatedAtMillis = now)
+                    val entry = old?.copy(text = text, weight = weight, updatedAtMillis = now, editedByUser = false)
                         ?: DossierEntry(UUID.randomUUID().toString().take(8), plantId, plantCreatedAt, text, weight, now, now)
                     entries = entries.filterNot { it.id == entry.id && mine(it) } + entry
                     changed += entry
@@ -99,7 +99,7 @@ class PlantDossierStore(
         persistLocked(
             Snapshot(
                 state.value.entries.map {
-                    if (it.id == id) it.copy(text = clean, updatedAtMillis = nowProvider()) else it
+                    if (it.id == id) it.copy(text = clean, updatedAtMillis = nowProvider(), editedByUser = true) else it
                 },
                 // Виправлений людиною старий факт не повинен повернутися.
                 if (sameRemovedFact(old.text, clean)) state.value.removed

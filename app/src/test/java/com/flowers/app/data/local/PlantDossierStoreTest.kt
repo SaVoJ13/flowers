@@ -65,6 +65,16 @@ class PlantDossierStoreTest {
     }
 
     @Test
+    fun `entry edited by the person is marked and reaches the prompt as such`() = runBlocking {
+        val s = store()
+        val id = s.apply(1, 10, listOf(LiaDossierOp("add", text = "Корінець 2 см"))).single().id
+        s.edit(id, "Корінець 3 см")
+        assertTrue(store().entries(1, 10).single().editedByUser)
+        assertTrue(PlantDossier.promptLines(s.entries(1, 10)).single().contains("виправила людина"))
+        assertTrue(s.apply(1, 10, listOf(LiaDossierOp("add", text = "Корінець 2 см"))).isEmpty())
+    }
+
+    @Test
     fun `limit drops old unimportant entries first`() = runBlocking {
         var now = 0L
         val s = PlantDossierStore(File(folder.root, "d.json")) { ++now }

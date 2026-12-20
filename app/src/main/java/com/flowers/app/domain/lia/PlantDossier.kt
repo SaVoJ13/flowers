@@ -10,7 +10,9 @@ data class DossierEntry(
     val text: String,
     val weight: Int,
     val createdAtMillis: Long,
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    /** Людина виправила запис сама: це головніше за все, що було в розмові раніше. */
+    val editedByUser: Boolean = false
 )
 
 /** Операція з досьє, яку повертає модель: add, replace (за id), remove (за id). */
@@ -38,7 +40,7 @@ object PlantDossier {
         val lines = mutableListOf<String>()
         var used = 0
         for (entry in ordered) {
-            val line = "[${entry.id}] (вага ${entry.weight}) ${cleanText(entry.text)}"
+            val line = "[${entry.id}] (вага ${entry.weight}${if (entry.editedByUser) ", виправила людина" else ""}) ${cleanText(entry.text)}"
             if (used + line.length + 1 > maxChars) continue
             lines += line
             used += line.length + 1

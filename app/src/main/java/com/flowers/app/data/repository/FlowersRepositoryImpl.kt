@@ -756,6 +756,7 @@ class FlowersRepositoryImpl(
                 historicalCareEvent = historicalCareEvent,
                 activeRecoveryPlan = activePlan,
                 moments = careEventDao.getMoments(plantId),
+                planSummaries = careEventDao.getPlanSummaries(plantId),
                 otherPlants = plantDao.getAllActivePlants().firstOrNull().orEmpty(),
                 dossier = dossierStore?.entries(plant.id, plant.createdAt).orEmpty(),
                 removedFacts = dossierStore?.removedTexts(plant.id, plant.createdAt).orEmpty()

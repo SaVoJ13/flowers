@@ -241,6 +241,7 @@
     <string name="plant_detail_event_skip">Пропущено</string>
     <string name="plant_detail_event_check_state">Аналіз стану (симптоми)</string>
     <string name="plant_detail_event_health_check">Фото-діагностика ШІ</string>
+    <string name="plant_detail_event_plan_summary">План відновлення завершено</string>
     <string name="plant_detail_event_other">Догляд</string>
     <string name="plant_detail_event_photo_cd">Фото ураження</string>
     <string name="plant_detail_event_photo_missing">Фото недоступне на цьому пристрої</string>

@@ -235,6 +235,7 @@
     <string name="plant_detail_event_skip">Übersprungen</string>
     <string name="plant_detail_event_check_state">Symptomanalyse</string>
     <string name="plant_detail_event_health_check">KI-Fotodiagnose</string>
+    <string name="plant_detail_event_plan_summary">Pflegeplan abgeschlossen</string>
     <string name="plant_detail_event_other">Pflege</string>
     <string name="plant_detail_event_photo_cd">Schadensfoto</string>
     <string name="plant_detail_event_photo_missing">Foto auf diesem Gerät nicht verfügbar</string>

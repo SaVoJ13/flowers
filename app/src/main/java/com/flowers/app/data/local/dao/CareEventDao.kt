@@ -20,7 +20,7 @@ interface CareEventDao {
 
     @Query(
         "SELECT * FROM care_events WHERE plantId = :plantId " +
-            "AND ((:eventType IS NULL AND eventType != 'MOMENT') OR eventType = :eventType) " +
+            "AND ((:eventType IS NULL AND eventType NOT IN ('MOMENT', 'PLAN_SUMMARY')) OR eventType = :eventType) " +
             "ORDER BY timestamp DESC, id DESC LIMIT :limit"
     )
     suspend fun getRecentEventsForPlant(plantId: Long, limit: Int = 10, eventType: String? = null): List<CareEventEntity>
@@ -31,6 +31,13 @@ interface CareEventDao {
             "ORDER BY timestamp DESC, id DESC LIMIT :limit"
     )
     suspend fun getMoments(plantId: Long, limit: Int = 50): List<CareEventEntity>
+
+    /** Підсумки завершених планів: окремо, щоб новіші поливи їх не витісняли. */
+    @Query(
+        "SELECT * FROM care_events WHERE plantId = :plantId AND eventType = 'PLAN_SUMMARY' " +
+            "ORDER BY timestamp DESC, id DESC LIMIT :limit"
+    )
+    suspend fun getPlanSummaries(plantId: Long, limit: Int = 5): List<CareEventEntity>
 
     @Query("UPDATE care_events SET notes = :text WHERE id = :id AND eventType = 'MOMENT'")
     suspend fun updateMoment(id: Long, text: String): Int

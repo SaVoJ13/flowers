@@ -72,7 +72,8 @@ class FlowersApplication : Application() {
     val recoveryPlanStore by lazy {
         RecoveryPlanStore(
             File(filesDir, "lia_recovery_plans.json"),
-            activePlants = database.plantDao().getAllActivePlants()
+            activePlants = database.plantDao().getAllActivePlants(),
+            onPlanCompleted = ::journalFinishedPlan
         )
     }
 
@@ -128,6 +129,26 @@ class FlowersApplication : Application() {
         // відновлення стартує асинхронно до автозаповнення Room та очищення фотографій.
         val hasPendingJournal = RecoveryJournal(noBackupFilesDir).hasPendingJournal()
         startupRecoveryCoordinator.onApplicationCreate(hasPendingJournal)
+    }
+
+    // Окрема корутина: замок копіювання не можна брати під замком планів.
+    private fun journalFinishedPlan(plan: com.flowers.app.domain.lia.RecoveryPlan) {
+        applicationScope.launch {
+            runCatching {
+                val plant = repository.getPlantById(plan.plantId)
+                if (plant?.createdAt != plan.plantCreatedAt) return@launch
+                repository.logCareEvent(
+                    com.flowers.app.data.local.entity.CareEventEntity(
+                        plantId = plan.plantId,
+                        eventType = com.flowers.app.domain.lia.LiaPlanCompletion.EVENT_TYPE,
+                        timestamp = plan.updatedAtMillis,
+                        notes = com.flowers.app.domain.lia.LiaPlanCompletion.summary(
+                            plan, AppLanguageManager.getActiveLanguageTag(this@FlowersApplication)
+                        )
+                    )
+                )
+            }.onFailure { android.util.Log.w("FlowersApplication", "Could not journal finished plan", it) }
+        }
     }
 
     private suspend fun bindLegacyRecoveryPlans() {

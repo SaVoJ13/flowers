@@ -44,3 +44,21 @@
 
 ## Clean-room
 Старі проєкти Stitch не відкривались. **Виняток:** на головній сторінці Stitch у списку проєктів випадково були видні назви й дрібні мініатюри двох старих концептів Flowers. Їх не використовували: модель, палітру й знак Лії визначено раніше (Z2, Z3).
+
+## Доповнення Z5 (2026-12-20), версія C_v3
+| Файл | ID (`node_`) | Рішення |
+|---|---|---|
+| C_v3/13_home_expanded_rejected | 14899006834747744107 | відхилено: відкрита кімната ховає інші |
+| C_v3/13_home_grouped | 14899006834747744107 | прийнято як ескіз: усі кімнати згорнуті |
+| C_v3/14_water_confirm | 15935568741615306463 | прийнято з правкою: «полив» (рід) |
+| C_v3/3_detail | 7914562810446776718 | прийнято як ескіз (версія v2 у Stitch) |
+| C_v3/4_add | 10413560326365230803 | прийнято з правкою: «сам(-а)», немає кнопки розпізнавання |
+| C_v3/5_diagnosis | 8072758567029758177 | прийнято як ескіз; «чого не видно з фото» нижче краю, не перевірено |
+| C_v3/7_chat | 12789352912546864336 | прийнято як ескіз: звертання на «ти» |
+
+C_v3 — 305×689. Оглядові аркуші: `../Z5_key_screens.png`, `../Z5_states.png`.
+
+Точні тексти уточнень:
+> Add 2 new screens, same design system, UI Ukrainian, do not change existing ones. (13) Дім with 12 soil checks today grouped by room into collapsible sections: header row per room with plant count (like 'Вітальня · 5 перевірок'), only the first room expanded, other rooms collapsed, 48dp headers; no bulk 'all watered' action; plants list by room below. (14) Watering confirmation bottom sheet shown after the user chose 'Сухий' for Монстера: question 'Ти вже полив цю рослину?', primary button 'Так, рослину полито', secondary 'Ще ні, нагадати пізніше', note that nothing is recorded until confirmed.
+
+> Change only screen 13: all room sections are collapsed, so every room header is visible at once without scrolling: 'Вітальня · 5 перевірок', 'Кухня · 4 перевірки', 'Спальня · 3 перевірки'. Keep the plant list by room below.

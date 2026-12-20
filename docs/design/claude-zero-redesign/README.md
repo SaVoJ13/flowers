@@ -12,5 +12,6 @@ Z0 ринок → Z1 патерни → Z2 три моделі → Z3 образ
 
 ## Стан на 2026-12-20
 - База: `origin/main` `a30855c`, гілка `docs/claude-zero-redesign`, окремий worktree.
-- Stitch: https://stitch.google.com/ відкривається; «Try now» веде на вхід Google. Інструменти й ліміти після входу НЕ ПЕРЕВІРЕНО; потрібен вхід Власника перед Z4.
-- Z0: `Z0_MARKET_RESEARCH.md` (чернетка, без незалежної QA).
+- Z0–Z3: документи й аркуші образу Лії в цьому каталозі.
+- Z4: прототипи Stitch — `stitch/STITCH_MANIFEST.md`.
+- Z5: `Z5_OWNER_PROPOSAL.md` — чекає рішення Власника. Незалежної QA не було.

@@ -902,3 +902,4 @@
 - Z2 — чернетка: пропозиція моделі «Дім і Лія» (не затверджено); далі Z3.
 - Z3 — чернетка: пропозиція образу «Кільця росту» (не затверджено); Z4 чекає на вхід Власника в Stitch.
 - Z4 — чернетка: прототипи Stitch (`docs/design/claude-zero-redesign/stitch/`); далі Z5. Design Freeze чинний.
+- Z5 — чернетка: `docs/design/claude-zero-redesign/Z5_OWNER_PROPOSAL.md` чекає рішення Власника. Design Freeze чинний.

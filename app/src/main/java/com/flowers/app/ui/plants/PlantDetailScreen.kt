@@ -823,10 +823,6 @@ fun CareEventItem(
                     }
                 }
             }
-            if (event.eventType == com.flowers.app.domain.lia.LiaPlanCompletion.EVENT_TYPE && !event.notes.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(text = event.notes, style = MaterialTheme.typography.bodyMedium)
-            }
             if (!event.photoUri.isNullOrBlank()) {
                 val context = LocalContext.current
                 val resolver = remember(context) { AppPhotoPathResolver(context.filesDir) }

@@ -31,8 +31,8 @@ android {
         applicationId = "com.savoj.flowers"
         minSdk = 26
         targetSdk = 36
-        versionCode = 32
-        versionName = "1.0.28"
+        versionCode = 47
+        versionName = "1.0.43"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

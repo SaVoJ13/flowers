@@ -104,6 +104,8 @@ fun SettingsScreen(
         mutableStateOf(AppLanguageManager.getCurrentLanguageTag(context, userPreferences))
     }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showModelDialog by remember { mutableStateOf(false) }
+    var selectedModel by remember { mutableStateOf(com.flowers.app.data.remote.GeminiModelChoice.current) }
     var hasNotificationPermission by remember {
         mutableStateOf(NotificationHelper.hasNotificationPermission(context))
     }
@@ -449,11 +451,42 @@ fun SettingsScreen(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall)
+                    TextButton(
+                        onClick = { showModelDialog = true },
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("settings_ai_model")
+                    ) {
+                        Text("Модель Лії (тест): " + selectedModel.removePrefix("gemini-"))
+                    }
                     Text(stringResource(R.string.settings_about_license), style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(R.string.settings_about_developer), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
+    }
+
+    if (showModelDialog) {
+        AlertDialog(
+            onDismissRequest = { showModelDialog = false },
+            title = { Text("Модель Лії (для тестів)") },
+            text = {
+                Column {
+                    com.flowers.app.data.remote.GeminiModelChoice.options.forEach { option ->
+                        TextButton(
+                            onClick = {
+                                userPreferences.aiModel = option.id
+                                com.flowers.app.data.remote.GeminiModelChoice.select(option.id)
+                                selectedModel = option.id
+                                showModelDialog = false
+                            },
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Text((if (option.id == selectedModel) "● " else "○ ") + option.label)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showModelDialog = false }) { Text("Закрити") } }
+        )
     }
 
     if (showLanguageDialog) {

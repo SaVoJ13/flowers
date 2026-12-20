@@ -84,6 +84,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -212,6 +217,13 @@ fun LiaScreen(
     }
 
     val actionDoneMsg = stringResource(R.string.lia_action_reminder_moved)
+    val momentFailedMsg = stringResource(R.string.moment_save_failed)
+    LaunchedEffect(uiState.momentSaveFailed) {
+        if (uiState.momentSaveFailed) {
+            viewModel.consumeMomentSaveFailed()
+            snackbarHostState.showSnackbar(momentFailedMsg)
+        }
+    }
     val reduceMotion = rememberReduceMotionEnabled()
     val density = LocalDensity.current
     val isImeVisible = WindowInsets.ime.getBottom(density) > 0
@@ -401,6 +413,39 @@ fun LiaScreen(
                                         }
                                     )
                                 }
+                                }
+                            }
+
+                            uiState.dossierNotes.forEach { note ->
+                                item(key = "lia_dossier_note_${note.id}") {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.fillMaxWidth().testTag("lia_dossier_note")
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.dossier_noted, note.text),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        TextButton(
+                                            onClick = { viewModel.removeDossierNote(note.id) },
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                        ) { Text(stringResource(R.string.dossier_remove)) }
+                                    }
+                                }
+                            }
+
+                            val cardFix = uiState.pendingCardCorrection?.takeIf {
+                                it.plantId == uiState.selectedPlant?.id && it.plantCreatedAt == uiState.selectedPlant?.createdAt
+                            }
+                            if (cardFix != null) {
+                                item(key = "lia_card_correction") {
+                                    CardCorrectionCard(
+                                        correction = cardFix.correction,
+                                        onAccept = { viewModel.acceptCardCorrection() },
+                                        onDecline = { viewModel.dismissCardCorrection() }
+                                    )
                                 }
                             }
 
@@ -723,7 +768,9 @@ fun LiaScreen(
             onDismissRequest = { showClearHistoryDialog = false },
             shape = RoundedCornerShape(24.dp),
             title = { Text(stringResource(R.string.chat_clear_dialog_title)) },
-            text = { Text(stringResource(R.string.chat_clear_dialog_message)) },
+            text = {
+                Text(stringResource(R.string.chat_clear_dialog_message) + "\n\n" + stringResource(R.string.moment_clear_chat_note))
+            },
             confirmButton = {
                 Button(
                     onClick = {
@@ -1450,7 +1497,10 @@ private fun RecoveryPlanProposalCard(
                 )
             }
             if (steps.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())
+                ) {
                     steps.forEachIndexed { idx, step ->
                         Text(
                             text = "${idx + 1}. $step",
@@ -1483,6 +1533,44 @@ private fun RecoveryPlanProposalCard(
                 ) {
                     Text(confirmLabel)
                 }
+            }
+        }
+    }
+}
+
+/** Пропозиція виправити картку: дані змінюються лише після «Виправити». */
+@Composable
+private fun CardCorrectionCard(correction: com.flowers.app.domain.lia.LiaCardCorrection, onAccept: () -> Unit, onDecline: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = calmCardSurfaceColor(),
+        border = BorderStroke(1.dp, calmForestColor().copy(alpha = 0.25f)),
+        modifier = Modifier.fillMaxWidth().testTag("lia_card_correction")
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.card_correction_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            correction.species?.let { Text(stringResource(R.string.card_correction_species, it), style = MaterialTheme.typography.bodyMedium) }
+            correction.name?.let { Text(stringResource(R.string.card_correction_name, it), style = MaterialTheme.typography.bodyMedium) }
+            correction.room?.let { Text(stringResource(R.string.card_correction_room, it), style = MaterialTheme.typography.bodyMedium) }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onAccept,
+                    shape = RoundedCornerShape(999.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CalmCoachColors.DeepForestGreen,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) { Text(stringResource(R.string.card_correction_accept)) }
+                OutlinedButton(
+                    onClick = onDecline,
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) { Text(stringResource(R.string.moment_offer_decline), color = calmForestColor()) }
             }
         }
     }
@@ -1532,6 +1620,8 @@ private fun RecoveryPlanCard(
     onFinishEarly: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Після затвердження план згорнутий, щоб не закривати чат; розгортається за потреби.
+    var expanded by remember(plan.id) { mutableStateOf(false) }
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = calmCardSurfaceColor(),
@@ -1552,16 +1642,34 @@ private fun RecoveryPlanCard(
                 Text(
                     text = stringResource(R.string.lia_plan_active_title, plan.completedStepsCount, plan.steps.size),
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
                 )
-                TextButton(
-                    onClick = onFinishEarly,
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                if (expanded) {
+                    TextButton(
+                        onClick = onFinishEarly,
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.lia_plan_finish_early))
+                    }
+                }
+                IconButton(
+                    onClick = { expanded = !expanded },
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .testTag("lia_plan_toggle")
                 ) {
-                    Text(stringResource(R.string.lia_plan_finish_early))
+                    Icon(
+                        imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        contentDescription = stringResource(if (expanded) R.string.lia_plan_collapse else R.string.lia_plan_expand),
+                        tint = calmForestColor()
+                    )
                 }
             }
             LiaPlanProgressSegments(statuses = plan.steps.map { it.status })
+            if (expanded) Column(
+                modifier = Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())
+            ) {
             plan.steps.forEach { step ->
                 val isDone = step.status == RecoveryStepStatus.COMPLETED
                 val isSkipped = step.status == RecoveryStepStatus.SKIPPED
@@ -1604,7 +1712,7 @@ private fun RecoveryPlanCard(
                     }
                 }
             }
+            }
         }
     }
 }
-

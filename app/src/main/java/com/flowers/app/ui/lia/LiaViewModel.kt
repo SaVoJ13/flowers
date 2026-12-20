@@ -85,6 +85,8 @@ data class LiaReplyInsight(
 
 data class LiaPendingMoment(val plantId: Long, val plantCreatedAt: Long, val text: String)
 
+data class LiaPendingCardCorrection(val plantId: Long, val plantCreatedAt: Long, val correction: com.flowers.app.domain.lia.LiaCardCorrection)
+
 data class LiaUiState(
     val plants: List<PlantEntity> = emptyList(),
     val selectedPlant: PlantEntity? = null,
@@ -96,6 +98,11 @@ data class LiaUiState(
     /** Пропозиція запису в щоденник; нічого не зберігає без «Запам'ятати». */
     val pendingMoment: LiaPendingMoment? = null,
     val savedMomentPlantId: Long? = null,
+    /** Щойно записане Лією в досьє; кожен запис можна прибрати. */
+    val dossierNotes: List<com.flowers.app.domain.lia.DossierEntry> = emptyList(),
+    /** Пропозиція виправити картку; змінює дані лише після «Виправити». */
+    val pendingCardCorrection: LiaPendingCardCorrection? = null,
+    val momentSaveFailed: Boolean = false,
     val ratedMessageIds: Map<Long, Boolean> = emptyMap(),
     val draftText: String = "",
     val pendingPhoto: PendingChatPhoto? = null,
@@ -166,7 +173,8 @@ class LiaViewModel(
     private val language: String = "uk",
     initialPlantId: Long? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val recoveryPlanStore: RecoveryPlanStore? = null
+    private val recoveryPlanStore: RecoveryPlanStore? = null,
+    private val dossierStore: com.flowers.app.data.local.PlantDossierStore? = null
 ) : ViewModel() {
 
     private val _selectedPlantId = MutableStateFlow(
@@ -183,6 +191,8 @@ class LiaViewModel(
 
     private var activeJob: Job? = null
     private var activeRequestToken: Long = 0L
+    /** Після «Не треба» наступна відповідь для цієї рослини нічого не пропонує. */
+    private var declineCooldownPlantId: Long? = null
     private var latestCareEvents: List<CareEventEntity> = emptyList()
     private var hasTrackedOpen = false
     private var lastTrackedProactiveKey: String? = null
@@ -341,6 +351,8 @@ class LiaViewModel(
                 selectedPlant = matched,
                 pendingPlanChange = null,
                 pendingMoment = null,
+                pendingCardCorrection = null,
+                dossierNotes = emptyList(),
                 savedMomentPlantId = null,
                 connectionIssue = LiaConnectionIssue.NONE,
                 errorMessage = null
@@ -413,6 +425,8 @@ class LiaViewModel(
                 photoErrorMessage = null,
                 connectionIssue = LiaConnectionIssue.NONE,
                 pendingMoment = null,
+                pendingCardCorrection = null,
+                dossierNotes = emptyList(),
                 savedMomentPlantId = null,
                 liaState = LiaPresenceState.Thinking
             )
@@ -519,6 +533,8 @@ class LiaViewModel(
                 errorMessage = null,
                 connectionIssue = LiaConnectionIssue.NONE,
                 pendingMoment = null,
+                pendingCardCorrection = null,
+                dossierNotes = emptyList(),
                 savedMomentPlantId = null,
                 liaState = LiaPresenceState.Thinking
             )
@@ -668,12 +684,30 @@ class LiaViewModel(
                     else -> null
                 }
                 // Одна пропозиція на відповідь: план важливіший; у кризі й після заміни відповіді моменту немає.
-                val momentText = structured.memoryProposal?.text?.takeIf {
-                    pendingChange == null && !result.isSafetySanitized && structured.safetyNotice.isNullOrBlank() &&
-                        !LiaMoment.isCrisis(userMessage)
+                val cardCorrection = structured.cardCorrection?.takeIf {
+                    pendingChange == null && !result.isSafetySanitized && structured.safetyNotice.isNullOrBlank()
                 }
+                val dossierNotes = if (result.isSafetySanitized) emptyList() else runCatching {
+                    dossierStore?.apply(plantId, plantCreatedAt, structured.dossier.orEmpty()).orEmpty()
+                }.getOrDefault(emptyList())
+                val momentText = structured.memoryProposal?.text?.takeIf {
+                    pendingChange == null && cardCorrection == null && !result.isSafetySanitized && structured.safetyNotice.isNullOrBlank() &&
+                        !LiaMoment.isCrisis(userMessage)
+                }?.takeUnless { text ->
+                    declineCooldownPlantId == plantId ||
+                        latestCareEvents.any {
+                            it.eventType == LiaMoment.EVENT_TYPE &&
+                                it.timestamp >= System.currentTimeMillis() - LiaMoment.SAVED_REPEAT_WINDOW_MS &&
+                                LiaMoment.sameFact(it.notes, text)
+                        } ||
+                        runCatching { repository.isMomentDeclined(plantId, text) }.getOrDefault(false)
+                }
+                if (declineCooldownPlantId == plantId) declineCooldownPlantId = null
                 _uiState.update { state ->
                     state.copy(
+                        dossierNotes = if (state.selectedPlant?.id == plantId) dossierNotes else emptyList(),
+                        pendingCardCorrection = cardCorrection?.let { LiaPendingCardCorrection(plantId, plantCreatedAt, it) }
+                            ?.takeIf { state.selectedPlant?.id == plantId && state.selectedPlant.createdAt == plantCreatedAt },
                         pendingMoment = momentText?.let { LiaPendingMoment(plantId, plantCreatedAt, it) }
                             ?.takeIf { state.selectedPlant?.id == plantId && state.selectedPlant.createdAt == plantCreatedAt },
                         connectionIssue = LiaConnectionIssue.NONE,
@@ -772,7 +806,7 @@ class LiaViewModel(
     fun clearHistory() {
         val plant = _uiState.value.selectedPlant ?: return
         if (_uiState.value.isSending) return
-        _uiState.update { it.copy(pendingMoment = null, savedMomentPlantId = null) }
+        _uiState.update { it.copy(pendingMoment = null, pendingCardCorrection = null, dossierNotes = emptyList(), savedMomentPlantId = null) }
         viewModelScope.launch {
             repository.clearChatHistory(plant.id)
         }
@@ -841,6 +875,7 @@ class LiaViewModel(
 
     fun acceptMomentProposal() {
         val moment = _uiState.value.pendingMoment ?: return
+        val tokenAtAccept = activeRequestToken
         _uiState.update { it.copy(pendingMoment = null) }
         viewModelScope.launch {
             val saved = try {
@@ -850,16 +885,71 @@ class LiaViewModel(
             } catch (_: Exception) {
                 false
             }
-            if (saved) {
-                _uiState.update { state ->
-                    if (state.selectedPlant?.id == moment.plantId) state.copy(savedMomentPlantId = moment.plantId) else state
+            _uiState.update { state ->
+                when {
+                    state.selectedPlant?.id != moment.plantId ||
+                        state.selectedPlant.createdAt != moment.plantCreatedAt -> state
+                    // Після нового повідомлення стара картка й рядок уже не стосуються відповіді.
+                    tokenAtAccept != activeRequestToken -> if (saved) state else state.copy(momentSaveFailed = true)
+                    saved -> state.copy(savedMomentPlantId = moment.plantId)
+                    // Картка повертається, щоб можна було спробувати ще раз.
+                    else -> state.copy(pendingMoment = state.pendingMoment ?: moment, momentSaveFailed = true)
                 }
             }
         }
     }
 
+    fun acceptCardCorrection() {
+        val pending = _uiState.value.pendingCardCorrection ?: return
+        _uiState.update { it.copy(pendingCardCorrection = null) }
+        viewModelScope.launch {
+            try {
+                val plant = repository.getPlantById(pending.plantId) ?: return@launch
+                if (plant.createdAt != pending.plantCreatedAt) return@launch
+                val c = pending.correction
+                var updated = plant
+                c.name?.takeIf { it.isNotBlank() }?.let { updated = updated.copy(customName = it) }
+                c.room?.takeIf { it.isNotBlank() }?.let { updated = updated.copy(roomLocation = it) }
+                c.species?.takeIf { com.flowers.app.domain.SpeciesCorrection.changed(plant.speciesName.orEmpty(), it) }?.let {
+                    // Новий вид: дані попереднього виду більше не діють.
+                    updated = updated.copy(
+                        speciesName = it, speciesId = null, botanicalName = "", description = "",
+                        wateringAdvice = "", soilType = "", toxicityInfo = "UNKNOWN"
+                    )
+                }
+                repository.updatePlant(updated)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun removeDossierNote(id: String) {
+        _uiState.update { state -> state.copy(dossierNotes = state.dossierNotes.filterNot { it.id == id }) }
+        viewModelScope.launch { runCatching { dossierStore?.remove(id) } }
+    }
+
+    fun dismissCardCorrection() {
+        _uiState.update { it.copy(pendingCardCorrection = null) }
+    }
+
     fun dismissMomentProposal() {
+        val moment = _uiState.value.pendingMoment ?: return
+        declineCooldownPlantId = moment.plantId
         _uiState.update { it.copy(pendingMoment = null) }
+        viewModelScope.launch {
+            try {
+                repository.rememberDeclinedMoment(moment.plantId, moment.text)
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    fun consumeMomentSaveFailed() {
+        _uiState.update { it.copy(momentSaveFailed = false) }
     }
 
     fun dismissRecoveryPlanProposal() {
@@ -922,7 +1012,8 @@ class LiaViewModel(
             repository: FlowersRepository,
             language: String,
             initialPlantId: Long? = null,
-            recoveryPlanStore: RecoveryPlanStore? = null
+            recoveryPlanStore: RecoveryPlanStore? = null,
+            dossierStore: com.flowers.app.data.local.PlantDossierStore? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
@@ -932,7 +1023,8 @@ class LiaViewModel(
                     savedStateHandle = savedStateHandle,
                     language = language,
                     initialPlantId = initialPlantId,
-                    recoveryPlanStore = recoveryPlanStore
+                    recoveryPlanStore = recoveryPlanStore,
+                    dossierStore = dossierStore
                 ) as T
             }
         }

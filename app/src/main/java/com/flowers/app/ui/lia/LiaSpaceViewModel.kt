@@ -12,6 +12,7 @@ import com.flowers.app.data.remote.AiErrorMapper
 import com.flowers.app.data.remote.PlantChatResult
 import com.flowers.app.domain.lia.LiaContextLine
 import com.flowers.app.domain.lia.LiaConversationContext
+import com.flowers.app.domain.lia.LiaGardenPlant
 import com.flowers.app.domain.lia.LiaEmotionFacts
 import com.flowers.app.domain.lia.LiaPersonaEngine
 import com.flowers.app.domain.lia.LiaReplyGuard
@@ -50,6 +51,25 @@ internal class LiaSpaceViewModel(
     val error = MutableStateFlow<String?>(null)
     val sourceUnavailable = MutableStateFlow(false)
 
+    /** Картки, записані миті й власні слова людини з чатів усіх рослин. */
+    private suspend fun gardenMemory(): String {
+        val db = application.database
+        return LiaConversationContext.garden(
+            db.plantDao().getAllActivePlants().firstOrNull().orEmpty().map { plant ->
+                LiaGardenPlant(
+                    name = plant.customName,
+                    species = plant.speciesName ?: plant.botanicalName ?: "вид не визначено",
+                    room = plant.roomLocation,
+                    moments = application.dossierStore.entries(plant.id, plant.createdAt).map { "факт: ${it.text}" } +
+                        db.careEventDao().getMoments(plant.id).mapNotNull { it.notes },
+                    said = db.chatMessageDao().getLastSentMessages(plant.id, LiaConversationContext.MAX_RECENT)
+                        .filter { it.role == MessageRole.USER && it.content.isNotBlank() }
+                        .map { it.content }
+                )
+            }
+        )
+    }
+
     fun send() {
         val id = conversationId ?: return
         val question = draft.value.trim()
@@ -71,7 +91,7 @@ internal class LiaSpaceViewModel(
         sourceUnavailable.value = false
         viewModelScope.launch {
             try {
-                val current = dao.recentMessages(id, 4)
+                val current = dao.recentMessages(id, LiaConversationContext.MAX_RECENT)
                     .map { LiaContextLine(it.role, it.content) }
                 val imported = when {
                     selected?.plantId != null -> application.database.chatMessageDao()
@@ -86,7 +106,9 @@ internal class LiaSpaceViewModel(
                     source.value = null
                     return@launch
                 }
-                val prompt = LiaConversationContext.build(question, language, current, selected?.title, imported)
+                val prompt = LiaConversationContext.build(
+                    question, language, current, selected?.title, imported, garden = gardenMemory()
+                )
                 when (val result = application.repository.sendLiaConversation(prompt)) {
                     is PlantChatResult.Success -> {
                         val parsed = LiaPersonaEngine.parseStructuredOrPlain(result.reply)

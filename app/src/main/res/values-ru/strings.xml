@@ -164,7 +164,7 @@
     <string name="settings_notifications_rationale">Для показа утренних напоминаний на Android 13+ требуется системное разрешение на уведомления.</string>
     <string name="settings_notifications_open">Настройки уведомлений</string>
     <string name="settings_privacy_title">Приватность и безопасность</string>
-    <string name="settings_privacy_body">• Растения, фото, журнал ухода и чат хранятся только на телефоне\n• Для ИИ-распознавания, диагностики и чата название, сообщения, фрагмент истории и выбранные фото без EXIF/GPS отправляются в Google (как поставщику услуг без использования для улучшения продуктов Google) через Firebase App Check\n• Жалоба на ответ ИИ отправляется в базу разработчика (хранится до 12 месяцев)\n• Без регистрации и рекламы</string>
+    <string name="settings_privacy_body">• Растения, фото, журнал ухода и чат хранятся только на телефоне\n• Для ИИ-распознавания, диагностики и чата карточки ваших растений, записи журнала, заметки Лии о растениях, история чатов и выбранные фото без EXIF/GPS отправляются в Google (как поставщику услуг без использования для улучшения продуктов Google) через Firebase App Check\n• Жалоба на ответ ИИ отправляется в базу разработчика (хранится до 12 месяцев)\n• Без регистрации и рекламы</string>
     <string name="settings_about_title">О Flowers</string>
     <string name="settings_about_version">Версия: %1$s</string>
     <string name="settings_about_license">Лицензия: Proprietary (All rights reserved)</string>
@@ -506,6 +506,8 @@
     <string name="lia_plan_decline">Не сейчас</string>
     <string name="lia_plan_active_title">План восстановления (%1$d/%2$d)</string>
     <string name="lia_plan_finish_early">Завершить план</string>
+    <string name="lia_plan_expand">Развернуть план</string>
+    <string name="lia_plan_collapse">Свернуть план</string>
     <string name="lia_plan_skip_step">Пропустить</string>
     <string name="lia_helpful_cd">Полезный ответ</string>
     <string name="lia_not_helpful_cd">Ответ не помог</string>
@@ -588,7 +590,21 @@
     <string name="moment_offer_title">Запомнить в журнале «%1$s»?</string>
     <string name="moment_offer_accept">Запомнить</string>
     <string name="moment_offer_decline">Не нужно</string>
+    <string name="card_correction_title">Лия предлагает исправить карточку</string>
+    <string name="card_correction_species">Вид растения: %1$s</string>
+    <string name="card_correction_name">Название: %1$s</string>
+    <string name="card_correction_room">Комната: %1$s</string>
+    <string name="card_correction_accept">Исправить</string>
     <string name="moment_saved">Сохранено в журнале.</string>
     <string name="moment_saved_view">Посмотреть</string>
     <string name="plant_detail_event_moment_subtitle">Памятный момент • %1$s</string>
+    <string name="moment_save_failed">Не удалось сохранить. Попробуйте ещё раз.</string>
+    <string name="moment_clear_chat_note">Записи журнала моментов останутся в истории ухода.</string>
+    <string name="dossier_title">Досье Лии (%1$d)</string>
+    <string name="dossier_meta">важность %1$d · %2$s</string>
+    <string name="dossier_noted">Записала себе: %1$s</string>
+    <string name="dossier_remove">Убрать</string>
+    <string name="dossier_edit">Исправить запись</string>
+    <string name="dossier_save">Сохранить</string>
+    <string name="dossier_cancel">Отмена</string>
 </resources>

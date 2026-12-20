@@ -32,9 +32,12 @@ import com.flowers.app.data.remote.GeminiPlantService
 import com.flowers.app.data.remote.GeneratePlantResult
 import com.flowers.app.data.remote.IdentifyPlantResult
 import com.flowers.app.domain.PlantChatContextBuilder
+import com.flowers.app.domain.lia.LiaMoment
 import com.flowers.app.domain.ReminderCalculator
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +50,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+
+private const val MOMENT_DECLINES_PREFS = "lia_moment_declines"
+private const val MAX_MOMENT_DECLINES = 30
 
 class FlowersRepositoryImpl(
     private val plantDao: PlantDao,
@@ -68,7 +74,8 @@ class FlowersRepositoryImpl(
     ),
     private val transactionRunner: (suspend (suspend () -> Unit) -> Unit)? = null,
     private val backupLock: BackupRestoreLock = BackupRestoreLock.global,
-    private val recoveryPlanStore: RecoveryPlanStore? = null
+    private val recoveryPlanStore: RecoveryPlanStore? = null,
+    private val dossierStore: com.flowers.app.data.local.PlantDossierStore? = null
 ) : FlowersRepository {
     suspend fun sendLiaConversation(prompt: com.flowers.app.domain.PlantChatPrompt):
         com.flowers.app.data.remote.PlantChatResult = geminiPlantService.sendPlantChatMessage(prompt)
@@ -144,6 +151,8 @@ class FlowersRepositoryImpl(
                 chatPhotoManager.deletePhotoForPlant(plantId, path)
             }
             chatPhotoManager.deleteAllPhotosForPlant(plantId)
+            runCatching { dossierStore?.deleteForPlant(plantId) }
+            runCatching { momentDeclines.edit().remove(declinesKey(plantId)).apply() }
             Unit
         }
     }
@@ -159,6 +168,25 @@ class FlowersRepositoryImpl(
     override suspend fun saveMoment(plantId: Long, text: String): Long? = momentJournal.save(plantId, text)
     override suspend fun editMoment(momentId: Long, text: String): Boolean = momentJournal.edit(momentId, text)
     override suspend fun deleteMoment(momentId: Long): Boolean = momentJournal.delete(momentId)
+
+    private val momentDeclines by lazy { context.getSharedPreferences(MOMENT_DECLINES_PREFS, Context.MODE_PRIVATE) }
+    private fun declinesKey(plantId: Long) = "plant_$plantId"
+    private fun readDeclines(plantId: Long): List<String> =
+        momentDeclines.getString(declinesKey(plantId), null)?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
+
+    override suspend fun isMomentDeclined(plantId: Long, text: String): Boolean = withContext(Dispatchers.IO) {
+        val key = LiaMoment.sameKey(text) ?: return@withContext false
+        runCatching { readDeclines(plantId).any { LiaMoment.sameFact(it, key) } }.getOrDefault(false)
+    }
+
+    override suspend fun rememberDeclinedMoment(plantId: Long, text: String) = withContext(Dispatchers.IO) {
+        val key = LiaMoment.sameKey(text) ?: return@withContext
+        runCatching {
+            val list = (readDeclines(plantId) - key + key).takeLast(MAX_MOMENT_DECLINES)
+            momentDeclines.edit().putString(declinesKey(plantId), list.joinToString("\n")).apply()
+        }
+        Unit
+    }
 
     override suspend fun logCareEvent(event: CareEventEntity): Long = backupLock.withWriteLock {
         careEventDao.insertEvent(event)
@@ -727,7 +755,10 @@ class FlowersRepositoryImpl(
                 hasCurrentPhoto = hasCurrentPhoto,
                 historicalCareEvent = historicalCareEvent,
                 activeRecoveryPlan = activePlan,
-                moments = careEventDao.getMoments(plantId)
+                moments = careEventDao.getMoments(plantId),
+                otherPlants = plantDao.getAllActivePlants().firstOrNull().orEmpty(),
+                dossier = dossierStore?.entries(plant.id, plant.createdAt).orEmpty(),
+                removedFacts = dossierStore?.removedTexts(plant.id, plant.createdAt).orEmpty()
             )
 
             // 4. Виконання запиту:

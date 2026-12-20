@@ -127,7 +127,9 @@ class BackupRestoreCoordinator(
     private val beforeDatabaseRestore: suspend () -> Unit = {},
     private val detachUnboundPlansAfterInterruptedRestore: suspend () -> Unit = {},
     private val exportRecoveryPlans: suspend () -> ByteArray? = { null },
-    private val restoreRecoveryPlans: suspend (File) -> Unit = {}
+    private val restoreRecoveryPlans: suspend (File) -> Unit = {},
+    private val exportDossier: suspend () -> ByteArray? = { null },
+    private val restoreDossier: suspend (File) -> Unit = {}
 ) {
     private val resolvedArchiveManager: BackupArchiveManager by lazy {
         archiveManager ?: BackupArchiveManager(
@@ -146,7 +148,9 @@ class BackupRestoreCoordinator(
         beforeDatabaseRestore: suspend () -> Unit = {},
         detachUnboundPlansAfterInterruptedRestore: suspend () -> Unit = {},
         exportRecoveryPlans: suspend () -> ByteArray? = { null },
-        restoreRecoveryPlans: suspend (File) -> Unit = {}
+        restoreRecoveryPlans: suspend (File) -> Unit = {},
+        exportDossier: suspend () -> ByteArray? = { null },
+        restoreDossier: suspend (File) -> Unit = {}
     ) : this(
         filesDir = context.applicationContext.filesDir,
         noBackupFilesDir = context.applicationContext.noBackupFilesDir,
@@ -158,7 +162,9 @@ class BackupRestoreCoordinator(
         beforeDatabaseRestore = beforeDatabaseRestore,
         detachUnboundPlansAfterInterruptedRestore = detachUnboundPlansAfterInterruptedRestore,
         exportRecoveryPlans = exportRecoveryPlans,
-        restoreRecoveryPlans = restoreRecoveryPlans
+        restoreRecoveryPlans = restoreRecoveryPlans,
+        exportDossier = exportDossier,
+        restoreDossier = restoreDossier
     )
 
     /**
@@ -224,6 +230,11 @@ class BackupRestoreCoordinator(
                     plansFile.writeBytes(bytes)
                     archiveFiles[BackupArchiveManager.ENTRY_RECOVERY_PLANS] = plansFile
                 }
+                exportDossier()?.let { bytes ->
+                    val dossierFile = File(tempDir, BackupArchiveManager.ENTRY_DOSSIER)
+                    dossierFile.writeBytes(bytes)
+                    archiveFiles[BackupArchiveManager.ENTRY_DOSSIER] = dossierFile
+                }
 
                 PhaseASnapshot(
                     snapshotInfo = snapshotInfo,
@@ -237,10 +248,10 @@ class BackupRestoreCoordinator(
 
             val useEncryption = password != null && password.isNotEmpty()
             val manifest = BackupManifest(
-                formatVersion = if (BackupArchiveManager.ENTRY_RECOVERY_PLANS in phaseAResult.archiveFiles) {
-                    BackupManifest.CURRENT_FORMAT_VERSION
-                } else {
-                    BackupManifest.BASE_FORMAT_VERSION
+                formatVersion = when {
+                    BackupArchiveManager.ENTRY_DOSSIER in phaseAResult.archiveFiles -> BackupManifest.CURRENT_FORMAT_VERSION
+                    BackupArchiveManager.ENTRY_RECOVERY_PLANS in phaseAResult.archiveFiles -> BackupManifest.PLANS_FORMAT_VERSION
+                    else -> BackupManifest.BASE_FORMAT_VERSION
                 },
                 appVersionName = appVersionName,
                 dbVersion = phaseAResult.snapshotInfo.dbVersion,
@@ -828,6 +839,8 @@ class BackupRestoreCoordinator(
     private suspend fun applyStagedRecoveryPlans(stagingDir: File) {
         val staged = File(stagingDir, BackupArchiveManager.ENTRY_RECOVERY_PLANS)
         if (staged.isFile) restoreRecoveryPlans(staged)
+        val dossier = File(stagingDir, BackupArchiveManager.ENTRY_DOSSIER)
+        if (dossier.isFile) restoreDossier(dossier)
     }
 
     private fun estimateExportNeededBytes(): Long {

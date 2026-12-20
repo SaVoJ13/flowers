@@ -235,6 +235,7 @@
     <string name="plant_detail_event_skip">Omitida</string>
     <string name="plant_detail_event_check_state">Análisis de síntomas</string>
     <string name="plant_detail_event_health_check">Diagnóstico IA por foto</string>
+    <string name="plant_detail_event_plan_summary">Plan de recuperación finalizado</string>
     <string name="plant_detail_event_other">Cuidado</string>
     <string name="plant_detail_event_photo_cd">Foto del problema</string>
     <string name="plant_detail_event_photo_missing">Foto no disponible en este dispositivo</string>

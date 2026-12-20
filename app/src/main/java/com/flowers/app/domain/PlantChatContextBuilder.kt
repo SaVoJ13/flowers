@@ -7,6 +7,7 @@ import com.flowers.app.data.local.entity.MessageStatus
 import com.flowers.app.data.local.entity.PlantEntity
 import com.flowers.app.domain.lia.LiaMoment
 import com.flowers.app.domain.lia.LiaVoice
+import com.flowers.app.domain.lia.LiaPlanCompletion
 import com.flowers.app.domain.lia.RecoveryPlan
 import com.flowers.app.domain.lia.RecoveryPlanStatus
 import java.text.SimpleDateFormat
@@ -58,6 +59,8 @@ object PlantChatContextBuilder {
     const val MAX_TEXT_FIELD_CHARS = 120
     const val MAX_TOTAL_PROMPT_CHARS = 60_000
     const val MAX_OTHER_PLANTS = 60
+    const val MAX_PLAN_SUMMARIES = 3
+    const val MAX_PLAN_SUMMARY_CHARS = 600
     const val MAX_MOMENTS = 30
     const val MAX_MOMENTS_CHARS = 4000
     /** Необов'язкове правило: додається, лише коли вміщається без скорочення решти запиту. */
@@ -172,7 +175,8 @@ object PlantChatContextBuilder {
         maxPromptChars: Int = MAX_TOTAL_PROMPT_CHARS,
         otherPlants: List<PlantEntity> = emptyList(),
         dossier: List<com.flowers.app.domain.lia.DossierEntry> = emptyList(),
-        removedFacts: List<String> = emptyList()
+        removedFacts: List<String> = emptyList(),
+        planSummaries: List<CareEventEntity> = emptyList()
     ): PlantChatPrompt {
         val normalizedLangCode = normalizeLanguageCode(language)
         val targetLanguageName = SUPPORTED_LANGUAGES[normalizedLangCode] ?: SUPPORTED_LANGUAGES["uk"]!!
@@ -190,7 +194,8 @@ object PlantChatContextBuilder {
         fun current(text: String) = com.flowers.app.domain.lia.UngroundedFacts.mask(text, obsolete)
         val validEvents = (listOfNotNull(historicalEvent) +
             careEvents.filter {
-                it.plantId == plant.id && it != historicalEvent && it.eventType != LiaMoment.EVENT_TYPE
+                it.plantId == plant.id && it != historicalEvent && it.eventType != LiaMoment.EVENT_TYPE &&
+                    it.eventType != LiaPlanCompletion.EVENT_TYPE
             }.sortedWith(eventOrder))
             .take(MAX_CARE_EVENTS)
             .map { event -> event.copy(notes = event.notes?.let(::current)) }
@@ -210,6 +215,12 @@ object PlantChatContextBuilder {
                     DOSSIER_CHAT_MESSAGES
                 } else MAX_CHAT_MESSAGES
             )
+
+        val finishedPlans = planSummaries
+            .filter { it.plantId == plant.id && it.eventType == LiaPlanCompletion.EVENT_TYPE && !it.notes.isNullOrBlank() }
+            .sortedWith(eventOrder)
+            .take(MAX_PLAN_SUMMARIES)
+            .map { event -> event.copy(notes = event.notes?.let(::current)) }
 
         val activePlan = activeRecoveryPlan?.takeIf { it.plantId == plant.id && it.status == RecoveryPlanStatus.ACTIVE }
         val photoRule = if (hasCurrentPhoto || validChatHistory.any { it.id in photoMessageIds }) {
@@ -255,7 +266,7 @@ object PlantChatContextBuilder {
                 }
             }.orEmpty()
             val momentFacts = if (currentMoments.isEmpty()) "" else momentsBlock(currentMoments) + "\n\n"
-            return planFacts + momentFacts + dossierBlock(dossier, plant) + otherPlantsBlock(otherPlants, plant.id) + constructUserPrompt(
+            return planFacts + finishedPlansBlock(finishedPlans) + momentFacts + dossierBlock(dossier, plant) + otherPlantsBlock(otherPlants, plant.id) + constructUserPrompt(
                 plant = plant,
                 careEvents = currentEventList.sortedWith(eventOrder),
                 chatHistory = currentChatList,
@@ -366,6 +377,14 @@ $userPrompt
             "- ${sanitizeText(it.customName, MAX_NAME_CHARS)}: " +
                 "${sanitizeText(it.speciesName ?: it.botanicalName ?: "вид не визначено", MAX_NAME_CHARS)}, " +
                 sanitizeText(it.roomLocation, MAX_NAME_CHARS)
+        }
+    }
+
+    private fun finishedPlansBlock(summaries: List<CareEventEntity>): String {
+        if (summaries.isEmpty()) return ""
+        val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
+        return summaries.joinToString("\n", prefix = "<finished_plans>\n", postfix = "\n</finished_plans>\n\n") {
+            "- [${dateFormat.format(Date(it.timestamp))}] ${sanitizeText(it.notes, MAX_PLAN_SUMMARY_CHARS)}"
         }
     }
 

@@ -205,7 +205,7 @@ class FlowersRepositoryChatTest {
         plantDao.plantToReturn = testPlant(1L)
 
         careEventDao = Proxy.newProxyInstance(CareEventDao::class.java.classLoader, arrayOf(CareEventDao::class.java)) { _, m, _ ->
-            if (m.name == "getRecentEventsForPlant" || m.name == "getMoments") emptyList<CareEventEntity>() else null
+            if (m.name == "getRecentEventsForPlant" || m.name == "getMoments" || m.name == "getPlanSummaries") emptyList<CareEventEntity>() else null
         } as CareEventDao
 
         chatMessageDao = FakeChatMessageDao()
@@ -316,7 +316,7 @@ class FlowersRepositoryChatTest {
         val deferred = kotlinx.coroutines.CompletableDeferred<Unit>()
 
         careEventDao = Proxy.newProxyInstance(CareEventDao::class.java.classLoader, arrayOf(CareEventDao::class.java)) { _, m, _ ->
-            if (m.name == "getRecentEventsForPlant" || m.name == "getMoments") emptyList<CareEventEntity>() else null
+            if (m.name == "getRecentEventsForPlant" || m.name == "getMoments" || m.name == "getPlanSummaries") emptyList<CareEventEntity>() else null
         } as CareEventDao
 
         val geminiService = GeminiPlantService(
@@ -394,7 +394,7 @@ class FlowersRepositoryChatTest {
             }
 
             careEventDao = Proxy.newProxyInstance(CareEventDao::class.java.classLoader, arrayOf(CareEventDao::class.java)) { _, m, _ ->
-                if (m.name == "getRecentEventsForPlant" || m.name == "getMoments") emptyList<CareEventEntity>() else null
+                if (m.name == "getRecentEventsForPlant" || m.name == "getMoments" || m.name == "getPlanSummaries") emptyList<CareEventEntity>() else null
             } as CareEventDao
 
             val geminiService = GeminiPlantService(

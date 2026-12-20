@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Eco
@@ -776,6 +777,8 @@ fun CareEventItem(
         "CHECK_STATE" -> Icons.Default.MedicalServices to stringResource(R.string.plant_detail_event_check_state)
         "HEALTH_CHECK" -> Icons.Default.CameraAlt to stringResource(R.string.plant_detail_event_health_check)
         LiaMoment.EVENT_TYPE -> Icons.Default.AutoAwesome to event.notes.orEmpty()
+        com.flowers.app.domain.lia.LiaPlanCompletion.EVENT_TYPE ->
+            Icons.Default.CheckCircle to stringResource(R.string.plant_detail_event_plan_summary)
         else -> Icons.Default.Eco to stringResource(R.string.plant_detail_event_other)
     }
 
@@ -819,6 +822,10 @@ fun CareEventItem(
                         }
                     }
                 }
+            }
+            if (event.eventType == com.flowers.app.domain.lia.LiaPlanCompletion.EVENT_TYPE && !event.notes.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(text = event.notes, style = MaterialTheme.typography.bodyMedium)
             }
             if (!event.photoUri.isNullOrBlank()) {
                 val context = LocalContext.current

@@ -241,6 +241,7 @@
     <string name="plant_detail_event_skip">Пропущено</string>
     <string name="plant_detail_event_check_state">Анализ состояния (симптомы)</string>
     <string name="plant_detail_event_health_check">Фото-диагностика ИИ</string>
+    <string name="plant_detail_event_plan_summary">План восстановления завершён</string>
     <string name="plant_detail_event_other">Уход</string>
     <string name="plant_detail_event_photo_cd">Фото повреждения</string>
     <string name="plant_detail_event_photo_missing">Фото недоступно на этом устройстве</string>

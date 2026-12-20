@@ -235,6 +235,7 @@
     <string name="plant_detail_event_skip">Skipped</string>
     <string name="plant_detail_event_check_state">Symptom check</string>
     <string name="plant_detail_event_health_check">AI photo diagnosis</string>
+    <string name="plant_detail_event_plan_summary">Recovery plan finished</string>
     <string name="plant_detail_event_other">Care</string>
     <string name="plant_detail_event_photo_cd">Issue photo</string>
     <string name="plant_detail_event_photo_missing">Photo unavailable on this device</string>

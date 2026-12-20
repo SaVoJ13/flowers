@@ -114,6 +114,7 @@ class MultimodalPlantChatIntegrationTest {
                 .take(limit)
         override suspend fun getLastWateringEvent(plantId: Long): CareEventEntity? =
             events.filter { it.plantId == plantId && it.eventType == "WATER" }.maxByOrNull { it.timestamp }
+        override suspend fun getPlanSummaries(plantId: Long, limit: Int): List<CareEventEntity> = emptyList()
         override suspend fun getMoments(plantId: Long, limit: Int): List<CareEventEntity> = emptyList()
         override suspend fun updateMoment(id: Long, text: String): Int = 0
         override suspend fun deleteMoment(id: Long): Int = 0

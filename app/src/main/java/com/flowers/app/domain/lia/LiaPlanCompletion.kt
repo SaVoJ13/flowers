@@ -3,6 +3,10 @@ package com.flowers.app.domain.lia
 import com.flowers.app.domain.PlantChatContextBuilder
 
 internal object LiaPlanCompletion {
+    /** Запис журналу про завершений план: лише факти з плану, без запиту до ШІ. */
+    const val EVENT_TYPE = "PLAN_SUMMARY"
+    private const val MAX_SUMMARY_CHARS = 600
+
     private const val wordStart = """(?<![\p{L}\p{N}_])"""
     private const val wordEnd = """(?![\p{L}\p{N}_])"""
 
@@ -42,6 +46,25 @@ internal object LiaPlanCompletion {
     fun completedDescriptions(plan: RecoveryPlan): List<String> = plan.steps
         .filter { it.status == RecoveryStepStatus.COMPLETED }
         .mapNotNull { it.description.takeUnless { description -> description.isNullOrBlank() }?.trim() }
+
+    fun summary(plan: RecoveryPlan, language: String): String {
+        val labels = when (PlantChatContextBuilder.normalizeLanguageCode(language)) {
+            "en" -> Triple("Done", "Not done", "no steps marked")
+            "de" -> Triple("Erledigt", "Nicht erledigt", "keine Schritte markiert")
+            "es" -> Triple("Hecho", "Sin hacer", "ningún paso marcado")
+            "ru" -> Triple("Сделано", "Не сделано", "шаги не отмечены")
+            else -> Triple("Зроблено", "Не зроблено", "кроки не позначені")
+        }
+        fun list(steps: List<RecoveryStep>) = steps.joinToString("; ") { it.description.trim().trimEnd('.') }
+        val done = plan.steps.filter { it.status == RecoveryStepStatus.COMPLETED }
+        val rest = plan.steps - done.toSet()
+        val parts = listOfNotNull(
+            plan.title.trim().trimEnd('.'),
+            if (done.isEmpty()) labels.third else "${labels.first}: ${list(done)}",
+            rest.takeIf { done.isNotEmpty() && it.isNotEmpty() }?.let { "${labels.second}: ${list(it)}" }
+        )
+        return parts.joinToString(". ").take(MAX_SUMMARY_CHARS)
+    }
 
     fun message(plan: RecoveryPlan, language: String): String {
         val labels = when (PlantChatContextBuilder.normalizeLanguageCode(language)) {

@@ -1390,6 +1390,7 @@ class ChatViewModelTest {
             override fun getRecentEvents(): Flow<List<CareEventEntity>> = emptyFlow()
             override suspend fun getRecentEventsForPlant(plantId: Long, limit: Int, eventType: String?): List<CareEventEntity> = emptyList()
             override suspend fun getLastWateringEvent(plantId: Long): CareEventEntity? = null
+            override suspend fun getPlanSummaries(plantId: Long, limit: Int): List<CareEventEntity> = emptyList()
             override suspend fun getMoments(plantId: Long, limit: Int): List<CareEventEntity> = emptyList()
             override suspend fun updateMoment(id: Long, text: String): Int = 0
             override suspend fun deleteMoment(id: Long): Int = 0

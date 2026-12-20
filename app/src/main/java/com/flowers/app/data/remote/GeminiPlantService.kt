@@ -908,8 +908,9 @@ class GeminiPlantService(
                 val first = generateOnce(prompt.userPrompt)
                 // Захист від вигадок: розміри, яких немає в даних, — одна повторна генерація з поправкою.
                 val ungrounded = first.text?.let {
-                    com.flowers.app.domain.lia.UngroundedFacts.find(it, prompt.systemInstruction + "\n" + prompt.userPrompt)
-                }.orEmpty()
+                    com.flowers.app.domain.lia.UngroundedFacts.find(it, prompt.systemInstruction + "\n" + prompt.userPrompt) +
+                        com.flowers.app.domain.lia.UngroundedFacts.obsoleteIn(it, prompt.obsoleteMeasures)
+                }.orEmpty().distinct()
                 if (ungrounded.isEmpty()) first
                 else {
                     val second = generateOnce(prompt.userPrompt + com.flowers.app.domain.lia.UngroundedFacts.correctionNote(ungrounded))

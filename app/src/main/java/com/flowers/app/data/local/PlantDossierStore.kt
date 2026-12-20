@@ -38,6 +38,10 @@ class PlantDossierStore(
 
     fun entries(plantId: Long, plantCreatedAt: Long): List<DossierEntry> = ofPlant(state.value, plantId, plantCreatedAt)
 
+    /** Тексти, які людина прибрала чи виправила. */
+    fun removedTexts(plantId: Long, plantCreatedAt: Long): List<String> = state.value.removed
+        .filter { it.plantId == plantId && it.plantCreatedAt == plantCreatedAt }.map { it.text }
+
     private fun ofPlant(snapshot: Snapshot, plantId: Long, plantCreatedAt: Long) = snapshot.entries
         .filter { it.plantId == plantId && it.plantCreatedAt == plantCreatedAt }
         .sortedWith(compareByDescending<DossierEntry> { it.weight }.thenByDescending { it.updatedAtMillis })

@@ -23,7 +23,9 @@ data class PlantChatPrompt(
     val userPrompt: String,
     val combinedPrompt: String,
     val estimatedChars: Int,
-    val hasPhoto: Boolean = false
+    val hasPhoto: Boolean = false,
+    /** Значення, виправлені людиною: відповідь не повинна їх називати. */
+    val obsoleteMeasures: Set<String> = emptySet()
 )
 
 /**
@@ -169,7 +171,8 @@ object PlantChatContextBuilder {
         moments: List<CareEventEntity> = emptyList(),
         maxPromptChars: Int = MAX_TOTAL_PROMPT_CHARS,
         otherPlants: List<PlantEntity> = emptyList(),
-        dossier: List<com.flowers.app.domain.lia.DossierEntry> = emptyList()
+        dossier: List<com.flowers.app.domain.lia.DossierEntry> = emptyList(),
+        removedFacts: List<String> = emptyList()
     ): PlantChatPrompt {
         val normalizedLangCode = normalizeLanguageCode(language)
         val targetLanguageName = SUPPORTED_LANGUAGES[normalizedLangCode] ?: SUPPORTED_LANGUAGES["uk"]!!
@@ -180,11 +183,17 @@ object PlantChatContextBuilder {
         // Релевантна давня подія має пріоритет при скороченні контексту.
         val eventOrder = compareByDescending<CareEventEntity> { it.timestamp }.thenByDescending { it.id }
         val historicalEvent = historicalCareEvent?.takeIf { it.plantId == plant.id }
+        // Значення, які людина виправила в досьє, прибираються зі старої розмови, щоденника й журналу.
+        val obsolete = com.flowers.app.domain.lia.UngroundedFacts.superseded(
+            removedFacts, dossier.map { it.text }
+        )
+        fun current(text: String) = com.flowers.app.domain.lia.UngroundedFacts.mask(text, obsolete)
         val validEvents = (listOfNotNull(historicalEvent) +
             careEvents.filter {
                 it.plantId == plant.id && it != historicalEvent && it.eventType != LiaMoment.EVENT_TYPE
             }.sortedWith(eventOrder))
             .take(MAX_CARE_EVENTS)
+            .map { event -> event.copy(notes = event.notes?.let(::current)) }
 
         // 2. Детермінований відбір завершених повідомлень:
         // Тільки поточна рослина, тільки завершені повідомлення (status == MessageStatus.SENT).
@@ -194,6 +203,7 @@ object PlantChatContextBuilder {
             .filter { it.plantId == plant.id && it.status == MessageStatus.SENT }
             .filter { currentMessageId == null || it.id != currentMessageId }
             .sortedWith(compareBy<ChatMessageEntity> { it.timestamp }.thenBy { it.id })
+            .map { it.copy(content = current(it.content)) }
             // Коли досьє вже є, стара розмова потрібна лише на питання про минуле.
             .takeLast(
                 if (dossier.size >= DOSSIER_ENOUGH && !com.flowers.app.domain.lia.PlantDossier.asksAboutPast(sanitizedQuestion)) {
@@ -213,7 +223,7 @@ object PlantChatContextBuilder {
             limit = MAX_MOMENTS,
             text = { it.notes.orEmpty() },
             time = { it.timestamp }
-        )
+        ).map { moment -> moment.copy(notes = moment.notes?.let(::current)) }
         while (candidateMoments.isNotEmpty() && momentsBlock(candidateMoments).length > MAX_MOMENTS_CHARS) {
             candidateMoments = candidateMoments.dropLast(1)
         }
@@ -338,7 +348,7 @@ $userPrompt
             userPrompt = userPrompt,
             combinedPrompt = combinedPrompt,
             estimatedChars = combinedPrompt.length,
-            hasPhoto = hasCurrentPhoto
+            hasPhoto = hasCurrentPhoto, obsoleteMeasures = obsolete
         )
     }
 

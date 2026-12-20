@@ -22,6 +22,23 @@ class UngroundedFactsTest {
     }
 
     @Test
+    fun `value replaced by the person is masked in old talk and caught in the reply`() {
+        val obsolete = UngroundedFacts.superseded(
+            removedFacts = listOf("дітка на висоті 8 см", "корінець 2 см"),
+            currentFacts = listOf("дітка на висоті 9 см", "корінець 3 см")
+        )
+        assertEquals(setOf("8 см", "2 см"), obsolete)
+        assertEquals("висота [застаріле значення], корінь [застаріле значення], горщик 12 см",
+            UngroundedFacts.mask("висота 8 см, корінь 2–3 см, горщик 12 см", obsolete))
+        assertEquals(listOf("2-3 см"), UngroundedFacts.obsoleteIn("Корінець 2-3 см і висота 9 см", obsolete))
+    }
+
+    @Test
+    fun `value still present in the dossier is not obsolete`() {
+        assertTrue(UngroundedFacts.superseded(listOf("корінь 2 см"), listOf("листок 2 см")).isEmpty())
+    }
+
+    @Test
     fun `correction note lists the invented sizes`() {
         assertTrue(UngroundedFacts.correctionNote(listOf("2 см")).contains("2 см"))
     }

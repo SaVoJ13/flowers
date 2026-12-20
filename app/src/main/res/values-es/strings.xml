@@ -597,4 +597,16 @@
     <string name="dossier_edit">Editar nota</string>
     <string name="dossier_save">Guardar</string>
     <string name="dossier_cancel">Cancelar</string>
+    <string name="topic_damage">El %1$s anotaste: «%2$s». ¿Cómo está ahora?</string>
+    <string name="topic_new_leaf">El %1$s anotaste: «%2$s». ¿Me enseñas cómo se ve ahora?</string>
+    <string name="topic_stale_photo">El plan «%1$s» sigue en marcha y hace más de 10 días que no hay foto. ¿Hacemos una para comparar?</string>
+    <string name="topic_anniversary">Hace un año apareció esta nota: «%1$s».</string>
+    <string name="topic_view">Ver</string>
+    <string name="topic_discuss">Comentar</string>
+    <string name="topic_stop">No recordar</string>
+    <string name="topic_discuss_draft">Sobre la nota «%1$s»: </string>
+    <string name="topic_follow_yes">Sí, recuérdamelo en una semana</string>
+    <string name="topic_follow_notification_title">%1$s: pediste un recordatorio</string>
+    <string name="topic_follow_notification_text">«%1$s». ¿Cómo está ahora?</string>
+    <string name="topic_step_notification_title">%1$s: paso del plan</string>
 </resources>

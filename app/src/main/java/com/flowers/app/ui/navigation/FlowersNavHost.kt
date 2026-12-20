@@ -285,7 +285,8 @@ fun FlowersApp(
                         language = AppLanguageManager.getActiveLanguageTag(context),
                         initialPlantId = plantId,
                         recoveryPlanStore = application.recoveryPlanStore,
-                        dossierStore = application.dossierStore
+                        dossierStore = application.dossierStore,
+                        topicMemory = application.liaTopicMemory
                     )
                 )
                 androidx.compose.runtime.LaunchedEffect(plantId) {

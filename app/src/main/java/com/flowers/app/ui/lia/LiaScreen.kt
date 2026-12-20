@@ -130,8 +130,13 @@ import com.flowers.app.domain.ReminderCalculator
 import com.flowers.app.ui.chat.ChatCameraCaptureManager
 import com.flowers.app.ui.chat.ChatMessageUiItem
 import com.flowers.app.ui.chat.PendingChatPhotoOrigin
-import com.flowers.app.domain.lia.ProactiveObservation
-import com.flowers.app.domain.lia.ProactiveTriggerType
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import com.flowers.app.data.worker.LiaFollowUpReminders
+import com.flowers.app.domain.lia.LiaEmotion
+import com.flowers.app.domain.lia.LiaTopic
+import com.flowers.app.domain.lia.LiaTopicKind
+import com.flowers.app.domain.lia.LiaTopics
 import com.flowers.app.domain.lia.RecoveryPlan
 import com.flowers.app.domain.lia.RecoveryStepStatus
 import com.flowers.app.ui.components.AiDisclaimerText
@@ -268,21 +273,24 @@ fun LiaScreen(
                 )
             }
 
-            // Proactive observation banner (only real triggers)
-            val proactive = uiState.proactiveObservation
-            // Keep the last observation on screen while the banner animates out.
-            var lastProactive by remember { mutableStateOf(proactive) }
-            LaunchedEffect(proactive) { if (proactive != null) lastProactive = proactive }
+            // Повернення до теми: не більше одного банера за відкриття застосунку.
+            val topic = uiState.topic
+            var lastTopic by remember { mutableStateOf(topic) }
+            LaunchedEffect(topic) { if (topic != null) lastTopic = topic }
             AnimatedVisibility(
-                visible = proactive != null && uiState.plants.isNotEmpty(),
+                visible = topic != null && !isImeVisible,
                 enter = if (reduceMotion) EnterTransition.None else fadeIn(tween(260)) + expandVertically(tween(320)),
                 exit = if (reduceMotion) ExitTransition.None else fadeOut(tween(180)) + shrinkVertically(tween(240))
             ) {
-                lastProactive?.let { observation ->
-                    LiaProactiveBanner(
-                        observation = observation,
-                        onTakePhotoClick = { showPhotoSourceSheet = true },
-                        onDismissClick = { viewModel.dismissProactiveObservation() },
+                lastTopic?.let { shown ->
+                    val discuss = stringResource(R.string.topic_discuss_draft, shown.detail)
+                    LiaTopicBanner(
+                        topic = shown,
+                        onTakePhoto = { viewModel.answerTopic(); showPhotoSourceSheet = true },
+                        onDiscuss = { viewModel.answerTopic(discuss) },
+                        onView = { viewModel.closeTopic(); onNavigateToPlant(shown.plantId) },
+                        onLater = { viewModel.postponeTopic() },
+                        onStop = { viewModel.closeTopic() },
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                     )
                 }
@@ -475,6 +483,20 @@ fun LiaScreen(
                                             onClick = { onNavigateToPlant(savedId) },
                                             modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                         ) { Text(stringResource(R.string.moment_saved_view)) }
+                                    }
+                                    if (uiState.followOffer != null) {
+                                        TextButton(
+                                            onClick = {
+                                                viewModel.followSavedMoment()?.let {
+                                                    LiaFollowUpReminders.schedule(
+                                                        context, it.plantId, it.momentId, it.key,
+                                                        LiaTopics.FOLLOW_UP_DELAY_MS
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                                .testTag("lia_follow_moment")
+                                        ) { Text(stringResource(R.string.topic_follow_yes)) }
                                     }
                                 }
                             }
@@ -1386,76 +1408,60 @@ private fun LiaInputBar(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LiaProactiveBanner(
-    observation: ProactiveObservation,
-    onTakePhotoClick: () -> Unit,
-    onDismissClick: () -> Unit,
+private fun LiaTopicBanner(
+    topic: LiaTopic,
+    onTakePhoto: () -> Unit,
+    onDiscuss: () -> Unit,
+    onView: () -> Unit,
+    onLater: () -> Unit,
+    onStop: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val msgRes = when (observation.triggerType) {
-        ProactiveTriggerType.NEW_GROWTH -> R.string.lia_proactive_new_growth
-        ProactiveTriggerType.STEP_COMPLETED -> R.string.lia_proactive_step_completed
-        ProactiveTriggerType.MISSED_IMPORTANT_CHECK -> R.string.lia_proactive_missed_check
-        ProactiveTriggerType.STALE_CONTROL_PHOTO -> R.string.lia_proactive_stale_photo
-        ProactiveTriggerType.CHECK_DUE -> R.string.lia_proactive_check_due
-        ProactiveTriggerType.NEW_PHOTO -> R.string.lia_proactive_new_photo
-        ProactiveTriggerType.POSITIVE_TREND -> R.string.lia_proactive_step_completed
-        ProactiveTriggerType.NEGATIVE_TREND -> R.string.lia_proactive_missed_check
+    val date = remember(topic.atMillis) {
+        java.text.SimpleDateFormat("d MMMM", java.util.Locale.getDefault()).format(java.util.Date(topic.atMillis))
+    }
+    val message = when (topic.kind) {
+        LiaTopicKind.DAMAGE -> stringResource(R.string.topic_damage, date, topic.detail)
+        LiaTopicKind.NEW_LEAF -> stringResource(R.string.topic_new_leaf, date, topic.detail)
+        LiaTopicKind.STALE_PHOTO -> stringResource(R.string.topic_stale_photo, topic.detail)
+        LiaTopicKind.ANNIVERSARY -> stringResource(R.string.topic_anniversary, topic.detail)
     }
 
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = calmSageContainerColor(),
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("lia_proactive_banner")
+        modifier = modifier.fillMaxWidth().testTag("lia_topic_banner")
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                LiaAvatar(
-                    state = observation.emotion.toPresenceState(),
-                    size = 64.dp,
-                    showHalo = false
-                )
-                Text(
-                    text = stringResource(msgRes),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(
-                    onClick = onDismissClick,
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                ) {
-                    Text(stringResource(R.string.lia_proactive_later))
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LiaAvatar(state = LiaEmotion.CURIOUS.toPresenceState(), size = 48.dp, showHalo = false)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = topic.plantName,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                 }
-                if (observation.offersPhotoButton) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Button(
-                        onClick = onTakePhotoClick,
-                        shape = RoundedCornerShape(999.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = CalmCoachColors.DeepForestGreen,
-                            contentColor = Color.White
-                        ),
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                    ) {
-                        Text(stringResource(R.string.lia_proactive_take_photo))
+            }
+            FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                @Composable
+                fun action(label: Int, onClick: () -> Unit) {
+                    TextButton(onClick = onClick, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
+                        Text(stringResource(label))
                     }
                 }
+                if (topic.kind == LiaTopicKind.ANNIVERSARY) action(R.string.topic_view, onView)
+                else action(R.string.lia_proactive_take_photo, onTakePhoto)
+                if (topic.kind == LiaTopicKind.DAMAGE) action(R.string.topic_discuss, onDiscuss)
+                if (topic.kind != LiaTopicKind.ANNIVERSARY) action(R.string.lia_proactive_later, onLater)
+                action(R.string.topic_stop, onStop)
             }
         }
     }

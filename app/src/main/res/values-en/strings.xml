@@ -594,4 +594,16 @@
     <string name="dossier_edit">Edit note</string>
     <string name="dossier_save">Save</string>
     <string name="dossier_cancel">Cancel</string>
+    <string name="topic_damage">On %1$s you noted: “%2$s”. How is it now?</string>
+    <string name="topic_new_leaf">On %1$s you noted: “%2$s”. Will you show how it looks now?</string>
+    <string name="topic_stale_photo">The plan “%1$s” is still running, and there has been no photo for over 10 days. Take one to compare?</string>
+    <string name="topic_anniversary">A year ago this note appeared: “%1$s”.</string>
+    <string name="topic_view">View</string>
+    <string name="topic_discuss">Discuss</string>
+    <string name="topic_stop">Don’t remind</string>
+    <string name="topic_discuss_draft">About the note “%1$s”: </string>
+    <string name="topic_follow_yes">Yes, remind me in a week</string>
+    <string name="topic_follow_notification_title">%1$s: you asked for a reminder</string>
+    <string name="topic_follow_notification_text">“%1$s”. How is it now?</string>
+    <string name="topic_step_notification_title">%1$s: plan step</string>
 </resources>

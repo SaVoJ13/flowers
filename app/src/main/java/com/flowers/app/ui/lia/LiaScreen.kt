@@ -132,7 +132,9 @@ import com.flowers.app.ui.chat.ChatMessageUiItem
 import com.flowers.app.ui.chat.PendingChatPhotoOrigin
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import com.flowers.app.data.preferences.UserPreferences
 import com.flowers.app.data.worker.LiaFollowUpReminders
+import com.flowers.app.data.worker.NotificationHelper
 import com.flowers.app.domain.lia.LiaEmotion
 import com.flowers.app.domain.lia.LiaTopic
 import com.flowers.app.domain.lia.LiaTopicKind
@@ -286,7 +288,7 @@ fun LiaScreen(
                     val discuss = stringResource(R.string.topic_discuss_draft, shown.detail)
                     LiaTopicBanner(
                         topic = shown,
-                        onTakePhoto = { viewModel.answerTopic(); showPhotoSourceSheet = true },
+                        onTakePhoto = { if (viewModel.answerTopic()) showPhotoSourceSheet = true },
                         onDiscuss = { viewModel.answerTopic(discuss) },
                         onView = { viewModel.closeTopic(); onNavigateToPlant(shown.plantId) },
                         onLater = { viewModel.postponeTopic() },
@@ -484,7 +486,9 @@ fun LiaScreen(
                                             modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                         ) { Text(stringResource(R.string.moment_saved_view)) }
                                     }
-                                    if (uiState.followOffer != null) {
+                                    if (uiState.followOffer != null && NotificationHelper.hasNotificationPermission(context) &&
+                                        remember { UserPreferences(context) }.notificationsEnabled
+                                    ) {
                                         TextButton(
                                             onClick = {
                                                 viewModel.followSavedMoment()?.let {
@@ -1419,8 +1423,12 @@ private fun LiaTopicBanner(
     onStop: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val date = remember(topic.atMillis) {
-        java.text.SimpleDateFormat("d MMMM", java.util.Locale.getDefault()).format(java.util.Date(topic.atMillis))
+        android.text.format.DateUtils.formatDateTime(
+            context, topic.atMillis,
+            android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_NO_YEAR
+        )
     }
     val message = when (topic.kind) {
         LiaTopicKind.DAMAGE -> stringResource(R.string.topic_damage, date, topic.detail)

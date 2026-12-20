@@ -59,10 +59,14 @@ object LiaFollowUpReminders {
                     ?: return@withOperationLock Result.success()
                 val key = LiaTopics.key(LiaTopicKind.DAMAGE, plant, moment.id.toString())
                 if (app.liaTopicMemory.state(key).closed) return@withOperationLock Result.success()
-                if (!LiaNotificationPolicy.canSendNotification(prefs, permitted, category, hasFactualTrigger = true)) {
+                val now = System.currentTimeMillis()
+                if (app.liaTopicMemory.followUpSentRecently(now) ||
+                    !LiaNotificationPolicy.canSendNotification(prefs, permitted, category, hasFactualTrigger = true, nowMillis = now)
+                ) {
                     return@withOperationLock Result.retry()
                 }
                 show(plant.customName, moment.notes.orEmpty(), key)
+                app.liaTopicMemory.markFollowUpSent(now)
                 Result.success()
             }
         }

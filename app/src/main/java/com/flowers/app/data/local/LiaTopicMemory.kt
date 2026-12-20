@@ -18,6 +18,10 @@ class LiaTopicMemory(
         write = { key, value -> prefs.edit().putString(key, value).apply() }
     )
 
+    private companion object {
+        const val LAST_FOLLOW_UP = "last_follow_up_sent"
+    }
+
     private var sessionChosen = false
     private var sessionKey: String? = null
 
@@ -59,6 +63,12 @@ class LiaTopicMemory(
         save(key, state(key).copy(closed = true))
         if (sessionKey == key) sessionKey = null
     }
+
+    /** Сповіщення про момент не частіше ніж раз на три дні. */
+    fun followUpSentRecently(nowMillis: Long): Boolean =
+        nowMillis - (read(LAST_FOLLOW_UP)?.toLongOrNull() ?: 0L) < LiaTopics.SNOOZE_MS
+
+    fun markFollowUpSent(nowMillis: Long) = write(LAST_FOLLOW_UP, nowMillis.toString())
 
     /** «Так, нагадай»: згода відкриває тему з указаного часу. */
     fun follow(key: String, fromMillis: Long) = save(key, LiaTopicState(followFrom = fromMillis))

@@ -851,12 +851,13 @@ class LiaViewModel(
     }
 
     /** Людина відповідає на тему: перемикаємося на цю рослину й більше про це не питаємо. */
-    fun answerTopic(draft: String? = null) {
-        val topic = _uiState.value.topic ?: return
-        if (_uiState.value.isSending) return
+    fun answerTopic(draft: String? = null): Boolean {
+        val topic = _uiState.value.topic ?: return false
+        if (_uiState.value.isSending) return false
         selectPlant(topic.plantId)
         draft?.let { updateDraftText(it) }
         closeTopic()
+        return true
     }
 
     /** «Так, нагадай» під щойно збереженим записом про пошкодження. */

@@ -51,6 +51,10 @@ class LiaTopicsTest {
         assertTrue(candidates(memory, listOf(moment(1, "Новий листок", 90))).isEmpty())
         assertEquals(LiaTopicKind.ANNIVERSARY, candidates(memory, listOf(moment(1, "Перший квіт", 367))).single().kind)
         assertFalse(LiaTopics.isDamage("Ґрунт просохнув"))
+        assertFalse(LiaTopics.isDamage("У жовтні пересадила в чорнозем"))
+        assertFalse(LiaTopics.isDamage("Поставила в sunny spot, ґрунт dried soil"))
+        assertTrue(LiaTopics.isDamage("Листок став жовтий"))
+        assertTrue(LiaTopics.isDamage("Brown spots on the leaf"))
         assertFalse(LiaTopics.isNewGrowth("Новий листок пожовк"))
     }
 

@@ -950,7 +950,7 @@ class LiaViewModel(
         }
     }
 
-    private var styleDeclined = mutableSetOf<LiaStyleRequest>()
+    private val styleDeclined = mutableSetOf<LiaStyleRequest>()
 
     private fun preferences() = repository.userPreferences
 

@@ -608,7 +608,7 @@
     <string name="topic_step_notification_title">%1$s: Planschritt</string>
     <string name="style_offer_shorter">Künftig immer kürzer antworten?</string>
     <string name="style_offer_no_jokes">Keine Witze mehr?</string>
-    <string name="style_offer_stop_reminders">Nicht mehr an %1$s erinnern?</string>
+    <string name="style_offer_stop_reminders">Nicht mehr auf Themen zu %1$s zurückkommen?</string>
     <string name="style_offer_yes">Ja</string>
     <string name="style_offer_no">Nein</string>
     <string name="style_saved">Erledigt. Du kannst das in den Einstellungen ändern.</string>

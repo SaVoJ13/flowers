@@ -622,7 +622,7 @@
     <string name="topic_step_notification_title">%1$s: крок плану</string>
     <string name="style_offer_shorter">Відповідати коротше завжди?</string>
     <string name="style_offer_no_jokes">Більше без жартів?</string>
-    <string name="style_offer_stop_reminders">Більше не нагадувати про %1$s?</string>
+    <string name="style_offer_stop_reminders">Більше не повертатися до тем про %1$s?</string>
     <string name="style_offer_yes">Так</string>
     <string name="style_offer_no">Ні</string>
     <string name="style_saved">Готово. Змінити можна в налаштуваннях.</string>

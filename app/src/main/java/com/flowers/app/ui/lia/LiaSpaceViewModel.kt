@@ -12,6 +12,7 @@ import com.flowers.app.data.remote.AiErrorMapper
 import com.flowers.app.data.remote.PlantChatResult
 import com.flowers.app.domain.lia.LiaContextLine
 import com.flowers.app.domain.lia.LiaConversationContext
+import com.flowers.app.domain.lia.LiaStyle
 import com.flowers.app.domain.lia.LiaGardenPlant
 import com.flowers.app.domain.lia.LiaEmotionFacts
 import com.flowers.app.domain.lia.LiaPersonaEngine
@@ -107,7 +108,10 @@ internal class LiaSpaceViewModel(
                     return@launch
                 }
                 val prompt = LiaConversationContext.build(
-                    question, language, current, selected?.title, imported, garden = gardenMemory()
+                    question, language, current, selected?.title, imported, garden = gardenMemory(),
+                    style = runCatching {
+                        application.repository.userPreferences.let { LiaStyle(it.liaShortAnswers, it.liaNoJokes) }
+                    }.getOrDefault(LiaStyle())
                 )
                 when (val result = application.repository.sendLiaConversation(prompt)) {
                     is PlantChatResult.Success -> {

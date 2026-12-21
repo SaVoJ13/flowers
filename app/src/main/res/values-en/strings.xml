@@ -606,4 +606,16 @@
     <string name="topic_follow_notification_title">%1$s: you asked for a reminder</string>
     <string name="topic_follow_notification_text">“%1$s”. How is it now?</string>
     <string name="topic_step_notification_title">%1$s: plan step</string>
+    <string name="style_offer_shorter">Always answer more briefly?</string>
+    <string name="style_offer_no_jokes">No more jokes?</string>
+    <string name="style_offer_stop_reminders">Stop reminding about %1$s?</string>
+    <string name="style_offer_yes">Yes</string>
+    <string name="style_offer_no">No</string>
+    <string name="style_saved">Done. You can change this in settings.</string>
+    <string name="settings_lia_style_title">How Lia answers</string>
+    <string name="settings_lia_style_body">Changes only when you ask in chat, and you can turn it off here.</string>
+    <string name="settings_lia_style_short">Shorter answers</string>
+    <string name="settings_lia_style_no_jokes">No jokes</string>
+    <string name="settings_lia_style_reminders">Bring back Lia’s reminders</string>
+    <string name="settings_lia_style_reminders_done">Reminders are back</string>
 </resources>

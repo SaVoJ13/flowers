@@ -620,4 +620,16 @@
     <string name="topic_follow_notification_title">%1$s: вы просили напомнить</string>
     <string name="topic_follow_notification_text">«%1$s». Как это сейчас?</string>
     <string name="topic_step_notification_title">%1$s: шаг плана</string>
+    <string name="style_offer_shorter">Всегда отвечать короче?</string>
+    <string name="style_offer_no_jokes">Больше без шуток?</string>
+    <string name="style_offer_stop_reminders">Больше не напоминать о %1$s?</string>
+    <string name="style_offer_yes">Да</string>
+    <string name="style_offer_no">Нет</string>
+    <string name="style_saved">Готово. Изменить можно в настройках.</string>
+    <string name="settings_lia_style_title">Как отвечает Лия</string>
+    <string name="settings_lia_style_body">Меняется только по вашей просьбе в чате, и вы можете выключить это здесь.</string>
+    <string name="settings_lia_style_short">Более короткие ответы</string>
+    <string name="settings_lia_style_no_jokes">Без шуток</string>
+    <string name="settings_lia_style_reminders">Вернуть напоминания Лии</string>
+    <string name="settings_lia_style_reminders_done">Напоминания возвращены</string>
 </resources>

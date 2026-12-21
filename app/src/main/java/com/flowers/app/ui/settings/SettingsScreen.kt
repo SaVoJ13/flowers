@@ -269,6 +269,47 @@ fun SettingsScreen(
 
             // 3. Notifications card
             Card(
+                modifier = Modifier.fillMaxWidth().testTag("settings_lia_style_card"),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    var shortOn by remember { mutableStateOf(userPreferences.liaShortAnswers) }
+                    var noJokesOn by remember { mutableStateOf(userPreferences.liaNoJokes) }
+                    var remindersReset by remember { mutableStateOf(false) }
+                    Text(
+                        stringResource(R.string.settings_lia_style_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_lia_style_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    LiaNotifToggleRow(
+                        label = stringResource(R.string.settings_lia_style_short),
+                        checked = shortOn,
+                        onCheckedChange = { shortOn = it; userPreferences.liaShortAnswers = it }
+                    )
+                    LiaNotifToggleRow(
+                        label = stringResource(R.string.settings_lia_style_no_jokes),
+                        checked = noJokesOn,
+                        onCheckedChange = { noJokesOn = it; userPreferences.liaNoJokes = it }
+                    )
+                    TextButton(
+                        onClick = {
+                            (context.applicationContext as com.flowers.app.FlowersApplication).liaTopicMemory.resetMutes()
+                            remindersReset = true
+                        },
+                        enabled = !remindersReset,
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text(stringResource(if (remindersReset) R.string.settings_lia_style_reminders_done else R.string.settings_lia_style_reminders))
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),

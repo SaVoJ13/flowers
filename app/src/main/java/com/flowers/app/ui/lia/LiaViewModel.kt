@@ -696,7 +696,9 @@ class LiaViewModel(
                 val dossierNotes = if (result.isSafetySanitized) emptyList() else runCatching {
                     dossierStore?.apply(plantId, plantCreatedAt, structured.dossier.orEmpty()).orEmpty()
                 }.getOrDefault(emptyList())
-                val momentText = structured.memoryProposal?.text?.takeIf {
+                // Людина сама описала пошкодження: пропозиція запису не залежить від того, чи згадала її модель.
+                val ownDamageWords = userMessage.takeIf { LiaTopics.isDamage(it) }?.let(LiaMoment::acceptProposal)
+                val momentText = (structured.memoryProposal?.text ?: ownDamageWords)?.takeIf {
                     pendingChange == null && cardCorrection == null && !result.isSafetySanitized && structured.safetyNotice.isNullOrBlank() &&
                         !LiaMoment.isCrisis(userMessage)
                 }?.takeUnless { text ->

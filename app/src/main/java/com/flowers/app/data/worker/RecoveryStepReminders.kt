@@ -22,6 +22,7 @@ import com.flowers.app.data.preferences.UserPreferences
 import com.flowers.app.domain.lia.RecoveryPlan
 import com.flowers.app.domain.lia.RecoveryPlanStatus
 import com.flowers.app.domain.lia.RecoveryStepStatus
+import com.flowers.app.ui.settings.AppLanguageManager
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
@@ -142,7 +143,10 @@ class RecoveryStepReminderWorker(
         )
         val notification = NotificationCompat.Builder(context, NotificationHelper.CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_menu_agenda)
-            .setContentTitle(plantName)
+            .setContentTitle(
+                AppLanguageManager.wrapContextWithSavedLocale(context)
+                    .getString(R.string.topic_step_notification_title, plantName)
+            )
             .setContentText(reminder.description)
             .setStyle(NotificationCompat.BigTextStyle().bigText(reminder.description))
             .setContentIntent(tap)

@@ -608,4 +608,16 @@
     <string name="dossier_edit">Исправить запись</string>
     <string name="dossier_save">Сохранить</string>
     <string name="dossier_cancel">Отмена</string>
+    <string name="topic_damage">%1$s вы записали: «%2$s». Как это сейчас?</string>
+    <string name="topic_new_leaf">%1$s вы записали: «%2$s». Покажете, как это выглядит теперь?</string>
+    <string name="topic_stale_photo">План «%1$s» продолжается, а фото не было больше 10 дней. Сделаем для сравнения?</string>
+    <string name="topic_anniversary">Год назад здесь появилась запись: «%1$s».</string>
+    <string name="topic_view">Посмотреть</string>
+    <string name="topic_discuss">Обсудить</string>
+    <string name="topic_stop">Не напоминать</string>
+    <string name="topic_discuss_draft">О записи «%1$s»: </string>
+    <string name="topic_follow_yes">Да, напомни через неделю</string>
+    <string name="topic_follow_notification_title">%1$s: вы просили напомнить</string>
+    <string name="topic_follow_notification_text">«%1$s». Как это сейчас?</string>
+    <string name="topic_step_notification_title">%1$s: шаг плана</string>
 </resources>

@@ -29,12 +29,14 @@ import com.flowers.app.domain.ReminderCalculator
 import com.flowers.app.domain.lia.LiaEmotion
 import com.flowers.app.domain.lia.LiaMoment
 import com.flowers.app.domain.lia.LiaPersonaEngine
-import com.flowers.app.domain.lia.LiaProactiveObserver
+import com.flowers.app.data.local.LiaTopicMemory
+import com.flowers.app.domain.lia.LiaTopic
+import com.flowers.app.domain.lia.LiaTopicKind
+import com.flowers.app.domain.lia.LiaTopics
 import com.flowers.app.domain.lia.LiaRecoveryPlanProposal
 import com.flowers.app.domain.lia.LiaPlanCompletion
 import com.flowers.app.domain.lia.LiaReplyGuard
 import com.flowers.app.domain.lia.LiaResponseValidator
-import com.flowers.app.domain.lia.ProactiveObservation
 import com.flowers.app.domain.lia.RecoveryPlan
 import com.flowers.app.domain.lia.RecoveryPlanStatus
 import com.flowers.app.domain.lia.RecoveryStepStatus
@@ -49,6 +51,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -92,7 +95,8 @@ data class LiaUiState(
     val selectedPlant: PlantEntity? = null,
     val messageItems: List<ChatMessageUiItem> = emptyList(),
     val insightsByMessageId: Map<Long, LiaReplyInsight> = emptyMap(),
-    val proactiveObservation: ProactiveObservation? = null,
+    val topic: LiaTopic? = null,
+    val followOffer: LiaFollowUp? = null,
     val activeRecoveryPlan: RecoveryPlan? = null,
     val pendingPlanChange: LiaPendingPlanChange? = null,
     /** Пропозиція запису в щоденник; нічого не зберігає без «Запам'ятати». */
@@ -174,7 +178,8 @@ class LiaViewModel(
     initialPlantId: Long? = null,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val recoveryPlanStore: RecoveryPlanStore? = null,
-    private val dossierStore: com.flowers.app.data.local.PlantDossierStore? = null
+    private val dossierStore: com.flowers.app.data.local.PlantDossierStore? = null,
+    private val topicMemory: LiaTopicMemory? = null
 ) : ViewModel() {
 
     private val _selectedPlantId = MutableStateFlow(
@@ -195,7 +200,6 @@ class LiaViewModel(
     private var declineCooldownPlantId: Long? = null
     private var latestCareEvents: List<CareEventEntity> = emptyList()
     private var hasTrackedOpen = false
-    private var lastTrackedProactiveKey: String? = null
 
     init {
         if (initialPlantId != null && initialPlantId > 0L) {
@@ -226,6 +230,7 @@ class LiaViewModel(
                             isLoading = false
                         )
                     }
+                    loadTopic(plants)
                     if (!hasTrackedOpen) {
                         hasTrackedOpen = true
                         LiaAnalytics.track(
@@ -245,7 +250,6 @@ class LiaViewModel(
                     if (plantId == null) flowOf(null) else recoveryPlanStore.observeActivePlan(plantId)
                 }.collect { plan ->
                     _uiState.update { it.copy(activeRecoveryPlan = plan) }
-                    refreshProactiveObservation()
                 }
             }
         }
@@ -255,7 +259,6 @@ class LiaViewModel(
                 if (plantId == null) flowOf(emptyList()) else repository.getEventsForPlant(plantId)
             }.catch { }.collect { events ->
                 latestCareEvents = events
-                refreshProactiveObservation()
             }
         }
 
@@ -354,6 +357,7 @@ class LiaViewModel(
                 pendingCardCorrection = null,
                 dossierNotes = emptyList(),
                 savedMomentPlantId = null,
+                followOffer = null,
                 connectionIssue = LiaConnectionIssue.NONE,
                 errorMessage = null
             )
@@ -428,6 +432,7 @@ class LiaViewModel(
                 pendingCardCorrection = null,
                 dossierNotes = emptyList(),
                 savedMomentPlantId = null,
+                followOffer = null,
                 liaState = LiaPresenceState.Thinking
             )
         }
@@ -536,6 +541,7 @@ class LiaViewModel(
                 pendingCardCorrection = null,
                 dossierNotes = emptyList(),
                 savedMomentPlantId = null,
+                followOffer = null,
                 liaState = LiaPresenceState.Thinking
             )
         }
@@ -690,7 +696,9 @@ class LiaViewModel(
                 val dossierNotes = if (result.isSafetySanitized) emptyList() else runCatching {
                     dossierStore?.apply(plantId, plantCreatedAt, structured.dossier.orEmpty()).orEmpty()
                 }.getOrDefault(emptyList())
-                val momentText = structured.memoryProposal?.text?.takeIf {
+                // Людина сама описала пошкодження: пропозиція запису не залежить від того, чи згадала її модель.
+                val ownDamageWords = userMessage.takeIf { LiaTopics.isDamage(it) }?.let(LiaMoment::acceptProposal)
+                val momentText = (structured.memoryProposal?.text ?: ownDamageWords)?.takeIf {
                     pendingChange == null && cardCorrection == null && !result.isSafetySanitized && structured.safetyNotice.isNullOrBlank() &&
                         !LiaMoment.isCrisis(userMessage)
                 }?.takeUnless { text ->
@@ -806,7 +814,7 @@ class LiaViewModel(
     fun clearHistory() {
         val plant = _uiState.value.selectedPlant ?: return
         if (_uiState.value.isSending) return
-        _uiState.update { it.copy(pendingMoment = null, pendingCardCorrection = null, dossierNotes = emptyList(), savedMomentPlantId = null) }
+        _uiState.update { it.copy(pendingMoment = null, pendingCardCorrection = null, dossierNotes = emptyList(), savedMomentPlantId = null, followOffer = null) }
         viewModelScope.launch {
             repository.clearChatHistory(plant.id)
         }
@@ -818,32 +826,49 @@ class LiaViewModel(
         }
     }
 
-    private fun refreshProactiveObservation() {
-        val plant = _uiState.value.selectedPlant ?: return
-        val observation = LiaProactiveObserver.evaluate(
-            plant = plant,
-            events = latestCareEvents,
-            activePlan = _uiState.value.activeRecoveryPlan
-        )
-        _uiState.update { it.copy(proactiveObservation = observation) }
-        if (observation != null && observation.offersPhotoButton) {
-            val key = "${observation.plantId}_${observation.triggerType.name}"
-            if (lastTrackedProactiveKey != key) {
-                lastTrackedProactiveKey = key
-                LiaAnalytics.track(
-                    LiaAnalyticsEventName.LIA_PHOTO_SUGGESTION_SHOWN,
-                    LiaAnalyticsParams(
-                        emotion = observation.emotion,
-                        triggerType = observation.triggerType,
-                        appLanguage = language
-                    )
-                )
-            }
+    private fun loadTopic(plants: List<PlantEntity>) {
+        val memory = topicMemory ?: return
+        viewModelScope.launch {
+            val topic = runCatching {
+                val now = System.currentTimeMillis()
+                val events = plants.associate { it.id to repository.getEventsForPlant(it.id).first() }
+                val plans = plants.mapNotNull { plant ->
+                    recoveryPlanStore?.activePlanForPlant(plant.id, plant.createdAt)?.let { plant.id to it }
+                }.toMap()
+                memory.choose(LiaTopics.candidates(plants, events, plans, memory::state, now), now)
+            }.getOrNull()
+            _uiState.update { it.copy(topic = topic) }
         }
     }
 
-    fun dismissProactiveObservation() {
-        _uiState.update { it.copy(proactiveObservation = null) }
+    fun postponeTopic() {
+        topicMemory?.later()
+        _uiState.update { it.copy(topic = null) }
+    }
+
+    fun closeTopic() {
+        val topic = _uiState.value.topic ?: return
+        topicMemory?.close(topic.key)
+        _uiState.update { it.copy(topic = null) }
+    }
+
+    /** Людина відповідає на тему: перемикаємося на цю рослину й більше про це не питаємо. */
+    fun answerTopic(draft: String? = null): Boolean {
+        val topic = _uiState.value.topic ?: return false
+        if (_uiState.value.isSending) return false
+        selectPlant(topic.plantId)
+        draft?.let { updateDraftText(it) }
+        closeTopic()
+        return true
+    }
+
+    /** «Так, нагадай» під щойно збереженим записом про пошкодження. */
+    fun followSavedMoment(): LiaFollowUp? {
+        val offer = _uiState.value.followOffer ?: return null
+        val memory = topicMemory ?: return null
+        memory.follow(offer.key, System.currentTimeMillis() + LiaTopics.FOLLOW_UP_DELAY_MS)
+        _uiState.update { it.copy(followOffer = null) }
+        return offer
     }
 
     fun acceptRecoveryPlanProposal() {
@@ -878,8 +903,10 @@ class LiaViewModel(
         val tokenAtAccept = activeRequestToken
         _uiState.update { it.copy(pendingMoment = null) }
         viewModelScope.launch {
+            var savedId: Long? = null
             val saved = try {
-                repository.saveMoment(moment.plantId, moment.text) != null
+                savedId = repository.saveMoment(moment.plantId, moment.text)
+                savedId != null
             } catch (ce: CancellationException) {
                 throw ce
             } catch (_: Exception) {
@@ -891,12 +918,20 @@ class LiaViewModel(
                         state.selectedPlant.createdAt != moment.plantCreatedAt -> state
                     // Після нового повідомлення стара картка й рядок уже не стосуються відповіді.
                     tokenAtAccept != activeRequestToken -> if (saved) state else state.copy(momentSaveFailed = true)
-                    saved -> state.copy(savedMomentPlantId = moment.plantId)
+                    saved -> state.copy(
+                        savedMomentPlantId = moment.plantId,
+                        followOffer = followOfferFor(state.selectedPlant, savedId, moment.text)
+                    )
                     // Картка повертається, щоб можна було спробувати ще раз.
                     else -> state.copy(pendingMoment = state.pendingMoment ?: moment, momentSaveFailed = true)
                 }
             }
         }
+    }
+
+    private fun followOfferFor(plant: PlantEntity, momentId: Long?, text: String): LiaFollowUp? {
+        if (topicMemory == null || momentId == null || !LiaTopics.isDamage(text)) return null
+        return LiaFollowUp(plant.id, momentId, LiaTopics.key(LiaTopicKind.DAMAGE, plant, momentId.toString()))
     }
 
     fun acceptCardCorrection() {
@@ -1013,7 +1048,8 @@ class LiaViewModel(
             language: String,
             initialPlantId: Long? = null,
             recoveryPlanStore: RecoveryPlanStore? = null,
-            dossierStore: com.flowers.app.data.local.PlantDossierStore? = null
+            dossierStore: com.flowers.app.data.local.PlantDossierStore? = null,
+            topicMemory: LiaTopicMemory? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
@@ -1024,12 +1060,16 @@ class LiaViewModel(
                     language = language,
                     initialPlantId = initialPlantId,
                     recoveryPlanStore = recoveryPlanStore,
-                    dossierStore = dossierStore
+                    dossierStore = dossierStore,
+                    topicMemory = topicMemory
                 ) as T
             }
         }
     }
 }
+/** Пропозиція нагадати про щойно записане пошкодження. */
+data class LiaFollowUp(val plantId: Long, val momentId: Long, val key: String)
+
 sealed interface LiaPendingPlanChange {
     val plantId: Long
     val plantCreatedAt: Long?

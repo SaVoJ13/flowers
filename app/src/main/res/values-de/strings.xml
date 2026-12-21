@@ -594,4 +594,16 @@
     <string name="dossier_edit">Notiz bearbeiten</string>
     <string name="dossier_save">Speichern</string>
     <string name="dossier_cancel">Abbrechen</string>
+    <string name="topic_damage">Am %1$s hast du notiert: „%2$s“. Wie sieht es jetzt aus?</string>
+    <string name="topic_new_leaf">Am %1$s hast du notiert: „%2$s“. Zeigst du, wie es jetzt aussieht?</string>
+    <string name="topic_stale_photo">Der Plan „%1$s“ läuft noch, und seit über 10 Tagen gibt es kein Foto. Eines zum Vergleich aufnehmen?</string>
+    <string name="topic_anniversary">Vor einem Jahr entstand dieser Eintrag: „%1$s“.</string>
+    <string name="topic_view">Ansehen</string>
+    <string name="topic_discuss">Besprechen</string>
+    <string name="topic_stop">Nicht erinnern</string>
+    <string name="topic_discuss_draft">Zum Eintrag „%1$s“: </string>
+    <string name="topic_follow_yes">Ja, in einer Woche erinnern</string>
+    <string name="topic_follow_notification_title">%1$s: du wolltest erinnert werden</string>
+    <string name="topic_follow_notification_text">„%1$s“. Wie sieht es jetzt aus?</string>
+    <string name="topic_step_notification_title">%1$s: Planschritt</string>
 </resources>

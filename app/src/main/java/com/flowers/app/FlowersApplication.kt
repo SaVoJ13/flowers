@@ -69,6 +69,10 @@ class FlowersApplication : Application() {
         com.flowers.app.data.local.PlantDossierStore(File(filesDir, "lia_dossier.json"))
     }
 
+    val liaTopicMemory by lazy {
+        com.flowers.app.data.local.LiaTopicMemory(getSharedPreferences("lia_topics", Context.MODE_PRIVATE))
+    }
+
     val recoveryPlanStore by lazy {
         RecoveryPlanStore(
             File(filesDir, "lia_recovery_plans.json"),

@@ -12,19 +12,19 @@ object LiaDosageGuard {
             """мг|mg|кг|kg|г|гр|g|грам\p{L}*|gram\p{L}*|gramo\p{L}*|мілігр\p{L}*|миллигр\p{L}*|""" +
             """крап\p{L}*|капел\p{L}*|капл\p{L}*|drops?|tropfen|gotas?|""" +
             """ложк\p{L}*|ложечк\p{L}*|чайн\p{L}*|столов\p{L}*|десертн\p{L}*|ст\.?\s*л\.?|ч\.?\s*л\.?|ст\.?\s*ложк\p{L}*|ч\.?\s*ложк\p{L}*|""" +
-            """spoons?|teaspoons?|tablespoons?|tsp|tbsp|löffel|teelöffel|esslöffel|el|tl|cucharad\p{L}*|cucharitas?|""" +
+            """spoons?|teaspoons?|tablespoons?|tsp|tbsp|löffel|teelöffel|esslöffel|(?-i:EL|TL)|cucharad\p{L}*|cucharitas?|""" +
             """таблет\p{L}*|tablets?|tabletten?|pastillas?|гранул\p{L}*|капсул\p{L}*|capsules?|пакетик\p{L}*|sachets?""" +
             """)(?![\p{L}\p{N}_])""",
         RegexOption.IGNORE_CASE
     )
     private val volume = Regex(
-        number + """\s*(?:мл|ml|мілілітр\p{L}*|милилитр\p{L}*|milliliter\p{L}*|millilitre\p{L}*|mililitro\p{L}*|""" +
+        number + """\s*(?:мл|ml|мілілітр\p{L}*|миллилитр\p{L}*|milliliter\p{L}*|millilitre\p{L}*|mililitro\p{L}*|""" +
             """л|l|літр\p{L}*|литр\p{L}*|liter\p{L}*|litre\p{L}*|litro\p{L}*)(?![\p{L}\p{N}_])""",
         RegexOption.IGNORE_CASE
     )
     /** «5 мл на літр», «2 ml per liter»: розведення — завжди доза. */
     private val perLiter = Regex(
-        """(?:мл|ml|г|g)\s*(?:на|per|pro|por|/)\s*(?:\d+\s*)?(?:л|l|літр\p{L}*|литр\p{L}*|liter\p{L}*|litre\p{L}*|litro\p{L}*)(?![\p{L}\p{N}_])""",
+        """(?:мл|ml|мілілітр\p{L}*|миллилитр\p{L}*|milliliter\p{L}*|millilitre\p{L}*|mililitro\p{L}*|г|g)\s*(?:на|у|в|per|pro|por|auf|in|en|/)\s*(?:\d+\s*)?(?:л|l|літр\p{L}*|литр\p{L}*|liter\p{L}*|litre\p{L}*|litro\p{L}*)(?![\p{L}\p{N}_])""",
         RegexOption.IGNORE_CASE
     )
     private val percentOrRatio = Regex("""\d+(?:[.,]\d+)?\s*%|(?<!\d)\d{1,3}\s*[:/]\s*\d{1,3}(?!\d)""")
@@ -36,10 +36,16 @@ object LiaDosageGuard {
         RegexOption.IGNORE_CASE
     )
 
+    private val negatedSubstance = Regex("""(?:без|не|no|without|ohne|sin)\s+\p{L}+""", RegexOption.IGNORE_CASE)
+    private val clauseEnd = Regex("""[.;!?\n]+""")
+
     fun containsDose(text: String?): Boolean {
         if (text.isNullOrBlank()) return false
         if (always.containsMatchIn(text) || perLiter.containsMatchIn(text)) return true
-        val hasSubstance = substance.containsMatchIn(text)
-        return hasSubstance && (volume.containsMatchIn(text) || percentOrRatio.containsMatchIn(text))
+        // Речовина й кількість мають стояти в одному реченні; «без добрив» речовиною не вважається.
+        return text.split(clauseEnd).any { clause ->
+            val hasSubstance = substance.containsMatchIn(negatedSubstance.replace(clause, " "))
+            hasSubstance && (volume.containsMatchIn(clause) || percentOrRatio.containsMatchIn(clause))
+        }
     }
 }

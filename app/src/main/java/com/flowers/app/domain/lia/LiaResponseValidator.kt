@@ -153,9 +153,16 @@ object LiaResponseValidator {
                 reason = plan.reason.trim().take(200),
                 durationDays = plan.durationDays.coerceIn(2, 30),
                 steps = plan.steps.map { step ->
+                    // Пояснення проходять ту саму перевірку безпеки, що й текст відповіді.
+                    fun note(text: String?) = text?.trim()?.takeIf {
+                        it.isNotBlank() && !PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it))
+                    }?.let { boundAtSentence(it, STEP_NOTE_MAX) }
                     step.copy(
                         description = step.description.trim().take(160),
-                        dayOffset = step.dayOffset.coerceIn(0, 30)
+                        dayOffset = step.dayOffset.coerceIn(0, 30),
+                        why = note(step.why),
+                        expected = note(step.expected),
+                        reviewIf = note(step.reviewIf)
                     )
                 }
             )
@@ -194,6 +201,8 @@ object LiaResponseValidator {
     }
 
     /** Скорочує по межі речення, а якщо її нема — по слову. */
+    private const val STEP_NOTE_MAX = 140
+
     internal fun boundAtSentence(text: String, max: Int): String {
         if (text.length <= max) return text
         val head = text.take(max)

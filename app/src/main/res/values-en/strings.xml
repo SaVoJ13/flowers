@@ -618,4 +618,8 @@
     <string name="settings_lia_style_no_jokes">No jokes</string>
     <string name="settings_lia_style_reminders">Bring back Lia’s reminders</string>
     <string name="settings_lia_style_reminders_done">Reminders are back</string>
+    <string name="lia_plan_step_more">Why this step</string>
+    <string name="lia_plan_step_why">Why:</string>
+    <string name="lia_plan_step_expected">Expected:</string>
+    <string name="lia_plan_step_review">We’ll review if:</string>
 </resources>

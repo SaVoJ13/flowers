@@ -142,6 +142,7 @@ import com.flowers.app.domain.lia.LiaTopicKind
 import com.flowers.app.domain.lia.LiaTopics
 import com.flowers.app.domain.lia.RecoveryPlan
 import com.flowers.app.domain.lia.RecoveryStepStatus
+import com.flowers.app.domain.lia.hasExplanation
 import com.flowers.app.ui.components.AiDisclaimerText
 import com.flowers.app.ui.components.AiReportButton
 import com.flowers.app.ui.components.ConfidenceBadge
@@ -1750,15 +1751,50 @@ private fun RecoveryPlanCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = step.description.ifBlank { stringResource(R.string.lia_plan_missing_step_description) },
-                        style = MaterialTheme.typography.bodySmall,
-                        textDecoration = if (isDone || isSkipped) TextDecoration.LineThrough else null,
-                        color = if (isDone || isSkipped) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    var stepOpen by remember(step.id) { mutableStateOf(false) }
+                    Column(
                         modifier = Modifier
                             .weight(1f)
                             .padding(end = 8.dp)
-                    )
+                            .then(
+                                if (step.hasExplanation) Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clickable { stepOpen = !stepOpen }
+                                    .testTag("lia_plan_step_${step.id}")
+                                else Modifier
+                            ),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = step.description.ifBlank { stringResource(R.string.lia_plan_missing_step_description) },
+                            style = MaterialTheme.typography.bodySmall,
+                            textDecoration = if (isDone || isSkipped) TextDecoration.LineThrough else null,
+                            color = if (isDone || isSkipped) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                        )
+                        if (step.hasExplanation) {
+                            if (!stepOpen) {
+                                Text(
+                                    text = stringResource(R.string.lia_plan_step_more),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = calmForestColor()
+                                )
+                            } else {
+                                listOf(
+                                    R.string.lia_plan_step_why to step.why,
+                                    R.string.lia_plan_step_expected to step.expected,
+                                    R.string.lia_plan_step_review to step.reviewIf
+                                ).forEach { (label, text) ->
+                                    if (!text.isNullOrBlank()) {
+                                        Text(
+                                            text = stringResource(label) + " " + text,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                     if (!isDone && !isSkipped) {
                         Row {
                             TextButton(

@@ -85,7 +85,10 @@ class RecoveryPlanStore(
                 id = UUID.randomUUID().toString(),
                 description = step.description,
                 scheduledAtMillis = now + step.dayOffset.coerceIn(0, 30) * 86_400_000L,
-                condition = step.condition
+                condition = step.condition,
+                why = step.why,
+                expected = step.expected,
+                reviewIf = step.reviewIf
             )
         }
         val updated = expected.copy(
@@ -141,7 +144,10 @@ class RecoveryPlanStore(
                 id = "${UUID.randomUUID().toString().take(8)}_$index",
                 description = step.description,
                 scheduledAtMillis = now + step.dayOffset.coerceAtLeast(0) * 86_400_000L,
-                condition = step.condition
+                condition = step.condition,
+                why = step.why,
+                expected = step.expected,
+                reviewIf = step.reviewIf
             )
         }
 

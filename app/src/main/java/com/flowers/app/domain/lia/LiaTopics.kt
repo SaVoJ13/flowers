@@ -64,8 +64,9 @@ object LiaTopics {
         eventsByPlant: Map<Long, List<CareEventEntity>>,
         activePlans: Map<Long, RecoveryPlan>,
         state: (String) -> LiaTopicState,
-        nowMillis: Long
-    ): List<LiaTopic> = plants.flatMap { plant ->
+        nowMillis: Long,
+        muted: (PlantEntity) -> Boolean = { false }
+    ): List<LiaTopic> = plants.filterNot(muted).flatMap { plant ->
         val events = eventsByPlant[plant.id].orEmpty().filter { it.plantId == plant.id }
         val moments = events.filter { it.eventType == LiaMoment.EVENT_TYPE && !it.notes.isNullOrBlank() }
             .sortedByDescending { it.timestamp }

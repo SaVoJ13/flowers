@@ -53,6 +53,15 @@ class UserPreferences private constructor(private val prefs: SharedPreferences) 
         get() = prefs.getBoolean(KEY_NOTIF_ROUTINE_CARE, true)
         set(value) = prefs.edit().putBoolean(KEY_NOTIF_ROUTINE_CARE, value).apply()
 
+    // Стиль відповідей Лії: вмикається лише після прохання людини в чаті та її згоди.
+    var liaShortAnswers: Boolean
+        get() = prefs.getBoolean(KEY_LIA_SHORT, false)
+        set(value) = prefs.edit().putBoolean(KEY_LIA_SHORT, value).apply()
+
+    var liaNoJokes: Boolean
+        get() = prefs.getBoolean(KEY_LIA_NO_JOKES, false)
+        set(value) = prefs.edit().putBoolean(KEY_LIA_NO_JOKES, value).apply()
+
     // Quiet hours
     var quietHoursEnabled: Boolean
         get() = prefs.getBoolean(KEY_QUIET_HOURS_ENABLED, true)
@@ -81,6 +90,8 @@ class UserPreferences private constructor(private val prefs: SharedPreferences) 
         const val KEY_NOTIF_NEW_GROWTH = "key_notif_new_growth"
         const val KEY_NOTIF_POST_ACTION = "key_notif_post_action"
         const val KEY_NOTIF_ROUTINE_CARE = "key_notif_routine_care"
+        const val KEY_LIA_SHORT = "key_lia_short_answers"
+        const val KEY_LIA_NO_JOKES = "key_lia_no_jokes"
         const val KEY_QUIET_HOURS_ENABLED = "key_quiet_hours_enabled"
         const val KEY_QUIET_START_HOUR = "key_quiet_start_hour"
         const val KEY_QUIET_END_HOUR = "key_quiet_end_hour"

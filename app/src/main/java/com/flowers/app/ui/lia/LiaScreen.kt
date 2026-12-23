@@ -136,6 +136,7 @@ import com.flowers.app.data.preferences.UserPreferences
 import com.flowers.app.data.worker.LiaFollowUpReminders
 import com.flowers.app.data.worker.NotificationHelper
 import com.flowers.app.domain.lia.LiaEmotion
+import com.flowers.app.domain.lia.LiaStyleRequest
 import com.flowers.app.domain.lia.LiaTopic
 import com.flowers.app.domain.lia.LiaTopicKind
 import com.flowers.app.domain.lia.LiaTopics
@@ -225,6 +226,13 @@ fun LiaScreen(
 
     val actionDoneMsg = stringResource(R.string.lia_action_reminder_moved)
     val momentFailedMsg = stringResource(R.string.moment_save_failed)
+    val styleSavedMsg = uiState.styleSaved?.let { stringResource(R.string.style_saved) }
+    LaunchedEffect(uiState.styleSaved) {
+        if (styleSavedMsg != null) {
+            viewModel.consumeStyleSaved()
+            snackbarHostState.showSnackbar(styleSavedMsg)
+        }
+    }
     LaunchedEffect(uiState.momentSaveFailed) {
         if (uiState.momentSaveFailed) {
             viewModel.consumeMomentSaveFailed()
@@ -463,6 +471,19 @@ fun LiaScreen(
                                 it.plantId == uiState.selectedPlant?.id && it.plantCreatedAt == uiState.selectedPlant?.createdAt
                             }
                             val savedMomentPlantId = uiState.savedMomentPlantId?.takeIf { it == uiState.selectedPlant?.id }
+                            val styleOffer = uiState.pendingStyle?.takeIf {
+                                it.plantId == uiState.selectedPlant?.id && it.plantCreatedAt == uiState.selectedPlant?.createdAt
+                            }
+                            if (styleOffer != null && moment == null) {
+                                item(key = "lia_style_offer") {
+                                    StyleOfferCard(
+                                        request = styleOffer.request,
+                                        plantName = uiState.selectedPlant?.customName.orEmpty(),
+                                        onAccept = { viewModel.acceptStyle() },
+                                        onDecline = { viewModel.declineStyle() }
+                                    )
+                                }
+                            }
                             if (moment != null) {
                                 item(key = "lia_moment_offer") {
                                     MomentOfferCard(
@@ -1591,6 +1612,41 @@ private fun CardCorrectionCard(correction: com.flowers.app.domain.lia.LiaCardCor
 }
 
 /** Пропозиція запису в щоденник (CR-002): нічого не зберігається без «Запам'ятати». */
+@Composable
+private fun StyleOfferCard(request: LiaStyleRequest, plantName: String, onAccept: () -> Unit, onDecline: () -> Unit) {
+    val title = when (request) {
+        LiaStyleRequest.SHORTER -> stringResource(R.string.style_offer_shorter)
+        LiaStyleRequest.NO_JOKES -> stringResource(R.string.style_offer_no_jokes)
+        LiaStyleRequest.STOP_REMINDERS -> stringResource(R.string.style_offer_stop_reminders, plantName)
+    }
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = calmCardSurfaceColor(),
+        border = BorderStroke(1.dp, calmForestColor().copy(alpha = 0.25f)),
+        modifier = Modifier.fillMaxWidth().testTag("lia_style_offer")
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onAccept,
+                    shape = RoundedCornerShape(999.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CalmCoachColors.DeepForestGreen,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) { Text(stringResource(R.string.style_offer_yes)) }
+                OutlinedButton(
+                    onClick = onDecline,
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) { Text(stringResource(R.string.style_offer_no), color = calmForestColor()) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun MomentOfferCard(plantName: String, text: String, onAccept: () -> Unit, onDecline: () -> Unit) {
     Surface(

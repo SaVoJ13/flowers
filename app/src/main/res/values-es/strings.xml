@@ -609,4 +609,16 @@
     <string name="topic_follow_notification_title">%1$s: pediste un recordatorio</string>
     <string name="topic_follow_notification_text">«%1$s». ¿Cómo está ahora?</string>
     <string name="topic_step_notification_title">%1$s: paso del plan</string>
+    <string name="style_offer_shorter">¿Responder siempre más breve?</string>
+    <string name="style_offer_no_jokes">¿Sin más bromas?</string>
+    <string name="style_offer_stop_reminders">¿No volver a temas sobre %1$s?</string>
+    <string name="style_offer_yes">Sí</string>
+    <string name="style_offer_no">No</string>
+    <string name="style_saved">Hecho. Puedes cambiarlo en los ajustes.</string>
+    <string name="settings_lia_style_title">Cómo responde Lia</string>
+    <string name="settings_lia_style_body">Solo cambia cuando lo pides en el chat, y aquí puedes desactivarlo.</string>
+    <string name="settings_lia_style_short">Respuestas más cortas</string>
+    <string name="settings_lia_style_no_jokes">Sin bromas</string>
+    <string name="settings_lia_style_reminders">Recuperar los recordatorios de Lia</string>
+    <string name="settings_lia_style_reminders_done">Recordatorios recuperados</string>
 </resources>

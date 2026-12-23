@@ -757,6 +757,9 @@ class FlowersRepositoryImpl(
                 activeRecoveryPlan = activePlan,
                 moments = careEventDao.getMoments(plantId),
                 planSummaries = careEventDao.getPlanSummaries(plantId),
+                style = runCatching {
+                    com.flowers.app.domain.lia.LiaStyle(userPreferences.liaShortAnswers, userPreferences.liaNoJokes)
+                }.getOrDefault(com.flowers.app.domain.lia.LiaStyle()),
                 otherPlants = plantDao.getAllActivePlants().firstOrNull().orEmpty(),
                 dossier = dossierStore?.entries(plant.id, plant.createdAt).orEmpty(),
                 removedFacts = dossierStore?.removedTexts(plant.id, plant.createdAt).orEmpty()

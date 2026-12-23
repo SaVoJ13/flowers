@@ -606,4 +606,16 @@
     <string name="topic_follow_notification_title">%1$s: du wolltest erinnert werden</string>
     <string name="topic_follow_notification_text">„%1$s“. Wie sieht es jetzt aus?</string>
     <string name="topic_step_notification_title">%1$s: Planschritt</string>
+    <string name="style_offer_shorter">Künftig immer kürzer antworten?</string>
+    <string name="style_offer_no_jokes">Keine Witze mehr?</string>
+    <string name="style_offer_stop_reminders">Nicht mehr auf Themen zu %1$s zurückkommen?</string>
+    <string name="style_offer_yes">Ja</string>
+    <string name="style_offer_no">Nein</string>
+    <string name="style_saved">Erledigt. Du kannst das in den Einstellungen ändern.</string>
+    <string name="settings_lia_style_title">Wie Lia antwortet</string>
+    <string name="settings_lia_style_body">Ändert sich nur, wenn du es im Chat verlangst, und du kannst es hier ausschalten.</string>
+    <string name="settings_lia_style_short">Kürzere Antworten</string>
+    <string name="settings_lia_style_no_jokes">Keine Witze</string>
+    <string name="settings_lia_style_reminders">Lias Erinnerungen zurückholen</string>
+    <string name="settings_lia_style_reminders_done">Erinnerungen sind zurück</string>
 </resources>

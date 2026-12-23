@@ -20,10 +20,12 @@ class LiaTopicMemory(
 
     private companion object {
         const val LAST_FOLLOW_UP = "last_follow_up_sent"
+        const val MUTES_RESET = "mutes_reset_at"
     }
 
     private var sessionChosen = false
     private var sessionKey: String? = null
+    private var sessionPlant: Long? = null
 
     fun state(key: String): LiaTopicState {
         val parts = read(key)?.split('|') ?: return LiaTopicState()
@@ -49,6 +51,7 @@ class LiaTopicMemory(
         val chosen = candidates.firstOrNull { LiaTopics.isEligible(state(it.key), nowMillis) } ?: return null
         sessionChosen = true
         sessionKey = chosen.key
+        sessionPlant = chosen.plantId
         save(chosen.key, LiaTopics.shown(state(chosen.key), nowMillis))
         return chosen
     }
@@ -69,6 +72,21 @@ class LiaTopicMemory(
         nowMillis - (read(LAST_FOLLOW_UP)?.toLongOrNull() ?: 0L) < LiaTopics.SNOOZE_MS
 
     fun markFollowUpSent(nowMillis: Long) = write(LAST_FOLLOW_UP, nowMillis.toString())
+
+    /** «Не нагадуй про це»: з цієї миті тем про рослину немає, поки людина не поверне нагадування в налаштуваннях. */
+    fun mute(plantId: Long, plantCreatedAt: Long, nowMillis: Long = System.currentTimeMillis()) {
+        write(muteKey(plantId, plantCreatedAt), nowMillis.toString())
+        if (sessionPlant == plantId) sessionKey = null
+    }
+
+    fun isMuted(plantId: Long, plantCreatedAt: Long): Boolean {
+        val mutedAt = read(muteKey(plantId, plantCreatedAt))?.toLongOrNull() ?: return false
+        return mutedAt > (read(MUTES_RESET)?.toLongOrNull() ?: 0L)
+    }
+
+    fun resetMutes(nowMillis: Long = System.currentTimeMillis()) = write(MUTES_RESET, nowMillis.toString())
+
+    private fun muteKey(plantId: Long, plantCreatedAt: Long) = "mute:$plantId:$plantCreatedAt"
 
     /** «Так, нагадай»: згода відкриває тему з указаного часу. */
     fun follow(key: String, fromMillis: Long) = save(key, LiaTopicState(followFrom = fromMillis))

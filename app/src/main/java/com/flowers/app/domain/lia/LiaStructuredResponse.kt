@@ -102,5 +102,12 @@ data class LiaRecoveryStepProposal(
     @SerializedName("dayOffset")
     val dayOffset: Int = 0,
     @SerializedName("condition")
-    val condition: String? = null
+    val condition: String? = null,
+    /** Навіщо крок, що очікувати і коли переглянути; усе необов'язкове. */
+    @SerializedName("why")
+    val why: String? = null,
+    @SerializedName("expected")
+    val expected: String? = null,
+    @SerializedName("reviewIf")
+    val reviewIf: String? = null
 )

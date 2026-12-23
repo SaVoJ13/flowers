@@ -621,4 +621,8 @@
     <string name="settings_lia_style_no_jokes">Sin bromas</string>
     <string name="settings_lia_style_reminders">Recuperar los recordatorios de Lia</string>
     <string name="settings_lia_style_reminders_done">Recordatorios recuperados</string>
+    <string name="lia_plan_step_more">Por qué este paso</string>
+    <string name="lia_plan_step_why">Para qué:</string>
+    <string name="lia_plan_step_expected">Esperamos:</string>
+    <string name="lia_plan_step_review">Lo revisaremos si:</string>
 </resources>

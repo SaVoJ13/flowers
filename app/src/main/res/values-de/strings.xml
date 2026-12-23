@@ -618,4 +618,8 @@
     <string name="settings_lia_style_no_jokes">Keine Witze</string>
     <string name="settings_lia_style_reminders">Lias Erinnerungen zurückholen</string>
     <string name="settings_lia_style_reminders_done">Erinnerungen sind zurück</string>
+    <string name="lia_plan_step_more">Warum dieser Schritt</string>
+    <string name="lia_plan_step_why">Wozu:</string>
+    <string name="lia_plan_step_expected">Erwartet:</string>
+    <string name="lia_plan_step_review">Wir prüfen neu, wenn:</string>
 </resources>

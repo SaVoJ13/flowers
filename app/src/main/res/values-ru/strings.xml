@@ -632,4 +632,8 @@
     <string name="settings_lia_style_no_jokes">Без шуток</string>
     <string name="settings_lia_style_reminders">Вернуть напоминания Лии</string>
     <string name="settings_lia_style_reminders_done">Напоминания возвращены</string>
+    <string name="lia_plan_step_more">Зачем этот шаг</string>
+    <string name="lia_plan_step_why">Зачем:</string>
+    <string name="lia_plan_step_expected">Ожидаем:</string>
+    <string name="lia_plan_step_review">Пересмотрим, если:</string>
 </resources>

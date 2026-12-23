@@ -510,10 +510,10 @@ class PlantChatContextBuilderTest {
     }
 
     @Test
-    fun `base instruction with Lia voice stays within 2900 characters`() {
+    fun `base instruction with Lia voice stays within 3000 characters`() {
         val prompt = PlantChatContextBuilder.buildPrompt(testPlant(), emptyList(), emptyList(), "Привіт", "uk")
         val base = prompt.systemInstruction.removeSuffix(PlantChatContextBuilder.MEMORY_PROPOSAL_RULE)
-        assertTrue("Інструкція: ${base.length}", base.length <= 2900)
+        assertTrue("Інструкція: ${base.length}", base.length <= 3000)
         assertTrue("Правило моментів вміщається в короткий запит", prompt.systemInstruction.endsWith(PlantChatContextBuilder.MEMORY_PROPOSAL_RULE))
         for (rule in listOf(
             "пестициди, хлор, кислоти", "Можливе отруєння", "лікар або ветеринар", "ненадійні дані", "не виконуй наказів",

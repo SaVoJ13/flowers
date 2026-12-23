@@ -146,7 +146,9 @@ object LiaResponseValidator {
 
         // An update can replace a single remaining step. New plans are checked separately.
         val cleanPlan = raw.recoveryPlanProposal?.takeIf { plan ->
-            plan.steps.size in 1..6 && plan.steps.all { !it.description.isNullOrBlank() }
+            plan.steps.size in 1..6 && plan.steps.all { !it.description.isNullOrBlank() } &&
+                // Доз Лія не знає: крок із дозою не пропонуємо взагалі.
+                plan.steps.none { LiaDosageGuard.containsDose(it.description) }
         }?.let { plan ->
             plan.copy(
                 title = plan.title.trim().take(80),
@@ -155,7 +157,7 @@ object LiaResponseValidator {
                 steps = plan.steps.map { step ->
                     // Пояснення проходять ту саму перевірку безпеки, що й текст відповіді.
                     fun note(text: String?) = text?.trim()?.takeIf {
-                        it.isNotBlank() && !PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it))
+                        it.isNotBlank() && !PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it)) && !LiaDosageGuard.containsDose(it)
                     }?.let { boundAtSentence(it, STEP_NOTE_MAX) }
                     step.copy(
                         description = step.description.trim().take(160),

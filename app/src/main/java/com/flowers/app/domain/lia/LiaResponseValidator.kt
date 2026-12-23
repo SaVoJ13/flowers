@@ -200,9 +200,9 @@ object LiaResponseValidator {
         )
     }
 
-    /** Скорочує по межі речення, а якщо її нема — по слову. */
     private const val STEP_NOTE_MAX = 140
 
+    /** Скорочує по межі речення, а якщо її нема — по слову. */
     internal fun boundAtSentence(text: String, max: Int): String {
         if (text.length <= max) return text
         val head = text.take(max)

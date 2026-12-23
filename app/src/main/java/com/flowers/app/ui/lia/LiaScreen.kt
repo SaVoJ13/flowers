@@ -18,6 +18,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1759,7 +1761,11 @@ private fun RecoveryPlanCard(
                             .then(
                                 if (step.hasExplanation) Modifier
                                     .defaultMinSize(minHeight = 48.dp)
-                                    .clickable { stepOpen = !stepOpen }
+                                    .clickable(
+                                        onClickLabel = stringResource(R.string.lia_plan_step_more),
+                                        role = androidx.compose.ui.semantics.Role.Button
+                                    ) { stepOpen = !stepOpen }
+                                    .semantics { stateDescription = if (stepOpen) "▲" else "▼" }
                                     .testTag("lia_plan_step_${step.id}")
                                 else Modifier
                             ),

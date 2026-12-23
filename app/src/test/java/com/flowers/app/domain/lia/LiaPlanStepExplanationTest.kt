@@ -62,4 +62,17 @@ class LiaPlanStepExplanationTest {
         )
         assertFalse(old.hasExplanation)
     }
+
+    @Test fun `replaced steps keep their explanation`() = runBlocking {
+        val store = RecoveryPlanStore(File(folder.root, "plans2.json"))
+        val plan = store.createConfirmedPlan(
+            1L,
+            LiaRecoveryPlanProposal("План", "причина", 7, List(3) { LiaRecoveryStepProposal("Крок $it", it) })
+        )
+        val updated = store.replacePendingSteps(
+            plan,
+            LiaRecoveryPlanProposal("План", "нова причина", 7, listOf(LiaRecoveryStepProposal("Новий", 1, why = "бо так")))
+        )!!
+        assertEquals("бо так", updated.steps.single().why)
+    }
 }

@@ -47,6 +47,12 @@ object PlantSafetyGuardrail {
         RegexOption.IGNORE_CASE
     )
 
+    // Інсектицидне мило — щадний засіб, а не отрутохімікат: саме його радять проти кліща й червця.
+    private val SAFE_SOAP = Regex(
+        """(?<!\p{L})(?:інсектицидн\p{L}* мил\p{L}*|инсектицидн\p{L}* мыл\p{L}*|insecticidal soaps?|insektizid(?:e[nmrs]?)?[ -]?seife\p{L}*|jab[oó]n(?:es)? insecticidas?)(?!\p{L})""",
+        RegexOption.IGNORE_CASE
+    )
+
     // Checked before lowercasing: the German noun "Bleiche" (bleach) is capitalised mid-sentence,
     // the adjective "bleiche" (pale) is not. Compounds like "Haushaltsbleiche" count anywhere.
     private val GERMAN_BLEACH_NOUN = Regex("""(?<=[\p{L},] )Bleiche(?!\p{L})|(?<!\p{L})\p{Lu}\p{Ll}+bleiche(?!\p{L})""")
@@ -124,6 +130,13 @@ object PlantSafetyGuardrail {
         RegexOption.IGNORE_CASE
     )
 
+    /** Поправка для однієї повторної генерації, коли фільтр відхилив відповідь у чаті. */
+    fun retryNote(): String =
+        "\n\n[Перевірка безпеки] Попередню відповідь відхилено: у ній згадано отрутохімікат, агресивну речовину чи концентрат. " +
+            "Відповідай на те саме запитання повністю й докладно, але без них: не згадуй слів «пестицид», «інсектицид», «фунгіцид», " +
+            "«хімікат», «концентрат», хлор, відбілювач, кислоти, окріп чи марганцівку, навіть щоб заборонити. " +
+            "Порадь щадні способи. Про цю перевірку людині не кажи."
+
     fun safeFirstAidSteps(language: String): List<String> = when (LiaResponseValidator.normalizeLanguage(language)) {
         "uk" -> listOf(
             "Ізолюйте рослину від інших вазонів для запобігання поширенню можливих шкідників або інфекції.",
@@ -193,6 +206,7 @@ object PlantSafetyGuardrail {
             val lower = listOf(PURE_PROHIBITION, PURE_PROHIBITION_DE, PURE_PROHIBITION_ES)
                 .fold(step.lowercase().trim()) { text, pattern -> pattern.replace(text, "safe_prohibition") }
                 .let { SAFE_WATER_PHRASES.replace(it, "safe_water") }
+                .let { SAFE_SOAP.replace(it, "safe_soap") }
 
             // 1. Спочатку замінюємо безпечні ботанічні терміни на нейтральний маркер за точними патернами
             var textWithoutBotanical = lower

@@ -258,6 +258,37 @@ class GeminiPlantServiceChatTest {
     }
 
     @Test
+    fun `blocked reply is regenerated once and the safe answer is shown`() = runBlocking {
+        val asked = mutableListOf<String>()
+        val s = service(chatGenerator = { _, user ->
+            asked += user
+            if (asked.size == 1) "Обробіть листя інсектицидом." else "Змий кліща теплою водою з обох боків листка."
+        })
+        val prompt = PlantChatContextBuilder.buildPrompt(testPlant(), emptyList(), emptyList(), "Павутиння на листі", "uk")
+
+        val success = s.sendPlantChatMessage(prompt, plantId = 1L) as PlantChatResult.Success
+
+        assertEquals(2, asked.size)
+        assertTrue(asked[1].endsWith(PlantSafetyGuardrail.retryNote()))
+        assertFalse(success.isSafetySanitized)
+        assertEquals("Змий кліща теплою водою з обох боків листка.", success.reply)
+    }
+
+    @Test
+    fun `failed retry keeps the safe canned answer`() = runBlocking {
+        var calls = 0
+        val s = service(chatGenerator = { _, _ ->
+            if (++calls == 1) "Обробіть листя інсектицидом." else throw java.io.IOException("offline")
+        })
+        val prompt = PlantChatContextBuilder.buildPrompt(testPlant(), emptyList(), emptyList(), "Мушки", "uk")
+
+        val success = s.sendPlantChatMessage(prompt, plantId = 1L) as PlantChatResult.Success
+
+        assertEquals(2, calls)
+        assertTrue(success.isSafetySanitized)
+    }
+
+    @Test
     fun `concurrentCallsForSamePlant rejectsSecondCall`() = runBlocking {
         val firstCallEntered = CompletableDeferred<Unit>()
         val gate = CompletableDeferred<Unit>()

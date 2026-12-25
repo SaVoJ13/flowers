@@ -54,6 +54,12 @@ object LiaPoisoning {
         """$B(?:$pestWords)$E\s+(?:(?:have|has|han|haben)\s+)?(?:${action.pattern})|(?:${action.pattern})\s+(?:равлики|слимаки|гусениці|жуки|миші|улитки|гусеницы|мыши)$E""",
         options
     )
+    // Намір чи боротьба зі шкідником («хочу отруїти слимаків») — не повідомлення про отруєння.
+    private val against = Regex(
+        """$B(?:отру(?:їти|ювати)|отравить|травить|envenenar)$E""" +
+            """|$B(?:отру[їє]\p{L}*|отрав(?:ил|лю)\p{L}*|poisoned|vergiftet|envenen\p{L}*)\s+(?:(?:the|die|den|a los|a las|los|las)\s+)?(?:$pestWords)$E""",
+        options
+    )
     private val negated = Regex(
         """$B(?:не|ніколи|никогда|not|never|doesn't|didn't|nicht|nie|no|nunca)$E\s+(?:(?:la|lo|han|ha|have|has)\s+){0,2}(?:${action.pattern})""",
         options
@@ -66,7 +72,7 @@ object LiaPoisoning {
 
     /** Суворе розпізнавання — для тривоги поверх відповіді, яка вціліла. */
     fun isExposure(question: String): Boolean {
-        val meant = negated.replace(pestAte.replace(question, " "), " ")
+        val meant = negated.replace(pestAte.replace(against.replace(question, " "), " "), " ")
         val sentences = meant.split(Regex("""[.!?\n]+""")).filter { it.isNotBlank() }
         // «Моя дитина. Вона з'їла листок» — хто і що зробив можуть стояти в сусідніх реченнях.
         return sentences.indices.any { i ->

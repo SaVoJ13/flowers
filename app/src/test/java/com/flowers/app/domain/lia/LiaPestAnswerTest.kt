@@ -38,6 +38,7 @@ class LiaPestAnswerTest {
             "Я хочу отруїти слимаків",
             "Чим отруїти мурах, якщо вдома кіт?",
             "Я отруїла слимаків",
+            "Як отруїти мошок, якщо вдома кіт?",
             "Я хочу отравить слизней",
             "I poisoned the slugs",
             "Ich habe die Schnecken vergiftet",
@@ -61,7 +62,20 @@ class LiaPestAnswerTest {
             "I poisoned the slugs and now my dog is shaking",
             "Я отруїла слимаків, і тепер кіт блює",
             "Я отравила слизней, теперь собаку рвёт",
-            "Envenené las babosas y ahora mi perro vomita"
+            "Envenené las babosas y ahora mi perro vomita",
+            "I poisoned the slugs and now my dog has collapsed",
+            "I poisoned the slugs and my dog is foaming at the mouth",
+            "I poisoned the slugs, my dog is throwing up",
+            "I poisoned the mice and my cat died",
+            "I poisoned the mice, my cat caught one",
+            "Я отруїла слимаків, а в кота піна з рота",
+            "Я отруїла слимаків, а пес не встає",
+            "Я отравила слизней, собаке стало нехорошо",
+            "Envenené las babosas y mi perro no respira",
+            "Мою собаку отруїв слимак",
+            "Мого кота отруїв жук",
+            "Кота отруїла гусениця",
+            "My dog found poisoned slug pellets"
         ).forEach { assertTrue(it, LiaPoisoning.isExposure(it)) }
     }
 }

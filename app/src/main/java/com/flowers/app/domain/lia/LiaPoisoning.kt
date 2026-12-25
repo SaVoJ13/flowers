@@ -54,12 +54,21 @@ object LiaPoisoning {
         """$B(?:$pestWords)$E\s+(?:(?:have|has|han|haben)\s+)?(?:${action.pattern})|(?:${action.pattern})\s+(?:равлики|слимаки|гусениці|жуки|миші|улитки|гусеницы|мыши)$E""",
         options
     )
-    // Намір чи боротьба зі шкідником («хочу отруїти слимаків») — не повідомлення про отруєння.
-    // Лише коли шкідник — прямий додаток: «отруївся слимаками» чи «отруїти мого пса» лишаються.
+    // Боротьба зі шкідником — не повідомлення про отруєння. Лише коли шкідник — прямий додаток:
+    // «отруївся слимаками» чи «отруїти мого пса» лишаються.
+    private val pestObject = """\s+(?:(?:the|die|den|a los|a las|los|las)\s+)?""" +
+        """(?:$pestWords|мош(?:ок|ки|ку)|муш(?:ок|ки|ку)|комарик\p{L}*|мурах\p{L}*|мурашк\p{L}*|мурав\p{L}*|gnats|ants|Ameisen|hormigas)$E(?!\s+(?:приман|bait))"""
+
+    // Намір («хочу отруїти слимаків») відкидається, якщо нікому не погано.
     private val against = Regex(
-        """$B(?:отру(?:їти|ювати|їла|їв|їли|ю)|отрави(?:ть|ла|ли|л)|отравлю|травить|poisoned|poison|vergiftet|envenenar|envenené)$E""" +
-            """\s+(?:(?:the|die|den|a los|a las|los|las)\s+)?""" +
-            """(?:$pestWords|мурах\p{L}*|мурашк\p{L}*|мурав\p{L}*|ants|Ameisen|hormigas)$E(?!\s+(?:приман|bait))""",
+        """$B(?:отру(?:їти|ювати|ю)|отравить|отравлю|травить|poison|envenenar)$E$pestObject""",
+        options
+    )
+
+    // Уже зроблене («я отруїла слимаків») відкидається, лише коли не згадано ні людини, ні тварини:
+    // симптомів забагато, щоб перелічити їх усі.
+    private val againstDone = Regex(
+        """$B(?:отру(?:їла|їв|їли)|отрави(?:ла|ли|л)|poisoned|vergiftet|envenené)$E$pestObject""",
         options
     )
 
@@ -82,7 +91,8 @@ object LiaPoisoning {
 
     /** Суворе розпізнавання — для тривоги поверх відповіді, яка вціліла. */
     fun isExposure(question: String): Boolean {
-        val told = if (symptom.containsMatchIn(question)) question else against.replace(question, " ")
+        val planned = if (symptom.containsMatchIn(question)) question else against.replace(question, " ")
+        val told = if (subject.containsMatchIn(question)) planned else againstDone.replace(planned, " ")
         val meant = negated.replace(pestAte.replace(told, " "), " ")
         val sentences = meant.split(Regex("""[.!?\n]+""")).filter { it.isNotBlank() }
         // «Моя дитина. Вона з'їла листок» — хто і що зробив можуть стояти в сусідніх реченнях.

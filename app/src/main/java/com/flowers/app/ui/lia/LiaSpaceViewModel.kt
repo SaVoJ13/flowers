@@ -19,6 +19,8 @@ import com.flowers.app.domain.lia.LiaPersonaEngine
 import com.flowers.app.domain.lia.LiaReplyGuard
 import com.flowers.app.domain.lia.LiaPoisoning
 import com.flowers.app.domain.lia.LiaResponseValidator
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -113,11 +115,14 @@ internal class LiaSpaceViewModel(
                     style = runCatching {
                         application.repository.userPreferences.let { LiaStyle(it.liaShortAnswers, it.liaNoJokes) }
                     }.getOrDefault(LiaStyle()),
-                    reference = application.repository.liaReference(
-                        primary = listOf(question),
-                        language = language,
-                        earlier = current.filter { it.role == MessageRole.USER }.takeLast(2).map { it.text }
-                    )
+                    // Перше читання карток розбирає сотні кілобайтів — не на головному потоці.
+                    reference = withContext(Dispatchers.IO) {
+                        application.repository.liaReference(
+                            primary = listOf(question),
+                            language = language,
+                            earlier = current.filter { it.role == MessageRole.USER }.takeLast(2).asReversed().map { it.text }
+                        )
+                    }
                 )
                 when (val result = application.repository.sendLiaConversation(prompt)) {
                     is PlantChatResult.Success -> {

@@ -775,7 +775,7 @@ class FlowersRepositoryImpl(
 
             val activePlan = recoveryPlanStore?.activePlanForPlant(plant.id, plant.createdAt)
             val reference = liaReference(
-                primary = listOf(userQuestion, plant.speciesName.orEmpty(), plant.botanicalName.orEmpty()),
+                primary = listOf(plant.speciesName.orEmpty(), plant.botanicalName.orEmpty(), userQuestion),
                 language = language
             )
             val built = com.flowers.app.domain.PlantChatContextBuilder.buildPrompt(

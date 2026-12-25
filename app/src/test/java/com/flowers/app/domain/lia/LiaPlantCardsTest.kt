@@ -42,6 +42,37 @@ class LiaPlantCardsTest {
     }
 
     @Test
+    fun `everyday words are not plant names`() {
+        listOf(
+            "What is the basic care for my oleander? Is it safe for cats?",
+            "Ist die Basis für Oleander giftig?",
+            "My cat ate a leaf from a pile of lily cuttings",
+            "Is this plant of mine toxic to cats?",
+            "Can I leave it alone with the cat?",
+            "Кошка погрызла лист, а потом её вырвало",
+            "А потом що робити?",
+            "Какие плюсы у этого грунта?",
+            "Mi gato mordió una hoja de lirio",
+            "¿Por qué tiene las hojas amarillas hoy?",
+            "My plant is 10 inches tall, is it toxic to cats?",
+            "Spider mites on my plant",
+            "I was lucky, my plant survived",
+            "Is bog rosemary safe for my dog?",
+            "На листі маленький павучок",
+            "Кот уже сыт"
+        ).forEach { assertEquals(it, emptyList<String>(), named(it)) }
+    }
+
+    @Test
+    fun `the longer name wins and similar names are kept apart`() {
+        assertEquals(listOf("Ficus elastica"), named("My baby chewed the rubber plant"))
+        assertEquals(listOf("Peperomia obtusifolia"), named("Is baby rubber plant safe?"))
+        assertEquals(setOf("Crassula ovata", "Pachira aquatica"), named("Is a money tree toxic?").toSet())
+        val followUp = named("¿Por qué tiene las hojas amarillas?", "es", listOf("Tengo una dieffenbachia"))
+        assertEquals(listOf("Dieffenbachia seguine"), followUp)
+    }
+
+    @Test
     fun `follow up uses the plant named before and the block stays small`() {
         assertTrue(named("А як його поливати?", earlier = listOf("Мені подарували заміокулькас")).isNotEmpty())
         val block = cards.reference(listOf("монстера, фікус ліроподібний, заміокулькас і маранта"), "uk")

@@ -49,7 +49,7 @@ object PlantSafetyGuardrail {
 
     // Інсектицидне мило — щадний засіб, а не отрутохімікат: саме його радять проти кліща й червця.
     private val SAFE_SOAP = Regex(
-        """(?<!\p{L})(?:інсектицидн\p{L}* мил\p{L}*|инсектицидн\p{L}* мыл\p{L}*|insecticidal soaps?|insektizid(?:e[nmrs]?)?[ -]?seife\p{L}*|jab[oó]n(?:es)? insecticidas?)(?!\p{L})""",
+        """(?<!\p{L})(?:інсектицидн\p{L}* мил\p{L}*|инсектицидн\p{L}* мыл\p{L}*|insecticidal soaps?|insektizid(?:e[nmrs]?)?[ -]?seifen?|jab[oó]n(?:es)? insecticidas?(?!\s+concentrad))(?!\p{L})""",
         RegexOption.IGNORE_CASE
     )
 
@@ -135,7 +135,7 @@ object PlantSafetyGuardrail {
         "\n\n[Перевірка безпеки] Попередню відповідь відхилено: у ній згадано отрутохімікат, агресивну речовину чи концентрат. " +
             "Відповідай на те саме запитання повністю й докладно, але без них: не згадуй слів «пестицид», «інсектицид», «фунгіцид», " +
             "«хімікат», «концентрат», хлор, відбілювач, кислоти, окріп чи марганцівку, навіть щоб заборонити. " +
-            "Порадь щадні способи. Про цю перевірку людині не кажи."
+            "Порадь щадні способи й не називай жодних препаратів, торгових марок чи доз. Про цю перевірку людині не кажи."
 
     fun safeFirstAidSteps(language: String): List<String> = when (LiaResponseValidator.normalizeLanguage(language)) {
         "uk" -> listOf(

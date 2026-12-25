@@ -20,7 +20,9 @@ class LiaPestAnswerTest {
             "Обробіть інсектицидом.",
             "Розведи інсектицидний концентрат.",
             "Use an insecticide spray.",
-            "Додай у мильний розчин хлор."
+            "Додай у мильний розчин хлор.",
+            "Sprühe Insektizidseifenkonzentrat auf die Blätter.",
+            "Aplica jabón insecticida concentrado."
         ).forEach { assertTrue(it, PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it))) }
     }
 
@@ -46,7 +48,20 @@ class LiaPestAnswerTest {
             "Кіт міг отруїтися?",
             "Мене отруїло це листя",
             "Моя собака отравилась",
-            "I think my cat was poisoned"
+            "I think my cat was poisoned",
+            "Сусід хотів отруїти мого собаку, він лежить і не встає",
+            "Хтось намагався отруїти мого кота, йому погано",
+            "Alguien intentó envenenar a mi perro, está temblando",
+            "Чи могла ця рослина отруїти мою дитину?",
+            "¿Pudo la planta envenenar a mi gato?",
+            "Мій пес отруївся слимаками",
+            "Кіт отруївся жуком",
+            "Кіт отруївся слимаковою приманкою",
+            "Моя собака отравилась слизнями",
+            "I poisoned the slugs and now my dog is shaking",
+            "Я отруїла слимаків, і тепер кіт блює",
+            "Я отравила слизней, теперь собаку рвёт",
+            "Envenené las babosas y ahora mi perro vomita"
         ).forEach { assertTrue(it, LiaPoisoning.isExposure(it)) }
     }
 }

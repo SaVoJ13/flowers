@@ -904,6 +904,7 @@ class GeminiPlantService(
                 }
             }
 
+            var sizeNote = ""
             val rawGenResponse = kotlinx.coroutines.withTimeout(90_000L) {
                 val first = generateOnce(prompt.userPrompt)
                 // Захист від вигадок: розміри, яких немає в даних, — одна повторна генерація з поправкою.
@@ -913,7 +914,8 @@ class GeminiPlantService(
                 }.orEmpty().distinct()
                 if (ungrounded.isEmpty()) first
                 else {
-                    val second = generateOnce(prompt.userPrompt + com.flowers.app.domain.lia.UngroundedFacts.correctionNote(ungrounded))
+                    sizeNote = com.flowers.app.domain.lia.UngroundedFacts.correctionNote(ungrounded)
+                    val second = generateOnce(prompt.userPrompt + sizeNote)
                     second.copy(billableTokens = sumBillable(first.billableTokens, second.billableTokens))
                 }
             }
@@ -927,7 +929,7 @@ class GeminiPlantService(
             if (rawGenResponse.text?.let { PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it.trim())) } == true) {
                 val retry = try {
                     kotlinx.coroutines.withTimeoutOrNull(45_000L) {
-                        generateOnce(prompt.userPrompt + PlantSafetyGuardrail.retryNote())
+                        generateOnce(prompt.userPrompt + sizeNote + PlantSafetyGuardrail.retryNote())
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e

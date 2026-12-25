@@ -55,9 +55,19 @@ object LiaPoisoning {
         options
     )
     // Намір чи боротьба зі шкідником («хочу отруїти слимаків») — не повідомлення про отруєння.
+    // Лише коли шкідник — прямий додаток: «отруївся слимаками» чи «отруїти мого пса» лишаються.
     private val against = Regex(
-        """$B(?:отру(?:їти|ювати)|отравить|травить|envenenar)$E""" +
-            """|$B(?:отру[їє]\p{L}*|отрав(?:ил|лю)\p{L}*|poisoned|vergiftet|envenen\p{L}*)\s+(?:(?:the|die|den|a los|a las|los|las)\s+)?(?:$pestWords)$E""",
+        """$B(?:отру(?:їти|ювати|їла|їв|їли|ю)|отрави(?:ть|ла|ли|л)|отравлю|травить|poisoned|poison|vergiftet|envenenar|envenené)$E""" +
+            """\s+(?:(?:the|die|den|a los|a las|los|las)\s+)?""" +
+            """(?:$pestWords|мурах\p{L}*|мурашк\p{L}*|мурав\p{L}*|ants|Ameisen|hormigas)$E(?!\s+(?:приман|bait))""",
+        options
+    )
+
+    // Комусь погано — тоді нічого не відкидаємо: «отруїла слимаків, і тепер кіт блює».
+    private val symptom = Regex(
+        """$B(?:блю\p{L}*|рв[её]т\p{L}*|нуд(?:ить|ота)|тошн\p{L}*|погано|плохо|тремт\p{L}*|дрож\p{L}*|тряс\p{L}*|судом\p{L}*|судорог\p{L}*|""" +
+            """слин\p{L}*|слюн\p{L}*|лежить|лежит|vomit\p{L}*|shak\p{L}*|trembl\p{L}*|seizur\p{L}*|drool\p{L}*|sick|unwell|""" +
+            """vómit\p{L}*|tiembla|convuls\p{L}*|erbr[ei]ch\p{L}*|zittert|krampf\p{L}*|speichel\p{L}*)""",
         options
     )
     private val negated = Regex(
@@ -72,7 +82,8 @@ object LiaPoisoning {
 
     /** Суворе розпізнавання — для тривоги поверх відповіді, яка вціліла. */
     fun isExposure(question: String): Boolean {
-        val meant = negated.replace(pestAte.replace(against.replace(question, " "), " "), " ")
+        val told = if (symptom.containsMatchIn(question)) question else against.replace(question, " ")
+        val meant = negated.replace(pestAte.replace(told, " "), " ")
         val sentences = meant.split(Regex("""[.!?\n]+""")).filter { it.isNotBlank() }
         // «Моя дитина. Вона з'їла листок» — хто і що зробив можуть стояти в сусідніх реченнях.
         return sentences.indices.any { i ->

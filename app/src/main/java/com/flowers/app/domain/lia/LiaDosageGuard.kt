@@ -32,7 +32,7 @@ object LiaDosageGuard {
     private val bareSpoonTablet = Regex("""(?<![\p{L}])$spoonTablet$end""", RegexOption.IGNORE_CASE)
 
     private val waterAfter =
-        """(?!\s+(?:(?:of|von|de|з|із)\s+)?(?:(?!(?:en|in|to|into|у|в|на|auf|zu|a|with|con|з|із)\s)\p{L}+\s+){0,2}\p{L}*(?:вод|water|wasser|agua))"""
+        """(?!\s+(?:(?:of|von|de|з|із)\s+)?(?:(?!(?:en|in|to|into|у|в|на|до|auf|zu|zum|zur|ins|im|a|al|del|per|para|for|für|with|con|з|із)\s|\p{L}*(?:добрив|підживл|удобрен|засіб|засоб|dünger|düng|abono|fertili|producto|food))\p{L}+\s+){0,2}\p{L}*(?:вод|water|wasser|agua))"""
     private val volume = Regex(
         """(?:$number\s*|$numWord\s+)(?:мл|ml|мілілітр\p{L}*|миллилитр\p{L}*|milliliter\p{L}*|millilitre\p{L}*|mililitro\p{L}*|""" +
             """л|l|літр\p{L}*|литр\p{L}*|liter\p{L}*|litre\p{L}*|litro\p{L}*|gal\p{L}*|галон\p{L}*)$end$waterAfter""",
@@ -54,7 +54,12 @@ object LiaDosageGuard {
     )
     /** «Пів дози», «1/4 strength», «half-strength»: слово про дозу вже саме по собі — без додаткових умов. */
     private val halfStrength = Regex(
-        """(?:пів|половин|half|halb|mitad|media|чверт|четверт|quarter|1/2|1/4|¼|½)\p{L}*[\s-]+(?:\p{L}+\s+){0,2}(?:доз|dose|strength|dosis|dosierung|концентрац)""",
+        """(?:пів|половин|half|halb|hälf|mitad|media|чверт|четверт|quarter|1/2|1/4|¼|½)\p{L}*[\s-]+(?:\p{L}+\s+){0,2}(?:доз|dose|strength|dosis|dosierung|konzentration|концентрац)""",
+        RegexOption.IGNORE_CASE
+    )
+    /** «Половина кількості добрива», «half the recommended amount/rate»: лише поруч зі словом про добриво. */
+    private val halfAmount = Regex(
+        """(?:пів|половин|half|halb|hälf|mitad|media|чверт|четверт|quarter|1/2|1/4|¼|½)\p{L}*[\s-]+(?:\p{L}+\s+){0,2}(?:кількост|количеств|норм|amount|rate|menge|cantidad)""",
         RegexOption.IGNORE_CASE
     )
     private val weaker = Regex("""вдвічі|вдвоє|удвічі|втричі|вдвое|в\s+два\s+рази|twice\s+as\s+(?:weak|dilute)|halb\p{L}*\s+stark""", RegexOption.IGNORE_CASE)
@@ -68,7 +73,7 @@ object LiaDosageGuard {
         """добрив|підживл|підживк|підживи|удобрен|подкорм|засоб|засіб|средств|препарат|розчин|раствор|концентрат|стимулятор|регулятор|""" +
             """фунгіц|фунгиц|інсектиц|инсектиц|акарицид|пероксид|перекис|марганц|купорос|фітоспорин|мідн|""" +
             """fertili[sz]|plant food|feed\b|concentrate|fungicid|insecticid|pesticid|peroxide|stimulant|düng|pflanzennahrung|""" +
-            """abono|fertiliz|producto|concentrado|fungicida|insecticida|neem""",
+            """abono|fertiliz|agua oxigenada|peroxid|producto|concentrado|fungicida|insecticida|neem""",
         RegexOption.IGNORE_CASE
     )
     private val dilutionVerb = Regex(
@@ -101,7 +106,7 @@ object LiaDosageGuard {
             val dilute = dilutionVerb.containsMatchIn(clause)
             val adding = dilute || dosingVerb.containsMatchIn(clause)
             (subst || dilute) && (percent.containsMatchIn(clause) || ratio.containsMatchIn(clause)) ||
-                subst && weaker.containsMatchIn(clause) ||
+                subst && (weaker.containsMatchIn(clause) || halfAmount.containsMatchIn(clause)) ||
                 (subst || adding) && (volume.containsMatchIn(clause) || wordDrops.containsMatchIn(clause) || bareSpoonTablet.containsMatchIn(clause))
         }
     }

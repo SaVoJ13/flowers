@@ -70,6 +70,19 @@ class LiaDosageGuardTest {
         ).let { l -> val bad = l.filter { LiaDosageGuard.containsDose(it) }; assertTrue("false positives: $bad", bad.isEmpty()) }
     }
 
+    @Test fun `round five forms are caught and water amounts stay fine`() {
+        val dosed = listOf(
+            "Додай 5 мл добрива до води", "Gib 10 ml Dünger ins Gießwasser", "Gib 5 ml Dünger zum Gießwasser", "Añade 5 ml de abono al agua de riego",
+            "Add 5 ml fertilizer per watering can of water", "Dünge mit der Hälfte der empfohlenen Dosis", "Dünge mit halber Konzentration",
+            "Використай половину рекомендованої кількості добрива", "Use half the amount of fertilizer recommended on the label", "Use fertilizer at half the recommended rate",
+            "Usa la mitad de la cantidad recomendada de abono", "Mische Wasserstoffperoxid im Verhältnis 1:4 mit Wasser", "Mezcla agua oxigenada con agua 1:4"
+        )
+        val fine = listOf("Use half the amount of water", "Додай 200 мл води до піддона", "Gib 200 ml Wasser ins Gießwasser", "Полий половиною звичайної кількості води")
+        val missed = dosed.filterNot { LiaDosageGuard.containsDose(it) }
+        val wrong = fine.filter { LiaDosageGuard.containsDose(it) }
+        assertTrue("missed: $missed; false positives: $wrong", missed.isEmpty() && wrong.isEmpty())
+    }
+
     private fun run(step: LiaRecoveryStepProposal) = LiaResponseValidator.validate(
         raw = LiaStructuredResponse(message = "Ось план.", recoveryPlanProposal = LiaRecoveryPlanProposal("План", "причина", 7, listOf(step))),
         facts = LiaEmotionFacts(), languageCode = "uk"

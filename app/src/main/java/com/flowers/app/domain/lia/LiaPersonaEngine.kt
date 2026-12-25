@@ -93,12 +93,14 @@ object LiaPersonaEngine {
         parsed: LiaStructuredResponse,
         nowMillis: Long
     ): LiaEmotionFacts {
-        val newGrowth = parsed.observation?.type.equals("NEW_GROWTH", ignoreCase = true)
+        // Без доказу (фото чи слова людини) подія не впливає на емоцію.
+        val observed = parsed.observation?.takeIf { it.evidence.isNotBlank() }
+        val newGrowth = observed?.type.equals("NEW_GROWTH", ignoreCase = true)
 
         val trend = when {
-            parsed.observation?.type.equals("CONFIRMED_RECOVERY", ignoreCase = true) -> PlantHealthTrend.CONFIRMED_RECOVERY
-            parsed.observation?.type.equals("POSSIBLE_WORSENING", ignoreCase = true) -> PlantHealthTrend.WORSENING
-            parsed.observation?.type.equals("IMPROVING", ignoreCase = true) -> PlantHealthTrend.IMPROVING
+            observed?.type.equals("CONFIRMED_RECOVERY", ignoreCase = true) -> PlantHealthTrend.CONFIRMED_RECOVERY
+            observed?.type.equals("POSSIBLE_WORSENING", ignoreCase = true) -> PlantHealthTrend.WORSENING
+            observed?.type.equals("IMPROVING", ignoreCase = true) -> PlantHealthTrend.IMPROVING
             else -> PlantHealthTrend.STABLE
         }
 

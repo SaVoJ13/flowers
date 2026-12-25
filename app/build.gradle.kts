@@ -31,10 +31,22 @@ android {
         applicationId = "com.savoj.flowers"
         minSdk = 26
         targetSdk = 36
-        versionCode = 55
-        versionName = "1.0.51"
+        versionCode = 60
+        versionName = "1.0.56"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    androidResources {
+        // Libraries ship ~80 languages. Keeping only ours makes Android and Lia pick the same one.
+        localeFilters += listOf("en", "uk", "de", "es", "ru")
+    }
+
+    bundle {
+        // The in-app language picker needs every language on the device, not only the system ones.
+        language {
+            enableSplit = false
+        }
     }
 
     signingConfigs {

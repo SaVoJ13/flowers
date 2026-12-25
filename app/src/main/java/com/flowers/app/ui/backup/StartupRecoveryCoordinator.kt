@@ -87,10 +87,10 @@ class StartupRecoveryCoordinator(
             } catch (e: CancellationException) {
                 throw e
             } catch (t: Throwable) {
-                val reason = t.message ?: resolveString(
+                val reason = resolveString(
                     com.flowers.app.R.string.recovery_critical_db,
                     "Критична помилка відновлення бази даних"
-                )
+                ).let { local -> if (local == "Критична помилка відновлення бази даних") t.message ?: local else local }
                 lock.enterRecoveryBlockedMode(reason)
                 _state.value = StartupRecoveryState.SafeMode(
                     SafeModeReason.CriticalJournalOrDbFailure(reason)

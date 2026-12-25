@@ -5,6 +5,8 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.flowers.app.data.content.CodeTexts
+import com.flowers.app.data.content.ContentLanguage
 import com.flowers.app.data.image.ImageProcessor
 import com.flowers.app.data.image.ImageProfile
 import com.flowers.app.data.local.entity.CareEventEntity
@@ -88,14 +90,22 @@ class DiagnosisViewModel(
     private fun loadData() {
         viewModelScope.launch {
             val plant = repository.getPlantById(plantId)
-            val tree = repository.getSymptomTree()
-            _uiState.update {
-                it.copy(
-                    plant = plant,
-                    categories = tree.categories,
-                    disclaimer = tree.disclaimer_uk,
-                    isLoading = false
-                )
+            // The view model outlives an activity recreation, so the tree is re-read on a language change.
+            ContentLanguage.changes.collect {
+                val tree = repository.getSymptomTree()
+                _uiState.update { state ->
+                    val category = tree.categories.firstOrNull { it.id == state.selectedCategory?.id }
+                    val treeChanged = state.categories != tree.categories
+                    state.copy(
+                        plant = state.plant ?: plant,
+                        categories = tree.categories,
+                        disclaimer = tree.disclaimer_uk,
+                        selectedCategory = category,
+                        selectedSymptom = if (treeChanged) null else state.selectedSymptom,
+                        result = if (treeChanged) null else state.result,
+                        isLoading = false
+                    )
+                }
             }
         }
     }
@@ -286,25 +296,26 @@ class DiagnosisViewModel(
                 val diagnosis = currentStep.diagnosis
                 val photoPath = currentStep.photoFile.absolutePath
 
+                val texts = CodeTexts.of(repository.contentLanguage())
                 val noteText = buildString {
-                    append("Ймовірна причина: ${diagnosis.probableCause}\n")
-                    append("Оцінка впевненості: ${diagnosis.confidence} (орієнтовно)\n")
+                    append("${texts.probableCause}: ${diagnosis.probableCause}\n")
+                    append("${texts.confidence}: ${diagnosis.confidence} (${texts.approximate})\n")
                     if (diagnosis.visibleSymptoms.isNotEmpty()) {
-                        append("Видимі симптоми: ${diagnosis.visibleSymptoms.joinToString(", ")}\n")
+                        append("${texts.visibleSymptoms}: ${diagnosis.visibleSymptoms.joinToString(", ")}\n")
                     }
                     if (diagnosis.alternativeCauses.isNotEmpty()) {
-                        append("Альтернативні пояснення: ${diagnosis.alternativeCauses.joinToString(", ")}\n")
+                        append("${texts.alternatives}: ${diagnosis.alternativeCauses.joinToString(", ")}\n")
                     } else if (!diagnosis.confidence.equals("HIGH", ignoreCase = true)) {
-                        append("Альтернативні пояснення: надійні альтернативи не визначені ШІ. Рекомендовано перевірку за ручним аналізом симптомів.\n")
+                        append("${texts.alternatives}: ${texts.noAlternatives}\n")
                     }
                     if (diagnosis.firstAidSteps.isNotEmpty()) {
-                        append("План дій:\n")
+                        append("${texts.actionPlan}:\n")
                         diagnosis.firstAidSteps.forEachIndexed { index, step ->
                             append("${index + 1}. $step\n")
                         }
                     }
                     if (diagnosis.followUpAdvice.isNotBlank()) {
-                        append("Повторний огляд: ${diagnosis.followUpAdvice}\n")
+                        append("${texts.followUp}: ${diagnosis.followUpAdvice}\n")
                     }
                     append("⚠️ ${diagnosis.preliminaryNotice}")
                 }.trim()
@@ -331,7 +342,7 @@ class DiagnosisViewModel(
                 // файл не видаляється, а користувач бачить повідомлення про помилку та можливість повторити збереження.
                 _uiState.update {
                     it.copy(
-                        saveErrorMessage = "Не вдалося зберегти запис у базі даних: ${e.message ?: "помилка збереження"}. Спробуйте ще раз."
+                        saveErrorMessage = listOfNotNull(CodeTexts.of(repository.contentLanguage()).saveFailed, e.message).joinToString(" ")
                     )
                 }
             } finally {
@@ -359,7 +370,8 @@ class DiagnosisViewModel(
             val lastWatering = repository.getLastWateringEvent(plantId)
             val result = SymptomCorrelationEngine.evaluate(
                 symptom = symptom,
-                lastWateredTimestamp = lastWatering?.timestamp
+                lastWateredTimestamp = lastWatering?.timestamp,
+                language = repository.contentLanguage()
             )
             _uiState.update {
                 it.copy(
@@ -390,13 +402,14 @@ class DiagnosisViewModel(
 
         viewModelScope.launch {
             try {
+                val texts = CodeTexts.of(repository.contentLanguage())
                 val noteText = buildString {
-                    append("Симптом: ${symptom.name_uk}\n")
-                    append("Ймовірна причина: ${result.probableCause}\n")
+                    append("${texts.symptom}: ${symptom.name_uk}\n")
+                    append("${texts.probableCause}: ${result.probableCause}\n")
                     if (result.contextNote != null) {
                         append("${result.contextNote}\n")
                     }
-                    append("План дій: ${result.actionPlan.joinToString("; ")}")
+                    append("${texts.actionPlan}: ${result.actionPlan.joinToString("; ")}")
                 }
                 repository.logCareEvent(
                     CareEventEntity(

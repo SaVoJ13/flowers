@@ -88,3 +88,16 @@ test('створення з явним ID теж підпорядковуєть�
   await assertFails(addDoc(collection(db(), 'other'), { a: 1 }));
   await assertFails(getDocs(collection(db(), 'other')));
 });
+
+// TASK-062: лічильник норми пише лише сервер (Admin SDK); клієнтам ці шляхи закриті повністю.
+test('норма Лії: клієнт не читає й не пише config, quota, stats', async () => {
+  const paths = ['config/quota', 'quota/alice', 'quota/alice/actions/a1', 'stats/2026-12-10', 'stats/2026-12'];
+  for (const context of [env.unauthenticatedContext(), env.authenticatedContext('alice')]) {
+    const client = context.firestore();
+    for (const path of paths) {
+      await assertFails(getDoc(doc(client, path)));
+      await assertFails(setDoc(doc(client, path), { monthlyLimit: 999 }));
+      await assertFails(deleteDoc(doc(client, path)));
+    }
+  }
+});

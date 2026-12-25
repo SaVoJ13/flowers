@@ -10,8 +10,8 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 class LocaleResourcesParityTest {
 
-    private val locales = listOf("values", "values-en", "values-de", "values-es", "values-ru")
-    private val nonCyrillicLocales = setOf("values-en", "values-de", "values-es")
+    private val locales = listOf("values", "values-uk", "values-de", "values-es", "values-ru")
+    private val nonCyrillicLocales = setOf("values", "values-de", "values-es")
     private val cyrillicRegex = Regex("[\\u0400-\\u04FF]")
     private val ukrainianOnlyChars = setOf('і', 'ї', 'є', 'ґ', 'І', 'Ї', 'Є', 'Ґ')
     private val formatArgRegex = Regex("%\\d+\\$[sd]")
@@ -100,7 +100,7 @@ class LocaleResourcesParityTest {
     fun allFiveLocalesHaveParityNoFallbackAndValidPlaceholders() {
         val resDir = resolveResDir()
         val parsed = locales.associateWith { parseLocale(resDir, it) }
-        val base = parsed.getValue("values")
+        val base = parsed.getValue("values-uk")
 
         for (folder in locales) {
             val current = parsed.getValue(folder)
@@ -120,7 +120,7 @@ class LocaleResourcesParityTest {
                         cyrillicRegex.containsMatchIn(locVal)
                     )
                 }
-                if (folder != "values" && key !in allowedUkRuSharedKeys) {
+                if (folder != "values-uk" && key !in allowedUkRuSharedKeys) {
                     assertFalse(
                         "Fallback to Ukrainian text detected for '$key' in $folder",
                         locVal == baseVal
@@ -135,7 +135,7 @@ class LocaleResourcesParityTest {
             }
 
             val requiredQuantities = when (folder) {
-                "values", "values-ru" -> setOf("one", "few", "many", "other")
+                "values-uk", "values-ru" -> setOf("one", "few", "many", "other")
                 else -> setOf("one", "other")
             }
 

@@ -162,7 +162,7 @@
     <string name="settings_notifications_rationale">En Android 13+ se necesita permiso de notificaciones para mostrar avisos matutinos.</string>
     <string name="settings_notifications_open">Ajustes de notificaciones</string>
     <string name="settings_privacy_title">Privacidad y seguridad</string>
-    <string name="settings_privacy_body">• Las plantas, fotos, historial de cuidados y chat permanecen solo en el teléfono\n• Para reconocimiento, diagnóstico y chat con IA, las fichas de tus plantas, registros de cuidado, notas de Lia sobre las plantas, historial de chats y fotos seleccionadas sin EXIF/GPS se envían a Google (como proveedor de servicios, sin uso para mejorar productos de Google) mediante Firebase App Check\n• Los reportes sobre respuestas de IA se envían a la base del desarrollador (hasta 12 meses)\n• Sin registro y sin anuncios</string>
+    <string name="settings_privacy_body">• Las plantas, fotos, historial de cuidados y chats se guardan en el teléfono\n• Cuando usas funciones de IA, se envía a Google lo necesario para responder (proveedor de servicios; no se usa para mejorar productos de Google): el nombre de planta que escribes; las fotos que eliges, sin EXIF/GPS; datos de la planta, registros y notas de cuidado; mensajes de los chats; notas de Lia, momentos guardados y planes de recuperación; datos de tus otras plantas; idioma, fecha y estilo de respuesta\n• Google conserva estas solicitudes y respuestas 55 días para detectar infracciones; Firebase App Check verifica la autenticidad de la app\n• El reporte de una respuesta de IA se envía a la base del desarrollador (hasta 12 meses)\n• Sin registro y sin anuncios</string>
     <string name="settings_about_title">Acerca de Flowers</string>
     <string name="settings_about_version">Versión: %1$s</string>
     <string name="settings_about_license">Licencia: Proprietary (All rights reserved)</string>
@@ -319,7 +319,7 @@
     <string name="report_title">Reportar respuesta de IA</string>
     <string name="report_reason_hint">¿Qué salió mal?</string>
     <string name="report_comment_label">Comentario (opcional)</string>
-    <string name="report_privacy">No incluyas datos personales. Se enviará el texto de la ficha, el motivo y la versión de la app. Se guarda hasta 12 meses.</string>
+    <string name="report_privacy">No incluyas datos personales. Se enviarán la respuesta de la IA (puede repetir tus registros), su tipo, el nombre de la planta, el motivo y tu comentario, la versión de la app y la hora. Se guarda hasta 12 meses.</string>
     <string name="report_send">Enviar</string>
     <string name="report_close">Cerrar</string>
     <string name="report_reason_wrong">Respuesta incorrecta</string>

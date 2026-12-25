@@ -38,6 +38,7 @@ import com.flowers.app.domain.lia.LiaTopics
 import com.flowers.app.domain.lia.LiaRecoveryPlanProposal
 import com.flowers.app.domain.lia.LiaPlanCompletion
 import com.flowers.app.domain.lia.LiaReplyGuard
+import com.flowers.app.domain.lia.LiaPoisoning
 import com.flowers.app.domain.lia.LiaResponseValidator
 import com.flowers.app.domain.lia.RecoveryPlan
 import com.flowers.app.domain.lia.RecoveryPlanStatus
@@ -639,8 +640,14 @@ class LiaViewModel(
                         append("\n\n").append(structured.followUpQuestion)
                     }
                 }.trim()
-                val displayText = finishOffer?.let { LiaPlanCompletion.message(it, language) }
-                    ?: LiaReplyGuard.apply(replyText, userMessage, language, hasHistory)
+                val displayText = LiaPoisoning.guard(
+                    reply = finishOffer?.let { LiaPlanCompletion.message(it, language) }
+                        ?: LiaReplyGuard.apply(replyText, userMessage, language, hasHistory),
+                    question = userMessage,
+                    language = language,
+                    replaced = validated.isFallback ||
+                        structured.message == LiaResponseValidator.localizedSafeCareFallback(language)
+                )
 
                 val resolvedEmotion = LiaEmotion.parseOrNull(structured.emotion) ?: LiaEmotion.CALM
                 val confidenceLevel = when (structured.confidence.uppercase()) {

@@ -1,0 +1,21 @@
+{
+  "name": "flowers-functions",
+  "private": true,
+  "type": "module",
+  "description": "Серверна норма відповідей Лії (TASK-062). Тести: npm ci && npm test (Node 22+, Java 21+). Не розгорнуто.",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "tsc && firebase emulators:exec --config ../firebase.json --only firestore --project demo-flowers \"node --test lib/test/quota.test.js\""
+  },
+  "dependencies": {
+    "firebase-admin": "^14.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "firebase-tools": "15.37.0",
+    "typescript": "^7.1.2"
+  }
+}

@@ -19,15 +19,18 @@ interface LiaGateway {
         systemInstruction: String,
         userPrompt: String,
         bitmap: Bitmap?,
-        unverifiedMeasures: List<String>
+        unverifiedMeasures: List<String>,
+        safetyRetry: Boolean
     ): RawChatGenerationResponse
 
     /** null, якщо шлях не вміє рахувати токени заздалегідь. */
     suspend fun countChatTokens(systemInstruction: String, userPrompt: String, bitmap: Bitmap?): Int?
 
     companion object {
-        fun chatUserText(userPrompt: String, unverifiedMeasures: List<String>): String =
-            if (unverifiedMeasures.isEmpty()) userPrompt
-            else userPrompt + UngroundedFacts.correctionNote(unverifiedMeasures)
+        fun chatUserText(userPrompt: String, unverifiedMeasures: List<String>, safetyRetry: Boolean = false): String {
+            val sizeNote = if (unverifiedMeasures.isEmpty()) "" else UngroundedFacts.correctionNote(unverifiedMeasures)
+            val safetyNote = if (safetyRetry) PlantSafetyGuardrail.retryNote() else ""
+            return userPrompt + sizeNote + safetyNote
+        }
     }
 }

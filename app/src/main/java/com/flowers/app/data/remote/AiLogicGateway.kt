@@ -20,9 +20,10 @@ class AiLogicGateway : LiaGateway {
         systemInstruction: String,
         userPrompt: String,
         bitmap: Bitmap?,
-        unverifiedMeasures: List<String>
+        unverifiedMeasures: List<String>,
+        safetyRetry: Boolean
     ): RawChatGenerationResponse {
-        val userText = LiaGateway.chatUserText(userPrompt, unverifiedMeasures)
+        val userText = LiaGateway.chatUserText(userPrompt, unverifiedMeasures, safetyRetry)
         val model = GeminiPlantService.createChatGenerativeModel(systemInstruction)
         val response = if (bitmap == null) model.generateContent(userText)
         else model.generateContent(content {

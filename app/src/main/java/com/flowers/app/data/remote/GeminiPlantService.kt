@@ -866,8 +866,11 @@ class GeminiPlantService(
             appCheckPreflight()
 
             attempted = true
-            suspend fun generateOnce(unverifiedMeasures: List<String> = emptyList()): RawChatGenerationResponse {
-                val userText = LiaGateway.chatUserText(prompt.userPrompt, unverifiedMeasures)
+            suspend fun generateOnce(
+                unverifiedMeasures: List<String> = emptyList(),
+                safetyRetry: Boolean = false
+            ): RawChatGenerationResponse {
+                val userText = LiaGateway.chatUserText(prompt.userPrompt, unverifiedMeasures, safetyRetry)
                 val multimodalGenerator = generateChatMultimodal
                 return when {
                     multimodalGenerator != null -> {
@@ -875,10 +878,11 @@ class GeminiPlantService(
                     }
                     bitmapForRequest == null && generateChatText != null ->
                         RawChatGenerationResponse(generateChatText.invoke(prompt.systemInstruction, userText))
-                    else -> gateway.chat(prompt.systemInstruction, prompt.userPrompt, bitmapForRequest, unverifiedMeasures)
+                    else -> gateway.chat(prompt.systemInstruction, prompt.userPrompt, bitmapForRequest, unverifiedMeasures, safetyRetry)
                 }
             }
 
+            var sizeMeasures = emptyList<String>()
             val rawGenResponse = kotlinx.coroutines.withTimeout(90_000L) {
                 val first = generateOnce()
                 // Захист від вигадок: розміри, яких немає в даних, — одна повторна генерація з поправкою.
@@ -888,14 +892,37 @@ class GeminiPlantService(
                 }.orEmpty().distinct()
                 if (ungrounded.isEmpty()) first
                 else {
-                    val second = generateOnce(ungrounded)
+                    sizeMeasures = ungrounded
+                    val second = generateOnce(sizeMeasures)
                     second.copy(billableTokens = sumBillable(first.billableTokens, second.billableTokens))
                 }
             }
 
             billableTokens = rawGenResponse.billableTokens
             outcome = LiaGenerationOutcome.INVALID_RESPONSE
-            val rawResponse = rawGenResponse.text
+
+            // Фільтр відхиляє всю відповідь через одне слово, тому спершу одна повторна генерація.
+            // Заготовка лишається, лише якщо й друга відповідь небезпечна або не прийшла.
+            var finalResponse = rawGenResponse
+            if (rawGenResponse.text?.let { PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it.trim())) } == true) {
+                val retry = try {
+                    kotlinx.coroutines.withTimeoutOrNull(45_000L) {
+                        generateOnce(sizeMeasures, safetyRetry = true)
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+                if (retry != null) {
+                    billableTokens = sumBillable(rawGenResponse.billableTokens, retry.billableTokens)
+                    val text = retry.text
+                    if (!text.isNullOrBlank() && !PlantSafetyGuardrail.containsUnsafeAdvice(listOf(text.trim()))) {
+                        finalResponse = retry
+                    }
+                }
+            }
+            val rawResponse = finalResponse.text
             if (rawResponse.isNullOrBlank()) {
                 return@withContext PlantChatResult.InvalidResponse()
             }
@@ -922,9 +949,9 @@ class GeminiPlantService(
                 hasPhoto = (imageFile != null),
                 imageWidth = imageWidth,
                 imageHeight = imageHeight,
-                sdkPromptTokens = rawGenResponse.promptTokenCount,
-                sdkOutputTokens = rawGenResponse.outputTokenCount,
-                sdkTotalTokens = rawGenResponse.totalTokenCount,
+                sdkPromptTokens = finalResponse.promptTokenCount,
+                sdkOutputTokens = finalResponse.outputTokenCount,
+                sdkTotalTokens = finalResponse.totalTokenCount,
                 precountedTokens = precounted
             )
 

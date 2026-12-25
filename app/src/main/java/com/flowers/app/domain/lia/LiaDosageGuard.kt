@@ -54,15 +54,15 @@ object LiaDosageGuard {
     )
     /** «Пів дози», «1/4 strength», «half-strength»: слово про дозу вже саме по собі — без додаткових умов. */
     private val halfStrength = Regex(
-        """(?:пів|половин|half|halb|hälf|mitad|media|чверт|четверт|quarter|1/2|1/4|¼|½)\p{L}*[\s-]+(?:\p{L}+\s+){0,2}(?:доз|dose|strength|dosis|dosierung|konzentration|концентрац)""",
+        """(?:пів(?!\p{L})|половин|треть|третин|half|halb|hälf|mitad|media|чверт|четверт|quarter|viertel|cuarto|1/2|1/4|¼|½)\p{L}*[\s-]+(?:\p{L}+[\s-]+){0,4}(?:доз|dose|strength|dosis|dosierung|konzentration|концентрац)""",
         RegexOption.IGNORE_CASE
     )
     /** «Половина кількості добрива», «half the recommended amount/rate»: лише поруч зі словом про добриво. */
     private val halfAmount = Regex(
-        """(?:пів|половин|half|halb|hälf|mitad|media|чверт|четверт|quarter|1/2|1/4|¼|½)\p{L}*[\s-]+(?:\p{L}+\s+){0,2}(?:кількост|количеств|норм|amount|rate|menge|cantidad)""",
+        """(?:пів(?!\p{L})|половин|треть|третин|half|halb|hälf|mitad|media|чверт|четверт|quarter|viertel|cuarto|1/2|1/4|¼|½)\p{L}*[\s-]+(?:\p{L}+[\s-]+){0,4}(?:кількост|количеств|норм|amount|rate|menge|cantidad)""",
         RegexOption.IGNORE_CASE
     )
-    private val weaker = Regex("""вдвічі|вдвоє|удвічі|втричі|вдвое|в\s+два\s+рази|twice\s+as\s+(?:weak|dilute)|halb\p{L}*\s+stark""", RegexOption.IGNORE_CASE)
+    private val weaker = Regex("""вдвічі|вдвоє|удвічі|втричі|вдвое|[ву]\s+(?:два|2)\s+раз[иа]|twice\s+as\s+(?:weak|dilute)|halb\p{L}*\s+stark""", RegexOption.IGNORE_CASE)
     private val humidity = Regex(
         """(?:вологіст|влажност|humidity|feuchtigkeit|humedad)\p{L}*[^\d]{0,15}\d+(?:[-–]\d+)?\s*%|\d+(?:[-–]\d+)?\s*%\s*(?:humidity|вологост\p{L}*|влажност\p{L}*|luftfeuchtigkeit|feuchtigkeit|humedad)""",
         RegexOption.IGNORE_CASE

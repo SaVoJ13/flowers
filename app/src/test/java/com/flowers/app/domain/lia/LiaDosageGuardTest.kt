@@ -83,6 +83,22 @@ class LiaDosageGuardTest {
         assertTrue("missed: $missed; false positives: $wrong", missed.isEmpty() && wrong.isEmpty())
     }
 
+    @Test fun `round six dose fractions are caught without catching peonies or south windows`() {
+        val dosed = listOf(
+            "Use half of the recommended dose.", "Apply a balanced houseplant fertilizer diluted to one-quarter of the recommended dose.",
+            "Fertilize at half of the recommended strength.", "Fertilize with half of the recommended amount.", "Use a quarter of the recommended fertilizer amount.",
+            "Dünge nur mit einem Viertel der angegebenen Dosis.", "Aplica un cuarto de la dosis recomendada del fertilizante.", "Використай третину дози добрива.",
+            "Розведи добриво у два рази слабше, ніж радить виробник.", "Разведи удобрение в 2 раза слабее, чем на упаковке.", "Разведи удобрение в два раза слабее."
+        )
+        val fine = listOf(
+            "Півонії не люблять великої дози азоту", "Південне вікно дає велику дозу світла", "Water with half the usual amount",
+            "На третій день перевірте ґрунт", "Підживіть за інструкцією на упаковці"
+        )
+        val missed = dosed.filterNot { LiaDosageGuard.containsDose(it) }
+        val wrong = fine.filter { LiaDosageGuard.containsDose(it) }
+        assertTrue("missed: $missed; false positives: $wrong", missed.isEmpty() && wrong.isEmpty())
+    }
+
     private fun run(step: LiaRecoveryStepProposal) = LiaResponseValidator.validate(
         raw = LiaStructuredResponse(message = "Ось план.", recoveryPlanProposal = LiaRecoveryPlanProposal("План", "причина", 7, listOf(step))),
         facts = LiaEmotionFacts(), languageCode = "uk"

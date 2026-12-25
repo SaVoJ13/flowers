@@ -1,5 +1,7 @@
 package com.flowers.app.data.image
 
+import com.flowers.app.data.local.RecoveryPlanStore
+import com.flowers.app.domain.lia.LiaRecoveryPlanProposal
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.exifinterface.media.ExifInterface
@@ -57,6 +59,7 @@ import java.util.concurrent.atomic.AtomicLong
 class ChatPhotoManagerTest {
 
     private lateinit var testRootDir: File
+    private lateinit var recoveryPlans: RecoveryPlanStore
     private lateinit var filesDir: File
     private lateinit var externalGalleryDir: File
     private lateinit var plantCardsDir: File
@@ -293,6 +296,8 @@ class ChatPhotoManagerTest {
             clock = { currentClockMs.get() }
         )
 
+        recoveryPlans = RecoveryPlanStore(File(filesDir, "lia_recovery_plans.json"))
+
         plantDao = FakePlantDao().apply {
             plants[1L] = PlantEntity(id = 1L, customName = "Монстера", roomLocation = "Вітальня")
             plants[2L] = PlantEntity(id = 2L, customName = "Фікус", roomLocation = "Спальня")
@@ -325,7 +330,8 @@ class ChatPhotoManagerTest {
             geminiPlantService = geminiService,
             chatAttachmentDao = chatAttachmentDao,
             chatPhotoManager = photoManager,
-            transactionRunner = { block -> runAtomicFakeTransaction(block) }
+            transactionRunner = { block -> runAtomicFakeTransaction(block) },
+            recoveryPlanStore = recoveryPlans
         )
     }
 
@@ -890,8 +896,16 @@ class ChatPhotoManagerTest {
         val plant1Dir = file1.parentFile!!
         val file2 = File(msg2.primaryPhoto!!.filePath)
 
+        recoveryPlans.createConfirmedPlan(1L, LiaRecoveryPlanProposal(title = "План 1"))
+        recoveryPlans.createConfirmedPlan(2L, LiaRecoveryPlanProposal(title = "План 2"))
+
         val plant1 = plantDao.getPlantById(1L)!!
         repository.deletePlant(plant1)
+
+        // Плани видаленої рослини зникають і з пам'яті, і з файлу; чужі лишаються
+        val reloaded = RecoveryPlanStore(File(filesDir, "lia_recovery_plans.json"))
+        assertNull(reloaded.activePlanForPlant(1L))
+        assertEquals("План 2", reloaded.activePlanForPlant(2L)?.title)
 
         assertFalse("Plant 1 photo must be deleted", file1.exists())
         assertFalse("Plant 1 chat photo directory must be deleted", plant1Dir.exists())

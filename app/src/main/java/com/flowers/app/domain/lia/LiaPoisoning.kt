@@ -28,11 +28,16 @@ object LiaPoisoning {
     )
 
     // Займенник — впритул до дієслова (щонайбільше одне слово між ними), щоб «я бачу, що слимаки з'їли» не рахувалось.
-    private val self = Regex("""$B(?:я|ми|I|we|ich|wir|yo)$E(?:\s+(?!я$E)[\p{L}'’]+)?\s+(?:${action.pattern})\s+(?:(?!(?:і|и|та|and|und|y)$E)[\p{L}'’]+\s+){0,2}?(?:лист|ягод|квіт|цвет|насін|семеч|семя|сік|сок|рослин|растени|leaf|leaves|berr|flower|seed|plant|Blatt|Blätter|Beere|Blüte|Pflanze|hoja|baya|flor|planta|lil|лілі|лили|дифенбах|диффенбах|олеандр|euphorbia|молоча|sap)""", options)
+    // Їжа й «поїла і полила» — не отруєння.
+    private val self = Regex(
+        """$B(?:я|ми|I|we|ich|wir|yo)$E(?:\s+(?!я$E)[\p{L}'’]+){0,2}\s+(?:${action.pattern})(?!\s+(?:і|и|та|and|und|y|lunch|dinner|breakfast|сніданок|обід|вечерю|завтрак|обед|ужин)$E)""",
+        options
+    )
 
-    // «Я отруїлась» — без жодних умов; німецькою дієслово в кінці («ich habe ein Blatt gegessen»).
+    // «Я отруїлась» — без жодних умов; німецькою дієслово в кінці («ich habe eine Lilie gegessen»).
     private val selfAlways = Regex(
-        """$B(?:я|ми)\s+(?:\p{L}+\s+)?отру[їєи]\p{L}*|$B(?:I|we)\s+(?:\p{L}+\s+)?poisoned$E|$B(?:ich|wir)$E[^.!?\n,]{0,40}?(?:Blatt|Blätter|Beere|Blüte|Samen|Pflanze)\p{L}*[^.!?\n,]{0,20}?(?:gegessen|verschluckt|gekaut)$E""",
+        """$B(?:я|мене|I|we|ich|wir|yo|me)$E[^.!?\n]{0,30}?(?:$B(?:отру[їєи]|отрав)\p{L}*|poisoned|vergiftet|intoxic|envenen)""" +
+            """|$B(?:ich|wir)$E(?:(?!Frühstück|Mittag|Abendessen|Kaffee|Tee$E)[^.!?\n,]){0,50}?$B(?:gegessen|verschluckt|gekaut)$E""",
         options
     )
 

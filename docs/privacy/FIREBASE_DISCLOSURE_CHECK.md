@@ -21,3 +21,12 @@
 3. **Скарги у Firestore:** collected = Так (Other user-generated content), shared = Ні (власна база, Firebase як постачальник послуг), мета App functionality.
 4. **App info and performance:** окремо «Diagnostics» не декларуємо за відсутності власних SDK; якщо Власник вважає user agent/sessions діагностикою, декларувати як collected для App functionality. **Не підтверджено**, що Play вимагає цього; обережний варіант: декларувати.
 5. Перевірено 2026-11-20 (`./gradlew :app:dependencies --configuration releaseRuntimeClasspath`): `firebase-sessions` у залежностях **відсутній**; у релізному classpath: firebase-ai 18.2.0, firebase-appcheck 20.x, firebase-appcheck-playintegrity 20.1.0, firebase-firestore 27.2.0, firebase-common, firebase-components (окремий `firebase-installations` у виводі не знайдено; FID у залежностях прямо не підтверджено; **FID розкрито свідомо як обережне розкриття** (Firebase SDK створюють ідентифікатор встановлення; зайве розкриття не порушує правил Play)). Отже пункт про sessions SDK не застосовується.
+
+## Доповнення 2026-12-25: анонімний вхід і Cloud Functions (`TASK-062`, етап 4)
+| SDK | За посібником Firebase | Примітка |
+|---|---|---|
+| Firebase Authentication | IP-адреса («for added security and prevent abuse»), user agent, App ID, ідентифікатор користувача | посібник не виділяє анонімний вхід окремо |
+| Cloud Functions | назва функції, IP-адреса виклику; ідентифікатор користувача з Auth додається до кожного виклику | |
+| Cloud Firestore (скарги) | з увійшлим користувачем кожен запит містить User ID | тому в політиці п. 4 уточнено |
+
+Строки ([privacy](https://firebase.google.com/support/privacy)): IP в Authentication — кілька тижнів; у Functions — тимчасово; обліковий запис — доки розробник не видалить (потім до 180 днів у резервних копіях); Authentication працює лише в США. Журнали `_Default` — 30 днів ([quotas](https://docs.cloud.google.com/logging/quotas)); чи містять журнали запитів Cloud Run IP і user agent, прочитана сторінка не каже (`UNKNOWN`, тому в політиці «можливо»). Firestore TTL — зазвичай протягом 24 годин ([ttl](https://firebase.google.com/docs/firestore/ttl)). Gemini: 55 днів для виявлення порушень ([usage policies](https://ai.google.dev/gemini-api/docs/usage-policies)).

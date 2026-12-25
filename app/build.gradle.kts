@@ -37,6 +37,11 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    androidResources {
+        // Libraries ship ~80 languages. Keeping only ours makes Android and Lia pick the same one.
+        localeFilters += listOf("en", "uk", "de", "es", "ru")
+    }
+
     bundle {
         // The in-app language picker needs every language on the device, not only the system ones.
         language {

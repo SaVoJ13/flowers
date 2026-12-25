@@ -59,6 +59,11 @@ class LiaPlantCardsTest {
             "I was lucky, my plant survived",
             "Is bog rosemary safe for my dog?",
             "На листі маленький павучок",
+            "Розмарин болотний отруйний для собаки?",
+            "Розмарин болотяний",
+            "Болотяний розмарин безпечний?",
+            "Розмарин болотный опасен для кошки?",
+            "Розмарин дикий",
             "Кот уже сыт"
         ).forEach { assertEquals(it, emptyList<String>(), named(it)) }
     }

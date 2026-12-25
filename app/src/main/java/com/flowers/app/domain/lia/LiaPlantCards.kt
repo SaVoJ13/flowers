@@ -55,7 +55,7 @@ class LiaPlantCards(batches: List<String>) {
                 asked.indices.flatMap { t ->
                     val text = asked[t]
                     (0..text.size - name.size).filter { from ->
-                        name.indices.all { same(name[it], text[from + it]) } && !otherPlant(name, text.getOrNull(from - 1))
+                        name.indices.all { same(name[it], text[from + it]) } && !otherPlant(name, text.getOrNull(from - 1), text.getOrNull(from + name.size))
                     }.map { Match(card, t, it, name.size, name.sumOf { part -> part.length }) }
                 }
             }
@@ -70,10 +70,13 @@ class LiaPlantCards(batches: List<String>) {
             .map { it.card }.distinct().take(MAX_CARDS)
     }
 
-    /** «Bog rosemary», «дикий розмарин» — це інші, отруйні рослини, а не картка з тією ж другою назвою. */
-    private fun otherPlant(name: List<String>, before: String?) =
-        before != null && (name[0].startsWith("rosemar") || name[0].startsWith("розмарин")) &&
-            (before in setOf("bog", "wild", "marsh") || before.startsWith("болотн") || before.startsWith("дик"))
+    /** «Bog rosemary», «розмарин болотний» — це інші, отруйні рослини, а не картка з тією ж другою назвою. */
+    private fun otherPlant(name: List<String>, before: String?, after: String?): Boolean {
+        if (!name[0].startsWith("rosemar") && !name[0].startsWith("розмарин")) return false
+        return listOfNotNull(before, after).any {
+            it == "bog" || it == "wild" || it == "marsh" || it.startsWith("болот") || it.startsWith("дик")
+        }
+    }
 
     private fun describe(card: JsonObject, language: String): String {
         // Картки є українською, російською та англійською; іншим мовам — англійський текст, відповідь однаково мовою людини.

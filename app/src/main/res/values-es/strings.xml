@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Flowers</string>
+    <string name="app_name">Lianta</string>
     <string name="app_subtitle">Cuidado de plantas de interior</string>
     <string name="nav_today">Hoy</string>
     <string name="nav_plants">Plantas</string>
@@ -111,7 +111,7 @@
     <string name="safe_mode_space_details">Se necesitan aproximadamente %1$d MB, disponibles %2$d MB.</string>
     <string name="safe_mode_files_preserved">Tus archivos de copia de seguridad se han conservado y no se eliminaron. La edición de plantas y chat está temporalmente bloqueada para evitar pérdida de datos.</string>
     <string name="safe_mode_how_to_fix_title">Cómo solucionarlo:</string>
-    <string name="safe_mode_how_to_fix_body">1. Libera al menos %1$d MB de espacio libre en tu dispositivo (fotos, vídeos o caché de otras aplicaciones).\n2. Vuelve a Flowers y pulsa «Reintentar recuperación».</string>
+    <string name="safe_mode_how_to_fix_body">1. Libera al menos %1$d MB de espacio libre en tu dispositivo (fotos, vídeos o caché de otras aplicaciones).\n2. Vuelve a Lianta y pulsa «Reintentar recuperación».</string>
     <string name="safe_mode_btn_retry">Reintentar recuperación</string>
     <string name="safe_mode_btn_read_only">Ver plantas (solo lectura)</string>
 
@@ -154,7 +154,7 @@
     </plurals>
     <string name="settings_title">Ajustes</string>
     <string name="settings_ai_title">Generador de cuidados con IA</string>
-    <string name="settings_ai_body">La creación de fichas de cuidado mediante Google Gemini funciona automáticamente a través del servicio protegido de Flowers. No necesitas configurar clave API.</string>
+    <string name="settings_ai_body">La creación de fichas de cuidado mediante Google Gemini funciona automáticamente a través del servicio protegido de Lianta. No necesitas configurar clave API.</string>
     <string name="settings_notifications_title">Avisos de la mañana</string>
     <string name="settings_notifications_schedule">Cada mañana (aprox. a las 09:00)</string>
     <string name="settings_notifications_body">Recordatorio suave para revisar sustrato y humedad. Android puede ajustar ligeramente la hora para ahorrar batería. Si está desactivado, las tareas siguen disponibles en «Hoy».</string>
@@ -163,10 +163,10 @@
     <string name="settings_notifications_open">Ajustes de notificaciones</string>
     <string name="settings_privacy_title">Privacidad y seguridad</string>
     <string name="settings_privacy_body">• Las plantas, fotos, historial de cuidados y chat permanecen solo en el teléfono\n• Para reconocimiento, diagnóstico y chat con IA, las fichas de tus plantas, registros de cuidado, notas de Lia sobre las plantas, historial de chats y fotos seleccionadas sin EXIF/GPS se envían a Google (como proveedor de servicios, sin uso para mejorar productos de Google) mediante Firebase App Check\n• Los reportes sobre respuestas de IA se envían a la base del desarrollador (hasta 12 meses)\n• Sin registro y sin anuncios</string>
-    <string name="settings_about_title">Acerca de Flowers</string>
+    <string name="settings_about_title">Acerca de Lianta</string>
     <string name="settings_about_version">Versión: %1$s</string>
     <string name="settings_about_license">Licencia: Proprietary (All rights reserved)</string>
-    <string name="settings_about_developer">Desarrollador: Flowers Team</string>
+    <string name="settings_about_developer">Desarrollador: Lianta Team</string>
 
     <string name="today_title">Hoy</string>
     <string name="today_add_button">Añadir</string>

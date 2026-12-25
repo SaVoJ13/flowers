@@ -41,7 +41,7 @@ data class BackupManifest(
         if (formatVersion > CURRENT_FORMAT_VERSION) {
             return Result.failure(
                 BackupArchiveException.UnsupportedVersion(
-                    "Формат резервної копії ($formatVersion) новіший за встановлену версію Flowers. Оновіть застосунок."
+                    "Формат резервної копії ($formatVersion) новіший за встановлену версію Lianta. Оновіть застосунок."
                 )
             )
         }

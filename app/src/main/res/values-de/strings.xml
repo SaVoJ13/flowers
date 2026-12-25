@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Flowers</string>
+    <string name="app_name">Lianta</string>
     <string name="app_subtitle">Zimmerpflanzenpflege</string>
     <string name="nav_today">Heute</string>
     <string name="nav_plants">Pflanzen</string>
@@ -111,7 +111,7 @@
     <string name="safe_mode_space_details">Ungefähr %1$d MB erforderlich, %2$d MB verfügbar.</string>
     <string name="safe_mode_files_preserved">Ihre Sicherungsdateien bleiben erhalten und wurden nicht gelöscht. Das Bearbeiten von Pflanzen und Chat ist vorübergehend gesperrt, um Datenverlust zu vermeiden.</string>
     <string name="safe_mode_how_to_fix_title">So beheben Sie das Problem:</string>
-    <string name="safe_mode_how_to_fix_body">1. Geben Sie mindestens %1$d MB Speicherplatz auf Ihrem Gerät frei (Fotos, Videos oder App-Cache).\n2. Kehren Sie zu Flowers zurück und tippen Sie auf „Wiederherstellung erneut versuchen“.</string>
+    <string name="safe_mode_how_to_fix_body">1. Geben Sie mindestens %1$d MB Speicherplatz auf Ihrem Gerät frei (Fotos, Videos oder App-Cache).\n2. Kehren Sie zu Lianta zurück und tippen Sie auf „Wiederherstellung erneut versuchen“.</string>
     <string name="safe_mode_btn_retry">Wiederherstellung erneut versuchen</string>
     <string name="safe_mode_btn_read_only">Pflanzen ansehen (nur Lesen)</string>
 
@@ -154,7 +154,7 @@
     </plurals>
     <string name="settings_title">Einstellungen</string>
     <string name="settings_ai_title">KI-Pflegegenerator</string>
-    <string name="settings_ai_body">Die Erstellung von Pflegekarten über Google Gemini läuft automatisch über den geschützten Flowers-Dienst. Ein API-Schlüssel ist nicht erforderlich.</string>
+    <string name="settings_ai_body">Die Erstellung von Pflegekarten über Google Gemini läuft automatisch über den geschützten Lianta-Dienst. Ein API-Schlüssel ist nicht erforderlich.</string>
     <string name="settings_notifications_title">Morgendliche Erinnerungen</string>
     <string name="settings_notifications_schedule">Täglich morgens (ca. 09:00 Uhr)</string>
     <string name="settings_notifications_body">Sanfte Erinnerung zur Prüfung von Substrat und Feuchtigkeit. Android kann die Zustellung zur Akkuschonung leicht verschieben. Wenn deaktiviert, bleiben Aufgaben immer im Tab „Heute“.</string>
@@ -163,10 +163,10 @@
     <string name="settings_notifications_open">Benachrichtigungseinstellungen</string>
     <string name="settings_privacy_title">Datenschutz &amp; Sicherheit</string>
     <string name="settings_privacy_body">• Pflanzen, Fotos, Pflegeprotokoll und Chat bleiben nur auf dem Telefon\n• Für KI-Erkennung, Diagnose und Chat werden Pflanzenkarten, Pflegeeinträge, Lias Pflanzennotizen, Chatverlauf und ausgewählte Fotos ohne EXIF/GPS über Firebase App Check an Google (als Auftragsverarbeiter, ohne Nutzung zur Produktverbesserung) gesendet\n• KI-Meldungen werden an die Entwickler-Datenbank gesendet (Speicherdauer bis zu 12 Monate)\n• Keine Registrierung und keine Werbung</string>
-    <string name="settings_about_title">Über Flowers</string>
+    <string name="settings_about_title">Über Lianta</string>
     <string name="settings_about_version">Version: %1$s</string>
     <string name="settings_about_license">Lizenz: Proprietary (All rights reserved)</string>
-    <string name="settings_about_developer">Entwickler: Flowers Team</string>
+    <string name="settings_about_developer">Entwickler: Lianta Team</string>
 
     <string name="today_title">Heute</string>
     <string name="today_add_button">Hinzufügen</string>

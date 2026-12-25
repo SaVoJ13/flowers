@@ -1,0 +1,164 @@
+{
+  "version": "1.0",
+  "disclaimer_uk": "Note: this analysis is general home-care guidance and does not replace an in-person laboratory check. Avoid hazardous chemicals indoors.",
+  "categories": [
+    {
+      "id": "leaves",
+      "name_uk": "Leaves",
+      "symptoms": [
+        {
+          "id": "leaves_drooping_wilting",
+          "name_uk": "Leaves are drooping, wilted or have lost firmness",
+          "context_check": "watering_recency",
+          "branch_recent_watering_le_3_days": {
+            "condition_uk": "Last watered 1–3 days ago (soil still moist)",
+            "probable_cause_uk": "Root rot from too much water (roots cannot breathe)",
+            "explanation_uk": "When soil is waterlogged and has no oxygen, root hairs rot and stop carrying water to the leaves. The plant wilts from drowning, not from thirst!",
+            "action_plan_uk": [
+              "Stop watering at once and check the saucer: pour out all standing water.",
+              "Take the root ball out of the pot and look at the roots: if they are brown and soft, cut away the rot and repot into fresh dry mix.",
+              "From now on let the soil dry at least 2–3 cm deep before checking again."
+            ]
+          },
+          "branch_old_watering_gt_7_days": {
+            "condition_uk": "Last watered more than 7–10 days ago (soil dry)",
+            "probable_cause_uk": "Dehydration (soil has dried out)",
+            "explanation_uk": "The plant has used up the water stored in its cells, so the pressure inside them has dropped.",
+            "action_plan_uk": [
+              "Water gradually with lukewarm water that has stood for a while.",
+              "If the soil has pulled away from the pot and water runs straight into the saucer, stand the pot in a basin of water for 20–30 minutes (bottom watering).",
+              "Pour away the leftover water 30 minutes later."
+            ]
+          }
+        },
+        {
+          "id": "leaves_yellowing_lower",
+          "name_uk": "Older lower leaves turn yellow and drop",
+          "probable_cause_uk": "Natural ageing or slight long-term overwatering",
+          "explanation_uk": "One yellow lower leaf every few months is normal renewal. If many turn yellow, the soil is not getting enough air between waterings.",
+          "action_plan_uk": [
+            "Carefully cut off the fully yellow leaf at the base with a disinfected blade.",
+            "Water 2–4 days less often.",
+            "Check that the plant is not standing on a cold windowsill."
+          ]
+        },
+        {
+          "id": "leaves_brown_crispy_tips",
+          "name_uk": "Brown, dry, brittle leaf tips",
+          "probable_cause_uk": "Air too dry (heating) or hard chlorinated water",
+          "explanation_uk": "Radiators lower air humidity to 20–30% (plants need 50–60%). Leaf tips lose more water than the roots can supply.",
+          "action_plan_uk": [
+            "Move the plant at least 1 metre away from a radiator or air conditioner.",
+            "Put a dish of water or a humidifier nearby.",
+            "Water only with rested or filtered water at room temperature."
+          ]
+        },
+        {
+          "id": "leaves_pale_loss_of_pattern",
+          "name_uk": "Pale leaves, fading pattern, stretched shoots",
+          "probable_cause_uk": "Not enough sunlight",
+          "explanation_uk": "The plant stops making chlorophyll and variegation pigment while it reaches for light.",
+          "action_plan_uk": [
+            "Move the plant closer to a window (within 1 metre).",
+            "In winter add a grow light.",
+            "Wipe dust off the leaves with a soft damp cloth to help photosynthesis."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stem",
+      "name_uk": "Stem and shoots",
+      "symptoms": [
+        {
+          "id": "stem_black_soft_base",
+          "name_uk": "The stem has turned black and soft near the base",
+          "probable_cause_uk": "Stem or collar rot (bacterial or fungal)",
+          "explanation_uk": "A critical state, caused by water standing in cold soil or getting into the growing point.",
+          "action_plan_uk": [
+            "Take the plant out of the pot urgently.",
+            "If the top of the shoot is healthy, cut it off and root it in clean water.",
+            "Throw away the rotting base and the infected soil."
+          ]
+        },
+        {
+          "id": "stem_stretching_weak",
+          "name_uk": "Thin, bent stems with long gaps between leaves",
+          "probable_cause_uk": "Light starvation (etiolation)",
+          "explanation_uk": "The plant spends all its resources on growing longer in search of light.",
+          "action_plan_uk": [
+            "Find a brighter spot without harsh direct rays.",
+            "Trim the weak stretched shoots in spring to encourage branching."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "soil_pot",
+      "name_uk": "Soil and pot",
+      "symptoms": [
+        {
+          "id": "soil_white_crust",
+          "name_uk": "White or yellowish hard crust on the soil",
+          "probable_cause_uk": "Calcium salt build-up from hard tap water",
+          "explanation_uk": "Mineral salts settle on the surface as water evaporates and change the acidity of the soil.",
+          "action_plan_uk": [
+            "Remove the top 1–2 cm of soil with a spoon and add fresh loose mix.",
+            "Let watering water stand for at least 24 hours or use filtered water."
+          ]
+        },
+        {
+          "id": "soil_mold_musty_smell",
+          "name_uk": "Mould on the surface, musty damp smell",
+          "probable_cause_uk": "Long-term overwatering and no air movement",
+          "explanation_uk": "Fungi grow in damp, stagnant conditions with little oxygen.",
+          "action_plan_uk": [
+            "Carefully remove the layer of mould.",
+            "Loosen the top layer of soil with a toothpick to let air in.",
+            "Do not water until the soil has dried well.",
+            "Air the room (without cold draughts)."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pests",
+      "name_uk": "Pests",
+      "symptoms": [
+        {
+          "id": "pests_spider_web",
+          "name_uk": "Fine webbing under the leaves, dull leaves with tiny white dots",
+          "probable_cause_uk": "Spider mite",
+          "explanation_uk": "A microscopic pest that multiplies fast in warm, dry rooms.",
+          "action_plan_uk": [
+            "Keep the plant away from your other pots.",
+            "Rinse the leaves well under a warm shower, with the soil covered by a bag.",
+            "Treat the leaves with a soapy solution or a safe biological product."
+          ]
+        },
+        {
+          "id": "pests_white_fluffy_cotton",
+          "name_uk": "White fluffy cotton-like clumps where leaves join the stem",
+          "probable_cause_uk": "Mealybug",
+          "explanation_uk": "A sap-sucking pest that covers itself in a cotton-like waxy coat.",
+          "action_plan_uk": [
+            "Remove all visible insects with a cotton bud dipped in water and alcohol (1:1).",
+            "Check the undersides of the leaves and the leaf joints.",
+            "Check again in 5 days."
+          ]
+        },
+        {
+          "id": "pests_black_gnats",
+          "name_uk": "Tiny black flies around the pot",
+          "probable_cause_uk": "Fungus gnats (sciarids)",
+          "explanation_uk": "Adult gnats do not harm the plant, but their larvae breed in constantly wet soil and can nibble fine roots.",
+          "action_plan_uk": [
+            "The main remedy is to let the top 3 cm of soil dry out completely.",
+            "Put a yellow sticky trap nearby for the adults.",
+            "Water less often."
+          ]
+        }
+      ]
+    }
+  ]
+}

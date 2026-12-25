@@ -677,3 +677,6 @@
 
 ### 2026-12-25 — TASK-058 зливається за рішенням Власника (append-only)
 - Без перевірки на телефоні (див. DECISIONS). Далі: TASK-059.
+
+### 2026-12-25 — TASK-059 реалізовано (append-only)
+- Гілка `feat/localized-bundled-content`; тести, lint, bundle PASS. Далі: QA, CI, тестова збірка для телефона (versionCode від 58).

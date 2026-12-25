@@ -35,3 +35,5 @@
 ## Журнал
 
 > Польську (`pl`) додає L16 з плану запуску; тут п’ять наявних мов.
+
+- 2026-12-25 (Claude Sonnet 5.6): переклади — `assets/content/i18n/{en,de,es,ru}.json` і `symptoms_*.json`, накладаються за `id` у репозиторії (`ContentLocalizer`); тексти коду — `CodeTexts` (Kotlin, не `strings.xml`: JVM-тести без `Context`). База й копії не змінені. `testDebugUnitTest`, `lintDebug`, `bundleRelease` PASS. Переклади не перевірені носієм; на пристрої не перевірялось. Помилки відновлення копій уже локалізуються через ресурси; повідомлення з `data/backup` окремо не простежені.

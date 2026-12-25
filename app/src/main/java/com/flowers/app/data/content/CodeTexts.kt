@@ -1,0 +1,69 @@
+package com.flowers.app.data.content
+
+/**
+ * Texts that code writes into care history and diagnosis, in the app language at the time of writing.
+ * Stored entries are never rewritten.
+ */
+class CodeTexts private constructor(private val index: Int) {
+
+    private fun pick(vararg values: String) = values[index]
+
+    val watered get() = pick("Ґрунт перевірено, полив виконано", "Soil checked, plant watered", "Erde geprüft, gegossen", "Tierra revisada, planta regada", "Грунт проверен, растение полито")
+    fun snoozed(days: Int) = pick("Відкладено на $days дн. (ґрунт ще вологий)", "Postponed by $days d (soil still moist)", "Um $days Tg. verschoben (Erde noch feucht)", "Aplazado $days d (tierra aún húmeda)", "Отложено на $days дн. (грунт ещё влажный)")
+    val skipped get() = pick("Пропущено в цьому циклі", "Skipped this time", "Dieses Mal ausgelassen", "Omitido esta vez", "Пропущено в этом цикле")
+
+    val symptom get() = pick("Симптом", "Symptom", "Symptom", "Síntoma", "Симптом")
+    val probableCause get() = pick("Ймовірна причина", "Probable cause", "Wahrscheinliche Ursache", "Causa probable", "Вероятная причина")
+    val confidence get() = pick("Оцінка впевненості", "Confidence", "Sicherheit der Einschätzung", "Nivel de confianza", "Уверенность оценки")
+    val approximate get() = pick("орієнтовно", "approximate", "ungefähr", "orientativo", "ориентировочно")
+    val visibleSymptoms get() = pick("Видимі симптоми", "Visible symptoms", "Sichtbare Symptome", "Síntomas visibles", "Видимые симптомы")
+    val alternatives get() = pick("Альтернативні пояснення", "Other explanations", "Andere Erklärungen", "Otras explicaciones", "Другие объяснения")
+    val noAlternatives get() = pick(
+        "надійні альтернативи не визначені ШІ. Рекомендовано перевірку за ручним аналізом симптомів.",
+        "the AI found no reliable alternative. Please also check with the manual symptom checklist.",
+        "die KI hat keine verlässliche Alternative gefunden. Prüfe auch mit der manuellen Symptom-Checkliste.",
+        "la IA no encontró una alternativa fiable. Revisa también con la lista manual de síntomas.",
+        "ИИ не нашёл надёжной альтернативы. Проверьте также по ручному списку симптомов."
+    )
+    val actionPlan get() = pick("План дій", "Action plan", "Maßnahmen", "Plan de acción", "План действий")
+    val followUp get() = pick("Повторний огляд", "Check again", "Erneute Kontrolle", "Nueva revisión", "Повторный осмотр")
+
+    fun wateredDaysAgoOverwater(days: Int) = pick(
+        "Останній полив був $days дн. тому: висока ймовірність переливу!",
+        "Last watered $days d ago: overwatering is very likely!",
+        "Zuletzt vor $days Tg. gegossen: Überwässerung ist sehr wahrscheinlich!",
+        "Último riego hace $days d: ¡es muy probable el exceso de agua!",
+        "Последний полив был $days дн. назад: высокая вероятность перелива!"
+    )
+    fun wateredDaysAgoDry(days: Int) = pick(
+        "Останній полив був $days дн. тому: ймовірна нестача води.",
+        "Last watered $days d ago: a lack of water is likely.",
+        "Zuletzt vor $days Tg. gegossen: wahrscheinlich Wassermangel.",
+        "Último riego hace $days d: probablemente falta agua.",
+        "Последний полив был $days дн. назад: вероятна нехватка воды."
+    )
+    fun wateredDaysAgo(days: Int?): String {
+        val value = days?.toString() ?: pick("невідомо", "unknown", "unbekannt", "desconocido", "неизвестно")
+        return pick("Останній полив: $value дн. тому.", "Last watered: $value d ago.", "Zuletzt gegossen: vor $value Tg.", "Último riego: hace $value d.", "Последний полив: $value дн. назад.")
+    }
+    val defaultCause get() = pick("Порушення умов догляду", "Care conditions are off", "Pflegebedingungen stimmen nicht", "Condiciones de cuidado inadecuadas", "Нарушение условий ухода")
+    val defaultExplanation get() = pick("Симптом свідчить про стрес рослини від мікроклімату або освітлення.", "The symptom points to stress from the room climate or light.", "Das Symptom deutet auf Stress durch Raumklima oder Licht hin.", "El síntoma indica estrés por el ambiente o la luz.", "Симптом говорит о стрессе из-за микроклимата или освещения.")
+    val defaultAction get() = pick("Огляньте рослину та перевірте вологість ґрунту.", "Look over the plant and check how moist the soil is.", "Sieh dir die Pflanze an und prüfe die Erdfeuchte.", "Observa la planta y comprueba la humedad de la tierra.", "Осмотрите растение и проверьте влажность грунта.")
+
+    val saveFailed get() = pick("Не вдалося зберегти запис у базі даних. Спробуйте ще раз.", "The entry could not be saved. Please try again.", "Der Eintrag konnte nicht gespeichert werden. Bitte versuche es erneut.", "No se pudo guardar la entrada. Inténtalo de nuevo.", "Не удалось сохранить запись. Попробуйте ещё раз.")
+    fun careTip(name: String) = pick("Порада догляду: $name", "Care tip: $name", "Pflegetipp: $name", "Consejo de cuidado: $name", "Совет по уходу: $name")
+    val fileOpenFailed get() = pick("Не вдалося відкрити вибраний файл", "The selected file could not be opened", "Die ausgewählte Datei konnte nicht geöffnet werden", "No se pudo abrir el archivo seleccionado", "Не удалось открыть выбранный файл")
+    val backupCheckFailed get() = pick("Не вдалося перевірити резервну копію", "The backup could not be checked", "Die Sicherung konnte nicht geprüft werden", "No se pudo comprobar la copia de seguridad", "Не удалось проверить резервную копию")
+    val backupReadFailed get() = pick("Помилка читання резервної копії", "The backup could not be read", "Die Sicherung konnte nicht gelesen werden", "No se pudo leer la copia de seguridad", "Ошибка чтения резервной копии")
+
+    val diagnosisFailed get() = pick("Не вдалося розпізнати результат діагностики. Спробуйте зробити чіткіше фото.", "The diagnosis could not be read. Try a sharper photo.", "Die Diagnose konnte nicht ausgewertet werden. Versuche ein schärferes Foto.", "No se pudo interpretar el diagnóstico. Prueba con una foto más nítida.", "Не удалось разобрать результат диагностики. Сделайте фото чётче.")
+    val notAPlant get() = pick("На фото не виявлено рослину. Сфотографуйте її ближче при кращому освітленні.", "No plant was found in the photo. Take it closer and in better light.", "Auf dem Foto wurde keine Pflanze erkannt. Fotografiere näher und bei besserem Licht.", "No se ha detectado ninguna planta. Haz la foto más cerca y con mejor luz.", "На фото не обнаружено растение. Снимите ближе и при лучшем освещении.")
+    val photoUnreadable get() = pick("Не вдалося прочитати файл фотографії.", "The photo file could not be read.", "Die Fotodatei konnte nicht gelesen werden.", "No se pudo leer el archivo de la foto.", "Не удалось прочитать файл фотографии.")
+
+    companion object {
+        private val LANGUAGES = listOf("uk", "en", "de", "es", "ru")
+
+        fun of(language: String): CodeTexts =
+            CodeTexts(LANGUAGES.indexOf(language).takeIf { it >= 0 } ?: LANGUAGES.indexOf("en"))
+    }
+}

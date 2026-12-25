@@ -1,6 +1,7 @@
 package com.flowers.app.data.remote
 
 import android.content.Context
+import com.flowers.app.data.content.CodeTexts
 import com.flowers.app.R
 import com.flowers.app.ui.settings.AppLanguageManager
 import com.google.firebase.ai.type.APINotConfiguredException
@@ -81,6 +82,14 @@ object AiErrorMapper {
     }
 
     fun localize(context: Context, message: String): String {
+        val texts by lazy { CodeTexts.of(AppLanguageManager.getActiveLanguageTag(context)) }
+        when {
+            message.startsWith("Не вдалося розпізнати або валідувати результат діагностики") -> return texts.diagnosisFailed
+            message.startsWith("На фото не виявлено рослину") -> return texts.notAPlant
+            message.startsWith("Не вдалося прочитати файл фотографії") ||
+                message.startsWith("Не вдалося декодувати зображення") ||
+                message == "Файл фотографії не знайдено." -> return texts.photoUnreadable
+        }
         val resId = when (message) {
             MSG_NO_INTERNET -> R.string.ai_err_no_internet
             MSG_TIMEOUT -> R.string.ai_err_timeout

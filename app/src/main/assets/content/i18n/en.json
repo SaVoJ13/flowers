@@ -1,0 +1,218 @@
+{
+  "plants": {
+    "zamioculcas": {
+      "name_uk": "ZZ plant",
+      "popular_name": "Dollar tree",
+      "difficulty": "Very easy",
+      "light": "Shade or indirect light (tolerates low light)",
+      "soil_type": "Light, loose mix with plenty of perlite and sand (succulent type)"
+    },
+    "sansevieria": {
+      "name_uk": "Snake plant",
+      "popular_name": "Mother-in-law's tongue",
+      "difficulty": "Very easy",
+      "light": "Any: from deep shade to bright sun",
+      "soil_type": "Well-drained cactus and succulent mix"
+    },
+    "epipremnum": {
+      "name_uk": "Golden pothos",
+      "popular_name": "Pothos",
+      "difficulty": "Easy",
+      "light": "Bright indirect light or partial shade",
+      "soil_type": "All-purpose peat-based mix with added perlite"
+    },
+    "monstera": {
+      "name_uk": "Swiss cheese plant",
+      "popular_name": "Monstera",
+      "difficulty": "Easy",
+      "light": "Bright indirect light (no direct midday sun)",
+      "soil_type": "Loose, airy mix (peat, bark, perlite, coco chips)"
+    },
+    "spathiphyllum": {
+      "name_uk": "Peace lily",
+      "popular_name": "Spathe flower",
+      "difficulty": "Easy",
+      "light": "Indirect light or partial shade (dislikes direct sun)",
+      "soil_type": "Rich, moisture-holding but airy soil"
+    },
+    "chlorophytum": {
+      "name_uk": "Spider plant",
+      "popular_name": "Chlorophytum",
+      "difficulty": "Very easy",
+      "light": "Bright indirect light or partial shade",
+      "soil_type": "All-purpose soil with good drainage"
+    },
+    "crassula": {
+      "name_uk": "Jade plant",
+      "popular_name": "Money tree",
+      "difficulty": "Easy",
+      "light": "Bright light, tolerates a few hours of direct sun",
+      "soil_type": "Cactus and succulent mix with plenty of sand or perlite"
+    },
+    "ficus_elastica": {
+      "name_uk": "Rubber plant",
+      "popular_name": "Rubber fig",
+      "difficulty": "Moderate",
+      "light": "Bright indirect light, no draughts",
+      "soil_type": "All-purpose fertile mix with drainage"
+    },
+    "ficus_benjamina": {
+      "name_uk": "Weeping fig",
+      "popular_name": "Benjamin fig",
+      "difficulty": "Moderate",
+      "light": "Bright indirect light; dislikes being moved and draughts",
+      "soil_type": "Loose mix of loam, peat and sand"
+    },
+    "dracaena_marginata": {
+      "name_uk": "Madagascar dragon tree",
+      "popular_name": "Dracaena",
+      "difficulty": "Easy",
+      "light": "Indirect light or light partial shade",
+      "soil_type": "Light, slightly acidic mix for palms and dracaenas"
+    },
+    "peperomia": {
+      "name_uk": "Baby rubber plant",
+      "popular_name": "Peperomia",
+      "difficulty": "Easy",
+      "light": "Bright indirect or medium light",
+      "soil_type": "Loose blend of leaf mould, peat and perlite"
+    },
+    "aglaonema": {
+      "name_uk": "Aglaonema",
+      "popular_name": "Chinese evergreen",
+      "difficulty": "Easy",
+      "light": "Shade or partial shade (red-leaved varieties need more light)",
+      "soil_type": "Airy mix based on peat and bark"
+    },
+    "philodendron": {
+      "name_uk": "Heartleaf philodendron",
+      "popular_name": "Sweetheart plant",
+      "difficulty": "Easy",
+      "light": "Medium or indirect light",
+      "soil_type": "Aroid mix: peat, coco fibre, perlite"
+    },
+    "syngonium": {
+      "name_uk": "Arrowhead plant",
+      "popular_name": "Arrowhead vine",
+      "difficulty": "Easy",
+      "light": "Bright indirect light without direct rays",
+      "soil_type": "Light, rich, slightly acidic mix"
+    },
+    "aloe_vera": {
+      "name_uk": "Aloe vera",
+      "popular_name": "Aloe",
+      "difficulty": "Very easy",
+      "light": "Plenty of direct or bright sun (south-facing window)",
+      "soil_type": "Lean sandy mix with excellent drainage"
+    },
+    "tradescantia": {
+      "name_uk": "Inch plant",
+      "popular_name": "Zebrina",
+      "difficulty": "Very easy",
+      "light": "Bright indirect light to keep the stripes",
+      "soil_type": "All-purpose soil with added vermiculite"
+    },
+    "maranta": {
+      "name_uk": "Prayer plant",
+      "popular_name": "Maranta",
+      "difficulty": "Moderate",
+      "light": "Soft partial shade or indirect light; fears dry air",
+      "soil_type": "Moisture-holding, slightly acidic, loose mix"
+    },
+    "schefflera": {
+      "name_uk": "Dwarf umbrella tree",
+      "popular_name": "Umbrella plant",
+      "difficulty": "Easy",
+      "light": "Bright indirect light",
+      "soil_type": "Loam-based mix with sand and peat"
+    },
+    "calathea": {
+      "name_uk": "Peacock plant",
+      "popular_name": "Calathea",
+      "difficulty": "Needs attention",
+      "light": "Steady indirect light without temperature swings",
+      "soil_type": "Special loose mix for prayer plants"
+    },
+    "begonia": {
+      "name_uk": "Polka dot begonia",
+      "popular_name": "Spotted begonia",
+      "difficulty": "Moderate",
+      "light": "Bright indirect light",
+      "soil_type": "Rich, light peat mix with perlite"
+    }
+  },
+  "pods": {
+    "pod_gen_finger_test": {
+      "title_uk": "The 2 cm finger test",
+      "content_uk": "Push your index finger two joints into the soil. If it feels cool and damp crumbs stick to your skin, it is too early to water."
+    },
+    "pod_gen_drainage": {
+      "title_uk": "A drainage hole is life",
+      "content_uk": "Never plant in a pot without a hole in the bottom. Water standing there for 5–7 days rots the roots beyond recovery."
+    },
+    "pod_gen_water_quality": {
+      "title_uk": "What water should you use?",
+      "content_uk": "Only water that has stood and reached room temperature (20–23°C). Cold chlorinated tap water shocks the plant and causes black spots."
+    },
+    "pod_gen_indirect_light": {
+      "title_uk": "What is “indirect light”?",
+      "content_uk": "A spot bright enough to read a book without a lamp, where direct sun does not fall on the leaves through the glass. Ideally 1–1.5 m from the window."
+    },
+    "pod_zamio_moisture": {
+      "title_uk": "How to check ZZ plant soil",
+      "content_uk": "Let the soil dry out completely, right to the bottom, before watering again. The tubers store water for a month ahead."
+    },
+    "pod_zamio_light": {
+      "title_uk": "Light for the ZZ plant",
+      "content_uk": "It grows even deep in a room and under artificial light. Harsh direct sun burns the leaves and leaves dry yellow patches."
+    },
+    "pod_zamio_mistake": {
+      "title_uk": "The main mistake: watering often",
+      "content_uk": "It is better to forget it for 4 weeks than to water twice in 10 days. Overwatering rots its tubers very quickly."
+    },
+    "pod_sansev_moisture": {
+      "title_uk": "Checking snake plant soil",
+      "content_uk": "Test with a wooden skewer: it should come out dry and clean from the depth. In winter a check every 3 weeks is enough."
+    },
+    "pod_sansev_mistake": {
+      "title_uk": "Water in the leaf rosette",
+      "content_uk": "Pour water around the edge of the pot. Water trapped inside the rosette rots the growing point."
+    },
+    "pod_spathi_moisture": {
+      "title_uk": "The peace lily tells you itself",
+      "content_uk": "Water when the top 1.5–2 cm is dry and the leaves are just starting to soften. Do not wait until the stems collapse."
+    },
+    "pod_spathi_mistake": {
+      "title_uk": "Black leaf tips",
+      "content_uk": "Black tips point either to water standing in the saucer or to very dry air near a radiator. Empty the saucer after watering!"
+    },
+    "pod_monstera_moisture": {
+      "title_uk": "Checking monstera soil",
+      "content_uk": "The top 3–4 cm should dry out between waterings. Deeper down the soil should stay slightly moist, not boggy."
+    },
+    "pod_monstera_aerial_roots": {
+      "title_uk": "Do not cut the aerial roots!",
+      "content_uk": "The long dark roots of a monstera take moisture from the air. Do not cut them; guide them back into the pot or onto a moss pole."
+    },
+    "pod_epipremnum_moisture": {
+      "title_uk": "Checking your pothos",
+      "content_uk": "Water when the top half of the pot is dry. If the leaves lose some shine and soften, it is time for a drink."
+    },
+    "pod_crassula_moisture": {
+      "title_uk": "The jade plant leaf test",
+      "content_uk": "Gently squeeze a lower leaf: if it is firm, do not water. Water when the leaf becomes slightly soft."
+    },
+    "pod_crassula_mistake": {
+      "title_uk": "A dark corner is the enemy",
+      "content_uk": "Without light the jade plant stretches, stems thin and branches break under their own weight. A sunny windowsill is best!"
+    },
+    "pod_ficus_benjamina_drop": {
+      "title_uk": "Why does the fig drop leaves?",
+      "content_uk": "A weeping fig drops green leaves after draughts or a move. Leave the pot where it is and keep it away from open windows in winter."
+    },
+    "pod_chlorophytum_air": {
+      "title_uk": "A very tough companion",
+      "content_uk": "The spider plant forgives missed waterings thanks to its fleshy roots. Brown leaf tips come from very dry air."
+    }
+  }
+}

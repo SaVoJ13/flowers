@@ -1,0 +1,218 @@
+{
+  "plants": {
+    "zamioculcas": {
+      "name_uk": "Zamioculca",
+      "popular_name": "Planta del dólar",
+      "difficulty": "Muy fácil",
+      "light": "Sombra o luz indirecta (tolera poca luz)",
+      "soil_type": "Sustrato ligero y suelto con mucha perlita y arena (para suculentas)"
+    },
+    "sansevieria": {
+      "name_uk": "Sansevieria",
+      "popular_name": "Lengua de suegra",
+      "difficulty": "Muy fácil",
+      "light": "Cualquiera: desde sombra profunda hasta sol intenso",
+      "soil_type": "Sustrato para cactus y suculentas con buen drenaje"
+    },
+    "epipremnum": {
+      "name_uk": "Potus dorado",
+      "popular_name": "Potus",
+      "difficulty": "Fácil",
+      "light": "Luz indirecta brillante o semisombra",
+      "soil_type": "Sustrato universal a base de turba con perlita"
+    },
+    "monstera": {
+      "name_uk": "Costilla de Adán",
+      "popular_name": "Monstera",
+      "difficulty": "Fácil",
+      "light": "Luz indirecta brillante (sin sol directo del mediodía)",
+      "soil_type": "Sustrato suelto y aireado (turba, corteza, perlita, chips de coco)"
+    },
+    "spathiphyllum": {
+      "name_uk": "Espatifilo",
+      "popular_name": "Lirio de la paz",
+      "difficulty": "Fácil",
+      "light": "Luz indirecta o semisombra (no le gusta el sol directo)",
+      "soil_type": "Tierra nutritiva, que retenga humedad pero aireada"
+    },
+    "chlorophytum": {
+      "name_uk": "Cinta",
+      "popular_name": "Malamadre",
+      "difficulty": "Muy fácil",
+      "light": "Luz indirecta brillante o semisombra",
+      "soil_type": "Sustrato universal con buen drenaje"
+    },
+    "crassula": {
+      "name_uk": "Árbol de jade",
+      "popular_name": "Árbol del dinero",
+      "difficulty": "Fácil",
+      "light": "Luz brillante, tolera unas horas de sol directo",
+      "soil_type": "Sustrato para cactus y suculentas con mucha arena o perlita"
+    },
+    "ficus_elastica": {
+      "name_uk": "Árbol del caucho",
+      "popular_name": "Ficus elástica",
+      "difficulty": "Intermedio",
+      "light": "Luz indirecta brillante sin corrientes",
+      "soil_type": "Sustrato universal fértil con drenaje"
+    },
+    "ficus_benjamina": {
+      "name_uk": "Ficus benjamina",
+      "popular_name": "Benjamín",
+      "difficulty": "Intermedio",
+      "light": "Luz indirecta brillante; no le gustan los cambios de sitio ni las corrientes",
+      "soil_type": "Mezcla suelta de tierra de césped, turba y arena"
+    },
+    "dracaena_marginata": {
+      "name_uk": "Drácena marginata",
+      "popular_name": "Drácena",
+      "difficulty": "Fácil",
+      "light": "Luz indirecta o semisombra ligera",
+      "soil_type": "Sustrato ligero y algo ácido para palmeras y drácenas"
+    },
+    "peperomia": {
+      "name_uk": "Peperomia obtusifolia",
+      "popular_name": "Peperomia",
+      "difficulty": "Fácil",
+      "light": "Luz indirecta brillante o media",
+      "soil_type": "Mezcla suelta de mantillo de hojas, turba y perlita"
+    },
+    "aglaonema": {
+      "name_uk": "Aglaonema",
+      "popular_name": "Aglaonema",
+      "difficulty": "Fácil",
+      "light": "Sombra o semisombra (las variedades rojas necesitan más luz)",
+      "soil_type": "Mezcla aireada a base de turba y corteza"
+    },
+    "philodendron": {
+      "name_uk": "Filodendro trepador",
+      "popular_name": "Filodendro de hoja de corazón",
+      "difficulty": "Fácil",
+      "light": "Luz media o indirecta",
+      "soil_type": "Mezcla para aráceas: turba, fibra de coco, perlita"
+    },
+    "syngonium": {
+      "name_uk": "Singonio",
+      "popular_name": "Planta punta de flecha",
+      "difficulty": "Fácil",
+      "light": "Luz indirecta brillante sin rayos directos",
+      "soil_type": "Sustrato ligero, nutritivo y algo ácido"
+    },
+    "aloe_vera": {
+      "name_uk": "Aloe vera",
+      "popular_name": "Aloe",
+      "difficulty": "Muy fácil",
+      "light": "Mucho sol directo o intenso (ventana al sur)",
+      "soil_type": "Sustrato pobre y arenoso con drenaje excelente"
+    },
+    "tradescantia": {
+      "name_uk": "Tradescantia zebrina",
+      "popular_name": "Cebrina",
+      "difficulty": "Muy fácil",
+      "light": "Luz indirecta brillante para conservar las rayas",
+      "soil_type": "Sustrato universal con vermiculita"
+    },
+    "maranta": {
+      "name_uk": "Maranta",
+      "popular_name": "Planta de la oración",
+      "difficulty": "Intermedio",
+      "light": "Semisombra suave o luz indirecta; teme el aire seco",
+      "soil_type": "Sustrato suelto, algo ácido, que retenga humedad"
+    },
+    "schefflera": {
+      "name_uk": "Cheflera enana",
+      "popular_name": "Árbol paraguas",
+      "difficulty": "Fácil",
+      "light": "Luz indirecta brillante",
+      "soil_type": "Sustrato a base de tierra de césped con arena y turba"
+    },
+    "calathea": {
+      "name_uk": "Calatea makoyana",
+      "popular_name": "Planta pavo real",
+      "difficulty": "Requiere atención",
+      "light": "Luz indirecta estable sin cambios de temperatura",
+      "soil_type": "Sustrato suelto especial para marantáceas"
+    },
+    "begonia": {
+      "name_uk": "Begonia maculata",
+      "popular_name": "Begonia de lunares",
+      "difficulty": "Intermedio",
+      "light": "Luz indirecta brillante",
+      "soil_type": "Sustrato de turba ligero y nutritivo con perlita"
+    }
+  },
+  "pods": {
+    "pod_gen_finger_test": {
+      "title_uk": "La prueba del dedo de 2 cm",
+      "content_uk": "Mete el dedo índice dos falanges en la tierra. Si la notas fresca y se te pegan grumos húmedos, aún es pronto para regar."
+    },
+    "pod_gen_drainage": {
+      "title_uk": "El agujero de drenaje es vida",
+      "content_uk": "No plantes nunca en una maceta sin agujero. El agua estancada en el fondo durante 5–7 días pudre las raíces sin remedio."
+    },
+    "pod_gen_water_quality": {
+      "title_uk": "¿Con qué agua regar?",
+      "content_uk": "Solo con agua reposada a temperatura ambiente (20–23°C). El agua del grifo fría y clorada provoca choque térmico y manchas negras."
+    },
+    "pod_gen_indirect_light": {
+      "title_uk": "¿Qué es la «luz indirecta»?",
+      "content_uk": "Un lugar donde puedes leer sin lámpara, pero el sol no cae directo sobre las hojas a través del cristal. Lo ideal: a 1–1,5 m de la ventana."
+    },
+    "pod_zamio_moisture": {
+      "title_uk": "Cómo revisar la tierra de la zamioculca",
+      "content_uk": "La tierra debe secarse por completo, hasta el fondo, antes de volver a regar. Los tubérculos guardan agua para un mes."
+    },
+    "pod_zamio_light": {
+      "title_uk": "Luz para la zamioculca",
+      "content_uk": "Crece incluso lejos de la ventana y con luz artificial. El sol fuerte quema las hojas y deja manchas amarillas secas."
+    },
+    "pod_zamio_mistake": {
+      "title_uk": "El error principal: regar a menudo",
+      "content_uk": "Es mejor olvidarla 4 semanas que regarla dos veces en 10 días. El exceso de agua pudre muy rápido sus tubérculos."
+    },
+    "pod_sansev_moisture": {
+      "title_uk": "Revisar la tierra de la sansevieria",
+      "content_uk": "Comprueba con un palito de madera: debe salir seco y limpio desde el fondo. En invierno basta revisarla cada 3 semanas."
+    },
+    "pod_sansev_mistake": {
+      "title_uk": "Agua en la roseta de hojas",
+      "content_uk": "Riega por el borde de la maceta. El agua que queda dentro de la roseta pudre el punto de crecimiento."
+    },
+    "pod_spathi_moisture": {
+      "title_uk": "El espatifilo avisa solo",
+      "content_uk": "Riega cuando los 1,5–2 cm de arriba estén secos y las hojas empiecen a perder firmeza. No esperes a que los tallos se caigan."
+    },
+    "pod_spathi_mistake": {
+      "title_uk": "Puntas negras en las hojas",
+      "content_uk": "Indican agua estancada en el plato o aire demasiado seco junto a un radiador. ¡Vacía el plato después de regar!"
+    },
+    "pod_monstera_moisture": {
+      "title_uk": "Revisar la tierra de la monstera",
+      "content_uk": "Los 3–4 cm de arriba deben secarse entre riegos. Más abajo la tierra debe quedar algo húmeda, sin encharcarse."
+    },
+    "pod_monstera_aerial_roots": {
+      "title_uk": "¡No cortes las raíces aéreas!",
+      "content_uk": "Las largas raíces oscuras de la monstera absorben humedad del aire. No las cortes; guíalas hacia la maceta o un tutor de musgo."
+    },
+    "pod_epipremnum_moisture": {
+      "title_uk": "Revisar el potus",
+      "content_uk": "Riega cuando la mitad superior de la maceta esté seca. Si las hojas pierden algo de brillo y se ablandan, toca regar."
+    },
+    "pod_crassula_moisture": {
+      "title_uk": "La prueba de la hoja del árbol de jade",
+      "content_uk": "Aprieta con suavidad una hoja baja: si está firme, no riegues. Riega cuando la hoja se note algo blanda."
+    },
+    "pod_crassula_mistake": {
+      "title_uk": "El rincón oscuro es el enemigo",
+      "content_uk": "Sin luz el árbol de jade se estira, los tallos se afinan y las ramas se parten por su peso. ¡Mejor en un alféizar soleado!"
+    },
+    "pod_ficus_benjamina_drop": {
+      "title_uk": "¿Por qué el ficus tira las hojas?",
+      "content_uk": "El ficus benjamina pierde hojas verdes por corrientes o cambios de sitio. No muevas la maceta y aléjala de ventanas abiertas en invierno."
+    },
+    "pod_chlorophytum_air": {
+      "title_uk": "Una planta muy resistente",
+      "content_uk": "La cinta perdona los olvidos de riego gracias a sus raíces carnosas. Las puntas marrones salen por el aire muy seco."
+    }
+  }
+}

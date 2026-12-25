@@ -60,6 +60,12 @@ export type ReserveResult =
   | { ok: true; ticket: Ticket; usage: Usage }
   | { ok: false; reason: DenyReason; resetsAt: number | null };
 
+export interface Settlement {
+  /** false: квиток уже чужий або прострочений. Тоді текст відповіді людині не віддавати. */
+  applied: boolean;
+  usage: Usage;
+}
+
 export interface Outcome {
   success: boolean;
   /** null, якщо лічильників токенів немає: тоді в бюджеті лишається найбільша вартість. */
@@ -70,7 +76,8 @@ export interface Outcome {
 export const HOLD_MS = 5 * 60_000;
 export const REPEAT_WINDOW_MS = 10 * 60_000;
 const DAY_MS = 86_400_000;
-const TX_OPTIONS = { maxAttempts: 30 };
+/** Разом із паузами SDK між спробами має вкладатися в тайм-аут функції. */
+const TX_OPTIONS = { maxAttempts: 8 };
 
 interface UserDoc {
   month: string;
@@ -90,6 +97,8 @@ interface ActionDoc {
   attempts: number;
   charged: boolean;
   token: string | null;
+  /** Квиток останнього зарахованого settle: повтор транзакції не повинен виглядати як чужий. */
+  settledToken: string | null;
   inFlightUntilMs: number;
   expireAt: Timestamp;
 }
@@ -137,6 +146,9 @@ function validate(request: ReserveRequest): void {
   }
 }
 
+/** Годинник екземпляра може відставати: назад у вже записаний день чи місяць не повертаємось. */
+const notBefore = (stored: UserDoc | undefined, now: number) => (stored ? Math.max(now, Date.parse(stored.day)) : now);
+
 /** Стан людини на момент now: лічильники минулих місяця й дня обнулені, прострочені резерви прибрані. */
 function currentUser(stored: UserDoc | undefined, now: number): UserDoc {
   const sameMonth = stored?.month === monthKey(now);
@@ -149,10 +161,13 @@ function currentUser(stored: UserDoc | undefined, now: number): UserDoc {
     day: dayKey(now),
     dayAttempts: sameDay ? stored!.dayAttempts : 0,
     dayCards: sameDay ? stored!.dayCards : 0,
-    holds: Object.fromEntries(Object.entries(stored?.holds ?? {}).filter(([, until]) => until > now)),
+    holds: { ...stored?.holds },
     expireAt: Timestamp.fromMillis(now + 62 * DAY_MS),
   };
 }
+
+const liveHolds = (holds: Record<string, number>, now: number) =>
+  Object.fromEntries(Object.entries(holds).filter(([, until]) => until > now));
 
 export class QuotaStore {
   constructor(
@@ -167,23 +182,28 @@ export class QuotaStore {
     const actionKey = hashRequest([request.actionId, kind, request.requestHash]);
     const userRef = this.db.doc(`quota/${uid}`);
     const actionRef = userRef.collection("actions").doc(actionKey);
+    // Поза транзакцією: якщо SDK повторить уже записану транзакцію, вона впізнає свій резерв.
+    const token = randomUUID();
 
     return this.db.runTransaction(async (tx): Promise<ReserveResult> => {
       const now = this.clock();
-      const day = dayKey(now);
-      const month = monthKey(now);
-      const dayRef = this.db.doc(`stats/${day}`);
-      const monthRef = this.db.doc(`stats/${month}`);
-      const [configSnap, userSnap, actionSnap, daySnap, monthSnap] = await tx.getAll(
-        this.db.doc("config/quota"), userRef, actionRef, dayRef, monthRef,
-      );
+      const [configSnap, userSnap, actionSnap] = await tx.getAll(this.db.doc("config/quota"), userRef, actionRef);
 
       const config = parseConfig(configSnap.data());
       if (!config) return { ok: false, reason: "DISABLED", resetsAt: null };
 
       const stored = userSnap.data() as UserDoc | undefined;
-      const user = currentUser(stored, now);
+      const at = notBefore(stored, now);
+      const user = currentUser(stored, at);
+      user.holds = liveHolds(user.holds, now);
+      const { day, month } = user;
+      const granted = (): ReserveResult => ({
+        ok: true,
+        ticket: { uid, actionKey, token, kind, day, month, worstCaseMicroUsd },
+        usage: { used: user.monthCharged, limit: config.monthlyLimit, resetsAt: nextMonth(at) },
+      });
       const previous = actionSnap.data() as ActionDoc | undefined;
+      if (previous?.token === token) return granted();
       if (previous && previous.token !== null && previous.inFlightUntilMs > now) {
         return { ok: false, reason: "IN_PROGRESS", resetsAt: previous.inFlightUntilMs };
       }
@@ -195,24 +215,28 @@ export class QuotaStore {
       const deny = (reason: DenyReason, resetsAt: number): ReserveResult => ({ ok: false, reason, resetsAt });
       const needsReply = kind !== "card" && !repeat?.charged;
       if (kind === "card") {
-        if (user.monthCards >= config.monthCardLimit) return deny("CARD_MONTH", nextMonth(now));
-        if (user.dayCards >= config.dayCardLimit) return deny("CARD_DAY", nextDay(now));
+        if (user.monthCards >= config.monthCardLimit) return deny("CARD_MONTH", nextMonth(at));
+        if (user.dayCards >= config.dayCardLimit) return deny("CARD_DAY", nextDay(at));
       } else {
         if (needsReply && user.monthCharged + Object.keys(user.holds).length >= config.monthlyLimit) {
-          return deny("REPLY_QUOTA", nextMonth(now));
+          return deny("REPLY_QUOTA", nextMonth(at));
         }
-        if (user.monthAttempts >= config.monthAttemptLimit) return deny("ATTEMPT_MONTH", nextMonth(now));
-        if (user.dayAttempts >= config.dayAttemptLimit) return deny("ATTEMPT_DAY", nextDay(now));
+        if (user.monthAttempts >= config.monthAttemptLimit) return deny("ATTEMPT_MONTH", nextMonth(at));
+        if (user.dayAttempts >= config.dayAttemptLimit) return deny("ATTEMPT_DAY", nextDay(at));
       }
+      // Спільні документи читаємо лише після особистих перевірок: відмови не створюють на них черги.
+      const dayRef = this.db.doc(`stats/${day}`);
+      const monthRef = this.db.doc(`stats/${month}`);
+      const [daySnap, monthSnap] = await tx.getAll(dayRef, monthRef);
       const spent = (data: FirebaseFirestore.DocumentData | undefined) => (data?.spentMicroUsd as number) ?? 0;
       if (spent(monthSnap.data()) + worstCaseMicroUsd > config.monthBudgetMicroUsd) {
-        return deny("BUDGET_MONTH", nextMonth(now));
+        return deny("BUDGET_MONTH", nextMonth(at));
       }
       if (spent(daySnap.data()) + worstCaseMicroUsd > config.dayBudgetMicroUsd) {
-        return deny("BUDGET_DAY", nextDay(now));
+        return deny("BUDGET_DAY", nextDay(at));
       }
 
-      const token = randomUUID();
+      const firstToday = user.dayAttempts + user.dayCards === 0;
       if (kind === "card") {
         user.dayCards += 1;
         user.monthCards += 1;
@@ -226,25 +250,22 @@ export class QuotaStore {
         attempts: (repeat?.attempts ?? 0) + 1,
         charged: repeat?.charged ?? false,
         token,
+        settledToken: previous?.settledToken ?? null,
         inFlightUntilMs: now + HOLD_MS,
         expireAt: Timestamp.fromMillis(now + DAY_MS),
       };
       tx.set(userRef, user);
       tx.set(actionRef, action);
       const totals = { spent: worstCaseMicroUsd, attempts: 1, cards: kind === "card" ? 1 : 0 };
-      this.addStats(tx, dayRef, now, { ...totals, users: stored?.day === day ? 0 : 1 });
+      this.addStats(tx, dayRef, now, { ...totals, users: firstToday ? 1 : 0 });
       this.addStats(tx, monthRef, now, totals);
 
-      return {
-        ok: true,
-        ticket: { uid, actionKey, token, kind, day, month, worstCaseMicroUsd },
-        usage: { used: user.monthCharged, limit: config.monthlyLimit, resetsAt: nextMonth(now) },
-      };
+      return granted();
     }, TX_OPTIONS);
   }
 
   /** Повторний виклик з тим самим квитком нічого не змінює. */
-  async settle(ticket: Ticket, outcome: Outcome): Promise<Usage> {
+  async settle(ticket: Ticket, outcome: Outcome): Promise<Settlement> {
     const userRef = this.db.doc(`quota/${ticket.uid}`);
     const actionRef = userRef.collection("actions").doc(ticket.actionKey);
     const actual = outcome.actualMicroUsd;
@@ -253,17 +274,31 @@ export class QuotaStore {
     return this.db.runTransaction(async (tx) => {
       const now = this.clock();
       const [configSnap, userSnap, actionSnap] = await tx.getAll(this.db.doc("config/quota"), userRef, actionRef);
-      const user = currentUser(userSnap.data() as UserDoc | undefined, now);
+      const stored = userSnap.data() as UserDoc | undefined;
+      const at = notBefore(stored, now);
+      const user = currentUser(stored, at);
       const action = actionSnap.data() as ActionDoc | undefined;
       const limit = (configSnap.data()?.monthlyLimit as number) ?? 0;
 
-      if (action && action.token === ticket.token) {
+      const result = (applied: boolean): Settlement => ({
+        applied,
+        usage: { used: user.monthCharged, limit, resetsAt: nextMonth(at) },
+      });
+      if (action?.settledToken === ticket.token) return result(true);
+      // Прострочений резерв уже міг зайняти хтось інший: не списуємо, у бюджеті лишається найбільша вартість.
+      const applied = action?.token === ticket.token && action.inFlightUntilMs > now;
+      if (action && applied) {
         const charge = outcome.success && ticket.kind !== "card" && !action.charged;
         delete user.holds[ticket.actionKey];
         // Дію, зарезервовану минулого місяця, до нового місяця не дописуємо.
         if (charge && user.month === ticket.month) user.monthCharged += 1;
         tx.set(userRef, user);
-        tx.update(actionRef, { token: null, inFlightUntilMs: 0, charged: action.charged || charge });
+        tx.update(actionRef, {
+          token: null,
+          settledToken: ticket.token,
+          inFlightUntilMs: 0,
+          charged: action.charged || charge,
+        });
         const totals = {
           spent: actual === null ? 0 : actual - ticket.worstCaseMicroUsd,
           answers: charge ? 1 : 0,
@@ -272,7 +307,7 @@ export class QuotaStore {
         this.addStats(tx, this.db.doc(`stats/${ticket.day}`), now, totals);
         this.addStats(tx, this.db.doc(`stats/${ticket.month}`), now, totals);
       }
-      return { used: user.monthCharged, limit, resetsAt: nextMonth(now) };
+      return result(applied);
     }, TX_OPTIONS);
   }
 

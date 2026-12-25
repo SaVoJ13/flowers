@@ -62,7 +62,7 @@ async function answer(over: Partial<ReserveRequest> = {}, success = true, actual
 const stats = async (key: string) => (await db.doc(`stats/${key}`).get()).data()!;
 
 test("30-та відповідь проходить, 31-ша — відмова з датою оновлення", async () => {
-  for (let i = 1; i <= 30; i += 1) assert.equal((await answer()).used, i);
+  for (let i = 1; i <= 30; i += 1) assert.equal((await answer()).usage.used, i);
   const result = await store.reserve(request());
   assert.deepEqual(result, { ok: false, reason: "REPLY_QUOTA", resetsAt: Date.UTC(2027, 0, 1) });
 });
@@ -75,7 +75,7 @@ test("50 одночасних запитів не перевищують нор�
 
 test("збій не списує відповідь, але спроба й ліміт спроб лишаються", async () => {
   await setConfig({ dayAttemptLimit: 3 });
-  for (let i = 0; i < 3; i += 1) assert.equal((await answer({}, false)).used, 0);
+  for (let i = 0; i < 3; i += 1) assert.equal((await answer({}, false)).usage.used, 0);
   refused(await store.reserve(request()), "ATTEMPT_DAY");
   now += 86_400_000;
   granted(await store.reserve(request()));
@@ -95,7 +95,7 @@ test("ідентичний повтор списується один раз і 
   const same = request();
   for (let i = 0; i < 3; i += 1) {
     const usage = await store.settle(granted(await store.reserve(same)), { success: true, actualMicroUsd: 10 });
-    assert.equal(usage.used, 1);
+    assert.equal(usage.usage.used, 1);
   }
   refused(await store.reserve(same), "ACTION_LIMIT");
   refused(await store.reserve(request()), "REPLY_QUOTA");
@@ -105,13 +105,13 @@ test("повтор після збою списує один раз", async () =
   const same = request();
   await store.settle(granted(await store.reserve(same)), { success: false, actualMicroUsd: null });
   const usage = await store.settle(granted(await store.reserve(same)), { success: true, actualMicroUsd: 10 });
-  assert.equal(usage.used, 1);
+  assert.equal(usage.usage.used, 1);
 });
 
 test("інший зміст під тим самим actionId — нова платна відповідь", async () => {
   const actionId = "shared-action";
   await answer({ actionId });
-  assert.equal((await answer({ actionId })).used, 2);
+  assert.equal((await answer({ actionId })).usage.used, 2);
 });
 
 test("після 10 хвилин той самий запит списується знову", async () => {
@@ -119,7 +119,7 @@ test("після 10 хвилин той самий запит списуєтьс
   await store.settle(granted(await store.reserve(same)), { success: true, actualMicroUsd: 10 });
   now += REPEAT_WINDOW_MS;
   const usage = await store.settle(granted(await store.reserve(same)), { success: true, actualMicroUsd: 10 });
-  assert.equal(usage.used, 2);
+  assert.equal(usage.usage.used, 2);
 });
 
 test("той самий запит не виконується двічі одночасно", async () => {
@@ -131,7 +131,7 @@ test("той самий запит не виконується двічі одн
 test("повторний settle нічого не змінює", async () => {
   const ticket = granted(await store.reserve(request()));
   await store.settle(ticket, { success: true, actualMicroUsd: 10 });
-  assert.equal((await store.settle(ticket, { success: true, actualMicroUsd: 10 })).used, 1);
+  assert.equal((await store.settle(ticket, { success: true, actualMicroUsd: 10 })).usage.used, 1);
   assert.equal((await stats("2026-12")).spentMicroUsd, 10);
 });
 
@@ -168,10 +168,10 @@ test("місячний бюджет зупиняє всіх, картки теж
 
 test("картки не витрачають норму й особисті спроби, але мають свої ліміти", async () => {
   await setConfig({ monthlyLimit: 1, dayAttemptLimit: 1, dayCardLimit: 2, monthCardLimit: 3 });
-  assert.equal((await answer({ kind: "card" })).used, 0);
+  assert.equal((await answer({ kind: "card" })).usage.used, 0);
   await answer({ kind: "card" });
   refused(await store.reserve(request({ kind: "card" })), "CARD_DAY");
-  assert.equal((await answer()).used, 1);
+  assert.equal((await answer()).usage.used, 1);
   now += 86_400_000;
   await answer({ kind: "card" });
   refused(await store.reserve(request({ kind: "card" })), "CARD_MONTH");
@@ -183,14 +183,14 @@ test("новий місяць (UTC) оновлює норму", async () => {
   await answer();
   refused(await store.reserve(request()), "REPLY_QUOTA");
   now = Date.UTC(2027, 0, 1);
-  assert.equal((await answer()).used, 1);
+  assert.equal((await answer()).usage.used, 1);
 });
 
 test("відповідь, почата минулого місяця, не з'їдає нову норму", async () => {
   now = Date.UTC(2026, 11, 31, 23, 59);
   const ticket = granted(await store.reserve(request()));
   now = Date.UTC(2027, 0, 1, 0, 1);
-  assert.equal((await store.settle(ticket, { success: true, actualMicroUsd: 10 })).used, 0);
+  assert.equal((await store.settle(ticket, { success: true, actualMicroUsd: 10 })).usage.used, 0);
 });
 
 test("зміна config/quota діє одразу; вимкнено, відсутній чи зіпсований — відмова", async () => {
@@ -227,4 +227,68 @@ test("некоректні вхідні значення відхиляютьс�
 
 test("хеш розрізняє межі частин", () => {
   assert.notEqual(hashRequest(["ab", "c"]), hashRequest(["a", "bc"]));
+});
+
+// Імітує повтор SDK після загубленого підтвердження: уже записана транзакція виконується вдруге.
+const replaying = () => new QuotaStore({
+  doc: (path: string) => db.doc(path),
+  runTransaction: async (fn: never, options: never) => {
+    await db.runTransaction(fn, options);
+    return db.runTransaction(fn, options);
+  },
+} as unknown as Firestore, () => now);
+
+test("повтор уже записаної транзакції не блокує людину й не списує двічі", async () => {
+  const ticket = granted(await replaying().reserve(request()));
+  const done = await replaying().settle(ticket, { success: true, actualMicroUsd: 10 });
+  assert.deepEqual([done.applied, done.usage.used], [true, 1]);
+  const month = await stats("2026-12");
+  assert.deepEqual([month.attempts, month.answers, month.spentMicroUsd], [1, 1, 10]);
+});
+
+test("прострочений або чужий квиток не зараховується", async () => {
+  await setConfig({ monthlyLimit: 1 });
+  const late = granted(await store.reserve(request()));
+  now += HOLD_MS;
+  await answer();
+  const result = await store.settle(late, { success: true, actualMicroUsd: 10 });
+  assert.deepEqual([result.applied, result.usage.used], [false, 1]);
+});
+
+test("годинник, що відстає, не повертає норму минулого місяця", async () => {
+  await setConfig({ monthlyLimit: 1 });
+  now = Date.UTC(2027, 0, 1);
+  await answer();
+  now -= 20;
+  refused(await store.reserve(request()), "REPLY_QUOTA");
+});
+
+test("людина рахується за день, навіть якщо відповідь завершилась після півночі", async () => {
+  now = Date.UTC(2026, 11, 10, 23, 59);
+  const ticket = granted(await store.reserve(request()));
+  now = Date.UTC(2026, 11, 11, 0, 1);
+  await store.settle(ticket, { success: true, actualMicroUsd: 10 });
+  await answer();
+  assert.equal((await stats("2026-12-11")).users, 1);
+});
+
+const parallel = async (count: number, over: (i: number) => Partial<ReserveRequest>) =>
+  (await Promise.all(Array.from({ length: count }, (_, i) => store.reserve(request(over(i)))))).filter((r) => r.ok).length;
+
+test("одночасні запити не перевищують ліміт спроб і карток", async () => {
+  await setConfig({ dayAttemptLimit: 4, dayCardLimit: 3 });
+  assert.equal(await parallel(20, () => ({})), 4);
+  assert.equal(await parallel(20, () => ({ kind: "card" })), 3);
+});
+
+test("одночасні запити різних людей не перевищують спільний бюджет", async () => {
+  await setConfig({ dayBudgetMicroUsd: 500 });
+  assert.equal(await parallel(20, (i) => ({ uid: `user-${i}` })), 5);
+});
+
+test("одночасні settle одного квитка списують один раз", async () => {
+  const ticket = granted(await store.reserve(request()));
+  await Promise.all(Array.from({ length: 4 }, () => store.settle(ticket, { success: true, actualMicroUsd: 10 })));
+  const month = await stats("2026-12");
+  assert.deepEqual([month.answers, month.spentMicroUsd], [1, 10]);
 });

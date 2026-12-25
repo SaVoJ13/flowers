@@ -337,7 +337,7 @@ class GeminiPlantService(
                     id = "pod_$plantId",
                     plantSpeciesId = plantId,
                     category = "general_rule",
-                    titleUk = "Порада догляду: ${generated.popularName}",
+                    titleUk = com.flowers.app.data.content.CodeTexts.of(languageProvider()).careTip(generated.popularName),
                     contentUk = generated.careTip,
                     icon = "psychology"
                 )
@@ -749,14 +749,14 @@ class GeminiPlantService(
             }
 
             // 7. Попередження
-            val preliminaryNotice = jsonObject.get("preliminary_notice")?.takeIf { it.isJsonPrimitive }?.asString?.trim()?.ifBlank {
-                "Попередня оцінка за фотографією. Не замінює очного огляду фахівцем."
-            } ?: "Попередня оцінка за фотографією. Не замінює очного огляду фахівцем."
+            val language = languageProvider()
+            val preliminaryNotice = jsonObject.get("preliminary_notice")?.takeIf { it.isJsonPrimitive }?.asString?.trim()?.ifBlank { null }
+                ?: PlantSafetyGuardrail.preliminaryNotice(language)
 
             // 8. Захисний шар безпеки (Safety Guardrail)
-            val (sanitizedSteps, isSanitized) = PlantSafetyGuardrail.sanitizeFirstAidSteps(rawFirstAidSteps)
+            val (sanitizedSteps, isSanitized) = PlantSafetyGuardrail.sanitizeFirstAidSteps(rawFirstAidSteps, language)
             val finalNotice = if (isSanitized) {
-                "$preliminaryNotice\n${PlantSafetyGuardrail.SAFETY_NOTICE_MODIFIED}"
+                "$preliminaryNotice\n${PlantSafetyGuardrail.safetyNotice(language)}"
             } else {
                 preliminaryNotice
             }
@@ -930,7 +930,7 @@ class GeminiPlantService(
             // Додатковий захист: верифікація через PlantSafetyGuardrail на отрутохімікати/токсичні суміші
             val (sanitizedReply, isSanitized) = if (PlantSafetyGuardrail.containsUnsafeAdvice(listOf(trimmed))) {
                 Pair(
-                    PlantSafetyGuardrail.SAFE_DEFAULT_FIRST_AID_STEPS.joinToString("\n") + "\n\n" + PlantSafetyGuardrail.SAFETY_NOTICE_MODIFIED,
+                    languageProvider().let { PlantSafetyGuardrail.safeFirstAidSteps(it).joinToString("\n") + "\n\n" + PlantSafetyGuardrail.safetyNotice(it) },
                     true
                 )
             } else {

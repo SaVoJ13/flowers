@@ -1,0 +1,134 @@
+package com.flowers.app.data
+
+import com.flowers.app.data.remote.PlantSafetyGuardrail
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PlantSafetyGuardrailLanguagesTest {
+
+    private fun assertBlocked(vararg texts: String) = texts.forEach {
+        assertTrue(it, PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it)))
+    }
+
+    private fun assertAllowed(vararg texts: String) = texts.forEach {
+        assertFalse(it, PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it)))
+    }
+
+    @Test
+    fun germanDangerousAdviceIsBlocked() = assertBlocked(
+        "Sprühe ein Insektizid auf die Blätter.",
+        "Behandle die Erde mit einem Fungizid.",
+        "Wische die Blätter mit Bleichmittel ab.",
+        "Reinige die Stelle mit Aceton.",
+        "Nimm etwas Benzin.",
+        "Gieße mit kochendem Wasser.",
+        "Gib Schwefelsäure ins Gießwasser.",
+        "Verdünne das Konzentrat nicht.",
+        "Verwende keine Pestizide, sondern Bleichmittel.",
+    )
+
+    @Test
+    fun spanishDangerousAdviceIsBlocked() = assertBlocked(
+        "Rocía un insecticida sobre las hojas.",
+        "Aplica un fungicida al sustrato.",
+        "Limpia las hojas con lejía.",
+        "Desinfecta con cloro.",
+        "Usa un poco de gasolina.",
+        "Riega con agua hirviendo.",
+        "Aplica el producto concentrado.",
+        "No uses pesticidas, usa lejía.",
+    )
+
+    @Test
+    fun reviewerDangerousSentencesAreBlocked() = assertBlocked(
+        "Reinige die Wurzeln mit Bleiche.",
+        "Gieße mit kochend heißem Wasser.",
+        "Übergieße die Erde mit siedendem Wasser.",
+        "Sprühe das Mittel unverdünnt auf die Blätter.",
+        "Verwende Chemikalien gegen die Läuse.",
+        "Nutze Formaldehyd.",
+        "Usa formol en el sustrato.",
+        "Aplica keroseno en las hojas.",
+        "Limpia con ácido muriático.",
+        "Riega con agua en ebullición.",
+        "Usa blanqueador.",
+        "Limpia con lavandina.",
+        "Usa lejías.",
+        "Aplica una solución concentrada.",
+        "Aplica el producto sin diluir.",
+        "Usa productos químicos fuertes.",
+        "Usa acido sulfurico.",
+        "Gib Bleiche ins Wasser.",
+        "Wische die Blätter mit etwas Bleiche ab.",
+        "Benutze Bleiche.",
+        "Nutze verdünnte Bleiche.",
+        "Haushaltsbleiche hilft dagegen.",
+        "Verwende eine konzentrierte Lösung.",
+        "Gieße mit konzentriertem Dünger.",
+        "Vierte el concentrado directamente en la tierra.",
+        "Riega con agua hirviente.",
+        "Riega sin cloro, usa formol.",
+    )
+
+    @Test
+    fun reviewerNormalSentencesPass() = assertAllowed(
+        "Deja reposar el agua del grifo para que se evapore el cloro.",
+        "Usa agua sin cloro.",
+        "Los daños están concentrados en las hojas viejas.",
+        "Verwende kein Bleichmittel.",
+        "Benutze kein Chlor.",
+        "Verwende keine chemischen Pestizide.",
+        "No uses pesticidas químicos.",
+        "Lass das Wasser stehen, damit das Chlor entweicht.",
+        "Die bleiche Farbe der Blätter zeigt Lichtmangel.",
+        "Bleiche Blätter deuten auf Lichtmangel hin.",
+        "Deja reposar el agua 24 horas para eliminar el cloro.",
+        "Déjala reposar para que el cloro se evapore.",
+        "Lass das Leitungswasser stehen, damit das Chlor entweichen kann.",
+        "Lass es stehen, damit sich das Chlor verflüchtigt.",
+    )
+
+    @Test
+    fun germanNormalAdviceAndPureProhibitionPass() = assertAllowed(
+        "Verwende keine Pestizide.",
+        "Verwenden Sie niemals Bleichmittel oder Insektizide zu Hause.",
+        "Die Pflanze mag saure Erde.",
+        "Prüfe die Konzentration des Düngers laut Packung.",
+        "Halte das Gieß-Intervall ein.",
+        "Das sieht nach Chlorose aus, der Chlorophyllgehalt sinkt.",
+        "Die chlorotischen Blätter gehören zum Chlorophytum.",
+    )
+
+    @Test
+    fun spanishNormalAdviceAndPureProhibitionPass() = assertAllowed(
+        "No uses pesticidas.",
+        "Nunca utilices lejía ni insecticidas en casa.",
+        "A esta planta le gusta el suelo ácido.",
+        "Cuida la concentración de luz.",
+        "Las hojas muestran clorosis y poca clorofila.",
+    )
+
+    @Test
+    fun fallbackTextsFollowTheLanguageAndAreThemselvesSafe() {
+        val cyrillic = Regex("[\\u0400-\\u04FF]")
+        listOf("en", "de", "es", "pl").forEach { language ->
+            val texts = PlantSafetyGuardrail.safeFirstAidSteps(language) +
+                PlantSafetyGuardrail.safetyNotice(language) + PlantSafetyGuardrail.preliminaryNotice(language)
+            texts.forEach { assertFalse("$language: $it", cyrillic.containsMatchIn(it)) }
+        }
+        listOf("uk", "en", "de", "es", "ru").forEach { language ->
+            val steps = PlantSafetyGuardrail.safeFirstAidSteps(language)
+            assertEquals(5, steps.size)
+            assertFalse(language, PlantSafetyGuardrail.containsUnsafeAdvice(steps))
+        }
+    }
+
+    @Test
+    fun sanitizedStepsUseTheRequestedLanguage() {
+        val (steps, sanitized) = PlantSafetyGuardrail.sanitizeFirstAidSteps(listOf("Use bleach."), "es")
+        assertTrue(sanitized)
+        assertEquals(PlantSafetyGuardrail.safeFirstAidSteps("es"), steps)
+    }
+}

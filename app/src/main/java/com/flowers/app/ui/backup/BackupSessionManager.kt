@@ -179,10 +179,10 @@ class BackupSessionManager(
                             uriGateway.deleteDocument(destinationUri)
                         }
                         _operationState.value = BackupOperationState.Error(
-                            error.message ?: resolveString(
+                            resolveString(
                                 com.flowers.app.R.string.backup_err_create,
                                 "Не вдалося створити резервну копію"
-                            )
+                            ).let { local -> if (local == "Не вдалося створити резервну копію") error.message ?: local else local }
                         )
                     }
                 )
@@ -193,10 +193,10 @@ class BackupSessionManager(
                     uriGateway.deleteDocument(destinationUri)
                 }
                 _operationState.value = BackupOperationState.Error(
-                    t.message ?: resolveString(
+                    resolveString(
                         com.flowers.app.R.string.backup_err_unexpected_create,
                         "Помилка під час створення резервної копії"
-                    )
+                    ).let { local -> if (local == "Помилка під час створення резервної копії") t.message ?: local else local }
                 )
             } finally {
                 password?.fill('\u0000')
@@ -249,10 +249,10 @@ class BackupSessionManager(
                             BackupOperationState.Idle
                         } else {
                             BackupOperationState.Error(
-                                error.message ?: resolveString(
+                                resolveString(
                                     com.flowers.app.R.string.backup_err_restore,
                                     "Помилка під час відновлення резервної копії"
-                                )
+                                ).let { local -> if (local == "Помилка під час відновлення резервної копії") error.message ?: local else local }
                             )
                         }
                     }
@@ -267,10 +267,10 @@ class BackupSessionManager(
                     BackupOperationState.Idle
                 } else {
                     BackupOperationState.Error(
-                        t.message ?: resolveString(
+                        resolveString(
                             com.flowers.app.R.string.backup_err_unexpected_restore,
                             "Несподівана помилка під час відновлення"
-                        )
+                        ).let { local -> if (local == "Несподівана помилка під час відновлення") t.message ?: local else local }
                     )
                 }
             }

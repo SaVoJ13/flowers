@@ -49,6 +49,9 @@ interface FlowersRepository {
 
     suspend fun getSymptomTree(): SymptomTreeRoot
 
+    /** Language of bundled content and of texts that code writes; "uk" when unknown. */
+    fun contentLanguage(): String = "uk"
+
     suspend fun performWatering(plant: PlantEntity, notes: String? = null)
     suspend fun snoozePlant(plant: PlantEntity, days: Int)
     suspend fun skipPlant(plant: PlantEntity)

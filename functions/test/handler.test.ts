@@ -202,6 +202,7 @@ test("перевірка відповіді за видом", () => {
   assert.equal(used("diagnose", JSON.stringify({ ...diagnosis, is_plant: "yes" })), null);
   assert.ok(used("identify", '{"is_plant": true, "name_uk": "Фікус"}'));
   assert.equal(used("identify", "{}"), null);
+  assert.deepEqual(used("identify", '{"is_plant": "False", "name_uk": "Кіт"}'), { is_plant: false });
   assert.equal(used("card", '{"difficulty": "Легко"}'), null);
   assert.equal(used("card", "не JSON"), null);
 });

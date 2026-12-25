@@ -42,7 +42,8 @@ function normalize(kind: Exclude<Kind, "chat">, json: Json): Json | null {
     };
   }
   if (kind === "identify") {
-    if (json.is_plant === false) return { is_plant: false };
+    // Gson читає рядок "false" як false.
+    if (String(json.is_plant).toLowerCase() === "false") return { is_plant: false };
     if (!named(json)) return null;
     return {
       is_plant: true,

@@ -25,3 +25,5 @@
 | **Firebase Admin SDK (`firebase-admin`)** | Apache-2.0 | [github.com/firebase/firebase-admin-node](https://github.com/firebase/firebase-admin-node) | Серверний лічильник норми в `functions/` (TASK-062; у застосунок не потрапляє) | ✅ Ліцензію перевірено в пакеті |
 | **TypeScript, `@types/node`** | Apache-2.0, MIT | [github.com/microsoft/TypeScript](https://github.com/microsoft/TypeScript) | Збірка `functions/` (dev only) | ✅ Ліцензію перевірено в пакеті |
 | **Firebase CLI (`firebase-tools`)** | MIT | [github.com/firebase/firebase-tools](https://github.com/firebase/firebase-tools) | Емулятор Firestore для тестів (dev only) | ✅ Ліцензію перевірено в пакеті |
+| **Cloud Functions for Firebase (`firebase-functions`)** | MIT | [github.com/firebase/firebase-functions](https://github.com/firebase/firebase-functions) | Callable-функція `liaGenerate` (TASK-062; у застосунок не потрапляє) | ✅ Ліцензію перевірено в пакеті |
+| **Google Gen AI SDK (`@google/genai`)** | Apache-2.0 | [github.com/googleapis/js-genai](https://github.com/googleapis/js-genai) | Виклик Gemini Developer API із сервера (TASK-062) | ✅ Ліцензію перевірено в пакеті |

@@ -49,6 +49,27 @@ class LiaDosageGuardTest {
         ).let { l -> val bad = l.filter { LiaDosageGuard.containsDose(it) }; assertTrue("false positives: $bad", bad.isEmpty()) }
     }
 
+    @Test fun `round four forms are caught`() {
+        listOf(
+            "Розчини один грам добрива в літрі води", "Додай два мілілітри добрива", "Раствори один грамм удобрения в литре воды", "Mix one gram of fertilizer into a liter of water",
+            "Ein Gramm Dünger pro Liter", "Un gramo por litro", "Підживи половиною рекомендованої дози", "Розведи добриво вдвічі слабше", "Зменш дозу добрива вдвічі",
+            "Используй 1/4 дозы удобрения", "Используй четверть дозы", "Разведи удобрение вдвое слабее", "Use a half-strength fertilizer", "Use a balanced fertilizer at 1/4 strength",
+            "Verwende die halbe Dosis", "Dünge mit halber Dosis", "Usa media dosis de fertilizante", "Usa la mitad de la dosis recomendada",
+            "Добриво: 5 мл", "Добриво для орхідей, 2 мл, розведи у воді", "Підживлюй, але не більше ніж 5 мл на поливання", "Fertilize, but not more than 5 ml",
+            "one capful per gallon", "Додайте дві краплі добрива на літр", "Две капли на литр"
+        ).let { l -> val bad = l.filterNot { LiaDosageGuard.containsDose(it) }; assertTrue("missed: $bad", bad.isEmpty()) }
+    }
+
+    @Test fun `round four ordinary advice is fine`() {
+        listOf(
+            "Змішай ґрунт і перліт 2:1", "Додай 30% перліту до ґрунту", "Смешай грунт и перлит 2:1", "Mix 2 parts potting soil with 1 part perlite", "Mische Erde und Perlit 2:1", "Mezcla sustrato y perlita 2:1",
+            "Використай горщик на 2 л із дренажними отворами", "Use a 2 liter pot with drainage holes", "Add 200 ml of room temperature water", "Use 200 ml rainwater",
+            "Gib etwa 200 ml Leitungswasser", "Gib der Pflanze 200 ml Regenwasser", "Use a pebble tray and aim for 60% humidity", "Use a humidifier to reach 50-60% humidity", "Додай вологості до 60%",
+            "If a leaf drops, take a photo", "When a plant drops leaves, check the roots", "Water until a few drops come out of the drainage holes", "Полий, поки одна крапля не вийде знизу",
+            "Añade agua hasta que salgan gotas por el drenaje", "Добриво внось о 9:30", "Fertilize at 10:30", "Не додавай жодної краплі добрива", "Підживіть за інструкцією на упаковці, пересадіть у горщик"
+        ).let { l -> val bad = l.filter { LiaDosageGuard.containsDose(it) }; assertTrue("false positives: $bad", bad.isEmpty()) }
+    }
+
     private fun run(step: LiaRecoveryStepProposal) = LiaResponseValidator.validate(
         raw = LiaStructuredResponse(message = "Ось план.", recoveryPlanProposal = LiaRecoveryPlanProposal("План", "причина", 7, listOf(step))),
         facts = LiaEmotionFacts(), languageCode = "uk"

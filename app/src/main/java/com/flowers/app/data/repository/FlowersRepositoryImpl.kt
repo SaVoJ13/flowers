@@ -168,6 +168,7 @@ class FlowersRepositoryImpl(
             }
             chatPhotoManager.deleteAllPhotosForPlant(plantId)
             runCatching { dossierStore?.deleteForPlant(plantId) }
+            runCatching { recoveryPlanStore?.deletePlansForPlant(plantId) }
             runCatching { momentDeclines.edit().remove(declinesKey(plantId)).apply() }
             Unit
         }

@@ -1537,3 +1537,6 @@
 
 ### 2026-12-25 — План погоджено, старт TASK-061 (append-only)
 - Власник погодив план і хвилю 1. TASK-061: IN PROGRESS (`fix/default-language-english`).
+
+### 2026-12-25 — TASK-061 реалізовано (append-only)
+- `testDebugUnitTest` 601/0, lint і release bundle PASS, тест мови на API 28 PASS. Далі: QA, CI, перевірка Власника на телефоні. Не зливати раніше.

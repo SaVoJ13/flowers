@@ -37,6 +37,13 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    bundle {
+        // The in-app language picker needs every language on the device, not only the system ones.
+        language {
+            enableSplit = false
+        }
+    }
+
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
             create("release") {

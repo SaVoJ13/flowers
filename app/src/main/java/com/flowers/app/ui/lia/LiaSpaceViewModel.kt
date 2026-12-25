@@ -17,6 +17,7 @@ import com.flowers.app.domain.lia.LiaGardenPlant
 import com.flowers.app.domain.lia.LiaEmotionFacts
 import com.flowers.app.domain.lia.LiaPersonaEngine
 import com.flowers.app.domain.lia.LiaReplyGuard
+import com.flowers.app.domain.lia.LiaPoisoning
 import com.flowers.app.domain.lia.LiaResponseValidator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.*
@@ -116,14 +117,18 @@ internal class LiaSpaceViewModel(
                 when (val result = application.repository.sendLiaConversation(prompt)) {
                     is PlantChatResult.Success -> {
                         val parsed = LiaPersonaEngine.parseStructuredOrPlain(result.reply)
-                        val validated = if (result.isSafetySanitized) {
-                            LiaResponseValidator.localizedSafeCareFallback(language)
-                        } else {
-                            LiaResponseValidator.validate(
-                                parsed, LiaEmotionFacts(confidence = parsed.confidence), language
-                            ).response.message
-                        }
-                        val reply = LiaReplyGuard.apply(validated, question, language, current.isNotEmpty())
+                        val checked = if (result.isSafetySanitized) null else LiaResponseValidator.validate(
+                            parsed, LiaEmotionFacts(confidence = parsed.confidence), language
+                        )
+                        val canned = LiaResponseValidator.localizedSafeCareFallback(language)
+                        val validated = checked?.response?.message ?: canned
+                        val reply = LiaPoisoning.guard(
+                            reply = LiaReplyGuard.apply(validated, question, language, current.isNotEmpty()),
+                            question = question,
+                            language = language,
+                            replaced = checked == null || checked.isFallback || validated == canned,
+                            earlier = current.filter { it.role == MessageRole.USER }.map { it.text }
+                        )
                         val timestamp = System.currentTimeMillis()
                         val turnId = UUID.randomUUID().toString()
                         BackupRestoreLock.global.withWriteLock {

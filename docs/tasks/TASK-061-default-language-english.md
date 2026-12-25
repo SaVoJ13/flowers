@@ -19,3 +19,5 @@
 - `testDebugUnitTest`, `lintDebug`, `bundleRelease` PASS; QA; CI; перевірка Власника на телефоні.
 
 ## Журнал
+
+- 2026-12-25 (Claude Sonnet 5.6): `values/` — англійська (`tools:locale="en"`), `values-uk/` — українська, `values-en` прибрано; мову Лії вибрано за тим самим правилом, що й ресурси; вимкнено поділ бандла за мовами (інакше вибір мови в застосунку міг не мати потрібних рядків). `testDebugUnitTest` 601/0, `lintDebug`, `bundleRelease` PASS; інструментований тест мови PASS на емуляторі API 28. Android 13+ і вибір мови вручну не перевірялись.

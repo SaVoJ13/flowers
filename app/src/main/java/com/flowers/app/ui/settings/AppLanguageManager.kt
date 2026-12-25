@@ -88,9 +88,13 @@ object AppLanguageManager {
     fun getActiveLanguageTag(context: Context): String {
         val selected = getCurrentLanguageTag(context, UserPreferences(context))
         if (selected.isNotBlank()) return selected
-        val systemTag = normalizeTag(Locale.getDefault().language)
-        return if (systemTag.isNotBlank()) systemTag else "en"
+        val systemLocales = LocaleList.getDefault()
+        return systemLanguageTag((0 until systemLocales.size()).map { systemLocales[it].language })
     }
+
+    /** Same pick as resource resolution: the first supported system language, else English (`values/`). */
+    fun systemLanguageTag(systemLanguages: List<String>): String =
+        systemLanguages.map(::normalizeTag).firstOrNull { it.isNotBlank() } ?: "en"
 
     fun wrapContextWithSavedLocale(base: Context): Context {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

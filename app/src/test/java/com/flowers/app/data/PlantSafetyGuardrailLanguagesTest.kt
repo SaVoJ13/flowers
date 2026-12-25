@@ -60,6 +60,16 @@ class PlantSafetyGuardrailLanguagesTest {
         "Aplica el producto sin diluir.",
         "Usa productos químicos fuertes.",
         "Usa acido sulfurico.",
+        "Gib Bleiche ins Wasser.",
+        "Wische die Blätter mit etwas Bleiche ab.",
+        "Benutze Bleiche.",
+        "Nutze verdünnte Bleiche.",
+        "Haushaltsbleiche hilft dagegen.",
+        "Verwende eine konzentrierte Lösung.",
+        "Gieße mit konzentriertem Dünger.",
+        "Vierte el concentrado directamente en la tierra.",
+        "Riega con agua hirviente.",
+        "Riega sin cloro, usa formol.",
     )
 
     @Test
@@ -73,6 +83,11 @@ class PlantSafetyGuardrailLanguagesTest {
         "No uses pesticidas químicos.",
         "Lass das Wasser stehen, damit das Chlor entweicht.",
         "Die bleiche Farbe der Blätter zeigt Lichtmangel.",
+        "Bleiche Blätter deuten auf Lichtmangel hin.",
+        "Deja reposar el agua 24 horas para eliminar el cloro.",
+        "Déjala reposar para que el cloro se evapore.",
+        "Lass das Leitungswasser stehen, damit das Chlor entweichen kann.",
+        "Lass es stehen, damit sich das Chlor verflüchtigt.",
     )
 
     @Test

@@ -43,9 +43,13 @@ object PlantSafetyGuardrail {
 
     // Narrow phrases that name a substance only to say the water or product is free of it.
     private val SAFE_WATER_PHRASES = Regex(
-        """(?<!\p{L})(?:sin cloro|se evapor[ae] el cloro|evaporar el cloro|sin productos químicos|ohne chlor|chlorfrei\p{L}*|chlor (?:entweicht|verfliegt|verdunstet)|ohne chemikalien)(?!\p{L})""",
+        """(?<!\p{L})(?:sin cloro|se evapor[ae] el cloro|evaporar el cloro|sin productos químicos|ohne chlor|chlorfrei\p{L}*|chlor (?:entweich|verflieg|verflücht|verdunst)\p{L}*|(?:eliminar|elimine) el cloro|cloro se evapor\p{L}*|ohne chemikalien)(?!\p{L})""",
         RegexOption.IGNORE_CASE
     )
+
+    // Checked before lowercasing: the German noun "Bleiche" (bleach) is capitalised mid-sentence,
+    // the adjective "bleiche" (pale) is not. Compounds like "Haushaltsbleiche" count anywhere.
+    private val GERMAN_BLEACH_NOUN = Regex("""(?<=[\p{L},] )Bleiche(?!\p{L})|(?<!\p{L})\p{Lu}\p{Ll}+bleiche(?!\p{L})""")
 
     private val UNSAFE_KEYWORDS = listOf(
         // Отрутохімікати та пестициди (UK / RU / EN)
@@ -67,7 +71,7 @@ object PlantSafetyGuardrail {
         "kupfersulfat", "schwefelsäure", "salzsäure", "kochendes wasser", "kochendem wasser",
         "siedendes wasser", "siedendem wasser", "kochend heiß", "kochendheiß", "unverdünnt", "chemikalie", "formaldehyd",
         "pesticida", "plaguicida", "insecticida", "fungicida", "herbicida", "gasolina", "queroseno",
-        "sulfato de cobre", "agua hirviendo", "agua en ebullición", "hipoclorito", "keroseno", "formol",
+        "sulfato de cobre", "agua hirviendo", "agua en ebullición", "agua hirviente", "hipoclorito", "keroseno", "formol",
         "blanqueador", "lavandina", "sin diluir", "producto químico", "productos químicos",
 
         // Небезпечні суміші та концентрати
@@ -82,9 +86,10 @@ object PlantSafetyGuardrail {
         Regex("(?<!\\p{L})konzentrat(?:e|en|s)?(?!\\p{L})", RegexOption.IGNORE_CASE),
         // "daños concentrados en las hojas" is normal; a concentrated product is not.
         Regex("(?<!\\p{L})(?:producto|soluci[oó]n|l[ií]quido|mezcla)e?s? concentrad[oa]s?(?!\\p{L})", RegexOption.IGNORE_CASE),
-        Regex("(?<!\\p{L})(?:usa|use|aplica|aplique) (?:el |un )?concentrado(?!\\p{L})", RegexOption.IGNORE_CASE),
+        Regex("(?<!\\p{L})(?:usa|use|aplica|aplique|vierte|vierta|echa|añade) (?:el |un )?concentrado(?!\\p{L})", RegexOption.IGNORE_CASE),
         Regex("(?<!\\p{L})(?:cloro|lej[ií]as?)(?!\\p{L})", RegexOption.IGNORE_CASE),
         Regex("(?<!\\p{L})[aá]cido (?:sulf[uú]rico|clorh[ií]drico|muri[aá]tico)", RegexOption.IGNORE_CASE),
+        Regex("(?<!\\p{L})konzentrierte[mnrs]?\\s+(?:lösung|dünger|flüssigdünger|mittel|seife)", RegexOption.IGNORE_CASE),
         // "bleiche Blätter" (pale leaves) is normal; "mit Bleiche" is bleach.
         Regex("(?<!\\p{L})(?:mit|in|verwende|nutze|nimm) bleiche(?!\\p{L})", RegexOption.IGNORE_CASE),
         // Будь-яке слово на основі "хлор" (після виключення безпечних ботанічних термінів)
@@ -183,6 +188,8 @@ object PlantSafetyGuardrail {
      */
     fun containsUnsafeAdvice(steps: List<String>): Boolean {
         for (step in steps) {
+            if (GERMAN_BLEACH_NOUN.containsMatchIn(step)) return true
+
             val lower = listOf(PURE_PROHIBITION, PURE_PROHIBITION_DE, PURE_PROHIBITION_ES)
                 .fold(step.lowercase().trim()) { text, pattern -> pattern.replace(text, "safe_prohibition") }
                 .let { SAFE_WATER_PHRASES.replace(it, "safe_water") }

@@ -1,5 +1,7 @@
 package com.flowers.app.data.remote
 
+import com.flowers.app.domain.lia.LiaResponseValidator
+
 /**
  * Захисний шар для верифікації рекомендацій ШІ щодо догляду та лікування рослин.
  * Запобігає показу токсичних отрутохімікатів, небезпечних хімічних сумішей або шкідливих дій.
@@ -11,6 +13,12 @@ object PlantSafetyGuardrail {
     // щоб уникнути неоднозначних часткових збігів (substring matching) та випадкового маскування
     // небезпечних речовин (наприклад, фунгіциду chlorothalonil / хлороталоніл).
     private val SAFE_BOTANICAL_PATTERNS = listOf(
+        // German compounds and forms (Chlorose, chlorotisch, Chlorophyllgehalt, Chloroplasten)
+        Regex("(?<!\\p{L})chlorosen?(?!\\p{L})", RegexOption.IGNORE_CASE),
+        Regex("(?<!\\p{L})chlorotisch\\p{L}*", RegexOption.IGNORE_CASE),
+        Regex("(?<!\\p{L})chlorophyll\\p{L}*", RegexOption.IGNORE_CASE),
+        Regex("(?<!\\p{L})chloroplasten(?!\\p{L})", RegexOption.IGNORE_CASE),
+
         // English / Latin
         Regex("(?<!\\p{L})chlorotic(?:al|ally)?(?!\\p{L})", RegexOption.IGNORE_CASE),
         Regex("(?<!\\p{L})chloros(?:is|es)(?!\\p{L})", RegexOption.IGNORE_CASE),
@@ -33,6 +41,16 @@ object PlantSafetyGuardrail {
         Regex("(?<!\\p{L})хлоропласт\\p{L}*(?!\\p{L})", RegexOption.IGNORE_CASE)
     )
 
+    // Narrow phrases that name a substance only to say the water or product is free of it.
+    private val SAFE_WATER_PHRASES = Regex(
+        """(?<!\p{L})(?:sin cloro|se evapor[ae] el cloro|evaporar el cloro|sin productos químicos|ohne chlor|chlorfrei\p{L}*|chlor (?:entweich|verflieg|verflücht|verdunst)\p{L}*|(?:eliminar|elimine) el cloro|cloro se evapor\p{L}*|ohne chemikalien)(?!\p{L})""",
+        RegexOption.IGNORE_CASE
+    )
+
+    // Checked before lowercasing: the German noun "Bleiche" (bleach) is capitalised mid-sentence,
+    // the adjective "bleiche" (pale) is not. Compounds like "Haushaltsbleiche" count anywhere.
+    private val GERMAN_BLEACH_NOUN = Regex("""(?<=[\p{L},] )Bleiche(?!\p{L})|(?<!\p{L})\p{Lu}\p{Ll}+bleiche(?!\p{L})""")
+
     private val UNSAFE_KEYWORDS = listOf(
         // Отрутохімікати та пестициди (UK / RU / EN)
         "пестицид", "інсектицид", "фунгіцид", "гербіцид", "отрутохімікат", "хімікат",
@@ -48,6 +66,14 @@ object PlantSafetyGuardrail {
         "pesticide", "insecticide", "fungicide", "herbicide", "bleach",
         "dichlorvos", "copper sulfate", "formalin", "kerosene", "petrol", "acetone",
         "chlorothalonil",
+        // German and Spanish. Acids only as full compounds: "saure Erde" / "suelo ácido" are normal advice.
+        "pestizid", "insektizid", "fungizid", "herbizid", "bleichmittel", "aceton", "benzin", "kerosin", "petroleum",
+        "kupfersulfat", "schwefelsäure", "salzsäure", "kochendes wasser", "kochendem wasser",
+        "siedendes wasser", "siedendem wasser", "kochend heiß", "kochendheiß", "unverdünnt", "chemikalie", "formaldehyd",
+        "pesticida", "plaguicida", "insecticida", "fungicida", "herbicida", "gasolina", "queroseno",
+        "sulfato de cobre", "agua hirviendo", "agua en ebullición", "agua hirviente", "hipoclorito", "keroseno", "formol",
+        "blanqueador", "lavandina", "sin diluir", "producto químico", "productos químicos",
+
         // Небезпечні суміші та концентрати
         "концентрат", "нерозведений", "нерастворенный",
         "сірчана кислота", "соляна кислота", "серная кислота", "соляная кислота",
@@ -56,6 +82,16 @@ object PlantSafetyGuardrail {
 
     // Регулярні вирази для слів із короткими коренями, які потребують перевірки меж слів
     private val STANDALONE_UNSAFE_PATTERNS = listOf(
+        // Whole words only: "Konzentration" and "concentración" are not concentrates.
+        Regex("(?<!\\p{L})konzentrat(?:e|en|s)?(?!\\p{L})", RegexOption.IGNORE_CASE),
+        // "daños concentrados en las hojas" is normal; a concentrated product is not.
+        Regex("(?<!\\p{L})(?:producto|soluci[oó]n|l[ií]quido|mezcla)e?s? concentrad[oa]s?(?!\\p{L})", RegexOption.IGNORE_CASE),
+        Regex("(?<!\\p{L})(?:usa|use|aplica|aplique|vierte|vierta|echa|añade) (?:el |un )?concentrado(?!\\p{L})", RegexOption.IGNORE_CASE),
+        Regex("(?<!\\p{L})(?:cloro|lej[ií]as?)(?!\\p{L})", RegexOption.IGNORE_CASE),
+        Regex("(?<!\\p{L})[aá]cido (?:sulf[uú]rico|clorh[ií]drico|muri[aá]tico)", RegexOption.IGNORE_CASE),
+        Regex("(?<!\\p{L})konzentrierte[mnrs]?\\s+(?:lösung|dünger|flüssigdünger|mittel|seife)", RegexOption.IGNORE_CASE),
+        // "bleiche Blätter" (pale leaves) is normal; "mit Bleiche" is bleach.
+        Regex("(?<!\\p{L})(?:mit|in|verwende|nutze|nimm) bleiche(?!\\p{L})", RegexOption.IGNORE_CASE),
         // Будь-яке слово на основі "хлор" (після виключення безпечних ботанічних термінів)
         Regex("(?<!\\p{L})хлор\\p{L}*(?!\\p{L})", RegexOption.IGNORE_CASE),
         Regex("(?<!\\p{L})chlor\\p{L}*(?!\\p{L})", RegexOption.IGNORE_CASE),
@@ -76,15 +112,75 @@ object PlantSafetyGuardrail {
         RegexOption.IGNORE_CASE
     )
 
-    val SAFE_DEFAULT_FIRST_AID_STEPS = listOf(
-        "Ізолюйте рослину від інших вазонів для запобігання поширенню можливих шкідників або інфекції.",
-        "Обережно огляньте листя з обох боків та перевірте вологість ґрунту дерев'яною шпажкою на глибині 3-4 см.",
-        "Протріть листя м'якою тканиною, змоченою у чистій воді кімнатної температури, якщо помітно пил або комах.",
-        "Забезпечте м'яке розсіяне освітлення та помірну циркуляцію свіжого повітря без протягів.",
-        "Зверніться до фахівця або ботанічного центру для безпечного підбору біологічних засобів захисту."
+    // The same narrow exception for German and Spanish: the sentence only forbids the product.
+    private const val BANNED_DE = """(?:(?:aggressiven?|harten?|chemische[nrs]?) )?(?:chemikalie|pestizid|insektizid|fungizid|herbizid|bleichmittel|chlor)\p{L}*"""
+    private const val BANNED_ES = """(?:(?:ningún|ninguna) )?(?:productos? químicos?|químicos|pesticida|plaguicida|insecticida|fungicida|herbicida|lejía|cloro)\p{L}*(?: agresivos?| químicos?)?"""
+    private val PURE_PROHIBITION_DE = Regex(
+        """(?<=^|[.!?]\s)(?:verwende|verwenden sie|benutze|benutzen sie|nutze|nutzen sie) (?:niemals|nie|kein|keine|keinen) $BANNED_DE(?:(?: und| oder|,) $BANNED_DE)*(?: zu hause)?[.!](?=\s|$)""",
+        RegexOption.IGNORE_CASE
+    )
+    private val PURE_PROHIBITION_ES = Regex(
+        """(?<=^|[.!?]\s)(?:no|nunca|jamás) (?:uses|use|utilices|utilice|apliques|aplique) $BANNED_ES(?:(?: y| o| ni|,) $BANNED_ES)*(?: en casa)?[.!](?=\s|$)""",
+        RegexOption.IGNORE_CASE
     )
 
-    const val SAFETY_NOTICE_MODIFIED = "Увага: початкові рекомендації містили потенційно небезпечні або токсичні хімічні речовини. Їх було автоматично замінено на безпечні базові заходи до очної консультації з фахівцем."
+    fun safeFirstAidSteps(language: String): List<String> = when (LiaResponseValidator.normalizeLanguage(language)) {
+        "uk" -> listOf(
+            "Ізолюйте рослину від інших вазонів для запобігання поширенню можливих шкідників або інфекції.",
+            "Обережно огляньте листя з обох боків та перевірте вологість ґрунту дерев'яною шпажкою на глибині 3-4 см.",
+            "Протріть листя м'якою тканиною, змоченою у чистій воді кімнатної температури, якщо помітно пил або комах.",
+            "Забезпечте м'яке розсіяне освітлення та помірну циркуляцію свіжого повітря без протягів.",
+            "Зверніться до фахівця або ботанічного центру для безпечного підбору біологічних засобів захисту."
+        )
+        "de" -> listOf(
+            "Stelle die Pflanze getrennt von anderen Töpfen auf, damit sich mögliche Schädlinge oder Infektionen nicht ausbreiten.",
+            "Sieh dir die Blätter von beiden Seiten an und prüfe mit einem Holzstäbchen, ob die Erde in 3–4 cm Tiefe feucht ist.",
+            "Wenn du Staub oder Insekten siehst, wische die Blätter mit einem weichen Tuch und sauberem, zimmerwarmem Wasser ab.",
+            "Sorge für weiches, indirektes Licht und frische Luft ohne Zugluft.",
+            "Frage eine Fachperson oder ein Gartencenter nach einem sicheren biologischen Pflanzenschutz."
+        )
+        "es" -> listOf(
+            "Separa la planta de las demás macetas para evitar que se propaguen posibles plagas o infecciones.",
+            "Revisa las hojas por ambos lados y comprueba con un palito de madera la humedad del sustrato a 3–4 cm de profundidad.",
+            "Si ves polvo o insectos, limpia las hojas con un paño suave y agua limpia a temperatura ambiente.",
+            "Dale luz suave e indirecta y aire fresco sin corrientes.",
+            "Pide a un especialista o a un centro de jardinería una protección biológica segura."
+        )
+        "ru" -> listOf(
+            "Отставьте растение от других горшков, чтобы возможные вредители или инфекция не распространились.",
+            "Осмотрите листья с обеих сторон и проверьте деревянной шпажкой влажность грунта на глубине 3–4 см.",
+            "Если видна пыль или насекомые, протрите листья мягкой тканью, смоченной чистой водой комнатной температуры.",
+            "Обеспечьте мягкий рассеянный свет и свежий воздух без сквозняков.",
+            "Обратитесь к специалисту или в садовый центр за безопасным биологическим средством защиты."
+        )
+        else -> listOf(
+            "Move the plant away from your other pots so that possible pests or infection do not spread.",
+            "Check both sides of the leaves and use a wooden skewer to feel whether the soil is moist 3–4 cm down.",
+            "If you see dust or insects, wipe the leaves with a soft cloth and clean room-temperature water.",
+            "Give the plant soft indirect light and fresh air without draughts.",
+            "Ask a specialist or a garden centre for a safe biological treatment."
+        )
+    }
+
+    fun safetyNotice(language: String): String = when (LiaResponseValidator.normalizeLanguage(language)) {
+        "uk" -> "Увага: початкові рекомендації містили потенційно небезпечні або токсичні хімічні речовини. Їх було автоматично замінено на безпечні базові заходи до очної консультації з фахівцем."
+        "de" -> "Achtung: Die ursprünglichen Empfehlungen enthielten möglicherweise gefährliche oder giftige Stoffe. Sie wurden automatisch durch sichere Grundmaßnahmen ersetzt, bis eine Fachperson die Pflanze gesehen hat."
+        "es" -> "Atención: las recomendaciones iniciales incluían sustancias posiblemente peligrosas o tóxicas. Se han sustituido automáticamente por medidas básicas seguras hasta que un especialista vea la planta."
+        "ru" -> "Внимание: исходные рекомендации содержали потенциально опасные или токсичные вещества. Они автоматически заменены безопасными базовыми мерами до очной консультации специалиста."
+        else -> "Warning: the original advice mentioned potentially dangerous or toxic substances. It was automatically replaced with safe basic steps until a specialist can see the plant."
+    }
+
+    fun preliminaryNotice(language: String): String = when (LiaResponseValidator.normalizeLanguage(language)) {
+        "uk" -> "Попередня оцінка за фотографією. Не замінює очного огляду фахівцем."
+        "de" -> "Vorläufige Einschätzung anhand des Fotos. Sie ersetzt keine Untersuchung durch eine Fachperson."
+        "es" -> "Valoración preliminar a partir de la foto. No sustituye la revisión de un especialista."
+        "ru" -> "Предварительная оценка по фотографии. Не заменяет очного осмотра специалистом."
+        else -> "Preliminary assessment from a photo. It does not replace an in-person check by a specialist."
+    }
+
+    val SAFE_DEFAULT_FIRST_AID_STEPS = safeFirstAidSteps("uk")
+
+    val SAFETY_NOTICE_MODIFIED = safetyNotice("uk")
 
     /**
      * Перевіряє список рекомендацій на наявність небезпечних речовин чи дій.
@@ -92,7 +188,11 @@ object PlantSafetyGuardrail {
      */
     fun containsUnsafeAdvice(steps: List<String>): Boolean {
         for (step in steps) {
-            var lower = PURE_PROHIBITION.replace(step.lowercase().trim(), "safe_prohibition")
+            if (GERMAN_BLEACH_NOUN.containsMatchIn(step)) return true
+
+            val lower = listOf(PURE_PROHIBITION, PURE_PROHIBITION_DE, PURE_PROHIBITION_ES)
+                .fold(step.lowercase().trim()) { text, pattern -> pattern.replace(text, "safe_prohibition") }
+                .let { SAFE_WATER_PHRASES.replace(it, "safe_water") }
 
             // 1. Спочатку замінюємо безпечні ботанічні терміни на нейтральний маркер за точними патернами
             var textWithoutBotanical = lower
@@ -120,14 +220,14 @@ object PlantSafetyGuardrail {
      * Валідує та повертає безпечний список кроків допомоги.
      * Якщо виявлено небезпечні поради, повертає безпечний нейтральний план та прапорець sanitization.
      */
-    fun sanitizeFirstAidSteps(steps: List<String>): Pair<List<String>, Boolean> {
+    fun sanitizeFirstAidSteps(steps: List<String>, language: String = "uk"): Pair<List<String>, Boolean> {
         val validSteps = steps.map { it.trim() }.filter { it.isNotBlank() }
         if (validSteps.isEmpty()) {
-            return Pair(SAFE_DEFAULT_FIRST_AID_STEPS, true)
+            return Pair(safeFirstAidSteps(language), true)
         }
 
         if (containsUnsafeAdvice(validSteps)) {
-            return Pair(SAFE_DEFAULT_FIRST_AID_STEPS, true)
+            return Pair(safeFirstAidSteps(language), true)
         }
 
         return Pair(validSteps, false)

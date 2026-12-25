@@ -27,3 +27,5 @@ UI, база, запит до моделі — без змін. Нових за�
 ## Журнал
 
 > Польську (`pl`) додає L16 з плану запуску; тут п’ять наявних мов.
+
+- 2026-12-25 (Claude Sonnet 5.6): тексти — у коді `PlantSafetyGuardrail` за мовою (як `localizedSafeCareFallback`), не в `strings.xml`: об’єкт без `Context`, тести JVM. Додано слова `de`/`es` і вузький виняток для чистої заборони. `testDebugUnitTest`, `lintDebug`, `bundleRelease` PASS. Переклади не перевірені носієм. Телефон не перевірявся.

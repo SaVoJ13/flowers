@@ -230,7 +230,7 @@ private fun AddPlantPhotoFlowContent(
                     ErrorStateView(
                         icon = Icons.Default.Warning,
                         title = stringResource(R.string.add_plant_not_plant_title),
-                        message = state.message,
+                        message = com.flowers.app.data.remote.AiErrorMapper.localize(androidx.compose.ui.platform.LocalContext.current, state.message),
                         primaryButtonText = stringResource(R.string.add_plant_try_other_photo),
                         onPrimaryClick = { viewModel.resetAddPlantFlow(discardPhoto = true) },
                         secondaryButtonText = stringResource(R.string.add_plant_fill_manually),

@@ -250,10 +250,10 @@ class BackupViewModel(
                             else -> {
                                 pendingRestoreUri = null
                                 _dialogState.value = BackupDialogState.InspectionError(
-                                    error.message ?: resolveString(
+                                    resolveString(
                                         com.flowers.app.R.string.backup_err_verify,
                                         "Не вдалося перевірити резервну копію"
-                                    )
+                                    ).let { local -> if (local == "Не вдалося перевірити резервну копію") error.message ?: local else local }
                                 )
                             }
                         }
@@ -265,10 +265,10 @@ class BackupViewModel(
                 if (!isActive) return@launch
                 pendingRestoreUri = null
                 _dialogState.value = BackupDialogState.InspectionError(
-                    t.message ?: resolveString(
+                    resolveString(
                         com.flowers.app.R.string.backup_err_read,
                         "Помилка читання резервної копії"
-                    )
+                    ).let { local -> if (local == "Помилка читання резервної копії") t.message ?: local else local }
                 )
             } finally {
                 password?.fill('\u0000')

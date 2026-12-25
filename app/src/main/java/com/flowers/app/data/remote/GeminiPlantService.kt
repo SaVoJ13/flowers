@@ -337,7 +337,7 @@ class GeminiPlantService(
                     id = "pod_$plantId",
                     plantSpeciesId = plantId,
                     category = "general_rule",
-                    titleUk = "Порада догляду: ${generated.popularName}",
+                    titleUk = com.flowers.app.data.content.CodeTexts.of(languageProvider()).careTip(generated.popularName),
                     contentUk = generated.careTip,
                     icon = "psychology"
                 )

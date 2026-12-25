@@ -208,7 +208,7 @@ fun SafeModeScreen(
                             }
                         } else if (reason.message.isNotBlank()) {
                             Text(
-                                text = reason.message,
+                                text = com.flowers.app.data.remote.AiErrorMapper.localize(androidx.compose.ui.platform.LocalContext.current, reason.message),
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.testTag("txt_safe_mode_reason")
                             )

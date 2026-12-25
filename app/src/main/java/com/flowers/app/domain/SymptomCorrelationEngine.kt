@@ -1,5 +1,6 @@
 package com.flowers.app.domain
 
+import com.flowers.app.data.content.CodeTexts
 import com.flowers.app.data.model.DiagnosisResult
 import com.flowers.app.data.model.SymptomNode
 import java.util.concurrent.TimeUnit
@@ -12,8 +13,10 @@ object SymptomCorrelationEngine {
     fun evaluate(
         symptom: SymptomNode,
         lastWateredTimestamp: Long?,
-        currentTimestamp: Long = System.currentTimeMillis()
+        currentTimestamp: Long = System.currentTimeMillis(),
+        language: String = "uk"
     ): DiagnosisResult {
+        val texts = CodeTexts.of(language)
         // If symptom requires context check on recent watering
         if (symptom.context_check == "watering_recency") {
             val daysSinceWatering = if (lastWateredTimestamp != null) {
@@ -29,7 +32,7 @@ object SymptomCorrelationEngine {
                     probableCause = branch.probable_cause_uk,
                     explanation = branch.explanation_uk,
                     actionPlan = branch.action_plan_uk,
-                    contextNote = "Останній полив був $daysSinceWatering дн. тому: висока ймовірність переливу!"
+                    contextNote = texts.wateredDaysAgoOverwater(daysSinceWatering)
                 )
             } else if (daysSinceWatering != null && daysSinceWatering >= 7 && symptom.branch_old_watering_gt_7_days != null) {
                 val branch = symptom.branch_old_watering_gt_7_days
@@ -37,7 +40,7 @@ object SymptomCorrelationEngine {
                     probableCause = branch.probable_cause_uk,
                     explanation = branch.explanation_uk,
                     actionPlan = branch.action_plan_uk,
-                    contextNote = "Останній полив був $daysSinceWatering дн. тому: ймовірна нестача води."
+                    contextNote = texts.wateredDaysAgoDry(daysSinceWatering)
                 )
             } else if (symptom.branch_recent_watering_le_3_days != null) {
                 // Default fallback if intermediate
@@ -46,16 +49,16 @@ object SymptomCorrelationEngine {
                     probableCause = branch.probable_cause_uk,
                     explanation = branch.explanation_uk,
                     actionPlan = branch.action_plan_uk,
-                    contextNote = "Останній полив: ${daysSinceWatering ?: "невідомо"} дн. тому."
+                    contextNote = texts.wateredDaysAgo(daysSinceWatering)
                 )
             }
         }
 
         // Standard symptoms without dynamic watering correlation
         return DiagnosisResult(
-            probableCause = symptom.probable_cause_uk ?: "Порушення умов догляду",
-            explanation = symptom.explanation_uk ?: "Симптом свідчить про стрес рослини від мікроклімату або освітлення.",
-            actionPlan = symptom.action_plan_uk ?: listOf("Огляньте рослину та перевірте вологість ґрунту."),
+            probableCause = symptom.probable_cause_uk ?: texts.defaultCause,
+            explanation = symptom.explanation_uk ?: texts.defaultExplanation,
+            actionPlan = symptom.action_plan_uk ?: listOf(texts.defaultAction),
             contextNote = null
         )
     }

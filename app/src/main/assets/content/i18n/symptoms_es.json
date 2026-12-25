@@ -1,0 +1,164 @@
+{
+  "version": "1.0",
+  "disclaimer_uk": "Aviso: este análisis es una orientación de cuidado doméstico y no sustituye una revisión presencial o de laboratorio. Evita productos químicos peligrosos en casa.",
+  "categories": [
+    {
+      "id": "leaves",
+      "name_uk": "Hojas",
+      "symptoms": [
+        {
+          "id": "leaves_drooping_wilting",
+          "name_uk": "Las hojas cuelgan, están mustias o han perdido firmeza",
+          "context_check": "watering_recency",
+          "branch_recent_watering_le_3_days": {
+            "condition_uk": "Último riego hace 1–3 días (tierra aún húmeda)",
+            "probable_cause_uk": "Pudrición de raíces por exceso de agua (las raíces se asfixian)",
+            "explanation_uk": "Con la tierra encharcada y sin oxígeno, los pelos radiculares se pudren y dejan de llevar agua a las hojas. ¡La planta se marchita por ahogo, no por sed!",
+            "action_plan_uk": [
+              "Deja de regar ya y vacía por completo el agua del plato.",
+              "Saca el cepellón y mira las raíces: si están marrones y blandas, corta lo podrido y trasplanta a sustrato seco y nuevo.",
+              "En adelante deja secar al menos 2–3 cm de tierra antes de volver a comprobar."
+            ]
+          },
+          "branch_old_watering_gt_7_days": {
+            "condition_uk": "Último riego hace más de 7–10 días (tierra seca)",
+            "probable_cause_uk": "Deshidratación (tierra reseca)",
+            "explanation_uk": "La planta ha agotado el agua de sus células y la presión interna ha bajado.",
+            "action_plan_uk": [
+              "Riega poco a poco con agua templada y reposada.",
+              "Si la tierra se ha separado de la maceta y el agua cae directa al plato, pon la maceta en un recipiente con agua 20–30 minutos (riego por abajo).",
+              "Tira el agua sobrante a los 30 minutos."
+            ]
+          }
+        },
+        {
+          "id": "leaves_yellowing_lower",
+          "name_uk": "Las hojas viejas de abajo amarillean y caen",
+          "probable_cause_uk": "Envejecimiento natural o un ligero exceso de riego continuado",
+          "explanation_uk": "Una hoja baja amarilla cada varios meses es renovación normal. Si son muchas, la tierra no se airea entre riegos.",
+          "action_plan_uk": [
+            "Corta con cuidado la hoja totalmente amarilla por la base con una cuchilla desinfectada.",
+            "Riega con 2–4 días más de intervalo.",
+            "Comprueba que la planta no esté en un alféizar frío."
+          ]
+        },
+        {
+          "id": "leaves_brown_crispy_tips",
+          "name_uk": "Puntas marrones, secas y quebradizas",
+          "probable_cause_uk": "Aire demasiado seco (calefacción) o agua dura y clorada",
+          "explanation_uk": "Los radiadores bajan la humedad al 20–30 % (las plantas necesitan 50–60 %). Las puntas pierden más agua de la que las raíces aportan.",
+          "action_plan_uk": [
+            "Aleja la planta al menos 1 metro del radiador o del aire acondicionado.",
+            "Pon cerca un plato con agua o un humidificador.",
+            "Riega solo con agua reposada o filtrada a temperatura ambiente."
+          ]
+        },
+        {
+          "id": "leaves_pale_loss_of_pattern",
+          "name_uk": "Hojas pálidas, sin dibujo, tallos estirados",
+          "probable_cause_uk": "Falta de luz",
+          "explanation_uk": "La planta deja de producir clorofila y pigmento del dibujo mientras busca la luz.",
+          "action_plan_uk": [
+            "Acerca la planta a la ventana (a 1 metro como máximo).",
+            "En invierno añade una lámpara de cultivo.",
+            "Limpia el polvo de las hojas con un paño suave y húmedo para ayudar a la fotosíntesis."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stem",
+      "name_uk": "Tallo y brotes",
+      "symptoms": [
+        {
+          "id": "stem_black_soft_base",
+          "name_uk": "El tallo se ha puesto negro y blando junto a la base",
+          "probable_cause_uk": "Pudrición del tallo o del cuello (bacteriana o por hongos)",
+          "explanation_uk": "Estado crítico, causado por agua estancada en tierra fría o humedad en el punto de crecimiento.",
+          "action_plan_uk": [
+            "Saca la planta de la maceta cuanto antes.",
+            "Si la parte de arriba está sana, córtala como esqueje y enraízala en agua limpia.",
+            "Desecha la base podrida y la tierra infectada."
+          ]
+        },
+        {
+          "id": "stem_stretching_weak",
+          "name_uk": "Tallos finos y torcidos, con mucha distancia entre hojas",
+          "probable_cause_uk": "Hambre de luz (etiolación)",
+          "explanation_uk": "La planta gasta todos sus recursos en alargarse buscando luz.",
+          "action_plan_uk": [
+            "Busca un lugar más luminoso sin sol fuerte directo.",
+            "En primavera poda los brotes débiles y estirados para que ramifique."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "soil_pot",
+      "name_uk": "Tierra y maceta",
+      "symptoms": [
+        {
+          "id": "soil_white_crust",
+          "name_uk": "Costra dura blanca o amarillenta sobre la tierra",
+          "probable_cause_uk": "Depósitos de sales de calcio del agua dura del grifo",
+          "explanation_uk": "Al evaporarse el agua, las sales minerales quedan en la superficie y cambian la acidez de la tierra.",
+          "action_plan_uk": [
+            "Retira 1–2 cm de tierra con una cuchara y añade sustrato suelto nuevo.",
+            "Deja reposar el agua de riego al menos 24 horas o usa agua filtrada."
+          ]
+        },
+        {
+          "id": "soil_mold_musty_smell",
+          "name_uk": "Moho en la superficie y olor a humedad",
+          "probable_cause_uk": "Exceso de agua continuado y falta de ventilación",
+          "explanation_uk": "Los hongos crecen en un ambiente húmedo, estancado y con poco oxígeno.",
+          "action_plan_uk": [
+            "Retira con cuidado la capa de moho.",
+            "Ahueca la capa superior con un palillo para que entre aire.",
+            "No riegues hasta que la tierra se haya secado bien.",
+            "Ventila la habitación (sin corrientes frías)."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pests",
+      "name_uk": "Plagas",
+      "symptoms": [
+        {
+          "id": "pests_spider_web",
+          "name_uk": "Telaraña fina bajo las hojas, hojas apagadas con puntitos blancos",
+          "probable_cause_uk": "Araña roja",
+          "explanation_uk": "Una plaga microscópica que se multiplica rápido en ambientes secos y cálidos.",
+          "action_plan_uk": [
+            "Separa la planta de las demás macetas.",
+            "Lava bien las hojas con la ducha templada, protegiendo la tierra con una bolsa.",
+            "Trata las hojas con agua jabonosa o un producto biológico seguro."
+          ]
+        },
+        {
+          "id": "pests_white_fluffy_cotton",
+          "name_uk": "Bolitas blancas algodonosas en las axilas de las hojas",
+          "probable_cause_uk": "Cochinilla algodonosa",
+          "explanation_uk": "Una plaga chupadora que se cubre con una cera parecida al algodón.",
+          "action_plan_uk": [
+            "Quita los insectos visibles con un bastoncillo mojado en agua y alcohol (1:1).",
+            "Revisa el envés y las axilas de las hojas.",
+            "Vuelve a revisar a los 5 días."
+          ]
+        },
+        {
+          "id": "pests_black_gnats",
+          "name_uk": "Mosquitas negras sobre la maceta",
+          "probable_cause_uk": "Mosquitos del sustrato (esciáridos)",
+          "explanation_uk": "Los adultos no dañan la planta, pero sus larvas viven en tierra siempre mojada y pueden roer las raíces finas.",
+          "action_plan_uk": [
+            "Lo principal es dejar secar por completo los 3 cm superiores de tierra.",
+            "Pon cerca una trampa adhesiva amarilla para los adultos.",
+            "Riega con menos frecuencia."
+          ]
+        }
+      ]
+    }
+  ]
+}

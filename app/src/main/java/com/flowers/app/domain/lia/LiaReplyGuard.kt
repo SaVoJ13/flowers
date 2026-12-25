@@ -16,6 +16,8 @@ internal object LiaReplyGuard {
     private const val UA_DATA = """(?:нагадуван|напоминан|запис|полив|журнал|істор|истор|перевірк|проверк|списо?к|списк|картк|карточк)"""
     private const val EN_DATA = """(?:reminder|watering|entry|record|log|journal|history|list|plant|card)"""
 
+    private val markdown = Regex("""\*\*|__|^#{1,6}[ \t]+""", RegexOption.MULTILINE)
+
     private val claims = listOf(
         // uk, ru
         """$NOT_YOU$B(?:прибрала|видалила|записала|занотувала|зберегла|позначила|запланувала|внесла|записую|запишую|запишу|занотую|прибираю|приберу|видаляю|видалю|зберігаю|збережу|позначаю|позначу|запам['’]ятала|запам['’]ятаю|убрала|удалила|сохранила|отметила|запланировала|записываю|убираю|уберу|удаляю|удалю|сохраняю|сохраню|отмечаю|отмечу|запомнила|запомню)$E$NOT_WOULD""",
@@ -84,7 +86,8 @@ internal object LiaReplyGuard {
     )
 
     fun apply(reply: String, userMessage: String, language: String, hasHistory: Boolean): String {
-        var text = reply
+        // Чат показує простий текст, тому зірочки й решітки розмітки прибираються.
+        var text = reply.replace(markdown, "")
         if (hasHistory && !userGreets.containsMatchIn(userMessage)) {
             val rest = greeting.replaceFirst(text, "")
             if (rest.isNotBlank()) text = rest.replaceFirstChar { it.uppercaseChar() }

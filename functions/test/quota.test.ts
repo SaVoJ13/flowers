@@ -59,6 +59,25 @@ async function answer(over: Partial<ReserveRequest> = {}, success = true, actual
   return store.settle(granted(await store.reserve(request(over))), { success, actualMicroUsd: actual });
 }
 
+/**
+ * count одночасних запитів не дають понад limit; далі по одному добирається рівно limit.
+ * Під такою чергою транзакція може здатися (ABORTED): це відмова, а не перевищення.
+ */
+async function assertExactly(limit: number, count: number, over: (i: number) => Partial<ReserveRequest>) {
+  const results = await Promise.allSettled(
+    Array.from({ length: count }, (_, i) => store.reserve(request(over(i)))),
+  );
+  let granted_ = 0;
+  for (const result of results) {
+    if (result.status === "rejected") {
+      if ((result.reason as { code?: number }).code !== 10) throw result.reason;
+    } else if (result.value.ok) granted_ += 1;
+  }
+  assert.ok(granted_ > 0 && granted_ <= limit, `одночасно видано ${granted_}, ліміт ${limit}`);
+  for (let i = count; granted_ <= limit && (await store.reserve(request(over(i)))).ok; i += 1) granted_ += 1;
+  assert.equal(granted_, limit);
+}
+
 const stats = async (key: string) => (await db.doc(`stats/${key}`).get()).data()!;
 
 test("30-та відповідь проходить, 31-ша — відмова з датою оновлення", async () => {
@@ -69,8 +88,7 @@ test("30-та відповідь проходить, 31-ша — відмова 
 
 test("50 одночасних запитів не перевищують норму", async () => {
   await setConfig({ monthlyLimit: 5 });
-  const results = await Promise.all(Array.from({ length: 50 }, () => store.reserve(request())));
-  assert.equal(results.filter((r) => r.ok).length, 5);
+  await assertExactly(5, 50, () => ({}));
 });
 
 test("збій не списує відповідь, але спроба й ліміт спроб лишаються", async () => {
@@ -272,18 +290,15 @@ test("людина рахується за день, навіть якщо ві�
   assert.equal((await stats("2026-12-11")).users, 1);
 });
 
-const parallel = async (count: number, over: (i: number) => Partial<ReserveRequest>) =>
-  (await Promise.all(Array.from({ length: count }, (_, i) => store.reserve(request(over(i)))))).filter((r) => r.ok).length;
-
 test("одночасні запити не перевищують ліміт спроб і карток", async () => {
   await setConfig({ dayAttemptLimit: 4, dayCardLimit: 3 });
-  assert.equal(await parallel(20, () => ({})), 4);
-  assert.equal(await parallel(20, () => ({ kind: "card" })), 3);
+  await assertExactly(4, 20, () => ({}));
+  await assertExactly(3, 20, () => ({ kind: "card" }));
 });
 
 test("одночасні запити різних людей не перевищують спільний бюджет", async () => {
   await setConfig({ dayBudgetMicroUsd: 500 });
-  assert.equal(await parallel(20, (i) => ({ uid: `user-${i}` })), 5);
+  await assertExactly(5, 20, (i) => ({ uid: `user-${i}` }));
 });
 
 test("одночасні settle одного квитка списують один раз", async () => {
@@ -291,4 +306,20 @@ test("одночасні settle одного квитка списують од�
   await Promise.all(Array.from({ length: 4 }, () => store.settle(ticket, { success: true, actualMicroUsd: 10 })));
   const month = await stats("2026-12");
   assert.deepEqual([month.answers, month.spentMicroUsd], [1, 10]);
+});
+
+test("повтор резерву після півночі виправляє бюджет того дня, куди його записано", async () => {
+  now = Date.UTC(2026, 11, 31, 23, 59, 59);
+  const crossing = new QuotaStore({
+    doc: (path: string) => db.doc(path),
+    runTransaction: async (fn: never, options: never) => {
+      await db.runTransaction(fn, options);
+      now = Date.UTC(2027, 0, 1, 0, 0, 1);
+      return db.runTransaction(fn, options);
+    },
+  } as unknown as Firestore, () => now);
+  const ticket = granted(await crossing.reserve(request()));
+  assert.deepEqual([ticket.day, ticket.month], ["2026-12-31", "2026-12"]);
+  await store.settle(ticket, { success: true, actualMicroUsd: 10 });
+  assert.equal((await stats("2026-12")).spentMicroUsd, 10);
 });

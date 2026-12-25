@@ -97,6 +97,9 @@ interface ActionDoc {
   attempts: number;
   charged: boolean;
   token: string | null;
+  /** День і місяць, на які записано бюджет поточного квитка. */
+  day: string;
+  month: string;
   /** Квиток останнього зарахованого settle: повтор транзакції не повинен виглядати як чужий. */
   settledToken: string | null;
   inFlightUntilMs: number;
@@ -197,13 +200,14 @@ export class QuotaStore {
       const user = currentUser(stored, at);
       user.holds = liveHolds(user.holds, now);
       const { day, month } = user;
-      const granted = (): ReserveResult => ({
+      const granted = (ticketDay: string, ticketMonth: string): ReserveResult => ({
         ok: true,
-        ticket: { uid, actionKey, token, kind, day, month, worstCaseMicroUsd },
+        ticket: { uid, actionKey, token, kind, day: ticketDay, month: ticketMonth, worstCaseMicroUsd },
         usage: { used: user.monthCharged, limit: config.monthlyLimit, resetsAt: nextMonth(at) },
       });
       const previous = actionSnap.data() as ActionDoc | undefined;
-      if (previous?.token === token) return granted();
+      // Повтор після півночі: квиток мусить вказувати на день, куди вже записано бюджет.
+      if (previous?.token === token) return granted(previous.day, previous.month);
       if (previous && previous.token !== null && previous.inFlightUntilMs > now) {
         return { ok: false, reason: "IN_PROGRESS", resetsAt: previous.inFlightUntilMs };
       }
@@ -250,6 +254,8 @@ export class QuotaStore {
         attempts: (repeat?.attempts ?? 0) + 1,
         charged: repeat?.charged ?? false,
         token,
+        day,
+        month,
         settledToken: previous?.settledToken ?? null,
         inFlightUntilMs: now + HOLD_MS,
         expireAt: Timestamp.fromMillis(now + DAY_MS),
@@ -260,7 +266,7 @@ export class QuotaStore {
       this.addStats(tx, dayRef, now, { ...totals, users: firstToday ? 1 : 0 });
       this.addStats(tx, monthRef, now, totals);
 
-      return granted();
+      return granted(day, month);
     }, TX_OPTIONS);
   }
 

@@ -1,6 +1,7 @@
 package com.flowers.app.data.remote
 
 import android.content.Context
+import com.flowers.app.data.content.CodeTexts
 import com.flowers.app.R
 import com.flowers.app.ui.settings.AppLanguageManager
 import com.google.firebase.ai.type.APINotConfiguredException
@@ -81,6 +82,8 @@ object AiErrorMapper {
     }
 
     fun localize(context: Context, message: String): String {
+        val texts = CodeTexts.of(AppLanguageManager.getActiveLanguageTag(context))
+        texts.forServiceMessage(message)?.let { return it }
         val resId = when (message) {
             MSG_NO_INTERNET -> R.string.ai_err_no_internet
             MSG_TIMEOUT -> R.string.ai_err_timeout
@@ -95,7 +98,7 @@ object AiErrorMapper {
             "Отримано порожню відповідь від ШІ-сервісу.",
             "Отримано порожню відповідь від сервісу діагностики." -> R.string.chat_err_empty_response
             "Не вдалося отримати відповідь від помічника. Перевірте підключення до інтернету та спробуйте ще раз." -> R.string.ai_err_no_internet
-            else -> return message
+            else -> return texts.unmapped(message)
         }
         return AppLanguageManager.wrapContextWithSavedLocale(context).getString(resId)
     }

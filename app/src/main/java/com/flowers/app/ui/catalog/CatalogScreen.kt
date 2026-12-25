@@ -287,7 +287,7 @@ fun CatalogScreen(
         AlertDialog(
             onDismissRequest = { viewModel.clearGenerationError() },
             title = { Text(stringResource(R.string.catalog_ai_message_title)) },
-            text = { Text(uiState.generationError!!) },
+            text = { Text(com.flowers.app.data.remote.AiErrorMapper.localize(androidx.compose.ui.platform.LocalContext.current, uiState.generationError!!)) },
             confirmButton = {
                 Button(onClick = { viewModel.clearGenerationError() }) {
                     Text(stringResource(R.string.catalog_ai_message_ok))

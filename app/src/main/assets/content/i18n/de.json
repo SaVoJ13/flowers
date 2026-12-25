@@ -1,0 +1,218 @@
+{
+  "plants": {
+    "zamioculcas": {
+      "name_uk": "Glücksfeder",
+      "popular_name": "Zamioculcas",
+      "difficulty": "Sehr leicht",
+      "light": "Schatten oder indirektes Licht (verträgt wenig Licht)",
+      "soil_type": "Leichte, lockere Erde mit viel Perlit und Sand (wie für Sukkulenten)"
+    },
+    "sansevieria": {
+      "name_uk": "Bogenhanf",
+      "popular_name": "Schwiegermutterzunge",
+      "difficulty": "Sehr leicht",
+      "light": "Jedes Licht: von tiefem Schatten bis zu heller Sonne",
+      "soil_type": "Gut durchlässige Kakteen- und Sukkulentenerde"
+    },
+    "epipremnum": {
+      "name_uk": "Efeutute",
+      "popular_name": "Pothos",
+      "difficulty": "Leicht",
+      "light": "Helles indirektes Licht oder Halbschatten",
+      "soil_type": "Universalerde auf Torfbasis mit Perlit"
+    },
+    "monstera": {
+      "name_uk": "Köstliches Fensterblatt",
+      "popular_name": "Monstera",
+      "difficulty": "Leicht",
+      "light": "Helles indirektes Licht (keine direkte Mittagssonne)",
+      "soil_type": "Lockeres, luftiges Substrat (Torf, Rinde, Perlit, Kokoschips)"
+    },
+    "spathiphyllum": {
+      "name_uk": "Einblatt",
+      "popular_name": "Friedenslilie",
+      "difficulty": "Leicht",
+      "light": "Indirektes Licht oder Halbschatten (mag keine direkte Sonne)",
+      "soil_type": "Nährstoffreiche, wasserhaltende und dennoch luftige Erde"
+    },
+    "chlorophytum": {
+      "name_uk": "Grünlilie",
+      "popular_name": "Chlorophytum",
+      "difficulty": "Sehr leicht",
+      "light": "Helles indirektes Licht oder Halbschatten",
+      "soil_type": "Universalerde mit guter Drainage"
+    },
+    "crassula": {
+      "name_uk": "Geldbaum",
+      "popular_name": "Dickblatt",
+      "difficulty": "Leicht",
+      "light": "Helles Licht, verträgt einige Stunden direkte Sonne",
+      "soil_type": "Kakteen- und Sukkulentenerde mit viel Sand oder Perlit"
+    },
+    "ficus_elastica": {
+      "name_uk": "Gummibaum",
+      "popular_name": "Ficus elastica",
+      "difficulty": "Mittel",
+      "light": "Helles indirektes Licht ohne Zugluft",
+      "soil_type": "Nährstoffreiche Universalerde mit Drainage"
+    },
+    "ficus_benjamina": {
+      "name_uk": "Birkenfeige",
+      "popular_name": "Benjamini",
+      "difficulty": "Mittel",
+      "light": "Helles indirektes Licht, mag weder Umstellen noch Zugluft",
+      "soil_type": "Lockere Mischung aus Gartenerde, Torf und Sand"
+    },
+    "dracaena_marginata": {
+      "name_uk": "Gerandeter Drachenbaum",
+      "popular_name": "Dracaena",
+      "difficulty": "Leicht",
+      "light": "Indirektes Licht oder leichter Halbschatten",
+      "soil_type": "Leichtes, schwach saures Substrat für Palmen und Drachenbäume"
+    },
+    "peperomia": {
+      "name_uk": "Zwergpfeffer",
+      "popular_name": "Peperomie",
+      "difficulty": "Leicht",
+      "light": "Helles indirektes oder mittleres Licht",
+      "soil_type": "Lockere Mischung aus Lauberde, Torf und Perlit"
+    },
+    "aglaonema": {
+      "name_uk": "Kolbenfaden",
+      "popular_name": "Aglaonema",
+      "difficulty": "Leicht",
+      "light": "Schatten oder Halbschatten (rotblättrige Sorten brauchen mehr Licht)",
+      "soil_type": "Luftige Mischung auf Basis von Torf und Rinde"
+    },
+    "philodendron": {
+      "name_uk": "Kletter-Philodendron",
+      "popular_name": "Herzblatt-Philodendron",
+      "difficulty": "Leicht",
+      "light": "Mittleres oder indirektes Licht",
+      "soil_type": "Aroidmischung: Torf, Kokosfaser, Perlit"
+    },
+    "syngonium": {
+      "name_uk": "Purpurtute",
+      "popular_name": "Syngonium",
+      "difficulty": "Leicht",
+      "light": "Helles indirektes Licht ohne direkte Sonnenstrahlen",
+      "soil_type": "Leichtes, nährstoffreiches, schwach saures Substrat"
+    },
+    "aloe_vera": {
+      "name_uk": "Echte Aloe",
+      "popular_name": "Aloe",
+      "difficulty": "Sehr leicht",
+      "light": "Viel direkte oder helle Sonne (Südfenster)",
+      "soil_type": "Mageres sandiges Substrat mit sehr guter Drainage"
+    },
+    "tradescantia": {
+      "name_uk": "Zebra-Dreimasterblume",
+      "popular_name": "Zebrakraut",
+      "difficulty": "Sehr leicht",
+      "light": "Helles indirektes Licht, damit die Streifen erhalten bleiben",
+      "soil_type": "Universalerde mit Vermiculit"
+    },
+    "maranta": {
+      "name_uk": "Pfeilwurz",
+      "popular_name": "Gebetspflanze",
+      "difficulty": "Mittel",
+      "light": "Sanfter Halbschatten oder indirektes Licht; fürchtet trockene Luft",
+      "soil_type": "Wasserhaltendes, schwach saures, lockeres Substrat"
+    },
+    "schefflera": {
+      "name_uk": "Strahlenaralie",
+      "popular_name": "Schefflera",
+      "difficulty": "Leicht",
+      "light": "Helles indirektes Licht",
+      "soil_type": "Erde auf Gartenerdebasis mit Sand und Torf"
+    },
+    "calathea": {
+      "name_uk": "Pfauen-Korbmarante",
+      "popular_name": "Calathea",
+      "difficulty": "Braucht Aufmerksamkeit",
+      "light": "Gleichmäßiges indirektes Licht ohne Temperaturschwankungen",
+      "soil_type": "Spezielles lockeres Substrat für Marantengewächse"
+    },
+    "begonia": {
+      "name_uk": "Forellenbegonie",
+      "popular_name": "Punktbegonie",
+      "difficulty": "Mittel",
+      "light": "Helles indirektes Licht",
+      "soil_type": "Nährstoffreiches, leichtes Torfsubstrat mit Perlit"
+    }
+  },
+  "pods": {
+    "pod_gen_finger_test": {
+      "title_uk": "Der 2-cm-Fingertest",
+      "content_uk": "Stecke den Zeigefinger zwei Glieder tief in die Erde. Fühlt sie sich kühl an und bleiben feuchte Krümel an der Haut, ist es zum Gießen zu früh."
+    },
+    "pod_gen_drainage": {
+      "title_uk": "Das Abzugsloch ist lebenswichtig",
+      "content_uk": "Pflanze nie in einen Topf ohne Loch im Boden. Steht dort 5–7 Tage Wasser, faulen die Wurzeln unwiderruflich."
+    },
+    "pod_gen_water_quality": {
+      "title_uk": "Welches Wasser zum Gießen?",
+      "content_uk": "Nur abgestandenes, zimmerwarmes Wasser (20–23°C). Kaltes gechlortes Leitungswasser verursacht einen Temperaturschock und schwarze Flecken."
+    },
+    "pod_gen_indirect_light": {
+      "title_uk": "Was ist „indirektes Licht“?",
+      "content_uk": "Ein Platz, an dem man ohne Lampe lesen kann, aber keine direkte Sonne durch die Scheibe auf die Blätter fällt. Ideal sind 1–1,5 m vom Fenster."
+    },
+    "pod_zamio_moisture": {
+      "title_uk": "Erde der Glücksfeder prüfen",
+      "content_uk": "Die Erde soll vor dem nächsten Gießen bis zum Boden vollständig abtrocknen. Die Knollen speichern Wasser für einen Monat."
+    },
+    "pod_zamio_light": {
+      "title_uk": "Licht für die Glücksfeder",
+      "content_uk": "Sie wächst auch tief im Raum und bei Kunstlicht. Pralle Sonne verbrennt die Blätter und hinterlässt trockene gelbe Flecken."
+    },
+    "pod_zamio_mistake": {
+      "title_uk": "Hauptfehler: zu oft gießen",
+      "content_uk": "Lieber 4 Wochen vergessen als zweimal in 10 Tagen gießen. Bei zu viel Wasser faulen die Knollen sehr schnell."
+    },
+    "pod_sansev_moisture": {
+      "title_uk": "Erde beim Bogenhanf prüfen",
+      "content_uk": "Prüfe mit einem Holzstäbchen: Es soll aus der Tiefe trocken und sauber herauskommen. Im Winter reicht eine Kontrolle alle 3 Wochen."
+    },
+    "pod_sansev_mistake": {
+      "title_uk": "Wasser in der Blattrosette",
+      "content_uk": "Gieße am Topfrand entlang. Wasser in der Rosette lässt den Vegetationspunkt faulen."
+    },
+    "pod_spathi_moisture": {
+      "title_uk": "Das Einblatt meldet sich selbst",
+      "content_uk": "Gieße, wenn die oberen 1,5–2 cm trocken sind und die Blätter gerade schlaff werden. Warte nicht, bis die Triebe ganz herunterhängen."
+    },
+    "pod_spathi_mistake": {
+      "title_uk": "Schwarze Blattspitzen",
+      "content_uk": "Schwarze Spitzen deuten auf stehendes Wasser im Untersetzer oder auf sehr trockene Heizungsluft hin. Gieße den Untersetzer nach dem Gießen aus!"
+    },
+    "pod_monstera_moisture": {
+      "title_uk": "Erde der Monstera prüfen",
+      "content_uk": "Die oberen 3–4 cm sollen zwischen dem Gießen abtrocknen. Tiefer soll die Erde leicht feucht bleiben, aber nicht sumpfig."
+    },
+    "pod_monstera_aerial_roots": {
+      "title_uk": "Luftwurzeln nicht abschneiden!",
+      "content_uk": "Die langen dunklen Luftwurzeln nehmen Feuchtigkeit aus der Luft auf. Schneide sie nicht ab, sondern leite sie in den Topf oder an einen Moosstab."
+    },
+    "pod_epipremnum_moisture": {
+      "title_uk": "Efeutute prüfen",
+      "content_uk": "Gieße, wenn die obere Hälfte des Topfes trocken ist. Verlieren die Blätter etwas Glanz und werden weich, ist es Zeit."
+    },
+    "pod_crassula_moisture": {
+      "title_uk": "Der Blatttest beim Geldbaum",
+      "content_uk": "Drücke ein unteres Blatt sanft: Ist es fest, gieße auf keinen Fall. Gieße, wenn das Blatt leicht weich wird."
+    },
+    "pod_crassula_mistake": {
+      "title_uk": "Die dunkle Ecke ist der Feind",
+      "content_uk": "Bei Lichtmangel vergeilt der Geldbaum, die Triebe werden dünn und brechen unter dem eigenen Gewicht. Am besten auf eine sonnige Fensterbank!"
+    },
+    "pod_ficus_benjamina_drop": {
+      "title_uk": "Warum wirft der Ficus Blätter ab?",
+      "content_uk": "Die Birkenfeige wirft grüne Blätter nach Zugluft oder Standortwechsel ab. Bewege den Topf nicht und halte ihn im Winter von offenen Fenstern fern."
+    },
+    "pod_chlorophytum_air": {
+      "title_uk": "Ein sehr robuster Mitbewohner",
+      "content_uk": "Die Grünlilie verzeiht seltenes Gießen dank ihrer fleischigen Wurzeln. Braune Blattspitzen kommen von sehr trockener Luft."
+    }
+  }
+}

@@ -1,6 +1,9 @@
 package com.flowers.app.data.repository
 
 import android.content.Context
+import com.flowers.app.data.content.CodeTexts
+import com.flowers.app.data.content.ContentLanguage
+import com.flowers.app.data.content.ContentLocalizer
 import com.flowers.app.data.backup.BackupRestoreLock
 import com.flowers.app.data.backup.RecoverySafeModeException
 import com.flowers.app.data.image.ChatPhotoAvailability
@@ -43,6 +46,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -81,7 +85,19 @@ class FlowersRepositoryImpl(
         com.flowers.app.data.remote.PlantChatResult = geminiPlantService.sendPlantChatMessage(prompt)
 
     override val userPreferences: UserPreferences by lazy { UserPreferences(context) }
-    private var cachedSymptomTree: SymptomTreeRoot? = null
+    private val cachedSymptomTrees = java.util.concurrent.ConcurrentHashMap<String, SymptomTreeRoot>()
+    private val localizer = ContentLocalizer(
+        readAsset = { path -> context.assets.open(path).bufferedReader().use { it.readText() } },
+        language = { com.flowers.app.ui.settings.AppLanguageManager.getActiveLanguageTag(context) }
+    )
+
+    override fun contentLanguage(): String = localizer.language()
+
+    private fun Flow<List<CatalogPlantEntity>>.localizedPlants() =
+        combine(this, ContentLanguage.changes) { plants, _ -> localizer.plants(plants) }
+
+    private fun Flow<List<CarePodEntity>>.localizedPods() =
+        combine(this, ContentLanguage.changes) { pods, _ -> pods.map(localizer::pod) }
 
     init {
         CoroutineScope(Dispatchers.IO).launch {
@@ -193,10 +209,10 @@ class FlowersRepositoryImpl(
     }
 
     override fun getAllCatalogPlants(): Flow<List<CatalogPlantEntity>> =
-        catalogDao.getAllCatalogPlants()
+        catalogDao.getAllCatalogPlants().localizedPlants()
 
     override fun searchCatalog(query: String): Flow<List<CatalogPlantEntity>> =
-        catalogDao.getAllCatalogPlants().map { plants ->
+        catalogDao.getAllCatalogPlants().localizedPlants().map { plants ->
             val trimmed = query.trim()
             if (trimmed.isBlank()) plants
             else plants.filter { plant ->
@@ -207,39 +223,40 @@ class FlowersRepositoryImpl(
         }
 
     override suspend fun getCatalogPlantById(speciesId: String): CatalogPlantEntity? =
-        catalogDao.getCatalogPlantById(speciesId)
+        catalogDao.getCatalogPlantById(speciesId)?.let(localizer::plant)
 
     override fun getPodsForSpecies(speciesId: String): Flow<List<CarePodEntity>> =
-        carePodDao.getPodsForSpecies(speciesId)
+        carePodDao.getPodsForSpecies(speciesId).localizedPods()
 
     override fun getGeneralPods(): Flow<List<CarePodEntity>> =
-        carePodDao.getGeneralPods()
+        carePodDao.getGeneralPods().localizedPods()
 
     override suspend fun getSymptomTree(): SymptomTreeRoot = withContext(Dispatchers.IO) {
-        cachedSymptomTree ?: run {
-            val json = context.assets.open("content/SYMPTOM_DECISION_TREE.json")
+        val language = localizer.language()
+        cachedSymptomTrees[language] ?: run {
+            val json = context.assets.open(localizer.symptomTreeAsset(language))
                 .bufferedReader().use { it.readText() }
             val tree = Gson().fromJson(json, SymptomTreeRoot::class.java)
-            cachedSymptomTree = tree
+            cachedSymptomTrees[language] = tree
             tree
         }
     }
 
     override suspend fun performWatering(plant: PlantEntity, notes: String?) {
         backupLock.withWriteLock {
-            plantDao.applyWatering(plant.id, System.currentTimeMillis(), notes ?: "Ґрунт перевірено, полив виконано")
+            plantDao.applyWatering(plant.id, System.currentTimeMillis(), notes ?: CodeTexts.of(contentLanguage()).watered)
         }
     }
 
     override suspend fun snoozePlant(plant: PlantEntity, days: Int) {
         backupLock.withWriteLock {
-            plantDao.applySnooze(plant.id, days, System.currentTimeMillis(), "Відкладено на $days дн. (ґрунт ще вологий)")
+            plantDao.applySnooze(plant.id, days, System.currentTimeMillis(), CodeTexts.of(contentLanguage()).snoozed(days))
         }
     }
 
     override suspend fun skipPlant(plant: PlantEntity) {
         backupLock.withWriteLock {
-            plantDao.applySkip(plant.id, System.currentTimeMillis(), "Пропущено в цьому циклі")
+            plantDao.applySkip(plant.id, System.currentTimeMillis(), CodeTexts.of(contentLanguage()).skipped)
         }
     }
     override suspend fun generatePlantWithAi(plantQuery: String): GeneratePlantResult {

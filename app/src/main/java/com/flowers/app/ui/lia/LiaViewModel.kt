@@ -151,6 +151,17 @@ object LiaReplyAnalyzer {
         "токсич", "ядовит", "опасн", "специалист"
     )
 
+    /** Збережені емоція й упевненість мають перевагу над здогадом із тексту; старі репліки вгадуються, як раніше. */
+    fun fromMessage(message: ChatMessageEntity): LiaReplyInsight {
+        val guessed = analyze(message.content)
+        val confidence = ConfidenceLevel.entries.firstOrNull { it.name == message.confidence } ?: guessed.confidence
+        return guessed.copy(
+            confidence = confidence,
+            emotion = LiaEmotion.parseOrNull(message.emotion) ?: guessed.emotion,
+            isCaution = guessed.isCaution || confidence == ConfidenceLevel.LOW
+        )
+    }
+
     fun analyze(replyText: String): LiaReplyInsight {
         val lower = replyText.lowercase()
         val isCaution = CAUTION_MARKERS.any { lower.contains(it) }
@@ -309,7 +320,7 @@ class LiaViewModel(
                 .filter { it.message.role == MessageRole.MODEL && it.message.status == MessageStatus.SENT }
                 .associate { item ->
                     val existing = state.insightsByMessageId[item.message.id]
-                    item.message.id to (existing ?: LiaReplyAnalyzer.analyze(item.message.content))
+                    item.message.id to (existing ?: LiaReplyAnalyzer.fromMessage(item.message))
                 }
 
             val lastModelInsight = uiItems
@@ -654,7 +665,9 @@ class LiaViewModel(
                         plantId = plantId,
                         role = MessageRole.MODEL,
                         content = displayText,
-                        status = MessageStatus.SENT
+                        status = MessageStatus.SENT,
+                        emotion = resolvedEmotion.name,
+                        confidence = confidenceLevel.name
                     )
                 )
 

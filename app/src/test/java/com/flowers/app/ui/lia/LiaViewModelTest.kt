@@ -131,6 +131,8 @@ class LiaViewModelTest {
         val insight = state.insightsByMessageId[modelMsg.id]
         assertNotNull(insight)
         assertEquals(ConfidenceLevel.HIGH, insight?.confidence)
+        assertEquals(insight?.emotion?.name, modelMsg.emotion)
+        assertEquals("HIGH", modelMsg.confidence)
         assertNull(insight?.suggestedAction)
         assertEquals(LiaPresenceState.Idle, state.liaState)
     }
@@ -447,6 +449,16 @@ class LiaViewModelTest {
         advanceUntilIdle()
         assertNull(vm.uiState.value.pendingMoment)
         assertTrue(repo.savedMoments.isEmpty())
+    }
+
+    @Test
+    fun `stored emotion and confidence win over guessing, old messages are still guessed`() {
+        val old = ChatMessageEntity(plantId = 1, role = MessageRole.MODEL, content = "Все добре.")
+        assertEquals(LiaReplyAnalyzer.analyze(old.content), LiaReplyAnalyzer.fromMessage(old))
+        val stored = LiaReplyAnalyzer.fromMessage(old.copy(emotion = "DELIGHTED", confidence = "LOW"))
+        assertEquals("DELIGHTED", stored.emotion.name)
+        assertEquals(ConfidenceLevel.LOW, stored.confidence)
+        assertTrue(stored.isCaution)
     }
 
     @Test

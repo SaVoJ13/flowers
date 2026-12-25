@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
         ChatAttachmentEntity::class,
         LiaConversationMessage::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 @TypeConverters(ChatConverters::class)
@@ -67,7 +67,8 @@ abstract class FlowersDatabase : RoomDatabase() {
                         Migrations.MIGRATION_2_3,
                         Migrations.MIGRATION_3_4,
                         Migrations.MIGRATION_4_5,
-                        Migrations.MIGRATION_5_6
+                        Migrations.MIGRATION_5_6,
+                        Migrations.MIGRATION_6_7
                     )
                     .addCallback(PrepopulateCallback(context.applicationContext))
                     .build()

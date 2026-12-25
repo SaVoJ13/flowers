@@ -329,4 +329,33 @@ class MigrationTest {
         assertEquals(4, Migrations.MIGRATION_4_5.startVersion)
         assertEquals(5, Migrations.MIGRATION_4_5.endVersion)
     }
+
+    @Test
+    fun `migration 6 to 7 keeps chat messages and matches exported v7 schema`() {
+        migrate(); migrateV2ToV3(); migrateV3ToV4(); migrateV4ToV5()
+        conn.createStatement().use { st ->
+            st.execute("INSERT INTO chat_messages (id, plantId, role, content, status, timestamp) VALUES (1, 1, 'MODEL', 'Привіт', 'SENT', 1700000000000)")
+            Migrations.MIGRATION_6_7_SQL.forEach { st.execute(it) }
+        }
+        assertEquals(1, count("SELECT COUNT(*) FROM chat_messages WHERE id=1 AND content='Привіт' AND emotion IS NULL AND confidence IS NULL"))
+
+        val entity = JsonParser.parseString(File("schemas/com.flowers.app.data.local.FlowersDatabase/7.json").readText())
+            .asJsonObject.getAsJsonObject("database").getAsJsonArray("entities")
+            .map { it.asJsonObject }.first { it.get("tableName").asString == "chat_messages" }
+        val expected = entity.getAsJsonArray("fields").map { it.asJsonObject }
+            .map { Triple(it.get("columnName").asString, it.get("affinity").asString, it.get("notNull").asBoolean) }.toSet()
+        val actual = conn.createStatement().use { st ->
+            st.executeQuery("PRAGMA table_info(chat_messages)").use { rs ->
+                buildSet { while (rs.next()) add(Triple(rs.getString("name"), rs.getString("type"), rs.getInt("notnull") == 1)) }
+            }
+        }
+        assertEquals(expected, actual)
+    }
+
+    @Test
+    fun `migration 6 to 7 only adds columns`() {
+        assertTrue(Migrations.MIGRATION_6_7_SQL.all { it.startsWith("ALTER TABLE `chat_messages` ADD COLUMN") })
+        assertEquals(6, Migrations.MIGRATION_6_7.startVersion)
+        assertEquals(7, Migrations.MIGRATION_6_7.endVersion)
+    }
 }

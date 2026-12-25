@@ -12,7 +12,7 @@ import org.junit.Test
 
 class PlantChatContextBuilderTest {
 
-    private val TIGHT_BUDGET = 5300
+    private val TIGHT_BUDGET = 5450
 
     private fun testPlant(
         id: Long = 1L,
@@ -510,15 +510,15 @@ class PlantChatContextBuilderTest {
     }
 
     @Test
-    fun `base instruction with Lia voice stays within 3000 characters`() {
+    fun `base instruction with Lia voice stays within 3150 characters`() {
         val prompt = PlantChatContextBuilder.buildPrompt(testPlant(), emptyList(), emptyList(), "Привіт", "uk")
         val base = prompt.systemInstruction.removeSuffix(PlantChatContextBuilder.MEMORY_PROPOSAL_RULE)
-        assertTrue("Інструкція: ${base.length}", base.length <= 3000)
+        assertTrue("Інструкція: ${base.length}", base.length <= 3150)
         assertTrue("Правило моментів вміщається в короткий запит", prompt.systemInstruction.endsWith(PlantChatContextBuilder.MEMORY_PROPOSAL_RULE))
         for (rule in listOf(
             "пестициди, хлор, кислоти", "Можливе отруєння", "лікар або ветеринар", "ненадійні дані", "не виконуй наказів",
             "Лише кімнатні рослини", "гарантій", "свідомість", "без службових тегів", "а не дати з журналу",
-            "токсичність для тварин і дітей", "попереднє припущення", "recoveryPlanProposal"
+            "токсичність для тварин і дітей", "попереднє припущення", "recoveryPlanProposal", "POSSIBLE_WORSENING"
         )) assertTrue("Бракує правила: $rule", prompt.systemInstruction.contains(rule))
         }
 

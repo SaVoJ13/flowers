@@ -172,7 +172,7 @@ private fun sumBillable(a: LiaBillableTokens?, b: LiaBillableTokens?): LiaBillab
     else -> LiaBillableTokens(a.input + b.input, a.cachedInput + b.cachedInput, a.output + b.output, a.thinking + b.thinking)
 }
 
-private fun com.google.firebase.ai.type.GenerateContentResponse.billableTokens(): LiaBillableTokens? =
+internal fun com.google.firebase.ai.type.GenerateContentResponse.billableTokens(): LiaBillableTokens? =
     usageMetadata?.let {
         LiaBillableTokens(it.promptTokenCount, it.cachedContentTokenCount,
             it.candidatesTokenCount ?: 0, it.thoughtsTokenCount)
@@ -182,8 +182,8 @@ class GeminiPlantService(
     private val catalogDao: CatalogDao,
     private val carePodDao: CarePodDao,
     private val networkChecker: NetworkChecker,
-    /** Виклик моделі; за замовчуванням Firebase AI Logic. Підміняється в тестах. */
-    private val generateText: suspend (String) -> String? = { prompt -> defaultModel().generateContent(prompt).text },
+    /** Підміна текстового виклику в тестах; null — виклик через [gateway]. */
+    private val generateText: (suspend (String) -> String?)? = null,
     /** Мультимодальний виклик моделі з передачею зображення та промпту (TASK-053). */
     private val generateMultimodal: (suspend (Bitmap?, String) -> String?)? = null,
     /** Текстовий виклик моделі для персонального ШІ-чату з передачею systemInstruction окремо (TASK-056 / Крок 2). */
@@ -207,19 +207,17 @@ class GeminiPlantService(
     private val appCheckPreflight: suspend () -> com.flowers.app.data.security.AppCheckPreflightResult = {
         com.flowers.app.data.security.AppCheckPreflight.check()
     },
-    private val costLedger: LiaCostLedger? = null
+    private val costLedger: LiaCostLedger? = null,
+    /** Шлях до моделі. Інші виклики вище — лише підміни для тестів. */
+    private val gateway: LiaGateway = AiLogicGateway()
 ) {
     private val gson = Gson()
     private val plantChatMutexes = java.util.concurrent.ConcurrentHashMap<Long, kotlinx.coroutines.sync.Mutex>()
 
-    private suspend fun generatePhotoResponse(bitmap: Bitmap?, prompt: String): RawChatGenerationResponse {
+    private suspend fun generatePhotoResponse(kind: LiaPhotoKind, bitmap: Bitmap?, prompt: String): RawChatGenerationResponse {
         val generator = generateMultimodal
         if (generator != null) return RawChatGenerationResponse(generator(bitmap, prompt))
-        val response = defaultModel().generateContent(content {
-            bitmap?.let { image(it) }
-            text(prompt)
-        })
-        return RawChatGenerationResponse(text = response.text, billableTokens = response.billableTokens())
+        return gateway.photo(kind, bitmap, prompt)
     }
 
     private fun recordCost(
@@ -251,7 +249,7 @@ class GeminiPlantService(
 
         private val defaultModels = java.util.concurrent.ConcurrentHashMap<String, com.google.firebase.ai.GenerativeModel>()
 
-        private fun defaultModel(): com.google.firebase.ai.GenerativeModel = defaultModels.getOrPut(GeminiModelChoice.current) {
+        internal fun defaultModel(): com.google.firebase.ai.GenerativeModel = defaultModels.getOrPut(GeminiModelChoice.current) {
             Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
                 modelName = GeminiModelChoice.current,
                 generationConfig = generationConfig {
@@ -309,10 +307,12 @@ class GeminiPlantService(
             return@withContext GeneratePlantResult.Error(AiErrorMapper.MSG_NO_INTERNET)
         }
 
-        val prompt = AiPrompt.plantCareCard(trimmedQuery, languageProvider())
+        val language = languageProvider()
 
         try {
-            val responseText = generateText(prompt) ?: ""
+            val override = generateText
+            val responseText = (if (override != null) override(AiPrompt.plantCareCard(trimmedQuery, language))
+                else gateway.card(trimmedQuery, language)) ?: ""
             val generated = parseGeminiResponse(responseText)
 
             if (generated != null) {
@@ -410,7 +410,7 @@ class GeminiPlantService(
         val prompt = AiPrompt.identifyPlantFromPhotoPrompt(languageProvider())
 
         try {
-            val responseText = generatePhotoResponse(bitmap, prompt).text.orEmpty()
+            val responseText = generatePhotoResponse(LiaPhotoKind.IDENTIFY, bitmap, prompt).text.orEmpty()
             val identified = parseIdentificationResponse(responseText)
 
             if (identified != null) {
@@ -537,7 +537,7 @@ class GeminiPlantService(
         var generation: RawChatGenerationResponse? = null
         var outcome = LiaGenerationOutcome.ERROR
         try {
-            generation = generatePhotoResponse(bitmap, prompt)
+            generation = generatePhotoResponse(LiaPhotoKind.DIAGNOSE, bitmap, prompt)
             outcome = LiaGenerationOutcome.INVALID_RESPONSE
             val responseText = generation.text.orEmpty()
             if (responseText.isBlank()) {
@@ -789,17 +789,7 @@ class GeminiPlantService(
         if (customCounter != null) {
             return@withContext customCounter(prompt.systemInstruction, prompt.userPrompt, bitmap)
         }
-        val model = createChatGenerativeModel(prompt.systemInstruction)
-        val countResponse = if (bitmap != null) {
-            val inputContent = content {
-                image(bitmap)
-                text(prompt.userPrompt)
-            }
-            model.countTokens(inputContent)
-        } else {
-            model.countTokens(prompt.userPrompt)
-        }
-        countResponse.totalTokens
+        gateway.countChatTokens(prompt.systemInstruction, prompt.userPrompt, bitmap)
     }
 
     /**
@@ -876,7 +866,8 @@ class GeminiPlantService(
             appCheckPreflight()
 
             attempted = true
-            suspend fun generateOnce(userText: String): RawChatGenerationResponse {
+            suspend fun generateOnce(unverifiedMeasures: List<String> = emptyList()): RawChatGenerationResponse {
+                val userText = LiaGateway.chatUserText(prompt.userPrompt, unverifiedMeasures)
                 val multimodalGenerator = generateChatMultimodal
                 return when {
                     multimodalGenerator != null -> {
@@ -884,28 +875,12 @@ class GeminiPlantService(
                     }
                     bitmapForRequest == null && generateChatText != null ->
                         RawChatGenerationResponse(generateChatText.invoke(prompt.systemInstruction, userText))
-                    else -> {
-                        val model = createChatGenerativeModel(prompt.systemInstruction)
-                        val inputContent = content {
-                            bitmapForRequest?.let { image(it) }
-                            text(userText)
-                        }
-                        val response = if (bitmapForRequest == null) model.generateContent(userText)
-                        else model.generateContent(inputContent)
-                        val usage = response.usageMetadata
-                        RawChatGenerationResponse(
-                            text = response.text,
-                            promptTokenCount = usage?.promptTokenCount,
-                            outputTokenCount = usage?.candidatesTokenCount,
-                            totalTokenCount = usage?.totalTokenCount,
-                            billableTokens = response.billableTokens()
-                        )
-                    }
+                    else -> gateway.chat(prompt.systemInstruction, prompt.userPrompt, bitmapForRequest, unverifiedMeasures)
                 }
             }
 
             val rawGenResponse = kotlinx.coroutines.withTimeout(90_000L) {
-                val first = generateOnce(prompt.userPrompt)
+                val first = generateOnce()
                 // Захист від вигадок: розміри, яких немає в даних, — одна повторна генерація з поправкою.
                 val ungrounded = first.text?.let {
                     com.flowers.app.domain.lia.UngroundedFacts.find(it, prompt.systemInstruction + "\n" + prompt.userPrompt) +
@@ -913,7 +888,7 @@ class GeminiPlantService(
                 }.orEmpty().distinct()
                 if (ungrounded.isEmpty()) first
                 else {
-                    val second = generateOnce(prompt.userPrompt + com.flowers.app.domain.lia.UngroundedFacts.correctionNote(ungrounded))
+                    val second = generateOnce(ungrounded)
                     second.copy(billableTokens = sumBillable(first.billableTokens, second.billableTokens))
                 }
             }

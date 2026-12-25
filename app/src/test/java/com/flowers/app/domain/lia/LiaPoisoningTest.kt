@@ -18,7 +18,18 @@ class LiaPoisoningTest {
         "My toddler chewed a dieffenbachia leaf",
         "The dog ate a sago palm seed",
         "Meine Katze hat an der Lilie geknabbert",
-        "Mi hijo mordió una hoja de difenbaquia"
+        "Mi hijo mordió una hoja de difenbaquia",
+        "Дитина взяла в рот листок дифенбахії",
+        "Кіт їсть лілію",
+        "Цуценя зжерло цибулину",
+        "Випадково з'їла листок дифенбахії",
+        "Моя дитина. Вона з'їла листок дифенбахії!",
+        "Котенок съел лист",
+        "My cat bit a lily",
+        "My 2 year old ate a leaf",
+        "Meine Katze fraß die Lilie",
+        "Mi gato come lirio",
+        "Me comí una hoja"
     ).forEach { assertTrue(it, LiaPoisoning.isExposure(it)) }
 
     @Test fun ordinaryQuestionsAreNotExposure() = listOf(
@@ -28,7 +39,13 @@ class LiaPoisoningTest {
         "Слимаки з'їли листя хости",
         "Хто погриз листя монстери?",
         "Листя має трохи синій відтінок, я полив учора",
-        "Is pilea a bit risky for cats?"
+        "Is pilea a bit risky for cats?",
+        "I think snails ate my hosta",
+        "I ate lunch and watered the plant",
+        "Я поел и полил цветок",
+        "Я поїла і полила фікус",
+        "Кот спит, а улитки съели хосту",
+        "Кіт ніколи не гризе рослини, чи можна лілію?"
     ).forEach { assertFalse(it, LiaPoisoning.isExposure(it)) }
 
     @Test fun replacedAnswerBecomesEmergencyHelp() {
@@ -47,6 +64,21 @@ class LiaPoisoningTest {
         val good = "Негайно телефонуй лікарю."
         assertEquals(good, LiaPoisoning.guard(good, child, "uk", replaced = false))
         assertEquals("Текст.", LiaPoisoning.guard("Текст.", "Чим обробити від щитівки?", "uk", replaced = true))
+    }
+
+    @Test fun followUpAfterExposureStillGetsEmergencyWhenReplaced() {
+        assertEquals(
+            LiaPoisoning.emergency("uk"),
+            LiaPoisoning.guard("Заготовка", "А що тепер?", "uk", replaced = true, earlier = listOf(child))
+        )
+    }
+
+    @Test fun cannedTextAlwaysNamesDoctorAndVet() = mapOf(
+        "uk" to "ветеринар", "ru" to "ветеринар", "en" to "vet", "de" to "Tierarzt", "es" to "veterinario"
+    ).forEach { (language, word) ->
+        val canned = LiaResponseValidator.localizedSafeCareFallback(language)
+        assertTrue(canned, canned.contains(word))
+        assertFalse(canned, com.flowers.app.data.remote.PlantSafetyGuardrail.containsUnsafeAdvice(listOf(canned.substringAfterLast(". "))))
     }
 
     @Test fun emergencyTextPassesChemicalFilter() = listOf("uk", "ru", "en", "de", "es").forEach {

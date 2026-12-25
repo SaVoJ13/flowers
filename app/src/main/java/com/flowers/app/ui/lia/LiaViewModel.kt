@@ -646,7 +646,9 @@ class LiaViewModel(
                     question = userMessage,
                     language = language,
                     replaced = validated.isFallback ||
-                        structured.message == LiaResponseValidator.localizedSafeCareFallback(language)
+                        structured.message == LiaResponseValidator.localizedSafeCareFallback(language),
+                    earlier = _uiState.value.messageItems.map { it.message }
+                        .filter { it.role == MessageRole.USER && it.id != userMessageId }.map { it.content }
                 )
 
                 val resolvedEmotion = LiaEmotion.parseOrNull(structured.emotion) ?: LiaEmotion.CALM

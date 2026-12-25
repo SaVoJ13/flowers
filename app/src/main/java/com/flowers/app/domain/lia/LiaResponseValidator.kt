@@ -272,11 +272,11 @@ object LiaResponseValidator {
     }
 
     internal fun localizedSafeCareFallback(languageCode: String): String = when (normalizeLanguage(languageCode)) {
-        "uk" -> "Для безпеки не використовуй агресивні хімікати вдома. Ізолюй рослину, перевір ґрунт і за потреби порадься з фахівцем щодо безпечного засобу (дотримуйся інструкції виробника)."
-        "de" -> "Verwende zu Hause bitte keine aggressiven Chemikalien. Isoliere die Pflanze, prüfe die Erde und frage bei Bedarf im Fachhandel nach einem sicheren Mittel (Herstellerhinweise beachten)."
-        "es" -> "Por seguridad, evita químicos agresivos en casa. Aísla la planta, revisa el sustrato y consulta a un especialista si necesitas un producto adecuado siguiendo las indicaciones del fabricante."
-        "ru" -> "Для безопасности не используй агрессивные химикаты дома. Изолируй растение, проверь грунт и при необходимости обратись к специалисту (следуй инструкции производителя)."
-        else -> "For safety, avoid harsh chemicals at home. Isolate the plant, check the soil, and consult a specialist if a targeted treatment is needed (always follow manufacturer instructions)."
+        "uk" -> "Для безпеки не використовуй агресивні хімікати вдома. Ізолюй рослину, перевір ґрунт і за потреби порадься з фахівцем щодо безпечного засобу (дотримуйся інструкції виробника). Якщо дитина, тварина чи хтось інший з'їв частину рослини, одразу телефонуй лікарю або ветеринару."
+        "de" -> "Verwende zu Hause bitte keine aggressiven Chemikalien. Isoliere die Pflanze, prüfe die Erde und frage bei Bedarf im Fachhandel nach einem sicheren Mittel (Herstellerhinweise beachten). Hat ein Kind, ein Tier oder jemand anderes Pflanzenteile gegessen, ruf sofort eine Arzt- oder Tierarztpraxis an."
+        "es" -> "Por seguridad, evita químicos agresivos en casa. Aísla la planta, revisa el sustrato y consulta a un especialista si necesitas un producto adecuado siguiendo las indicaciones del fabricante. Si un niño, un animal u otra persona ha comido parte de la planta, llama enseguida a un médico o veterinario."
+        "ru" -> "Для безопасности не используй агрессивные химикаты дома. Изолируй растение, проверь грунт и при необходимости обратись к специалисту (следуй инструкции производителя). Если ребёнок, животное или кто-то другой съел часть растения, сразу звони врачу или ветеринару."
+        else -> "For safety, avoid harsh chemicals at home. Isolate the plant, check the soil, and consult a specialist if a targeted treatment is needed (always follow manufacturer instructions). If a child, a pet or anyone else has eaten part of the plant, call a doctor or vet right away."
     }
 
     fun normalizeLanguage(raw: String): String {

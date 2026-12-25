@@ -126,7 +126,8 @@ internal class LiaSpaceViewModel(
                             reply = LiaReplyGuard.apply(validated, question, language, current.isNotEmpty()),
                             question = question,
                             language = language,
-                            replaced = checked == null || checked.isFallback || validated == canned
+                            replaced = checked == null || checked.isFallback || validated == canned,
+                            earlier = current.filter { it.role == MessageRole.USER }.map { it.text }
                         )
                         val timestamp = System.currentTimeMillis()
                         val turnId = UUID.randomUUID().toString()

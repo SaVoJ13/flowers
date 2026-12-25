@@ -82,17 +82,8 @@ object AiErrorMapper {
     }
 
     fun localize(context: Context, message: String): String {
-        val texts by lazy { CodeTexts.of(AppLanguageManager.getActiveLanguageTag(context)) }
-        when {
-            message.startsWith("Не вдалося розпізнати або валідувати результат діагностики") -> return texts.diagnosisFailed
-            message.startsWith("На фото не виявлено рослину") ||
-                message.startsWith("Не вдалося розпізнати рослину") -> return texts.notAPlant
-            message.contains("картк", ignoreCase = true) -> return texts.cardFailed
-            message.startsWith("Недостатньо оперативної пам") -> return texts.outOfMemory
-            message.startsWith("Не вдалося прочитати файл фотографії") ||
-                message.startsWith("Не вдалося декодувати зображення") ||
-                message == "Файл фотографії не знайдено." -> return texts.photoUnreadable
-        }
+        val texts = CodeTexts.of(AppLanguageManager.getActiveLanguageTag(context))
+        texts.forServiceMessage(message)?.let { return it }
         val resId = when (message) {
             MSG_NO_INTERNET -> R.string.ai_err_no_internet
             MSG_TIMEOUT -> R.string.ai_err_timeout

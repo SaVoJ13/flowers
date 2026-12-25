@@ -114,6 +114,15 @@ class LocalizedContentTest {
     }
 
     @Test
+    fun serviceMessagesMapToTheirOwnMeaning() {
+        val t = CodeTexts.of("en")
+        assertEquals(t.cardFailed, t.forServiceMessage("Не вдалося розпізнати відповідь ШІ для цієї рослини. Спробуйте уточнити назву."))
+        assertEquals(t.notRecognised, t.forServiceMessage("Не вдалося розпізнати рослину за фотографією. Спробуйте інший ракурс або введіть дані вручну."))
+        // Has its own string resource and must not be swallowed here.
+        assertEquals(null, t.forServiceMessage(com.flowers.app.data.remote.AiErrorMapper.MSG_UNKNOWN))
+    }
+
+    @Test
     fun codeTextsHaveNoCyrillicForLatinLanguages() {
         (latinOnly + "pl").forEach { language ->
             val t = CodeTexts.of(language)
@@ -122,7 +131,7 @@ class LocalizedContentTest {
                 t.visibleSymptoms, t.alternatives, t.noAlternatives, t.actionPlan, t.followUp,
                 t.wateredDaysAgoOverwater(2), t.wateredDaysAgoDry(9), t.wateredDaysAgo(null), t.defaultCause,
                 t.defaultExplanation, t.defaultAction, t.saveFailed, t.careTip("Monstera"),
-                t.diagnosisFailed, t.notAPlant, t.photoUnreadable, t.cardFailed, t.outOfMemory, t.genericError
+                t.diagnosisFailed, t.notAPlant, t.photoUnreadable, t.cardFailed, t.outOfMemory, t.genericError, t.notRecognised
             ).forEach { assertFalse("$language: $it", cyrillic.containsMatchIn(it)) }
         }
     }

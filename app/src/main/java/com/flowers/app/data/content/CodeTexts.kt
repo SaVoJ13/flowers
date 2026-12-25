@@ -61,6 +61,21 @@ class CodeTexts private constructor(private val index: Int) {
     val outOfMemory get() = pick("Недостатньо пам'яті для обробки фото.", "Not enough memory to process the photo.", "Zu wenig Speicher, um das Foto zu verarbeiten.", "No hay memoria suficiente para procesar la foto.", "Недостаточно памяти для обработки фото.")
     val genericError get() = pick("Щось пішло не так. Спробуйте ще раз.", "Something went wrong. Please try again.", "Etwas ist schiefgelaufen. Bitte versuche es erneut.", "Algo ha salido mal. Inténtalo de nuevo.", "Что-то пошло не так. Попробуйте ещё раз.")
 
+    val notRecognised get() = pick("Не вдалося розпізнати рослину за фотографією. Спробуйте інший ракурс або введіть дані вручну.", "The plant could not be identified from the photo. Try another angle or enter the details yourself.", "Die Pflanze konnte anhand des Fotos nicht bestimmt werden. Versuche einen anderen Winkel oder gib die Daten selbst ein.", "No se pudo identificar la planta en la foto. Prueba otro ángulo o introduce los datos a mano.", "Не удалось распознать растение по фото. Попробуйте другой ракурс или введите данные вручную.")
+
+    /** Fixed Ukrainian messages of the AI service that have no string resource; null for any other text. */
+    fun forServiceMessage(message: String): String? = when {
+        message.startsWith("Не вдалося розпізнати або валідувати результат діагностики") -> diagnosisFailed
+        message.startsWith("Не вдалося розпізнати відповідь ШІ для цієї рослини") -> cardFailed
+        message.startsWith("Не вдалося розпізнати рослину за фотографією") -> notRecognised
+        message.startsWith("На фото не виявлено рослину") -> notAPlant
+        message.startsWith("Недостатньо оперативної пам") -> outOfMemory
+        message.startsWith("Не вдалося прочитати файл фотографії") ||
+            message.startsWith("Не вдалося декодувати зображення") ||
+            message == "Файл фотографії не знайдено." -> photoUnreadable
+        else -> null
+    }
+
     /** A service message nobody mapped is Ukrainian; another language gets a general one instead. */
     fun unmapped(message: String): String {
         val foreign = when (index) {

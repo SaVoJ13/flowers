@@ -162,7 +162,7 @@
     <string name="settings_notifications_rationale">Unter Android 13+ ist die Benachrichtigungsberechtigung für morgendliche Erinnerungen erforderlich.</string>
     <string name="settings_notifications_open">Benachrichtigungseinstellungen</string>
     <string name="settings_privacy_title">Datenschutz &amp; Sicherheit</string>
-    <string name="settings_privacy_body">• Pflanzen, Fotos, Pflegeprotokoll und Chat bleiben nur auf dem Telefon\n• Für KI-Erkennung, Diagnose und Chat werden Pflanzenkarten, Pflegeeinträge, Lias Pflanzennotizen, Chatverlauf und ausgewählte Fotos ohne EXIF/GPS über Firebase App Check an Google (als Auftragsverarbeiter, ohne Nutzung zur Produktverbesserung) gesendet\n• KI-Meldungen werden an die Entwickler-Datenbank gesendet (Speicherdauer bis zu 12 Monate)\n• Keine Registrierung und keine Werbung</string>
+    <string name="settings_privacy_body">• Pflanzen, Fotos, Pflegeprotokoll und Chats sind auf dem Telefon gespeichert\n• Wenn du KI-Funktionen nutzt, wird das für die Antwort Nötige an Google gesendet (Auftragsverarbeiter; keine Nutzung zur Verbesserung von Google-Produkten): der eingegebene Pflanzenname; ausgewählte Fotos ohne EXIF/GPS; Pflanzendaten, Pflegeeinträge und Notizen; Chatnachrichten; Lias Notizen, gespeicherte Momente und Erholungspläne; Angaben zu deinen anderen Pflanzen; Sprache, Datum und Antwortstil\n• Google speichert diese Anfragen 55 Tage, um Verstöße zu erkennen; die Echtheit der App prüft Firebase App Check\n• Eine Meldung zu einer KI-Antwort geht an die Entwickler-Datenbank (Speicherdauer bis zu 12 Monate)\n• Keine Registrierung und keine Werbung</string>
     <string name="settings_about_title">Über Flowers</string>
     <string name="settings_about_version">Version: %1$s</string>
     <string name="settings_about_license">Lizenz: Proprietary (All rights reserved)</string>
@@ -319,7 +319,7 @@
     <string name="report_title">KI-Antwort melden</string>
     <string name="report_reason_hint">Was stimmt nicht?</string>
     <string name="report_comment_label">Kommentar (optional)</string>
-    <string name="report_privacy">Keine persönlichen Daten angeben. Gesendet werden Kartentext, gewählter Grund und App-Version. Meldungen werden 12 Monate gespeichert.</string>
+    <string name="report_privacy">Keine persönlichen Daten angeben. Gesendet werden die KI-Antwort (sie kann deine Einträge wiederholen), ihr Typ, der Pflanzenname, Grund und Kommentar, App-Version und Zeitpunkt. Meldungen werden bis zu 12 Monate gespeichert.</string>
     <string name="report_send">Senden</string>
     <string name="report_close">Schließen</string>
     <string name="report_reason_wrong">Falsche Antwort</string>

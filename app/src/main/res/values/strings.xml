@@ -162,7 +162,7 @@
     <string name="settings_notifications_rationale">Android 13+ requires notification permission to show morning reminders.</string>
     <string name="settings_notifications_open">Notification settings</string>
     <string name="settings_privacy_title">Privacy &amp; security</string>
-    <string name="settings_privacy_body">• Plants, photos, care log, and chat stay only on your phone\n• For AI recognition, diagnosis, and chat, your plant cards, care records, Lia’s plant notes, chat history, and selected photos without EXIF/GPS are sent to Google (as a service provider, without use for Google product improvement) via Firebase App Check\n• AI feedback reports are sent to the developer database (stored up to 12 months)\n• No sign-up and no ads</string>
+    <string name="settings_privacy_body">• Plants, photos, care log, and chats are stored on your phone\n• When you use AI features, the part needed for the answer is sent to Google (a service provider; not used to improve Google products): the plant name you type; photos you choose, without EXIF/GPS; plant details, care records and notes; chat messages; Lia’s notes, saved moments and recovery plans; details of your other plants; language, date and reply style\n• Google keeps these requests for 55 days to detect violations; app authenticity is checked via Firebase App Check\n• A report on an AI answer goes to the developer database (stored up to 12 months)\n• No sign-up and no ads</string>
     <string name="settings_about_title">About Flowers</string>
     <string name="settings_about_version">Version: %1$s</string>
     <string name="settings_about_license">License: Proprietary (All rights reserved)</string>
@@ -319,7 +319,7 @@
     <string name="report_title">Report AI response</string>
     <string name="report_reason_hint">What went wrong?</string>
     <string name="report_comment_label">Comment (optional)</string>
-    <string name="report_privacy">Do not include personal data. The card text, selected reason, and app version will be sent. Reports are stored for 12 months.</string>
+    <string name="report_privacy">Do not include personal data. The AI answer (it may repeat your records), its type, the plant name, your reason and comment, the app version and time will be sent. Reports are stored for up to 12 months.</string>
     <string name="report_send">Send</string>
     <string name="report_close">Close</string>
     <string name="report_reason_wrong">Incorrect answer</string>

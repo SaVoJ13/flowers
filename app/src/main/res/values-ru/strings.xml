@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Flowers</string>
+    <string name="app_name">Lianta</string>
     <string name="app_subtitle">Уход за комнатными растениями</string>
     <string name="nav_today">Сегодня</string>
     <string name="nav_plants">Растения</string>
@@ -111,7 +111,7 @@
     <string name="safe_mode_space_details">Требуется примерно %1$d МБ, доступно %2$d МБ.</string>
     <string name="safe_mode_files_preserved">Ваши резервные файлы сохранены и не удалялись. Редактирование растений и чата временно заблокировано во избежание потери данных.</string>
     <string name="safe_mode_how_to_fix_title">Как исправить:</string>
-    <string name="safe_mode_how_to_fix_body">1. Освободите не менее %1$d МБ свободного места на устройстве (фото, видео или кэш других приложений).\n2. Вернитесь во Flowers и нажмите «Повторить восстановление».</string>
+    <string name="safe_mode_how_to_fix_body">1. Освободите не менее %1$d МБ свободного места на устройстве (фото, видео или кэш других приложений).\n2. Вернитесь во Lianta и нажмите «Повторить восстановление».</string>
     <string name="safe_mode_btn_retry">Повторить восстановление</string>
     <string name="safe_mode_btn_read_only">Просмотреть растения (только чтение)</string>
 
@@ -156,7 +156,7 @@
     </plurals>
     <string name="settings_title">Настройки</string>
     <string name="settings_ai_title">ИИ-генератор ухода</string>
-    <string name="settings_ai_body">Создание карточек ухода за растениями через Google Gemini работает автоматически через защищённый сервис Flowers. Вводить или настраивать API-ключ не нужно.</string>
+    <string name="settings_ai_body">Создание карточек ухода за растениями через Google Gemini работает автоматически через защищённый сервис Lianta. Вводить или настраивать API-ключ не нужно.</string>
     <string name="settings_notifications_title">Утренние уведомления</string>
     <string name="settings_notifications_schedule">Ежедневно утром (ориентировочно в 09:00)</string>
     <string name="settings_notifications_body">Мягкое напоминание проверить грунт и влажность. Android может слегка сдвигать время доставки для экономии батареи. Если выключено — задачи всегда доступны во вкладке «Сегодня».</string>
@@ -165,10 +165,10 @@
     <string name="settings_notifications_open">Настройки уведомлений</string>
     <string name="settings_privacy_title">Приватность и безопасность</string>
     <string name="settings_privacy_body">• Растения, фото, журнал ухода и чат хранятся только на телефоне\n• Для ИИ-распознавания, диагностики и чата карточки ваших растений, записи журнала, заметки Лии о растениях, история чатов и выбранные фото без EXIF/GPS отправляются в Google (как поставщику услуг без использования для улучшения продуктов Google) через Firebase App Check\n• Жалоба на ответ ИИ отправляется в базу разработчика (хранится до 12 месяцев)\n• Без регистрации и рекламы</string>
-    <string name="settings_about_title">О Flowers</string>
+    <string name="settings_about_title">О Lianta</string>
     <string name="settings_about_version">Версия: %1$s</string>
     <string name="settings_about_license">Лицензия: Proprietary (All rights reserved)</string>
-    <string name="settings_about_developer">Разработчик: Flowers Team</string>
+    <string name="settings_about_developer">Разработчик: Lianta Team</string>
 
     <string name="today_title">Сегодня</string>
     <string name="today_add_button">Добавить</string>

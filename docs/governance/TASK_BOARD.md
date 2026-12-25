@@ -716,3 +716,6 @@
 
 ### 2026-12-25 — TASK-062 (append-only)
 - TASK-062: PLAN READY (`docs/tasks/TASK-062-technical-plan.md`); реалізація не починалась.
+
+### 2026-12-25 — TASK-062, етап 3 (append-only)
+- TASK-062: IN PROGRESS. Етап 3 — PR, чекає перевірки Власником на телефоні.

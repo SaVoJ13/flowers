@@ -2,7 +2,6 @@ package com.flowers.app.data.remote
 
 import android.graphics.Bitmap
 import com.flowers.app.domain.lia.UngroundedFacts
-import com.google.firebase.ai.type.content
 
 enum class LiaPhotoKind { IDENTIFY, DIAGNOSE }
 

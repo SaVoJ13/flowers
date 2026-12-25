@@ -18,6 +18,8 @@ export const liaGenerate = onCall(
     secrets: [geminiKey],
     timeoutSeconds: 120,
     memory: "512MiB",
+    // Типові 80 запитів із фото на один екземпляр не вміщаються в пам'ять.
+    concurrency: 8,
     maxInstances: 5,
   },
   async (request) => {

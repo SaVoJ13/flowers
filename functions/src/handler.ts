@@ -1,8 +1,9 @@
 // Порядок однієї відповіді: перевірка → резерв → модель → перевірка відповіді → списання.
 import type { Firestore } from "firebase-admin/firestore";
-import { actualMicroUsd, buildModelRequest, isUsableReply, parseModelConfig, worstCaseMicroUsd,
+import { actualMicroUsd, buildModelRequest, parseModelConfig, worstCaseMicroUsd,
   type ModelRequest, type ModelResponse, type ModelUsage } from "./model.js";
 import { BadRequest, parseRequest, requestHash } from "./request.js";
+import { usableReply } from "./reply.js";
 import { QuotaStore, type Usage } from "./quota.js";
 
 export type ErrorCode =
@@ -104,14 +105,15 @@ export async function handleLiaRequest(deps: Dependencies, caller: Caller, data:
     clearTimeout(timer);
   }
 
-  const success = isUsableReply(request.kind, response);
+  const text = usableReply(request.kind, response);
+  const success = text !== null;
   const settlement = await guard("SETTLE", () =>
     store.settle(reservation.ticket, { success, actualMicroUsd: actualMicroUsd(response.usage, config) }));
-  if (!success) {
+  if (text === null) {
     log("BAD_REPLY");
     throw new LiaError("unavailable", "BAD_REPLY");
   }
   // Резерв прострочений або чужий: відповідь не списана, тож і не віддається.
   if (!settlement.applied) throw new LiaError("unavailable", "STALE");
-  return { text: response.text, usage: settlement.usage, tokens: response.usage };
+  return { text, usage: settlement.usage, tokens: response.usage };
 }

@@ -12,7 +12,7 @@ export const MAX_MEASURES = 5;
 const KINDS: readonly string[] = ["card", "identify", "diagnose", "chat"];
 const LANGUAGES: readonly string[] = ["uk", "en", "de", "es", "ru"];
 /** Лише «число або діапазон + одиниця», як знаходить UngroundedFacts. */
-const MEASURE = /^(?:\d{1,4}(?:[.,]\d{1,2})?\s*[-–—]\s*)?\d{1,4}(?:[.,]\d{1,2})?\s*(?:см|мм|cm|mm)$/i;
+const MEASURE = /^(?:\d{1,8}(?:[.,]\d{1,4})?\s*[-–—]\s*)?\d{1,8}(?:[.,]\d{1,4})?\s*(?:см|мм|cm|mm)$/i;
 
 export interface LiaRequest {
   kind: Kind;
@@ -44,7 +44,8 @@ export function parseRequest(data: unknown): LiaRequest {
   const actionId = text("actionId");
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(actionId)) throw new BadRequest("actionId");
 
-  const plantQuery = text("plantQuery").trim();
+  // Назва стоїть у запиті в «лапках» одним рядком: лапки й керівні знаки прибираємо, щоб не вийти за них.
+  const plantQuery = text("plantQuery").replace(/[\p{Cc}\p{Cf}\u2028\u2029«»]+/gu, " ").trim();
   const systemInstruction = text("systemInstruction");
   const userPrompt = text("userPrompt");
   const image = text("image");

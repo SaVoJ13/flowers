@@ -1,9 +1,10 @@
-// Запит до Gemini (параметри ті самі, що в GeminiPlantService), його вартість і перевірка відповіді.
+// Запит до Gemini (параметри ті самі, що в GeminiPlantService) і його вартість.
 import { correctionNote, plantCareCardPrompt } from "./prompts.js";
-import { MAX_TEXT_CHARS, type LiaRequest } from "./request.js";
-import type { Kind } from "./quota.js";
+import type { LiaRequest } from "./request.js";
 
 export const MAX_OUTPUT_TOKENS = 8192;
+/** Ліміт виходу охоплює й міркування, але є повідомлення про перевищення на інших моделях: беремо вдвічі. */
+const OUTPUT_TOKEN_BOUND = 2 * MAX_OUTPUT_TOKENS;
 /** З великим запасом: у документації зображення — близько 1120 токенів. */
 const IMAGE_TOKEN_BOUND = 4000;
 /** Поправка про розміри й службові токени. */
@@ -74,50 +75,17 @@ function cost(inputTokens: number, outputTokens: number, config: ModelConfig): n
   return Math.max(1, Math.ceil((base * config.costMarkupPercent) / 100 / 1_000_000));
 }
 
-/** Найбільша можлива вартість: один знак вважаємо одним токеном, вихід — повний. */
+/** Найбільша можлива вартість: токенів не більше, ніж байтів UTF-8; вихід — подвійний ліміт. */
 export function worstCaseMicroUsd(request: LiaRequest, config: ModelConfig): number {
   const sent = buildModelRequest(request, config);
-  const chars = request.kind === "card"
-    ? sent.contents[0].parts.reduce((n, p) => n + ("text" in p ? p.text.length : 0), 0)
-    : Math.min(MAX_TEXT_CHARS, request.systemInstruction.length + request.userPrompt.length);
-  const input = chars + EXTRA_TOKEN_BOUND + (request.image ? IMAGE_TOKEN_BOUND : 0);
-  return cost(input, MAX_OUTPUT_TOKENS, config);
+  const texts = [sent.config.systemInstruction ?? "", ...sent.contents[0].parts.map((p) => ("text" in p ? p.text : ""))];
+  const bytes = texts.reduce((n, t) => n + Buffer.byteLength(t, "utf8"), 0);
+  const input = bytes + EXTRA_TOKEN_BOUND + (request.image ? IMAGE_TOKEN_BOUND : 0);
+  return cost(input, OUTPUT_TOKEN_BOUND, config);
 }
 
 /** null, якщо лічильників немає: тоді в бюджеті лишається найбільша вартість. Кеш рахуємо як звичайний вхід. */
 export function actualMicroUsd(usage: ModelUsage | null, config: ModelConfig): number | null {
   if (!usage || usage.promptTokenCount <= 0) return null;
   return cost(usage.promptTokenCount, usage.candidatesTokenCount + usage.thoughtsTokenCount, config);
-}
-
-const filled = (value: unknown) => typeof value === "string" && value.trim().length > 0;
-const strings = (value: unknown) => Array.isArray(value) && value.every((v) => typeof v === "string");
-
-/** Чи прийме цю відповідь застосунок. Лише тоді вона списується з норми й віддається людині. */
-export function isUsableReply(kind: Kind, response: ModelResponse): boolean {
-  // Firebase AI Logic SDK відхиляє будь-яке завершення, крім STOP.
-  if (response.finishReason !== "STOP" || !response.text.trim()) return false;
-  if (kind === "chat") return true;
-  const cleaned = response.text.trim().replace(/^```(?:json)?/, "").replace(/```$/, "").trim();
-  let json: unknown;
-  try {
-    json = JSON.parse(cleaned);
-  } catch {
-    return false;
-  }
-  if (typeof json !== "object" || json === null || Array.isArray(json)) return false;
-  const reply = json as Record<string, unknown>;
-  if (kind === "card") {
-    const fields = ["name_uk", "name_latin", "popular_name", "difficulty", "light", "soil_type", "care_tip"];
-    return fields.every((f) => filled(reply[f])) && Number.isInteger(reply.default_check_interval_days);
-  }
-  if (kind === "identify") {
-    return reply.is_plant === false || filled(reply.name_uk) || filled(reply.name_latin);
-  }
-  // diagnose: як parseHealthDiagnosisResponse.
-  if (typeof reply.is_plant !== "boolean") return false;
-  if (!reply.is_plant) return true;
-  return filled(reply.probable_cause) && filled(reply.follow_up_advice) &&
-    strings(reply.first_aid_steps) && (reply.first_aid_steps as string[]).some(filled) &&
-    strings(reply.visible_symptoms) && strings(reply.alternative_causes);
 }

@@ -112,7 +112,12 @@ internal class LiaSpaceViewModel(
                     question, language, current, selected?.title, imported, garden = gardenMemory(),
                     style = runCatching {
                         application.repository.userPreferences.let { LiaStyle(it.liaShortAnswers, it.liaNoJokes) }
-                    }.getOrDefault(LiaStyle())
+                    }.getOrDefault(LiaStyle()),
+                    reference = application.repository.liaReference(
+                        primary = listOf(question),
+                        language = language,
+                        earlier = current.filter { it.role == MessageRole.USER }.takeLast(2).map { it.text }
+                    )
                 )
                 when (val result = application.repository.sendLiaConversation(prompt)) {
                     is PlantChatResult.Success -> {

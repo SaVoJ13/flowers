@@ -84,6 +84,18 @@ class FlowersRepositoryImpl(
     suspend fun sendLiaConversation(prompt: com.flowers.app.domain.PlantChatPrompt):
         com.flowers.app.data.remote.PlantChatResult = geminiPlantService.sendPlantChatMessage(prompt)
 
+    private val liaPlantCards by lazy {
+        runCatching {
+            fun read(name: String) = context.assets.open("catalog/$name").bufferedReader().use { it.readText() }
+            val batches = com.google.gson.JsonParser.parseString(read("manifest.json")).asJsonObject.getAsJsonArray("batches")
+            com.flowers.app.domain.lia.LiaPlantCards(batches.map { read("${it.asString}.json") })
+        }.getOrNull()
+    }
+
+    /** Довідка з карток для названих рослин; порожня, якщо жодної не впізнано чи картки не прочитались. */
+    fun liaReference(primary: List<String>, language: String, earlier: List<String> = emptyList()): String =
+        runCatching { liaPlantCards?.reference(primary, language, earlier) }.getOrNull().orEmpty()
+
     override val userPreferences: UserPreferences by lazy { UserPreferences(context) }
     private val cachedSymptomTrees = java.util.concurrent.ConcurrentHashMap<String, SymptomTreeRoot>()
     private val localizer = ContentLocalizer(
@@ -762,7 +774,11 @@ class FlowersRepositoryImpl(
             }
 
             val activePlan = recoveryPlanStore?.activePlanForPlant(plant.id, plant.createdAt)
-            val prompt = com.flowers.app.domain.PlantChatContextBuilder.buildPrompt(
+            val reference = liaReference(
+                primary = listOf(userQuestion, plant.speciesName.orEmpty(), plant.botanicalName.orEmpty()),
+                language = language
+            )
+            val built = com.flowers.app.domain.PlantChatContextBuilder.buildPrompt(
                 plant = plant,
                 careEvents = careEvents,
                 chatHistory = chatHistory,
@@ -773,6 +789,7 @@ class FlowersRepositoryImpl(
                 hasCurrentPhoto = hasCurrentPhoto,
                 historicalCareEvent = historicalCareEvent,
                 activeRecoveryPlan = activePlan,
+                maxPromptChars = com.flowers.app.domain.PlantChatContextBuilder.MAX_TOTAL_PROMPT_CHARS - reference.length,
                 moments = careEventDao.getMoments(plantId),
                 planSummaries = careEventDao.getPlanSummaries(plantId),
                 style = runCatching {
@@ -781,6 +798,11 @@ class FlowersRepositoryImpl(
                 otherPlants = plantDao.getAllActivePlants().firstOrNull().orEmpty(),
                 dossier = dossierStore?.entries(plant.id, plant.createdAt).orEmpty(),
                 removedFacts = dossierStore?.removedTexts(plant.id, plant.createdAt).orEmpty()
+            )
+            val prompt = if (reference.isEmpty()) built else built.copy(
+                userPrompt = reference + built.userPrompt,
+                combinedPrompt = "${built.systemInstruction}\n\n$reference${built.userPrompt}",
+                estimatedChars = built.estimatedChars + reference.length
             )
 
             // 4. Виконання запиту:

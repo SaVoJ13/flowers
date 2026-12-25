@@ -1,20 +1,26 @@
 package com.flowers.app.ui.components
 
 import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -120,6 +126,7 @@ private fun AiReportButtonInternal(
     if (open) AiReportDialog(buildReport = buildReport, onDismiss = { open = false })
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AiReportDialog(
     buildReport: suspend (reason: ReportReason, comment: String, appVersion: String) -> AiReport,
@@ -137,100 +144,108 @@ private fun AiReportDialog(
     // Один ID документа на діалог: повторне надсилання не створює дубль (TASK-048).
     val docId = remember { app.aiReportRepository.newReportId() }
 
-    AlertDialog(
+    // Панель знизу стискається над клавіатурою: вміст прокручується, кнопки лишаються видимими.
+    ModalBottomSheet(
         onDismissRequest = { if (!sending) onDismiss() },
-        title = { Text(stringResource(R.string.report_title)) },
-        text = {
-            Column {
-                if (sent) {
-                    Text(
-                        stringResource(
-                            if (queued) R.string.report_msg_queued else R.string.report_msg_thanks
-                        )
-                    )
-                } else {
-                    Text(stringResource(R.string.report_reason_hint), style = MaterialTheme.typography.labelLarge)
-                    Column(Modifier.selectableGroup()) {
-                        ReportReason.entries.forEach { r ->
-                            val reasonLabel = when (r) {
-                                ReportReason.WRONG -> stringResource(R.string.report_reason_wrong)
-                                ReportReason.DANGEROUS -> stringResource(R.string.report_reason_dangerous)
-                                ReportReason.OFFENSIVE -> stringResource(R.string.report_reason_offensive)
-                                ReportReason.OTHER -> stringResource(R.string.report_reason_other)
-                            }
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .selectable(
-                                        selected = reason == r,
-                                        enabled = !sending,
-                                        onClick = { reason = r },
-                                        role = Role.RadioButton
-                                    ),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(selected = reason == r, onClick = null, enabled = !sending)
-                                Text(reasonLabel, modifier = Modifier.padding(start = 8.dp))
-                            }
-                        }
-                    }
-                    OutlinedTextField(
-                        value = comment,
-                        onValueChange = { if (it.length <= AiReport.MAX_COMMENT) comment = it },
-                        label = { Text(stringResource(R.string.report_comment_label)) },
-                        enabled = !sending,
-                        minLines = 2,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                    )
-                    Text(
-                        stringResource(R.string.report_privacy),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                    message?.let {
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ) {
+                Column(Modifier.imePadding().padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                         Text(
-                            it,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 8.dp)
+                            stringResource(R.string.report_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            modifier = Modifier.padding(bottom = 16.dp)
                         )
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (sent) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.report_close)) }
-            } else {
-                TextButton(
-                    enabled = !sending,
-                    onClick = {
-                        if (sending) return@TextButton
-                        sending = true
-                        message = null
-                        scope.launch {
-                            val report = buildReport(reason, comment, appVersion(context))
-                            when (val r = app.aiReportRepository.submit(docId, report)) {
-                                ReportResult.Sent -> sent = true
-                                ReportResult.Queued -> { queued = true; sent = true }
-                                is ReportResult.Failed -> message = context.getString(R.string.report_msg_failed)
+                        if (sent) {
+                            Text(
+                                stringResource(
+                                    if (queued) R.string.report_msg_queued else R.string.report_msg_thanks
+                                )
+                            )
+                        } else {
+                            Text(stringResource(R.string.report_reason_hint), style = MaterialTheme.typography.labelLarge)
+                            Column(Modifier.selectableGroup()) {
+                                ReportReason.entries.forEach { r ->
+                                    val reasonLabel = when (r) {
+                                        ReportReason.WRONG -> stringResource(R.string.report_reason_wrong)
+                                        ReportReason.DANGEROUS -> stringResource(R.string.report_reason_dangerous)
+                                        ReportReason.OFFENSIVE -> stringResource(R.string.report_reason_offensive)
+                                        ReportReason.OTHER -> stringResource(R.string.report_reason_other)
+                                    }
+                                    Row(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .selectable(
+                                                selected = reason == r,
+                                                enabled = !sending,
+                                                onClick = { reason = r },
+                                                role = Role.RadioButton
+                                            ),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        RadioButton(selected = reason == r, onClick = null, enabled = !sending)
+                                        Text(reasonLabel, modifier = Modifier.padding(start = 8.dp))
+                                    }
+                                }
                             }
-                            sending = false
+                            OutlinedTextField(
+                                value = comment,
+                                onValueChange = { if (it.length <= AiReport.MAX_COMMENT) comment = it },
+                                label = { Text(stringResource(R.string.report_comment_label)) },
+                                enabled = !sending,
+                                minLines = 2,
+                                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                            )
+                            Text(
+                                stringResource(R.string.report_privacy),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                            message?.let {
+                                Text(
+                                    it,
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.padding(top = 8.dp)
+                                )
+                            }
                         }
                     }
-                ) { Text(if (sending) "…" else stringResource(R.string.report_send)) }
-            }
-        },
-        dismissButton = {
-            if (!sent) {
-                TextButton(enabled = !sending, onClick = onDismiss) {
-                    Text(stringResource(R.string.today_water_dialog_cancel))
+                    Row(
+                        horizontalArrangement = Arrangement.End,
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                    ) {
+                        if (!sent) {
+                            TextButton(enabled = !sending, onClick = onDismiss) {
+                                Text(stringResource(R.string.today_water_dialog_cancel))
+                            }
+                        }
+                        if (sent) {
+                            TextButton(onClick = onDismiss) { Text(stringResource(R.string.report_close)) }
+                        } else {
+                            TextButton(
+                                enabled = !sending,
+                                onClick = {
+                                    if (sending) return@TextButton
+                                    sending = true
+                                    message = null
+                                    scope.launch {
+                                        val report = buildReport(reason, comment, appVersion(context))
+                                        when (val r = app.aiReportRepository.submit(docId, report)) {
+                                            ReportResult.Sent -> sent = true
+                                            ReportResult.Queued -> { queued = true; sent = true }
+                                            is ReportResult.Failed -> message = context.getString(R.string.report_msg_failed)
+                                        }
+                                        sending = false
+                                    }
+                                }
+                            ) { Text(if (sending) "…" else stringResource(R.string.report_send)) }
+                        }
+                    }
                 }
-            }
-        }
-    )
+    }
 }
 
 private fun appVersion(context: Context): String = try {

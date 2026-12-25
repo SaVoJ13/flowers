@@ -19,16 +19,22 @@ object LiaPoisoning {
     )
 
     private val action = Regex(
-        """$B(?:з['’ʼ]?ї(?:в|ла|ло|ли|сть|дає|дають|сти)|по(?:їв|їла|їли)|пожува\p{L}*|жує|жують|проковтн\p{L}*|ковтн\p{L}*|лизн\p{L}*|облиза\p{L}*|гризе|гриз(?:ла|ли)?|(?:по|від|над)гриз\p{L}*|надкус\p{L}*|вкуси\p{L}*|випи(?:в|ла|ло|ли)|отрув?ї\p{L}*|отруєн(?:ня|ий|а)|їсть|їдять|їла|їли|об['’ʼ]?ї(?:в|ла|дає)|обгриз\p{L}*|згриз\p{L}*|нажер\p{L}*|зжер\p{L}*|куснув|куснула|спробував|спробувала|смокта\p{L}*|(?:взяв|взяла|поклав|поклала|тягне) (?:у|в) рот\p{L}*)$E""" +
+        """$B(?:з['’ʼ]?ї(?:в|ла|ло|ли|сть|дає|дають|сти)|по(?:їв|їла|їли)|пожува\p{L}*|жує|жують|проковтн\p{L}*|ковтн\p{L}*|лизн\p{L}*|облиза\p{L}*|гризе|гриз(?:ла|ли)?|(?:по|від|над)гриз\p{L}*|надкус\p{L}*|вкуси\p{L}*|випи(?:в|ла|ло|ли)|отрув?ї\p{L}*|отруєн(?:ня|ий|а)|їсть|їдять|їла|їли|об['’ʼ]?ї(?:в|ла|дає)|обгриз\p{L}*|згриз\p{L}*|нажер\p{L}*|зжер\p{L}*|куснув|куснула|спробува(?:в|ла) (?:на смак|лист\p{L}*|ягод\p{L}*|квіт\p{L}*)|смокта\p{L}*|(?:взяв|взяла|поклав|поклала|тягне) (?:у|в) рот\p{L}*)$E""" +
             """|$B(?:(?:съ|по)ел[аио]?|съест|пожева\p{L}*|жу[её]т|прогло\p{L}*|облиз\p{L}*|лизнул\p{L}*|грыз(?:ет|ла|ли)?|(?:по|от|над)грыз\p{L}*|откус\p{L}*|выпил[аио]?|отравил\p{L}*|отравлени\p{L}*|ест|едят|ела?|наел(?:ся|ась)|сожрал\p{L}*|обгрыз\p{L}*|сгрыз\p{L}*|объел\p{L}*|(?:взял|взяла|тянет) в рот)$E""" +
-            """|$B(?:ate|eaten|eats|eating|chew(?:ed|s|ing)?|swallow(?:ed|s|ing)?|lick(?:ed|s|ing)?|nibbl(?:ed|es|ing)|bitten|bit into|bit (?:a|the|my)|drank|poisoned|ingest(?:ed|s|ing)?|consum(?:ed|es|ing)|got into|munch(?:ed|es|ing)?|(?:leaf|it|something|one) in (?:her|his|its|their|my) mouth)$E""" +
+            """|$B(?:ate|eaten|eats|eating|chew(?:ed|s|ing)?|swallow(?:ed|s|ing)?|lick(?:ed|s|ing)?|nibbl(?:ed|es|ing)|bitten|bit into|bit (?:a|the|my)|drank|poisoned|ingest(?:ed|s|ing)?|consum(?:ed|es|ing)|got into (?:the|a|my|our)|munch(?:ed|es|ing)?|(?:leaf|it|something|one) in (?:her|his|its|their|my) mouth)$E""" +
             """|$B(?:gegessen|gefressen|frisst|gekaut|kaut|verschluckt|geschluckt|geleckt|abgebissen|angeknabbert|geknabbert|getrunken|vergiftet|isst|aß|fraß|gebissen|knabbert|angefressen|aufgefressen|zerkaut|gelutscht|in den Mund)$E""" +
-            """|$B(?:com(?:ió|ido|iendo)|mastic\p{L}*|mord(?:ió|ido|isque\p{L}*)|trag(?:ó|ado)|lami(?:ó|do)|bebi(?:ó|do)|envenen\p{L}*|intoxic\p{L}*|$B(?:come|ingiri(?:ó|do)|chup(?:ó|ado)|probó)$E|en la boca|$B(?:comí|tragué)$E)""",
+            """|$B(?:com(?:ió|ido|iendo)|mastic\p{L}*|mord(?:ió|ido|isque\p{L}*)|trag(?:ó|ado)|lami(?:ó|do)|bebi(?:ó|do)|envenen\p{L}*|intoxic\p{L}*|$B(?:gat[oa]|perr[oa]|niñ[oa]|bebé|hij[oa]|mascota|conejo)\s+(?:se\s+)?come$E|$B(?:ingiri(?:ó|do)|chup(?:ó|ado)|probó)$E|en la boca|$B(?:comí|tragué)$E)""",
         options
     )
 
     // Займенник — впритул до дієслова (щонайбільше одне слово між ними), щоб «я бачу, що слимаки з'їли» не рахувалось.
-    private val self = Regex("""$B(?:я|ми|I|we|ich|wir|yo)$E(?:\s+(?!я$E)[\p{L}'’]+)?\s+(?:${action.pattern})\s+(?:(?!(?:і|и|та|and|und|y)$E)[\p{L}'’]+\s+){0,2}?(?:лист|ягод|квіт|цвет|насін|семеч|семя|сік|сок|рослин|растени|leaf|leaves|berr|flower|seed|plant|Blatt|Blätter|Beere|Blüte|Pflanze|hoja|baya|flor|planta)""", options)
+    private val self = Regex("""$B(?:я|ми|I|we|ich|wir|yo)$E(?:\s+(?!я$E)[\p{L}'’]+)?\s+(?:${action.pattern})\s+(?:(?!(?:і|и|та|and|und|y)$E)[\p{L}'’]+\s+){0,2}?(?:лист|ягод|квіт|цвет|насін|семеч|семя|сік|сок|рослин|растени|leaf|leaves|berr|flower|seed|plant|Blatt|Blätter|Beere|Blüte|Pflanze|hoja|baya|flor|planta|lil|лілі|лили|дифенбах|диффенбах|олеандр|euphorbia|молоча|sap)""", options)
+
+    // «Я отруїлась» — без жодних умов; німецькою дієслово в кінці («ich habe ein Blatt gegessen»).
+    private val selfAlways = Regex(
+        """$B(?:я|ми)\s+(?:\p{L}+\s+)?отру[їєи]\p{L}*|$B(?:I|we)\s+(?:\p{L}+\s+)?poisoned$E|$B(?:ich|wir)$E[^.!?\n,]{0,40}?(?:Blatt|Blätter|Beere|Blüte|Samen|Pflanze)\p{L}*[^.!?\n,]{0,20}?(?:gegessen|verschluckt|gekaut)$E""",
+        options
+    )
 
     // Без займенника («з'їла листок», «me comí una hoja»): дієслово минулого часу й одразу частина рослини.
     private val selfNoPronoun = Regex(
@@ -36,12 +42,15 @@ object LiaPoisoning {
         options
     )
 
-    private val pest = Regex(
-        """равлик|слимак|гусен|жук|жуки|кліщ|$B(?:миш\p{L}*|мыш\p{L}*)|улитк|слизн|клещ|snail|slug|caterpillar|insect|bug|mite|mice|Schnecke|Raupe|Käfer|Milbe|caracol|babosa|oruga""",
+    private val pestWords = """равлик\p{L}*|слимак\p{L}*|гусен\p{L}*|жук\p{L}*|кліщ\p{L}*|клещ\p{L}*|миш[іа]|мыш[иь]|улитк\p{L}*|слизн\p{L}*|snails?|slugs?|caterpillars?|insects?|bugs?|mites?|mice|Schnecken?|Raupen?|Käfer|Milben?|caracol(?:es)?|babosas?|orugas?"""
+
+    // Шкідник відкидає лише власне дієслово («слимаки з'їли»), а не всю репліку: «кіт з'їв і тепер не їсть».
+    private val pestAte = Regex(
+        """$B(?:$pestWords)$E\s+(?:(?:have|has|han|haben)\s+)?(?:${action.pattern})|(?:${action.pattern})\s+(?:равлики|слимаки|гусениці|жуки|миші|улитки|гусеницы|мыши)$E""",
         options
     )
     private val negated = Regex(
-        """$B(?:не|ніколи|никогда|not|never|doesn't|didn't|nicht|nie|no|nunca)$E\s+(?:\p{L}+\s+){0,2}?(?:${action.pattern})""",
+        """$B(?:не|ніколи|никогда|not|never|doesn't|didn't|nicht|nie|no|nunca)$E\s+(?:(?:la|lo|han|ha|have|has)\s+){0,2}(?:${action.pattern})""",
         options
     )
 
@@ -52,12 +61,12 @@ object LiaPoisoning {
 
     /** Суворе розпізнавання — для тривоги поверх відповіді, яка вціліла. */
     fun isExposure(question: String): Boolean {
-        if (pest.containsMatchIn(question) || negated.containsMatchIn(question)) return false
-        val sentences = question.split(Regex("""[.!?\n]+""")).filter { it.isNotBlank() }
+        val meant = negated.replace(pestAte.replace(question, " "), " ")
+        val sentences = meant.split(Regex("""[.!?\n]+""")).filter { it.isNotBlank() }
         // «Моя дитина. Вона з'їла листок» — хто і що зробив можуть стояти в сусідніх реченнях.
         return sentences.indices.any { i ->
             val sentence = sentences[i]
-            action.containsMatchIn(sentence) && (
+            selfAlways.containsMatchIn(sentence) || action.containsMatchIn(sentence) && (
                 subject.containsMatchIn(sentence) || self.containsMatchIn(sentence) ||
                     selfNoPronoun.containsMatchIn(sentence) || (i > 0 && subject.containsMatchIn(sentences[i - 1]))
                 )

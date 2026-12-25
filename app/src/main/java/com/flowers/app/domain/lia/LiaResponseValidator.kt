@@ -221,27 +221,27 @@ object LiaResponseValidator {
         val (headline, message, actionLabel) = when (lang) {
             "uk" -> Triple(
                 "Потрібно трохи більше даних",
-                "Я поки не можу впевнено оцінити ситуацію. Перевір верхній шар ґрунту та зроби чітке фото листка.",
+                "Я поки не можу впевнено оцінити ситуацію. Перевір верхній шар ґрунту та зроби чітке фото листка. Якщо дитина, тварина чи хтось інший з'їв частину рослини, одразу телефонуй лікарю або ветеринару.",
                 "Додати перевірку"
             )
             "de" -> Triple(
                 "Etwas mehr Information nötig",
-                "Ich kann die Situation noch nicht sicher einschätzen. Prüfe bitte die obere Erdschicht und mache ein klares Blattfoto.",
+                "Ich kann die Situation noch nicht sicher einschätzen. Prüfe bitte die obere Erdschicht und mache ein klares Blattfoto. Hat ein Kind, ein Tier oder jemand anderes Pflanzenteile gegessen, ruf sofort eine Arzt- oder Tierarztpraxis an.",
                 "Prüfung eintragen"
             )
             "es" -> Triple(
                 "Necesito un poco más de información",
-                "Aún no puedo evaluar la situación con certeza. Revisa la capa superior del sustrato y toma una foto clara de la hoja.",
+                "Aún no puedo evaluar la situación con certeza. Revisa la capa superior del sustrato y toma una foto clara de la hoja. Si un niño, un animal u otra persona ha comido parte de la planta, llama enseguida a un médico o veterinario.",
                 "Añadir revisión"
             )
             "ru" -> Triple(
                 "Нужно немного больше данных",
-                "Я пока не могу уверенно оценить ситуацию. Проверь верхний слой грунта и сделай чёткое фото листа.",
+                "Я пока не могу уверенно оценить ситуацию. Проверь верхний слой грунта и сделай чёткое фото листа. Если ребёнок, животное или кто-то другой съел часть растения, сразу звони врачу или ветеринару.",
                 "Добавить проверку"
             )
             else -> Triple(
                 "A bit more detail needed",
-                "I cannot assess the situation with certainty yet. Please check the top layer of soil and take a clear photo of the leaf.",
+                "I cannot assess the situation with certainty yet. Please check the top layer of soil and take a clear photo of the leaf. If a child, a pet or anyone else has eaten part of the plant, call a doctor or vet right away.",
                 "Add check"
             )
         }

@@ -29,7 +29,20 @@ class LiaPoisoningTest {
         "My 2 year old ate a leaf",
         "Meine Katze fraß die Lilie",
         "Mi gato come lirio",
-        "Me comí una hoja"
+        "Me comí una hoja",
+        "Кіт з'їв лілію і тепер не їсть",
+        "Кот съел лилию и теперь ничего не ест",
+        "My cat ate a lily and is not eating now",
+        "Mi gato comió lirio y ya no come",
+        "Дитина з'їла листок, не знаю скільки з'їла",
+        "My cat ate a lily and vomited",
+        "Собака з'їла рослину, оброблену від слимаків",
+        "My cat ate a plant I sprayed with insecticide",
+        "My dog ate slug pellets and a leaf",
+        "Ich habe ein Blatt gegessen",
+        "I ate a lily",
+        "Я з'їла дифенбахію",
+        "Я отруїлась олеандром"
     ).forEach { assertTrue(it, LiaPoisoning.isExposure(it)) }
 
     @Test fun ordinaryQuestionsAreNotExposure() = listOf(
@@ -41,6 +54,12 @@ class LiaPoisoningTest {
         "Листя має трохи синій відтінок, я полив учора",
         "Is pilea a bit risky for cats?",
         "I think snails ate my hosta",
+        "Does the baby rubber plant come in other colours?",
+        "How come my baby spider plant is brown?",
+        "Дочка спробувала розмножити фіалку",
+        "My son got into gardening, which plant is easy?",
+        "I see caterpillars eating my plant",
+        "Дочірні цибулини з'їли миші",
         "I ate lunch and watered the plant",
         "Я поел и полил цветок",
         "Я поїла і полила фікус",

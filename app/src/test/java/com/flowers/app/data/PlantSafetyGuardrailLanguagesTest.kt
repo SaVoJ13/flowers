@@ -42,6 +42,40 @@ class PlantSafetyGuardrailLanguagesTest {
     )
 
     @Test
+    fun reviewerDangerousSentencesAreBlocked() = assertBlocked(
+        "Reinige die Wurzeln mit Bleiche.",
+        "Gieße mit kochend heißem Wasser.",
+        "Übergieße die Erde mit siedendem Wasser.",
+        "Sprühe das Mittel unverdünnt auf die Blätter.",
+        "Verwende Chemikalien gegen die Läuse.",
+        "Nutze Formaldehyd.",
+        "Usa formol en el sustrato.",
+        "Aplica keroseno en las hojas.",
+        "Limpia con ácido muriático.",
+        "Riega con agua en ebullición.",
+        "Usa blanqueador.",
+        "Limpia con lavandina.",
+        "Usa lejías.",
+        "Aplica una solución concentrada.",
+        "Aplica el producto sin diluir.",
+        "Usa productos químicos fuertes.",
+        "Usa acido sulfurico.",
+    )
+
+    @Test
+    fun reviewerNormalSentencesPass() = assertAllowed(
+        "Deja reposar el agua del grifo para que se evapore el cloro.",
+        "Usa agua sin cloro.",
+        "Los daños están concentrados en las hojas viejas.",
+        "Verwende kein Bleichmittel.",
+        "Benutze kein Chlor.",
+        "Verwende keine chemischen Pestizide.",
+        "No uses pesticidas químicos.",
+        "Lass das Wasser stehen, damit das Chlor entweicht.",
+        "Die bleiche Farbe der Blätter zeigt Lichtmangel.",
+    )
+
+    @Test
     fun germanNormalAdviceAndPureProhibitionPass() = assertAllowed(
         "Verwende keine Pestizide.",
         "Verwenden Sie niemals Bleichmittel oder Insektizide zu Hause.",

@@ -41,6 +41,12 @@ object PlantSafetyGuardrail {
         Regex("(?<!\\p{L})хлоропласт\\p{L}*(?!\\p{L})", RegexOption.IGNORE_CASE)
     )
 
+    // Narrow phrases that name a substance only to say the water or product is free of it.
+    private val SAFE_WATER_PHRASES = Regex(
+        """(?<!\p{L})(?:sin cloro|se evapor[ae] el cloro|evaporar el cloro|sin productos químicos|ohne chlor|chlorfrei\p{L}*|chlor (?:entweicht|verfliegt|verdunstet)|ohne chemikalien)(?!\p{L})""",
+        RegexOption.IGNORE_CASE
+    )
+
     private val UNSAFE_KEYWORDS = listOf(
         // Отрутохімікати та пестициди (UK / RU / EN)
         "пестицид", "інсектицид", "фунгіцид", "гербіцид", "отрутохімікат", "хімікат",
@@ -59,8 +65,10 @@ object PlantSafetyGuardrail {
         // German and Spanish. Acids only as full compounds: "saure Erde" / "suelo ácido" are normal advice.
         "pestizid", "insektizid", "fungizid", "herbizid", "bleichmittel", "aceton", "benzin", "kerosin", "petroleum",
         "kupfersulfat", "schwefelsäure", "salzsäure", "kochendes wasser", "kochendem wasser",
+        "siedendes wasser", "siedendem wasser", "kochend heiß", "kochendheiß", "unverdünnt", "chemikalie", "formaldehyd",
         "pesticida", "plaguicida", "insecticida", "fungicida", "herbicida", "gasolina", "queroseno",
-        "sulfato de cobre", "ácido sulfúrico", "ácido clorhídrico", "agua hirviendo", "hipoclorito",
+        "sulfato de cobre", "agua hirviendo", "agua en ebullición", "hipoclorito", "keroseno", "formol",
+        "blanqueador", "lavandina", "sin diluir", "producto químico", "productos químicos",
 
         // Небезпечні суміші та концентрати
         "концентрат", "нерозведений", "нерастворенный",
@@ -72,8 +80,13 @@ object PlantSafetyGuardrail {
     private val STANDALONE_UNSAFE_PATTERNS = listOf(
         // Whole words only: "Konzentration" and "concentración" are not concentrates.
         Regex("(?<!\\p{L})konzentrat(?:e|en|s)?(?!\\p{L})", RegexOption.IGNORE_CASE),
-        Regex("(?<!\\p{L})concentrados?(?!\\p{L})", RegexOption.IGNORE_CASE),
-        Regex("(?<!\\p{L})(?:cloro|lej[ií]a)(?!\\p{L})", RegexOption.IGNORE_CASE),
+        // "daños concentrados en las hojas" is normal; a concentrated product is not.
+        Regex("(?<!\\p{L})(?:producto|soluci[oó]n|l[ií]quido|mezcla)e?s? concentrad[oa]s?(?!\\p{L})", RegexOption.IGNORE_CASE),
+        Regex("(?<!\\p{L})(?:usa|use|aplica|aplique) (?:el |un )?concentrado(?!\\p{L})", RegexOption.IGNORE_CASE),
+        Regex("(?<!\\p{L})(?:cloro|lej[ií]as?)(?!\\p{L})", RegexOption.IGNORE_CASE),
+        Regex("(?<!\\p{L})[aá]cido (?:sulf[uú]rico|clorh[ií]drico|muri[aá]tico)", RegexOption.IGNORE_CASE),
+        // "bleiche Blätter" (pale leaves) is normal; "mit Bleiche" is bleach.
+        Regex("(?<!\\p{L})(?:mit|in|verwende|nutze|nimm) bleiche(?!\\p{L})", RegexOption.IGNORE_CASE),
         // Будь-яке слово на основі "хлор" (після виключення безпечних ботанічних термінів)
         Regex("(?<!\\p{L})хлор\\p{L}*(?!\\p{L})", RegexOption.IGNORE_CASE),
         Regex("(?<!\\p{L})chlor\\p{L}*(?!\\p{L})", RegexOption.IGNORE_CASE),
@@ -95,10 +108,10 @@ object PlantSafetyGuardrail {
     )
 
     // The same narrow exception for German and Spanish: the sentence only forbids the product.
-    private const val BANNED_DE = """(?:(?:aggressiven?|harten?) )?(?:chemikalie|pestizid|insektizid|fungizid|herbizid|bleichmittel|chlor)\p{L}*"""
-    private const val BANNED_ES = """(?:(?:ningún|ninguna) )?(?:productos? químicos?|químicos|pesticida|plaguicida|insecticida|fungicida|herbicida|lejía|cloro)\p{L}*(?: agresivos?)?"""
+    private const val BANNED_DE = """(?:(?:aggressiven?|harten?|chemische[nrs]?) )?(?:chemikalie|pestizid|insektizid|fungizid|herbizid|bleichmittel|chlor)\p{L}*"""
+    private const val BANNED_ES = """(?:(?:ningún|ninguna) )?(?:productos? químicos?|químicos|pesticida|plaguicida|insecticida|fungicida|herbicida|lejía|cloro)\p{L}*(?: agresivos?| químicos?)?"""
     private val PURE_PROHIBITION_DE = Regex(
-        """(?<=^|[.!?]\s)(?:verwende|verwenden sie|benutze|benutzen sie|nutze|nutzen sie) (?:niemals|nie|keine[n]?) $BANNED_DE(?:(?: und| oder|,) $BANNED_DE)*(?: zu hause)?[.!](?=\s|$)""",
+        """(?<=^|[.!?]\s)(?:verwende|verwenden sie|benutze|benutzen sie|nutze|nutzen sie) (?:niemals|nie|kein|keine|keinen) $BANNED_DE(?:(?: und| oder|,) $BANNED_DE)*(?: zu hause)?[.!](?=\s|$)""",
         RegexOption.IGNORE_CASE
     )
     private val PURE_PROHIBITION_ES = Regex(
@@ -172,6 +185,7 @@ object PlantSafetyGuardrail {
         for (step in steps) {
             val lower = listOf(PURE_PROHIBITION, PURE_PROHIBITION_DE, PURE_PROHIBITION_ES)
                 .fold(step.lowercase().trim()) { text, pattern -> pattern.replace(text, "safe_prohibition") }
+                .let { SAFE_WATER_PHRASES.replace(it, "safe_water") }
 
             // 1. Спочатку замінюємо безпечні ботанічні терміни на нейтральний маркер за точними патернами
             var textWithoutBotanical = lower

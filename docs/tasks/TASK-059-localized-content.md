@@ -1,7 +1,7 @@
 # TASK-059 — Довідник, поради й чекліст мовою людини
 
 - **Статус:** READY, чекає погодження плану Власником. План: L02 (B1).
-- **Гілка:** `feat/localized-bundled-content` від `main`.
+- **Гілка:** `feat/localized-bundled-content` від `main` після TASK-061 і TASK-058 (спільний `strings.xml`).
 
 ## Проблема
 `assets/content/PLANT_CATALOG.json` (20 рослин), `CARE_PODS.json`, `SYMPTOM_DECISION_TREE.json` мають лише українські поля. Їх бачать користувачі `en`, `de`, `es`, `ru`.

@@ -1,7 +1,7 @@
 # TASK-058 — Захист від небезпечних порад п’ятьма мовами
 
 - **Статус:** READY, чекає погодження плану Власником. План: L01 (`docs/release/INTERNATIONAL_LAUNCH_PLAN.md`, B2).
-- **Гілка:** `fix/safety-guard-languages` від `main` (спочатку звірити, чи злиті PR #144 і #146).
+- **Гілка:** `fix/safety-guard-languages` від `main` після злиття TASK-061 (обидва змінюють `strings.xml`); звірити, чи злитий PR #144.
 
 ## Проблема
 - `PlantSafetyGuardrail.SAFE_DEFAULT_FIRST_AID_STEPS` і `SAFETY_NOTICE_MODIFIED` — лише українською. У фото-діагностиці їх показують і зберігають будь-якою мовою (`GeminiPlantService.kt:757`). У чатах `LiaViewModel.kt:619` і `LiaSpaceViewModel.kt:119` замінюють текст мовою людини.

@@ -91,6 +91,29 @@ class LocalizedContentTest {
     }
 
     @Test
+    fun switchingLanguageChangesTheDisplayButNotTheStoredRow() {
+        var language = "en"
+        val localizer = ContentLocalizer(::asset) { language }
+        val stored = plants.first()
+        val copy = stored.copy()
+        val english = localizer.plant(stored).nameUk
+        language = "de"
+        assertFalse(english == localizer.plant(stored).nameUk)
+        language = "uk"
+        assertEquals(copy, localizer.plant(stored))
+        assertEquals(copy, stored)
+    }
+
+    @Test
+    fun unmappedUkrainianErrorsAreNotShownInOtherLanguages() {
+        val ukrainian = "Не вдалося обробити фотографію."
+        listOf("en", "de", "es").forEach { assertEquals(CodeTexts.of(it).genericError, CodeTexts.of(it).unmapped(ukrainian)) }
+        assertEquals(CodeTexts.of("ru").genericError, CodeTexts.of("ru").unmapped(ukrainian))
+        assertEquals(ukrainian, CodeTexts.of("uk").unmapped(ukrainian))
+        assertEquals("Disk I/O error", CodeTexts.of("en").unmapped("Disk I/O error"))
+    }
+
+    @Test
     fun codeTextsHaveNoCyrillicForLatinLanguages() {
         (latinOnly + "pl").forEach { language ->
             val t = CodeTexts.of(language)
@@ -99,7 +122,7 @@ class LocalizedContentTest {
                 t.visibleSymptoms, t.alternatives, t.noAlternatives, t.actionPlan, t.followUp,
                 t.wateredDaysAgoOverwater(2), t.wateredDaysAgoDry(9), t.wateredDaysAgo(null), t.defaultCause,
                 t.defaultExplanation, t.defaultAction, t.saveFailed, t.careTip("Monstera"),
-                t.diagnosisFailed, t.notAPlant, t.photoUnreadable
+                t.diagnosisFailed, t.notAPlant, t.photoUnreadable, t.cardFailed, t.outOfMemory, t.genericError
             ).forEach { assertFalse("$language: $it", cyrillic.containsMatchIn(it)) }
         }
     }

@@ -43,6 +43,14 @@ class ContentLocalizer(
         )
     }
 
+    /** Translated and re-sorted: the database orders by the Ukrainian name, which is not shown. */
+    fun plants(list: List<CatalogPlantEntity>): List<CatalogPlantEntity> {
+        val language = language()
+        if (language == "uk") return list
+        val collator = java.text.Collator.getInstance(java.util.Locale.forLanguageTag(language))
+        return list.map(::plant).sortedWith { a, b -> collator.compare(a.nameUk, b.nameUk) }
+    }
+
     fun pod(pod: CarePodEntity): CarePodEntity {
         val text = overlay()?.pods?.get(pod.id) ?: return pod
         return pod.copy(

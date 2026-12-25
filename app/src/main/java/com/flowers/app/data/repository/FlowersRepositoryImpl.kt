@@ -94,7 +94,7 @@ class FlowersRepositoryImpl(
     override fun contentLanguage(): String = localizer.language()
 
     private fun Flow<List<CatalogPlantEntity>>.localizedPlants() =
-        combine(this, ContentLanguage.changes) { plants, _ -> plants.map(localizer::plant) }
+        combine(this, ContentLanguage.changes) { plants, _ -> localizer.plants(plants) }
 
     private fun Flow<List<CarePodEntity>>.localizedPods() =
         combine(this, ContentLanguage.changes) { pods, _ -> pods.map(localizer::pod) }

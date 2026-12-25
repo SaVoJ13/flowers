@@ -52,13 +52,24 @@ class CodeTexts private constructor(private val index: Int) {
 
     val saveFailed get() = pick("Не вдалося зберегти запис у базі даних. Спробуйте ще раз.", "The entry could not be saved. Please try again.", "Der Eintrag konnte nicht gespeichert werden. Bitte versuche es erneut.", "No se pudo guardar la entrada. Inténtalo de nuevo.", "Не удалось сохранить запись. Попробуйте ещё раз.")
     fun careTip(name: String) = pick("Порада догляду: $name", "Care tip: $name", "Pflegetipp: $name", "Consejo de cuidado: $name", "Совет по уходу: $name")
-    val fileOpenFailed get() = pick("Не вдалося відкрити вибраний файл", "The selected file could not be opened", "Die ausgewählte Datei konnte nicht geöffnet werden", "No se pudo abrir el archivo seleccionado", "Не удалось открыть выбранный файл")
-    val backupCheckFailed get() = pick("Не вдалося перевірити резервну копію", "The backup could not be checked", "Die Sicherung konnte nicht geprüft werden", "No se pudo comprobar la copia de seguridad", "Не удалось проверить резервную копию")
-    val backupReadFailed get() = pick("Помилка читання резервної копії", "The backup could not be read", "Die Sicherung konnte nicht gelesen werden", "No se pudo leer la copia de seguridad", "Ошибка чтения резервной копии")
 
     val diagnosisFailed get() = pick("Не вдалося розпізнати результат діагностики. Спробуйте зробити чіткіше фото.", "The diagnosis could not be read. Try a sharper photo.", "Die Diagnose konnte nicht ausgewertet werden. Versuche ein schärferes Foto.", "No se pudo interpretar el diagnóstico. Prueba con una foto más nítida.", "Не удалось разобрать результат диагностики. Сделайте фото чётче.")
     val notAPlant get() = pick("На фото не виявлено рослину. Сфотографуйте її ближче при кращому освітленні.", "No plant was found in the photo. Take it closer and in better light.", "Auf dem Foto wurde keine Pflanze erkannt. Fotografiere näher und bei besserem Licht.", "No se ha detectado ninguna planta. Haz la foto más cerca y con mejor luz.", "На фото не обнаружено растение. Снимите ближе и при лучшем освещении.")
     val photoUnreadable get() = pick("Не вдалося прочитати файл фотографії.", "The photo file could not be read.", "Die Fotodatei konnte nicht gelesen werden.", "No se pudo leer el archivo de la foto.", "Не удалось прочитать файл фотографии.")
+
+    val cardFailed get() = pick("Не вдалося сформувати картку. Спробуйте ще раз.", "The plant card could not be created. Please try again.", "Die Pflanzenkarte konnte nicht erstellt werden. Bitte versuche es erneut.", "No se pudo crear la ficha. Inténtalo de nuevo.", "Не удалось создать карточку. Попробуйте ещё раз.")
+    val outOfMemory get() = pick("Недостатньо пам'яті для обробки фото.", "Not enough memory to process the photo.", "Zu wenig Speicher, um das Foto zu verarbeiten.", "No hay memoria suficiente para procesar la foto.", "Недостаточно памяти для обработки фото.")
+    val genericError get() = pick("Щось пішло не так. Спробуйте ще раз.", "Something went wrong. Please try again.", "Etwas ist schiefgelaufen. Bitte versuche es erneut.", "Algo ha salido mal. Inténtalo de nuevo.", "Что-то пошло не так. Попробуйте ещё раз.")
+
+    /** A service message nobody mapped is Ukrainian; another language gets a general one instead. */
+    fun unmapped(message: String): String {
+        val foreign = when (index) {
+            0 -> false
+            LANGUAGES.indexOf("ru") -> message.any { it in "іїєґІЇЄҐ" }
+            else -> message.any { it in '\u0400'..'\u04FF' }
+        }
+        return if (foreign) genericError else message
+    }
 
     companion object {
         private val LANGUAGES = listOf("uk", "en", "de", "es", "ru")

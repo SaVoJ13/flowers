@@ -612,3 +612,4 @@
 - [ ] Комерція, етап 2 (ринок): `docs/monetization/STAGE2_MARKET.md`; чекає перегляду Власником.
 - [ ] Комерція, етап 3 (модель): `docs/monetization/STAGE3_BUSINESS_MODEL.md`; чекає рішень Власника (OWNER_INBOX COMMERCE-4).
 - [ ] Комерція, етап 4 (економіка): `docs/monetization/STAGE4_ECONOMICS.md`; чекає рішення Власника.
+- [ ] Комерція, етап 4Б (токени й реклама): пораховано, чекає рішення Власника.

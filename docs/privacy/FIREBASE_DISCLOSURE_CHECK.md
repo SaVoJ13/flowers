@@ -23,6 +23,8 @@
 5. Перевірено 2026-11-20 (`./gradlew :app:dependencies --configuration releaseRuntimeClasspath`): `firebase-sessions` у залежностях **відсутній**; у релізному classpath: firebase-ai 18.2.0, firebase-appcheck 20.x, firebase-appcheck-playintegrity 20.1.0, firebase-firestore 27.2.0, firebase-common, firebase-components (окремий `firebase-installations` у виводі не знайдено; FID у залежностях прямо не підтверджено; **FID розкрито свідомо як обережне розкриття** (Firebase SDK створюють ідентифікатор встановлення; зайве розкриття не порушує правил Play)). Отже пункт про sessions SDK не застосовується.
 
 ## Доповнення 2026-12-25: анонімний вхід і Cloud Functions (`TASK-062`, етап 4)
+Для збірок із серверним шляхом це замінює твердження вище, що Firebase Auth у нас немає. Виклики AI Logic із такої збірки після входу теж супроводжуються User ID.
+
 | SDK | За посібником Firebase | Примітка |
 |---|---|---|
 | Firebase Authentication | IP-адреса («for added security and prevent abuse»), user agent, App ID, ідентифікатор користувача | посібник не виділяє анонімний вхід окремо |

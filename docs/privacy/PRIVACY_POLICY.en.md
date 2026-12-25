@@ -16,12 +16,12 @@ permalink: /privacy/en/
 ---
 
 ## 1. In short
-- Your plants, care journal and reminders are stored **only on your phone**. The app has no registration, and we do not collect your name, e-mail, phone number or location. In versions that use our server, an anonymous identifier is created for the reply counter (section 3.1).
-- The app uses the internet for **two main user-initiated flows**: (a) when you run AI features — generating a care card by plant name, identifying a species from a photo, running leaf photo-diagnosis, or sending a message in the per-plant AI chat (your prompt, limited plant/care context, and any photo you choose to attach are sent to Google); (b) when you tap the report button (the report is stored in our database). Firebase also performs technical app-integrity checks (section 3).
-- There are no ads, tracking or analytics SDKs. The server only counts AI requests (section 3.1).
+- Your plants, care journal and reminders are stored **on your phone**; when you use AI features, the part of this data needed for the answer is sent (section 3). The app has no registration, and we do not collect your name, e-mail, phone number or location. In versions that use our server, an anonymous identifier is created for the reply counter (section 3.1).
+- The app uses the internet for **two main user-initiated flows**: (a) when you run AI features — generating a care card by plant name, identifying a species from a photo, running leaf photo-diagnosis, or sending a message in the per-plant AI chat (your prompt, context from your records, and any photo you choose to attach are sent to Google; in newer versions through our server); (b) when you tap the report button (the report is stored in our database). Firebase also performs technical app-integrity checks (section 3).
+- There are no ads, tracking or analytics SDKs. Our server keeps counters of AI usage (section 3.1).
 
 ## 2. What is stored on your device
-Plants, watering dates and events, notes, settings, saved care cards (including AI-created ones), per-plant AI chat history, and locally optimized copies of plant/chat photos (`plants/`, `chat_photos/`). This data is not sent to us. You can delete it by removing a plant/chat/entry in the app, clearing app data in Android settings, or uninstalling the app.
+Plants, watering dates and events, notes, settings, saved care cards (including AI-created ones), per-plant AI chat history, and locally optimized copies of plant/chat photos (`plants/`, `chat_photos/`). We do not keep this data; what is sent for an AI answer is described in section 3. You can delete it by removing a plant/chat/entry in the app, clearing app data in Android settings, or uninstalling the app.
 **Android backup and local encrypted archives.**
 - *Android Cloud Backup (`cloud-backup` / Android 11 and below):* backs up only the local Room database and preferences file (without photos) if Android Auto Backup is enabled on your device.
 - *Direct device-to-device transfer (`device-transfer`, Android 12+):* per `data_extraction_rules.xml`, the system may transfer the database, preferences, and local photo directories (`plants/` and `chat_photos/`) when migrating to a new device; we have no access to these copies.
@@ -32,7 +32,7 @@ Plants, watering dates and events, notes, settings, saved care cards (including 
 **Notifications.** The app can show local reminders (`POST_NOTIFICATIONS` permission, plus `RECEIVE_BOOT_COMPLETED` to reschedule reminders after device reboot); they are created on the device, without a server.
 
 ## 3. AI features (Google Gemini)
-When you voluntarily trigger care card generation by name, species identification from a photo, leaf photo-diagnosis, or per-plant AI chat, the app sends your text input, limited plant/care context (with local file paths sanitized), and any photo you chose to attach (stripped of EXIF/GPS) to Google services (Firebase AI Logic / Gemini Developer API).
+When you voluntarily trigger care card generation by name, species identification from a photo, leaf photo-diagnosis, or per-plant AI chat, the app sends your text input and any photo you chose to attach (stripped of EXIF/GPS) to Google services (Firebase AI Logic / Gemini Developer API), and in chat also context (without local file paths): plant details, care events with notes, earlier messages of that chat, Lia's notes about the plant, moments you saved, recovery plans, and the names, species and rooms of your other plants. The amount of context is limited.
 - **Do not enter personal data** in text fields and do not photograph unrelated objects or people.
 - AI features run on the **paid tier** (`Paid Services` / Gemini API Paid Tier 1 on Firebase Blaze). Under Google's `Gemini API Additional Terms of Service` and `Cloud Data Processing Addendum`, **Google processes submitted prompts, EXIF/GPS-stripped images, and responses solely as a service provider on our instructions and does NOT use them to improve its products or train models** (nor are they reviewed by human annotators for product improvement). See the Gemini API terms and Google's privacy policy.
 - To prevent abuse, Firebase App Check (Play Integrity) sends Google an **app/device integrity attestation token**; Firebase SDKs also create technical installation identifiers (Firebase installation ID). We do not link them to your name or contacts.
@@ -46,25 +46,27 @@ This subsection applies to app versions in which AI requests go **through our se
 
 **Anonymous sign-in.** Before the first AI request the app obtains an anonymous identifier from Firebase Authentication: a random code with no name, e-mail or password. It is used to count your reply allowance and to protect the service from abuse. Firebase Authentication processes data **only in the United States**.
 
-**What passes through the server.** Your prompt, plant context and chosen photo go through the server to the Gemini API, and the response comes back the same way. **Our server does not store or log prompt texts, responses or photos.**
+**What passes through the server.** Your prompt, context from your records (section 3) and chosen photo go through the server to the Gemini API, and the response comes back the same way. **Our server does not store or log prompt texts, responses or photos.**
 
 **What the server stores** (Cloud Firestore, eur3, Europe):
 
 | Data | Why | How long |
 |---|---|---|
 | Anonymous identifier and counters: replies, attempts, care cards per month and day | allowance and abuse protection | 62 days after the last change |
-| A technical record of one action: a request fingerprint (a hash from which the text cannot be read), time and number of attempts | so that a retry after a failure is not charged twice | 1 day |
-| Totals across all users (number of requests, of people, spend), without identifiers | cost and service control | 396 days (about 13 months) |
+| A technical record of one action, linked to the anonymous identifier: a request fingerprint (a hash from which the text cannot be read), time and number of attempts | so that a retry after a failure is not charged twice | 1 day |
+| Totals across all users (number of requests, of people, spend), without identifiers | cost and service control, assessing whether the AI features are used | 396 days (about 13 months) |
 
 Expired records are deleted automatically, typically within a day after they expire.
 
 **Technical logs and IP address.** Google records the IP address when it receives a request: Firebase Authentication keeps it for a few weeks, Cloud Functions temporarily in order to serve the request; technical server logs (time, result, possibly IP address and client details; no text or photos) are kept for up to 30 days.
 
+So that an intercepted request permit cannot be used twice, Firebase App Check stores one-time tokens for up to 30 days.
+
 **The anonymous account** in Firebase Authentication is not erased on its own: it remains until we delete it. Uninstalling the app or clearing its data removes the identifier from your phone but not from the server.
 
 ## 4. Reporting an AI answer
 The report button ("Поскаржитися на відповідь ШІ") sends to our **Cloud Firestore (Google, region eur3 — Europe)** database:
-- the text of the card you report and the plant name;
+- the text of the AI answer you report (care card, diagnosis or Lia's message), its type and the plant name;
 - the reason you chose and your **optional comment** (do not put personal data in it);
 - the app version, time of the report and a technical end-of-retention date.
 Your device or anonymous sign-in identifiers are **not written** into the report itself. In versions with anonymous sign-in, the technical request to the database carries that sign-in (this is how Firebase works). Before sending (for example without internet) a report is temporarily kept on your phone in the Firestore queue and sent later; the recorded report time may be the delivery time. Only the developer can see reports, in the Firebase console. Purpose: fixing mistakes and improving the safety of answers. **Retention: up to 12 months.** On the Firebase Blaze plan, automatic deletion via the `expireAt` field (Firestore TTL) is supported alongside periodic developer checks, so no report is kept longer than 12 months.

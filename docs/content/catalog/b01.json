@@ -303,10 +303,10 @@
       ],
       "sourcesDisagree": false,
       "explanation": {
-        "uk": "За даними NC State, м’ята колосиста має низьку токсичність для котів і собак: поїдання може спричинити блювання та діарею. Якщо тварина жувала рослину, зверніться до ветеринара. Безпека для дітей не підтверджена.",
-        "en": "NC State rates spearmint low-severity toxic to cats and dogs: eating it may cause vomiting and diarrhea. If a pet has chewed it, contact a vet. Safety for children is not confirmed.",
-        "ru": "По данным NC State, мята колосистая слаботоксична для кошек и собак: поедание может вызвать рвоту и диарею. Если животное жевало растение, обратитесь к ветеринару. Безопасность для детей не подтверждена.",
-        "pl": "Według NC State mięta zielona ma niską toksyczność dla kotów i psów: jej zjedzenie może wywołać wymioty i biegunkę. Jeśli zwierzę żuło roślinę, skontaktuj się z weterynarzem. Bezpieczeństwo dla dzieci nie jest potwierdzone."
+        "uk": "За даними NC State, м’ята колосиста має низьку токсичність для котів і собак: можливі ознаки: блювання та діарея. Якщо тварина жувала рослину, зверніться до ветеринара. Безпека для дітей не підтверджена.",
+        "en": "NC State rates spearmint low-severity toxic to cats and dogs: possible signs are vomiting and diarrhea. If a pet has chewed it, contact a vet. Safety for children is not confirmed.",
+        "ru": "По данным NC State, мята колосистая слаботоксична для кошек и собак: возможные признаки: рвота и диарея. Если животное жевало растение, обратитесь к ветеринару. Безопасность для детей не подтверждена.",
+        "pl": "Według NC State mięta zielona ma niską toksyczność dla kotów i psów: możliwe objawy to wymioty i biegunka. Jeśli zwierzę żuło roślinę, skontaktuj się z weterynarzem. Bezpieczeństwo dla dzieci nie jest potwierdzone."
       },
       "sourceIds": [
         "ncsu_spearmint",

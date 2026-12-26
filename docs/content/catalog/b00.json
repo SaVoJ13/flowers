@@ -22,10 +22,10 @@
       ],
       "sourcesDisagree": false,
       "explanation": {
-        "uk": "За NC State, листя помірно токсичне для котів і собак: можливі блювання та діарея. RHS застерігає людей від поїдання, не називаючи тяжкості. Якщо тварина чи дитина жувала рослину, зверніться до ветеринара або лікаря.",
-        "en": "NC State rates the leaves moderately toxic to cats and dogs: vomiting and diarrhea are possible. RHS warns people against eating it, without stating severity. If a pet or child chewed it, contact a vet or doctor.",
-        "ru": "По NC State, листья умеренно токсичны для кошек и собак: возможны рвота и диарея. RHS предостерегает людей от поедания, не называя тяжести. Если животное или ребёнок жевали растение, обратитесь к ветеринару или врачу.",
-        "pl": "Według NC State liście są umiarkowanie trujące dla kotów i psów: możliwe są wymioty i biegunka. RHS ostrzega ludzi przed jedzeniem, bez oceny nasilenia. Jeśli zwierzę lub dziecko żuło roślinę, zadzwoń do weterynarza lub lekarza."
+        "uk": "За даними NC State, листя помірно токсичне для котів і собак: можливі блювання та діарея. RHS застерігає людей від поїдання, не називаючи тяжкості. Якщо тварина чи дитина жувала рослину, зверніться до ветеринара або лікаря.",
+        "en": "NC State rates the leaves moderately toxic to cats and dogs: vomiting and diarrhea are possible. RHS warns people against eating it, without stating severity. If a pet or child has chewed it, contact a vet or doctor.",
+        "ru": "По данным NC State, листья умеренно токсичны для кошек и собак: возможны рвота и диарея. RHS предостерегает людей от поедания, не указывая степень тяжести. Если животное или ребёнок жевали растение, обратитесь к ветеринару или врачу.",
+        "pl": "Według NC State liście są umiarkowanie trujące dla kotów i psów: możliwe są wymioty i biegunka. RHS ostrzega ludzi przed jedzeniem, bez oceny nasilenia. Jeśli zwierzę lub dziecko żuło roślinę, skontaktuj się z weterynarzem lub lekarzem."
       },
       "sourceIds": [
         "ncsu_zz",
@@ -443,10 +443,10 @@
       ],
       "sourcesDisagree": false,
       "explanation": {
-        "uk": "Помірно токсичний для котів, собак і дітей: листя з оксалатом кальцію при поїданні спричиняє біль і печіння в роті, слинотечу, блювання. Якщо тварина чи дитина жувала рослину, зверніться до ветеринара або лікаря.",
-        "en": "Moderately toxic to cats, dogs and children: the leaves contain calcium oxalate and, if eaten, cause mouth pain and burning, drooling and vomiting. If a pet or child has chewed it, contact a vet or doctor.",
-        "ru": "Умеренно токсичен для кошек, собак и детей: листья с оксалатом кальция при поедании вызывают боль и жжение во рту, слюнотечение, рвоту. Если животное или ребёнок жевали растение, обратитесь к ветеринару или врачу.",
-        "pl": "Umiarkowanie toksyczny dla kotów, psów i dzieci: liście ze szczawianem wapnia po zjedzeniu wywołują ból i pieczenie w ustach, ślinienie i wymioty. Jeśli zwierzę lub dziecko żuło roślinę, skontaktuj się z weterynarzem lub lekarzem."
+        "uk": "Помірно токсичний для котів, собак і дітей: листя з оксалатом кальцію при поїданні може спричинити біль і печіння в роті, слинотечу, блювання. Якщо тварина чи дитина жувала рослину, зверніться до ветеринара або лікаря.",
+        "en": "Moderately toxic to cats, dogs and children: the leaves contain calcium oxalate and, if eaten, may cause mouth pain and burning, drooling and vomiting. If a pet or child has chewed it, contact a vet or doctor.",
+        "ru": "Умеренно токсичен для кошек, собак и детей: листья с оксалатом кальция при поедании могут вызвать боль и жжение во рту, слюнотечение, рвоту. Если животное или ребёнок жевали растение, обратитесь к ветеринару или врачу.",
+        "pl": "Umiarkowanie toksyczny dla kotów, psów i dzieci: liście ze szczawianem wapnia po zjedzeniu mogą wywołać ból i pieczenie w ustach, ślinienie i wymioty. Jeśli zwierzę lub dziecko żuło roślinę, skontaktuj się z weterynarzem lub lekarzem."
       },
       "sourceIds": [
         "ncsu_spathiphyllum",

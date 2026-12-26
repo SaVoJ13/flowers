@@ -1,20 +1,27 @@
 package com.flowers.app.ui.components
 
 import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,7 +32,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.flowers.app.FlowersApplication
 import com.flowers.app.R
@@ -120,6 +130,7 @@ private fun AiReportButtonInternal(
     if (open) AiReportDialog(buildReport = buildReport, onDismiss = { open = false })
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AiReportDialog(
     buildReport: suspend (reason: ReportReason, comment: String, appVersion: String) -> AiReport,
@@ -137,11 +148,25 @@ private fun AiReportDialog(
     // Один ID документа на діалог: повторне надсилання не створює дубль (TASK-048).
     val docId = remember { app.aiReportRepository.newReportId() }
 
-    AlertDialog(
-        onDismissRequest = { if (!sending) onDismiss() },
-        title = { Text(stringResource(R.string.report_title)) },
-        text = {
-            Column {
+    // Під час надсилання панель не ховається: інакше лишається невидиме вікно, що ковтає дотики.
+    val sheetState = rememberModalBottomSheetState(
+        skipPartiallyExpanded = true,
+        confirmValueChange = remember { { value: SheetValue -> value != SheetValue.Hidden || !sending } }
+    )
+
+    // Панель знизу стискається над клавіатурою: вміст прокручується, кнопки лишаються видимими.
+    ModalBottomSheet(
+        // «Назад» ховає панель ще до цього виклику, тому під час надсилання повертаємо її.
+        onDismissRequest = { if (!sending) onDismiss() else scope.launch { sheetState.show() } },
+        sheetState = sheetState
+    ) {
+        Column(Modifier.imePadding().padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                Text(
+                    stringResource(R.string.report_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
                 if (sent) {
                     Text(
                         stringResource(
@@ -189,48 +214,49 @@ private fun AiReportDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp)
                     )
-                    message?.let {
-                        Text(
-                            it,
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(top = 8.dp)
-                        )
-                    }
                 }
             }
-        },
-        confirmButton = {
-            if (sent) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.report_close)) }
-            } else {
-                TextButton(
-                    enabled = !sending,
-                    onClick = {
-                        if (sending) return@TextButton
-                        sending = true
-                        message = null
-                        scope.launch {
-                            val report = buildReport(reason, comment, appVersion(context))
-                            when (val r = app.aiReportRepository.submit(docId, report)) {
-                                ReportResult.Sent -> sent = true
-                                ReportResult.Queued -> { queued = true; sent = true }
-                                is ReportResult.Failed -> message = context.getString(R.string.report_msg_failed)
-                            }
-                            sending = false
-                        }
-                    }
-                ) { Text(if (sending) "…" else stringResource(R.string.report_send)) }
+            message?.let {
+                Text(
+                    it,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite }
+                )
             }
-        },
-        dismissButton = {
-            if (!sent) {
-                TextButton(enabled = !sending, onClick = onDismiss) {
-                    Text(stringResource(R.string.today_water_dialog_cancel))
+            Row(
+                horizontalArrangement = Arrangement.End,
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+            ) {
+                if (!sent) {
+                    TextButton(enabled = !sending, onClick = onDismiss) {
+                        Text(stringResource(R.string.today_water_dialog_cancel))
+                    }
+                }
+                if (sent) {
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.report_close)) }
+                } else {
+                    TextButton(
+                        enabled = !sending,
+                        onClick = {
+                            if (sending) return@TextButton
+                            sending = true
+                            message = null
+                            scope.launch {
+                                val report = buildReport(reason, comment, appVersion(context))
+                                when (val r = app.aiReportRepository.submit(docId, report)) {
+                                    ReportResult.Sent -> sent = true
+                                    ReportResult.Queued -> { queued = true; sent = true }
+                                    is ReportResult.Failed -> message = context.getString(R.string.report_msg_failed)
+                                }
+                                sending = false
+                            }
+                        }
+                    ) { Text(if (sending) "…" else stringResource(R.string.report_send)) }
                 }
             }
         }
-    )
+    }
 }
 
 private fun appVersion(context: Context): String = try {

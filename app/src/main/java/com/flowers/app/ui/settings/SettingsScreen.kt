@@ -104,6 +104,8 @@ fun SettingsScreen(
         mutableStateOf(AppLanguageManager.getCurrentLanguageTag(context, userPreferences))
     }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showModelDialog by remember { mutableStateOf(false) }
+    var selectedModel by remember { mutableStateOf(com.flowers.app.data.remote.GeminiModelChoice.current) }
     var hasNotificationPermission by remember {
         mutableStateOf(NotificationHelper.hasNotificationPermission(context))
     }
@@ -266,6 +268,47 @@ fun SettingsScreen(
             }
 
             // 3. Notifications card
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("settings_lia_style_card"),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    var shortOn by remember { mutableStateOf(userPreferences.liaShortAnswers) }
+                    var noJokesOn by remember { mutableStateOf(userPreferences.liaNoJokes) }
+                    var remindersReset by remember { mutableStateOf(false) }
+                    Text(
+                        stringResource(R.string.settings_lia_style_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_lia_style_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    LiaNotifToggleRow(
+                        label = stringResource(R.string.settings_lia_style_short),
+                        checked = shortOn,
+                        onCheckedChange = { shortOn = it; userPreferences.liaShortAnswers = it }
+                    )
+                    LiaNotifToggleRow(
+                        label = stringResource(R.string.settings_lia_style_no_jokes),
+                        checked = noJokesOn,
+                        onCheckedChange = { noJokesOn = it; userPreferences.liaNoJokes = it }
+                    )
+                    TextButton(
+                        onClick = {
+                            (context.applicationContext as com.flowers.app.FlowersApplication).liaTopicMemory.resetMutes()
+                            remindersReset = true
+                        },
+                        enabled = !remindersReset,
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text(stringResource(if (remindersReset) R.string.settings_lia_style_reminders_done else R.string.settings_lia_style_reminders))
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -449,11 +492,42 @@ fun SettingsScreen(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall)
+                    TextButton(
+                        onClick = { showModelDialog = true },
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("settings_ai_model")
+                    ) {
+                        Text("Модель Лії (тест): " + selectedModel.removePrefix("gemini-"))
+                    }
                     Text(stringResource(R.string.settings_about_license), style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(R.string.settings_about_developer), style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
+    }
+
+    if (showModelDialog) {
+        AlertDialog(
+            onDismissRequest = { showModelDialog = false },
+            title = { Text("Модель Лії (для тестів)") },
+            text = {
+                Column {
+                    com.flowers.app.data.remote.GeminiModelChoice.options.forEach { option ->
+                        TextButton(
+                            onClick = {
+                                userPreferences.aiModel = option.id
+                                com.flowers.app.data.remote.GeminiModelChoice.select(option.id)
+                                selectedModel = option.id
+                                showModelDialog = false
+                            },
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                        ) {
+                            Text((if (option.id == selectedModel) "● " else "○ ") + option.label)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showModelDialog = false }) { Text("Закрити") } }
+        )
     }
 
     if (showLanguageDialog) {

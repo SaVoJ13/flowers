@@ -31,7 +31,9 @@ private const val DETACHED_PLANT_IDENTITY = Long.MIN_VALUE
 class RecoveryPlanStore(
     private val storageFile: File,
     private val activePlants: Flow<List<PlantEntity>>? = null,
-    private val nowProvider: () -> Long = System::currentTimeMillis
+    private val nowProvider: () -> Long = System::currentTimeMillis,
+    /** Викликається один раз, коли активний план стає завершеним. */
+    private val onPlanCompleted: (RecoveryPlan) -> Unit = {}
 ) {
     private val gson = Gson()
     private val mutex = Mutex()
@@ -83,7 +85,10 @@ class RecoveryPlanStore(
                 id = UUID.randomUUID().toString(),
                 description = step.description,
                 scheduledAtMillis = now + step.dayOffset.coerceIn(0, 30) * 86_400_000L,
-                condition = step.condition
+                condition = step.condition,
+                why = step.why,
+                expected = step.expected,
+                reviewIf = step.reviewIf
             )
         }
         val updated = expected.copy(
@@ -139,7 +144,10 @@ class RecoveryPlanStore(
                 id = "${UUID.randomUUID().toString().take(8)}_$index",
                 description = step.description,
                 scheduledAtMillis = now + step.dayOffset.coerceAtLeast(0) * 86_400_000L,
-                condition = step.condition
+                condition = step.condition,
+                why = step.why,
+                expected = step.expected,
+                reviewIf = step.reviewIf
             )
         }
 
@@ -197,7 +205,9 @@ class RecoveryPlanStore(
                 ).also { result = it }
             }
         }
+        val before = plansFlow.value
         persistLocked(updated)
+        announceIfFinished(before, result)
         result
     }
 
@@ -219,7 +229,9 @@ class RecoveryPlanStore(
                 plan.copy(steps = newSteps, status = nextStatus, updatedAtMillis = now).also { result = it }
             }
         }
+        val before = plansFlow.value
         persistLocked(updated)
+        announceIfFinished(before, result)
         result
     }
 
@@ -260,7 +272,9 @@ class RecoveryPlanStore(
                 ).also { result = it }
             }
         }
+        val before = plansFlow.value
         persistLocked(updated)
+        announceIfFinished(before, result)
         result
     }
 
@@ -329,6 +343,11 @@ class RecoveryPlanStore(
             val type = object : TypeToken<List<RecoveryPlan>>() {}.type
             gson.fromJson<List<RecoveryPlan>>(storageFile.readText(Charsets.UTF_8), type) ?: emptyList()
         }.getOrDefault(emptyList())
+    }
+
+    private fun announceIfFinished(before: List<RecoveryPlan>, after: RecoveryPlan?) {
+        if (after?.status != RecoveryPlanStatus.COMPLETED) return
+        if (before.any { it.id == after.id && it.status == RecoveryPlanStatus.ACTIVE }) onPlanCompleted(after)
     }
 
     private fun persistLocked(plans: List<RecoveryPlan>) {

@@ -18,6 +18,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,6 +86,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -125,10 +132,19 @@ import com.flowers.app.domain.ReminderCalculator
 import com.flowers.app.ui.chat.ChatCameraCaptureManager
 import com.flowers.app.ui.chat.ChatMessageUiItem
 import com.flowers.app.ui.chat.PendingChatPhotoOrigin
-import com.flowers.app.domain.lia.ProactiveObservation
-import com.flowers.app.domain.lia.ProactiveTriggerType
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import com.flowers.app.data.preferences.UserPreferences
+import com.flowers.app.data.worker.LiaFollowUpReminders
+import com.flowers.app.data.worker.NotificationHelper
+import com.flowers.app.domain.lia.LiaEmotion
+import com.flowers.app.domain.lia.LiaStyleRequest
+import com.flowers.app.domain.lia.LiaTopic
+import com.flowers.app.domain.lia.LiaTopicKind
+import com.flowers.app.domain.lia.LiaTopics
 import com.flowers.app.domain.lia.RecoveryPlan
 import com.flowers.app.domain.lia.RecoveryStepStatus
+import com.flowers.app.domain.lia.hasExplanation
 import com.flowers.app.ui.components.AiDisclaimerText
 import com.flowers.app.ui.components.AiReportButton
 import com.flowers.app.ui.components.ConfidenceBadge
@@ -212,6 +228,20 @@ fun LiaScreen(
     }
 
     val actionDoneMsg = stringResource(R.string.lia_action_reminder_moved)
+    val momentFailedMsg = stringResource(R.string.moment_save_failed)
+    val styleSavedMsg = uiState.styleSaved?.let { stringResource(R.string.style_saved) }
+    LaunchedEffect(uiState.styleSaved) {
+        if (styleSavedMsg != null) {
+            viewModel.consumeStyleSaved()
+            snackbarHostState.showSnackbar(styleSavedMsg)
+        }
+    }
+    LaunchedEffect(uiState.momentSaveFailed) {
+        if (uiState.momentSaveFailed) {
+            viewModel.consumeMomentSaveFailed()
+            snackbarHostState.showSnackbar(momentFailedMsg)
+        }
+    }
     val reduceMotion = rememberReduceMotionEnabled()
     val density = LocalDensity.current
     val isImeVisible = WindowInsets.ime.getBottom(density) > 0
@@ -256,21 +286,24 @@ fun LiaScreen(
                 )
             }
 
-            // Proactive observation banner (only real triggers)
-            val proactive = uiState.proactiveObservation
-            // Keep the last observation on screen while the banner animates out.
-            var lastProactive by remember { mutableStateOf(proactive) }
-            LaunchedEffect(proactive) { if (proactive != null) lastProactive = proactive }
+            // Повернення до теми: не більше одного банера за відкриття застосунку.
+            val topic = uiState.topic
+            var lastTopic by remember { mutableStateOf(topic) }
+            LaunchedEffect(topic) { if (topic != null) lastTopic = topic }
             AnimatedVisibility(
-                visible = proactive != null && uiState.plants.isNotEmpty(),
+                visible = topic != null && !isImeVisible,
                 enter = if (reduceMotion) EnterTransition.None else fadeIn(tween(260)) + expandVertically(tween(320)),
                 exit = if (reduceMotion) ExitTransition.None else fadeOut(tween(180)) + shrinkVertically(tween(240))
             ) {
-                lastProactive?.let { observation ->
-                    LiaProactiveBanner(
-                        observation = observation,
-                        onTakePhotoClick = { showPhotoSourceSheet = true },
-                        onDismissClick = { viewModel.dismissProactiveObservation() },
+                lastTopic?.let { shown ->
+                    val discuss = stringResource(R.string.topic_discuss_draft, shown.detail)
+                    LiaTopicBanner(
+                        topic = shown,
+                        onTakePhoto = { if (viewModel.answerTopic()) showPhotoSourceSheet = true },
+                        onDiscuss = { viewModel.answerTopic(discuss) },
+                        onView = { viewModel.closeTopic(); onNavigateToPlant(shown.plantId) },
+                        onLater = { viewModel.postponeTopic() },
+                        onStop = { viewModel.closeTopic() },
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                     )
                 }
@@ -404,10 +437,56 @@ fun LiaScreen(
                                 }
                             }
 
+                            uiState.dossierNotes.forEach { note ->
+                                item(key = "lia_dossier_note_${note.id}") {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.fillMaxWidth().testTag("lia_dossier_note")
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.dossier_noted, note.text),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        TextButton(
+                                            onClick = { viewModel.removeDossierNote(note.id) },
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                        ) { Text(stringResource(R.string.dossier_remove)) }
+                                    }
+                                }
+                            }
+
+                            val cardFix = uiState.pendingCardCorrection?.takeIf {
+                                it.plantId == uiState.selectedPlant?.id && it.plantCreatedAt == uiState.selectedPlant?.createdAt
+                            }
+                            if (cardFix != null) {
+                                item(key = "lia_card_correction") {
+                                    CardCorrectionCard(
+                                        correction = cardFix.correction,
+                                        onAccept = { viewModel.acceptCardCorrection() },
+                                        onDecline = { viewModel.dismissCardCorrection() }
+                                    )
+                                }
+                            }
+
                             val moment = uiState.pendingMoment?.takeIf {
                                 it.plantId == uiState.selectedPlant?.id && it.plantCreatedAt == uiState.selectedPlant?.createdAt
                             }
                             val savedMomentPlantId = uiState.savedMomentPlantId?.takeIf { it == uiState.selectedPlant?.id }
+                            val styleOffer = uiState.pendingStyle?.takeIf {
+                                it.plantId == uiState.selectedPlant?.id && it.plantCreatedAt == uiState.selectedPlant?.createdAt
+                            }
+                            if (styleOffer != null && moment == null) {
+                                item(key = "lia_style_offer") {
+                                    StyleOfferCard(
+                                        request = styleOffer.request,
+                                        plantName = uiState.selectedPlant?.customName.orEmpty(),
+                                        onAccept = { viewModel.acceptStyle() },
+                                        onDecline = { viewModel.declineStyle() }
+                                    )
+                                }
+                            }
                             if (moment != null) {
                                 item(key = "lia_moment_offer") {
                                     MomentOfferCard(
@@ -430,6 +509,22 @@ fun LiaScreen(
                                             onClick = { onNavigateToPlant(savedId) },
                                             modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                         ) { Text(stringResource(R.string.moment_saved_view)) }
+                                    }
+                                    if (uiState.followOffer != null && NotificationHelper.hasNotificationPermission(context) &&
+                                        remember { UserPreferences(context) }.notificationsEnabled
+                                    ) {
+                                        TextButton(
+                                            onClick = {
+                                                viewModel.followSavedMoment()?.let {
+                                                    LiaFollowUpReminders.schedule(
+                                                        context, it.plantId, it.momentId, it.key,
+                                                        LiaTopics.FOLLOW_UP_DELAY_MS
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                                                .testTag("lia_follow_moment")
+                                        ) { Text(stringResource(R.string.topic_follow_yes)) }
                                     }
                                 }
                             }
@@ -723,7 +818,9 @@ fun LiaScreen(
             onDismissRequest = { showClearHistoryDialog = false },
             shape = RoundedCornerShape(24.dp),
             title = { Text(stringResource(R.string.chat_clear_dialog_title)) },
-            text = { Text(stringResource(R.string.chat_clear_dialog_message)) },
+            text = {
+                Text(stringResource(R.string.chat_clear_dialog_message) + "\n\n" + stringResource(R.string.moment_clear_chat_note))
+            },
             confirmButton = {
                 Button(
                     onClick = {
@@ -1339,76 +1436,64 @@ private fun LiaInputBar(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LiaProactiveBanner(
-    observation: ProactiveObservation,
-    onTakePhotoClick: () -> Unit,
-    onDismissClick: () -> Unit,
+private fun LiaTopicBanner(
+    topic: LiaTopic,
+    onTakePhoto: () -> Unit,
+    onDiscuss: () -> Unit,
+    onView: () -> Unit,
+    onLater: () -> Unit,
+    onStop: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val msgRes = when (observation.triggerType) {
-        ProactiveTriggerType.NEW_GROWTH -> R.string.lia_proactive_new_growth
-        ProactiveTriggerType.STEP_COMPLETED -> R.string.lia_proactive_step_completed
-        ProactiveTriggerType.MISSED_IMPORTANT_CHECK -> R.string.lia_proactive_missed_check
-        ProactiveTriggerType.STALE_CONTROL_PHOTO -> R.string.lia_proactive_stale_photo
-        ProactiveTriggerType.CHECK_DUE -> R.string.lia_proactive_check_due
-        ProactiveTriggerType.NEW_PHOTO -> R.string.lia_proactive_new_photo
-        ProactiveTriggerType.POSITIVE_TREND -> R.string.lia_proactive_step_completed
-        ProactiveTriggerType.NEGATIVE_TREND -> R.string.lia_proactive_missed_check
+    val context = LocalContext.current
+    val date = remember(topic.atMillis) {
+        android.text.format.DateUtils.formatDateTime(
+            context, topic.atMillis,
+            android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_NO_YEAR
+        )
+    }
+    val message = when (topic.kind) {
+        LiaTopicKind.DAMAGE -> stringResource(R.string.topic_damage, date, topic.detail)
+        LiaTopicKind.NEW_LEAF -> stringResource(R.string.topic_new_leaf, date, topic.detail)
+        LiaTopicKind.STALE_PHOTO -> stringResource(R.string.topic_stale_photo, topic.detail)
+        LiaTopicKind.ANNIVERSARY -> stringResource(R.string.topic_anniversary, topic.detail)
     }
 
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = calmSageContainerColor(),
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag("lia_proactive_banner")
+        modifier = modifier.fillMaxWidth().testTag("lia_topic_banner")
     ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                LiaAvatar(
-                    state = observation.emotion.toPresenceState(),
-                    size = 64.dp,
-                    showHalo = false
-                )
-                Text(
-                    text = stringResource(msgRes),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(
-                    onClick = onDismissClick,
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                ) {
-                    Text(stringResource(R.string.lia_proactive_later))
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LiaAvatar(state = LiaEmotion.CURIOUS.toPresenceState(), size = 48.dp, showHalo = false)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = topic.plantName,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
                 }
-                if (observation.offersPhotoButton) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Button(
-                        onClick = onTakePhotoClick,
-                        shape = RoundedCornerShape(999.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = CalmCoachColors.DeepForestGreen,
-                            contentColor = Color.White
-                        ),
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                    ) {
-                        Text(stringResource(R.string.lia_proactive_take_photo))
+            }
+            FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                @Composable
+                fun action(label: Int, onClick: () -> Unit) {
+                    TextButton(onClick = onClick, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
+                        Text(stringResource(label))
                     }
                 }
+                if (topic.kind == LiaTopicKind.ANNIVERSARY) action(R.string.topic_view, onView)
+                else action(R.string.lia_proactive_take_photo, onTakePhoto)
+                if (topic.kind == LiaTopicKind.DAMAGE) action(R.string.topic_discuss, onDiscuss)
+                if (topic.kind != LiaTopicKind.ANNIVERSARY) action(R.string.lia_proactive_later, onLater)
+                action(R.string.topic_stop, onStop)
             }
         }
     }
@@ -1450,7 +1535,10 @@ private fun RecoveryPlanProposalCard(
                 )
             }
             if (steps.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState())
+                ) {
                     steps.forEachIndexed { idx, step ->
                         Text(
                             text = "${idx + 1}. $step",
@@ -1488,7 +1576,80 @@ private fun RecoveryPlanProposalCard(
     }
 }
 
+/** Пропозиція виправити картку: дані змінюються лише після «Виправити». */
+@Composable
+private fun CardCorrectionCard(correction: com.flowers.app.domain.lia.LiaCardCorrection, onAccept: () -> Unit, onDecline: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = calmCardSurfaceColor(),
+        border = BorderStroke(1.dp, calmForestColor().copy(alpha = 0.25f)),
+        modifier = Modifier.fillMaxWidth().testTag("lia_card_correction")
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.card_correction_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            correction.species?.let { Text(stringResource(R.string.card_correction_species, it), style = MaterialTheme.typography.bodyMedium) }
+            correction.name?.let { Text(stringResource(R.string.card_correction_name, it), style = MaterialTheme.typography.bodyMedium) }
+            correction.room?.let { Text(stringResource(R.string.card_correction_room, it), style = MaterialTheme.typography.bodyMedium) }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onAccept,
+                    shape = RoundedCornerShape(999.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CalmCoachColors.DeepForestGreen,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) { Text(stringResource(R.string.card_correction_accept)) }
+                OutlinedButton(
+                    onClick = onDecline,
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) { Text(stringResource(R.string.moment_offer_decline), color = calmForestColor()) }
+            }
+        }
+    }
+}
+
 /** Пропозиція запису в щоденник (CR-002): нічого не зберігається без «Запам'ятати». */
+@Composable
+private fun StyleOfferCard(request: LiaStyleRequest, plantName: String, onAccept: () -> Unit, onDecline: () -> Unit) {
+    val title = when (request) {
+        LiaStyleRequest.SHORTER -> stringResource(R.string.style_offer_shorter)
+        LiaStyleRequest.NO_JOKES -> stringResource(R.string.style_offer_no_jokes)
+        LiaStyleRequest.STOP_REMINDERS -> stringResource(R.string.style_offer_stop_reminders, plantName)
+    }
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = calmCardSurfaceColor(),
+        border = BorderStroke(1.dp, calmForestColor().copy(alpha = 0.25f)),
+        modifier = Modifier.fillMaxWidth().testTag("lia_style_offer")
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(text = title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = onAccept,
+                    shape = RoundedCornerShape(999.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = CalmCoachColors.DeepForestGreen,
+                        contentColor = Color.White
+                    ),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) { Text(stringResource(R.string.style_offer_yes)) }
+                OutlinedButton(
+                    onClick = onDecline,
+                    shape = RoundedCornerShape(999.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                ) { Text(stringResource(R.string.style_offer_no), color = calmForestColor()) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun MomentOfferCard(plantName: String, text: String, onAccept: () -> Unit, onDecline: () -> Unit) {
     Surface(
@@ -1532,6 +1693,8 @@ private fun RecoveryPlanCard(
     onFinishEarly: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Після затвердження план згорнутий, щоб не закривати чат; розгортається за потреби.
+    var expanded by remember(plan.id) { mutableStateOf(false) }
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = calmCardSurfaceColor(),
@@ -1552,16 +1715,34 @@ private fun RecoveryPlanCard(
                 Text(
                     text = stringResource(R.string.lia_plan_active_title, plan.completedStepsCount, plan.steps.size),
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f)
                 )
-                TextButton(
-                    onClick = onFinishEarly,
-                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                if (expanded) {
+                    TextButton(
+                        onClick = onFinishEarly,
+                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
+                    ) {
+                        Text(stringResource(R.string.lia_plan_finish_early))
+                    }
+                }
+                IconButton(
+                    onClick = { expanded = !expanded },
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .testTag("lia_plan_toggle")
                 ) {
-                    Text(stringResource(R.string.lia_plan_finish_early))
+                    Icon(
+                        imageVector = if (expanded) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                        contentDescription = stringResource(if (expanded) R.string.lia_plan_collapse else R.string.lia_plan_expand),
+                        tint = calmForestColor()
+                    )
                 }
             }
             LiaPlanProgressSegments(statuses = plan.steps.map { it.status })
+            if (expanded) Column(
+                modifier = Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())
+            ) {
             plan.steps.forEach { step ->
                 val isDone = step.status == RecoveryStepStatus.COMPLETED
                 val isSkipped = step.status == RecoveryStepStatus.SKIPPED
@@ -1572,15 +1753,54 @@ private fun RecoveryPlanCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(
-                        text = step.description.ifBlank { stringResource(R.string.lia_plan_missing_step_description) },
-                        style = MaterialTheme.typography.bodySmall,
-                        textDecoration = if (isDone || isSkipped) TextDecoration.LineThrough else null,
-                        color = if (isDone || isSkipped) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    var stepOpen by remember(step.id) { mutableStateOf(false) }
+                    Column(
                         modifier = Modifier
                             .weight(1f)
                             .padding(end = 8.dp)
-                    )
+                            .then(
+                                if (step.hasExplanation) Modifier
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clickable(
+                                        onClickLabel = stringResource(R.string.lia_plan_step_more),
+                                        role = androidx.compose.ui.semantics.Role.Button
+                                    ) { stepOpen = !stepOpen }
+                                    .semantics { stateDescription = if (stepOpen) "▲" else "▼" }
+                                    .testTag("lia_plan_step_${step.id}")
+                                else Modifier
+                            ),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = step.description.ifBlank { stringResource(R.string.lia_plan_missing_step_description) },
+                            style = MaterialTheme.typography.bodySmall,
+                            textDecoration = if (isDone || isSkipped) TextDecoration.LineThrough else null,
+                            color = if (isDone || isSkipped) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+                        )
+                        if (step.hasExplanation) {
+                            if (!stepOpen) {
+                                Text(
+                                    text = stringResource(R.string.lia_plan_step_more),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = calmForestColor()
+                                )
+                            } else {
+                                listOf(
+                                    R.string.lia_plan_step_why to step.why,
+                                    R.string.lia_plan_step_expected to step.expected,
+                                    R.string.lia_plan_step_review to step.reviewIf
+                                ).forEach { (label, text) ->
+                                    if (!text.isNullOrBlank()) {
+                                        Text(
+                                            text = stringResource(label) + " " + text,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                     if (!isDone && !isSkipped) {
                         Row {
                             TextButton(
@@ -1604,7 +1824,7 @@ private fun RecoveryPlanCard(
                     }
                 }
             }
+            }
         }
     }
 }
-

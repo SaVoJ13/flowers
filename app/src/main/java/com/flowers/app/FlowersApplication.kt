@@ -57,6 +57,7 @@ class FlowersApplication : Application() {
             chatAttachmentDao = database.chatAttachmentDao(),
             chatPhotoManager = chatPhotoManager,
             recoveryPlanStore = recoveryPlanStore,
+            dossierStore = dossierStore,
             transactionRunner = { block -> database.withTransaction { block() } }
         )
     }
@@ -64,10 +65,19 @@ class FlowersApplication : Application() {
     /** Скарги на відповіді ШІ (TASK-027); Firestore ініціалізується ліниво, лише при надсиланні. */
     val aiReportRepository by lazy { AiReportRepository(AndroidNetworkChecker(this), FirestoreReportSink()) }
 
+    val dossierStore by lazy {
+        com.flowers.app.data.local.PlantDossierStore(File(filesDir, "lia_dossier.json"))
+    }
+
+    val liaTopicMemory by lazy {
+        com.flowers.app.data.local.LiaTopicMemory(getSharedPreferences("lia_topics", Context.MODE_PRIVATE))
+    }
+
     val recoveryPlanStore by lazy {
         RecoveryPlanStore(
             File(filesDir, "lia_recovery_plans.json"),
-            activePlants = database.plantDao().getAllActivePlants()
+            activePlants = database.plantDao().getAllActivePlants(),
+            onPlanCompleted = ::journalFinishedPlan
         )
     }
 
@@ -82,7 +92,9 @@ class FlowersApplication : Application() {
             beforeDatabaseRestore = { bindLegacyRecoveryPlans() },
             detachUnboundPlansAfterInterruptedRestore = { recoveryPlanStore.bindLegacyPlans(emptyMap()) },
             exportRecoveryPlans = { recoveryPlanStore.exportForBackup() },
-            restoreRecoveryPlans = { recoveryPlanStore.restoreFromBackup(it) }
+            restoreRecoveryPlans = { recoveryPlanStore.restoreFromBackup(it) },
+            exportDossier = { dossierStore.exportForBackup() },
+            restoreDossier = { dossierStore.restoreFromBackup(it) }
         )
     }
 
@@ -114,12 +126,33 @@ class FlowersApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         Firebase.initialize(this)
+        com.flowers.app.data.remote.GeminiModelChoice.select(com.flowers.app.data.preferences.UserPreferences(this).aiModel)
         AppCheckHelper.initAppCheck()
         NotificationHelper.createNotificationChannel(AppLanguageManager.wrapContextWithSavedLocale(this))
         // Без ANR: лише швидкий File.exists() на головному потоці; за наявності журналу
         // відновлення стартує асинхронно до автозаповнення Room та очищення фотографій.
         val hasPendingJournal = RecoveryJournal(noBackupFilesDir).hasPendingJournal()
         startupRecoveryCoordinator.onApplicationCreate(hasPendingJournal)
+    }
+
+    // Окрема корутина: замок копіювання не можна брати під замком планів.
+    private fun journalFinishedPlan(plan: com.flowers.app.domain.lia.RecoveryPlan) {
+        applicationScope.launch {
+            runCatching {
+                val plant = repository.getPlantById(plan.plantId)
+                if (plant?.createdAt != plan.plantCreatedAt) return@launch
+                repository.logCareEvent(
+                    com.flowers.app.data.local.entity.CareEventEntity(
+                        plantId = plan.plantId,
+                        eventType = com.flowers.app.domain.lia.LiaPlanCompletion.EVENT_TYPE,
+                        timestamp = plan.updatedAtMillis,
+                        notes = com.flowers.app.domain.lia.LiaPlanCompletion.summary(
+                            plan, AppLanguageManager.getActiveLanguageTag(this@FlowersApplication)
+                        )
+                    )
+                )
+            }.onFailure { android.util.Log.w("FlowersApplication", "Could not journal finished plan", it) }
+        }
     }
 
     private suspend fun bindLegacyRecoveryPlans() {

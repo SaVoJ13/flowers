@@ -1,6 +1,9 @@
 package com.flowers.app.data.repository
 
 import android.content.Context
+import com.flowers.app.data.content.CodeTexts
+import com.flowers.app.data.content.ContentLanguage
+import com.flowers.app.data.content.ContentLocalizer
 import com.flowers.app.data.backup.BackupRestoreLock
 import com.flowers.app.data.backup.RecoverySafeModeException
 import com.flowers.app.data.image.ChatPhotoAvailability
@@ -32,14 +35,18 @@ import com.flowers.app.data.remote.GeminiPlantService
 import com.flowers.app.data.remote.GeneratePlantResult
 import com.flowers.app.data.remote.IdentifyPlantResult
 import com.flowers.app.domain.PlantChatContextBuilder
+import com.flowers.app.domain.lia.LiaMoment
 import com.flowers.app.domain.ReminderCalculator
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -47,6 +54,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+
+private const val MOMENT_DECLINES_PREFS = "lia_moment_declines"
+private const val MAX_MOMENT_DECLINES = 30
 
 class FlowersRepositoryImpl(
     private val plantDao: PlantDao,
@@ -68,13 +78,38 @@ class FlowersRepositoryImpl(
     ),
     private val transactionRunner: (suspend (suspend () -> Unit) -> Unit)? = null,
     private val backupLock: BackupRestoreLock = BackupRestoreLock.global,
-    private val recoveryPlanStore: RecoveryPlanStore? = null
+    private val recoveryPlanStore: RecoveryPlanStore? = null,
+    private val dossierStore: com.flowers.app.data.local.PlantDossierStore? = null
 ) : FlowersRepository {
     suspend fun sendLiaConversation(prompt: com.flowers.app.domain.PlantChatPrompt):
         com.flowers.app.data.remote.PlantChatResult = geminiPlantService.sendPlantChatMessage(prompt)
 
+    private val liaPlantCards by lazy {
+        runCatching {
+            fun read(name: String) = context.assets.open("catalog/$name").bufferedReader().use { it.readText() }
+            val batches = com.google.gson.JsonParser.parseString(read("manifest.json")).asJsonObject.getAsJsonArray("batches")
+            com.flowers.app.domain.lia.LiaPlantCards(batches.map { read("${it.asString}.json") })
+        }.getOrNull()
+    }
+
+    /** Довідка з карток для названих рослин; порожня, якщо жодної не впізнано чи картки не прочитались. */
+    fun liaReference(primary: List<String>, language: String, earlier: List<String> = emptyList()): String =
+        runCatching { liaPlantCards?.reference(primary, language, earlier) }.getOrNull().orEmpty()
+
     override val userPreferences: UserPreferences by lazy { UserPreferences(context) }
-    private var cachedSymptomTree: SymptomTreeRoot? = null
+    private val cachedSymptomTrees = java.util.concurrent.ConcurrentHashMap<String, SymptomTreeRoot>()
+    private val localizer = ContentLocalizer(
+        readAsset = { path -> context.assets.open(path).bufferedReader().use { it.readText() } },
+        language = { com.flowers.app.ui.settings.AppLanguageManager.getActiveLanguageTag(context) }
+    )
+
+    override fun contentLanguage(): String = localizer.language()
+
+    private fun Flow<List<CatalogPlantEntity>>.localizedPlants() =
+        combine(this, ContentLanguage.changes) { plants, _ -> localizer.plants(plants) }
+
+    private fun Flow<List<CarePodEntity>>.localizedPods() =
+        combine(this, ContentLanguage.changes) { pods, _ -> pods.map(localizer::pod) }
 
     init {
         CoroutineScope(Dispatchers.IO).launch {
@@ -144,6 +179,9 @@ class FlowersRepositoryImpl(
                 chatPhotoManager.deletePhotoForPlant(plantId, path)
             }
             chatPhotoManager.deleteAllPhotosForPlant(plantId)
+            runCatching { dossierStore?.deleteForPlant(plantId) }
+            runCatching { recoveryPlanStore?.deletePlansForPlant(plantId) }
+            runCatching { momentDeclines.edit().remove(declinesKey(plantId)).apply() }
             Unit
         }
     }
@@ -160,15 +198,34 @@ class FlowersRepositoryImpl(
     override suspend fun editMoment(momentId: Long, text: String): Boolean = momentJournal.edit(momentId, text)
     override suspend fun deleteMoment(momentId: Long): Boolean = momentJournal.delete(momentId)
 
+    private val momentDeclines by lazy { context.getSharedPreferences(MOMENT_DECLINES_PREFS, Context.MODE_PRIVATE) }
+    private fun declinesKey(plantId: Long) = "plant_$plantId"
+    private fun readDeclines(plantId: Long): List<String> =
+        momentDeclines.getString(declinesKey(plantId), null)?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
+
+    override suspend fun isMomentDeclined(plantId: Long, text: String): Boolean = withContext(Dispatchers.IO) {
+        val key = LiaMoment.sameKey(text) ?: return@withContext false
+        runCatching { readDeclines(plantId).any { LiaMoment.sameFact(it, key) } }.getOrDefault(false)
+    }
+
+    override suspend fun rememberDeclinedMoment(plantId: Long, text: String) = withContext(Dispatchers.IO) {
+        val key = LiaMoment.sameKey(text) ?: return@withContext
+        runCatching {
+            val list = (readDeclines(plantId) - key + key).takeLast(MAX_MOMENT_DECLINES)
+            momentDeclines.edit().putString(declinesKey(plantId), list.joinToString("\n")).apply()
+        }
+        Unit
+    }
+
     override suspend fun logCareEvent(event: CareEventEntity): Long = backupLock.withWriteLock {
         careEventDao.insertEvent(event)
     }
 
     override fun getAllCatalogPlants(): Flow<List<CatalogPlantEntity>> =
-        catalogDao.getAllCatalogPlants()
+        catalogDao.getAllCatalogPlants().localizedPlants()
 
     override fun searchCatalog(query: String): Flow<List<CatalogPlantEntity>> =
-        catalogDao.getAllCatalogPlants().map { plants ->
+        catalogDao.getAllCatalogPlants().localizedPlants().map { plants ->
             val trimmed = query.trim()
             if (trimmed.isBlank()) plants
             else plants.filter { plant ->
@@ -179,39 +236,40 @@ class FlowersRepositoryImpl(
         }
 
     override suspend fun getCatalogPlantById(speciesId: String): CatalogPlantEntity? =
-        catalogDao.getCatalogPlantById(speciesId)
+        catalogDao.getCatalogPlantById(speciesId)?.let(localizer::plant)
 
     override fun getPodsForSpecies(speciesId: String): Flow<List<CarePodEntity>> =
-        carePodDao.getPodsForSpecies(speciesId)
+        carePodDao.getPodsForSpecies(speciesId).localizedPods()
 
     override fun getGeneralPods(): Flow<List<CarePodEntity>> =
-        carePodDao.getGeneralPods()
+        carePodDao.getGeneralPods().localizedPods()
 
     override suspend fun getSymptomTree(): SymptomTreeRoot = withContext(Dispatchers.IO) {
-        cachedSymptomTree ?: run {
-            val json = context.assets.open("content/SYMPTOM_DECISION_TREE.json")
+        val language = localizer.language()
+        cachedSymptomTrees[language] ?: run {
+            val json = context.assets.open(localizer.symptomTreeAsset(language))
                 .bufferedReader().use { it.readText() }
             val tree = Gson().fromJson(json, SymptomTreeRoot::class.java)
-            cachedSymptomTree = tree
+            cachedSymptomTrees[language] = tree
             tree
         }
     }
 
     override suspend fun performWatering(plant: PlantEntity, notes: String?) {
         backupLock.withWriteLock {
-            plantDao.applyWatering(plant.id, System.currentTimeMillis(), notes ?: "Ґрунт перевірено, полив виконано")
+            plantDao.applyWatering(plant.id, System.currentTimeMillis(), notes ?: CodeTexts.of(contentLanguage()).watered)
         }
     }
 
     override suspend fun snoozePlant(plant: PlantEntity, days: Int) {
         backupLock.withWriteLock {
-            plantDao.applySnooze(plant.id, days, System.currentTimeMillis(), "Відкладено на $days дн. (ґрунт ще вологий)")
+            plantDao.applySnooze(plant.id, days, System.currentTimeMillis(), CodeTexts.of(contentLanguage()).snoozed(days))
         }
     }
 
     override suspend fun skipPlant(plant: PlantEntity) {
         backupLock.withWriteLock {
-            plantDao.applySkip(plant.id, System.currentTimeMillis(), "Пропущено в цьому циклі")
+            plantDao.applySkip(plant.id, System.currentTimeMillis(), CodeTexts.of(contentLanguage()).skipped)
         }
     }
     override suspend fun generatePlantWithAi(plantQuery: String): GeneratePlantResult {
@@ -716,7 +774,11 @@ class FlowersRepositoryImpl(
             }
 
             val activePlan = recoveryPlanStore?.activePlanForPlant(plant.id, plant.createdAt)
-            val prompt = com.flowers.app.domain.PlantChatContextBuilder.buildPrompt(
+            val reference = liaReference(
+                primary = listOf(plant.speciesName.orEmpty(), plant.botanicalName.orEmpty(), userQuestion),
+                language = language
+            )
+            val built = com.flowers.app.domain.PlantChatContextBuilder.buildPrompt(
                 plant = plant,
                 careEvents = careEvents,
                 chatHistory = chatHistory,
@@ -727,7 +789,20 @@ class FlowersRepositoryImpl(
                 hasCurrentPhoto = hasCurrentPhoto,
                 historicalCareEvent = historicalCareEvent,
                 activeRecoveryPlan = activePlan,
-                moments = careEventDao.getMoments(plantId)
+                maxPromptChars = com.flowers.app.domain.PlantChatContextBuilder.MAX_TOTAL_PROMPT_CHARS - reference.length,
+                moments = careEventDao.getMoments(plantId),
+                planSummaries = careEventDao.getPlanSummaries(plantId),
+                style = runCatching {
+                    com.flowers.app.domain.lia.LiaStyle(userPreferences.liaShortAnswers, userPreferences.liaNoJokes)
+                }.getOrDefault(com.flowers.app.domain.lia.LiaStyle()),
+                otherPlants = plantDao.getAllActivePlants().firstOrNull().orEmpty(),
+                dossier = dossierStore?.entries(plant.id, plant.createdAt).orEmpty(),
+                removedFacts = dossierStore?.removedTexts(plant.id, plant.createdAt).orEmpty()
+            )
+            val prompt = if (reference.isEmpty()) built else built.copy(
+                userPrompt = reference + built.userPrompt,
+                combinedPrompt = "${built.systemInstruction}\n\n$reference${built.userPrompt}",
+                estimatedChars = built.estimatedChars + reference.length
             )
 
             // 4. Виконання запиту:

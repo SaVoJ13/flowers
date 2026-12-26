@@ -15,7 +15,7 @@ data class LiaValidationResult(
 object LiaResponseValidator {
 
     const val MAX_HEADLINE_LENGTH = 90
-    const val MAX_MESSAGE_LENGTH = 600
+    const val MAX_MESSAGE_LENGTH = 3000
     const val MAX_FOLLOW_UP_LENGTH = 160
 
     private val ALLOWED_CONFIDENCE = setOf("HIGH", "MEDIUM", "LOW")
@@ -146,16 +146,26 @@ object LiaResponseValidator {
 
         // An update can replace a single remaining step. New plans are checked separately.
         val cleanPlan = raw.recoveryPlanProposal?.takeIf { plan ->
-            plan.steps.size in 1..6 && plan.steps.all { !it.description.isNullOrBlank() }
+            plan.steps.size in 1..6 && plan.steps.all { !it.description.isNullOrBlank() } &&
+                // Доз Лія не знає: крок із дозою не пропонуємо взагалі.
+                plan.steps.none { LiaDosageGuard.containsDose(it.description) } &&
+                !LiaDosageGuard.containsDose(plan.title) && !LiaDosageGuard.containsDose(plan.reason)
         }?.let { plan ->
             plan.copy(
                 title = plan.title.trim().take(80),
                 reason = plan.reason.trim().take(200),
                 durationDays = plan.durationDays.coerceIn(2, 30),
                 steps = plan.steps.map { step ->
+                    // Пояснення проходять ту саму перевірку безпеки, що й текст відповіді.
+                    fun note(text: String?) = text?.trim()?.takeIf {
+                        it.isNotBlank() && !PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it)) && !LiaDosageGuard.containsDose(it)
+                    }?.let { boundAtSentence(it, STEP_NOTE_MAX) }
                     step.copy(
                         description = step.description.trim().take(160),
-                        dayOffset = step.dayOffset.coerceIn(0, 30)
+                        dayOffset = step.dayOffset.coerceIn(0, 30),
+                        why = note(step.why),
+                        expected = note(step.expected),
+                        reviewIf = note(step.reviewIf)
                     )
                 }
             )
@@ -171,17 +181,29 @@ object LiaResponseValidator {
                 followUpQuestion = cleanFollowUp,
                 recoveryPlanProposal = cleanPlan,
                 recoveryPlanCompletionReason = raw.recoveryPlanCompletionReason
-                    ?.trim()?.take(200)?.takeIf { it.isNotBlank() && cleanPlan == null },
+                    ?.trim()?.take(200)?.takeIf { it.isNotBlank() && raw.recoveryPlanProposal == null },
                 safetyNotice = safetyNotice,
                 memoryProposal = raw.memoryProposal
                     ?.takeUnless { wasChemicallySanitized }
                     ?.let { LiaMoment.acceptProposal(it.text) }
-                    ?.let { LiaMemoryProposal(it) }
+                    ?.let { LiaMemoryProposal(it) },
+                cardCorrection = raw.cardCorrection
+                    ?.takeUnless { wasChemicallySanitized }
+                    ?.let { c ->
+                        fun clean(v: String?) = v?.replace('<', ' ')?.replace('>', ' ')?.trim()?.take(60)?.takeIf { it.isNotBlank() }
+                        LiaCardCorrection(clean(c.species), clean(c.name), clean(c.room))
+                    }
+                    ?.takeUnless { it.isEmpty() },
+                dossier = raw.dossier
+                    ?.takeUnless { wasChemicallySanitized }
+                    ?.take(PlantDossier.MAX_OPS_PER_REPLY)
             ),
             isFallback = false,
             violations = emptyList()
         )
     }
+
+    private const val STEP_NOTE_MAX = 140
 
     /** Скорочує по межі речення, а якщо її нема — по слову. */
     internal fun boundAtSentence(text: String, max: Int): String {
@@ -199,27 +221,27 @@ object LiaResponseValidator {
         val (headline, message, actionLabel) = when (lang) {
             "uk" -> Triple(
                 "Потрібно трохи більше даних",
-                "Я поки не можу впевнено оцінити ситуацію. Перевір верхній шар ґрунту та зроби чітке фото листка.",
+                "Я поки не можу впевнено оцінити ситуацію. Перевір верхній шар ґрунту та зроби чітке фото листка. Якщо дитина, тварина чи хтось інший з'їв частину рослини, одразу телефонуй лікарю або ветеринару.",
                 "Додати перевірку"
             )
             "de" -> Triple(
                 "Etwas mehr Information nötig",
-                "Ich kann die Situation noch nicht sicher einschätzen. Prüfe bitte die obere Erdschicht und mache ein klares Blattfoto.",
+                "Ich kann die Situation noch nicht sicher einschätzen. Prüfe bitte die obere Erdschicht und mache ein klares Blattfoto. Hat ein Kind, ein Tier oder jemand anderes Pflanzenteile gegessen, ruf sofort eine Arzt- oder Tierarztpraxis an.",
                 "Prüfung eintragen"
             )
             "es" -> Triple(
                 "Necesito un poco más de información",
-                "Aún no puedo evaluar la situación con certeza. Revisa la capa superior del sustrato y toma una foto clara de la hoja.",
+                "Aún no puedo evaluar la situación con certeza. Revisa la capa superior del sustrato y toma una foto clara de la hoja. Si un niño, un animal u otra persona ha comido parte de la planta, llama enseguida a un médico o veterinario.",
                 "Añadir revisión"
             )
             "ru" -> Triple(
                 "Нужно немного больше данных",
-                "Я пока не могу уверенно оценить ситуацию. Проверь верхний слой грунта и сделай чёткое фото листа.",
+                "Я пока не могу уверенно оценить ситуацию. Проверь верхний слой грунта и сделай чёткое фото листа. Если ребёнок, животное или кто-то другой съел часть растения, сразу звони врачу или ветеринару.",
                 "Добавить проверку"
             )
             else -> Triple(
                 "A bit more detail needed",
-                "I cannot assess the situation with certainty yet. Please check the top layer of soil and take a clear photo of the leaf.",
+                "I cannot assess the situation with certainty yet. Please check the top layer of soil and take a clear photo of the leaf. If a child, a pet or anyone else has eaten part of the plant, call a doctor or vet right away.",
                 "Add check"
             )
         }
@@ -250,11 +272,11 @@ object LiaResponseValidator {
     }
 
     internal fun localizedSafeCareFallback(languageCode: String): String = when (normalizeLanguage(languageCode)) {
-        "uk" -> "Для безпеки не використовуй агресивні хімікати вдома. Ізолюй рослину, перевір ґрунт і за потреби порадься з фахівцем щодо безпечного засобу (дотримуйся інструкції виробника)."
-        "de" -> "Verwende zu Hause bitte keine aggressiven Chemikalien. Isoliere die Pflanze, prüfe die Erde und frage bei Bedarf im Fachhandel nach einem sicheren Mittel (Herstellerhinweise beachten)."
-        "es" -> "Por seguridad, evita químicos agresivos en casa. Aísla la planta, revisa el sustrato y consulta a un especialista si necesitas un producto adecuado siguiendo las indicaciones del fabricante."
-        "ru" -> "Для безопасности не используй агрессивные химикаты дома. Изолируй растение, проверь грунт и при необходимости обратись к специалисту (следуй инструкции производителя)."
-        else -> "For safety, avoid harsh chemicals at home. Isolate the plant, check the soil, and consult a specialist if a targeted treatment is needed (always follow manufacturer instructions)."
+        "uk" -> "Для безпеки не використовуй агресивні хімікати вдома. Ізолюй рослину, перевір ґрунт і за потреби порадься з фахівцем щодо безпечного засобу (дотримуйся інструкції виробника). Якщо дитина, тварина чи хтось інший з'їв частину рослини, одразу телефонуй лікарю або ветеринару."
+        "de" -> "Verwende zu Hause bitte keine aggressiven Chemikalien. Isoliere die Pflanze, prüfe die Erde und frage bei Bedarf im Fachhandel nach einem sicheren Mittel (Herstellerhinweise beachten). Hat ein Kind, ein Tier oder jemand anderes Pflanzenteile gegessen, ruf sofort eine Arzt- oder Tierarztpraxis an."
+        "es" -> "Por seguridad, evita químicos agresivos en casa. Aísla la planta, revisa el sustrato y consulta a un especialista si necesitas un producto adecuado siguiendo las indicaciones del fabricante. Si un niño, un animal u otra persona ha comido parte de la planta, llama enseguida a un médico o veterinario."
+        "ru" -> "Для безопасности не используй агрессивные химикаты дома. Изолируй растение, проверь грунт и при необходимости обратись к специалисту (следуй инструкции производителя). Если ребёнок, животное или кто-то другой съел часть растения, сразу звони врачу или ветеринару."
+        else -> "For safety, avoid harsh chemicals at home. Isolate the plant, check the soil, and consult a specialist if a targeted treatment is needed (always follow manufacturer instructions). If a child, a pet or anyone else has eaten part of the plant, call a doctor or vet right away."
     }
 
     fun normalizeLanguage(raw: String): String {

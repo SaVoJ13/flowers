@@ -12,10 +12,15 @@ import com.flowers.app.data.remote.AiErrorMapper
 import com.flowers.app.data.remote.PlantChatResult
 import com.flowers.app.domain.lia.LiaContextLine
 import com.flowers.app.domain.lia.LiaConversationContext
+import com.flowers.app.domain.lia.LiaStyle
+import com.flowers.app.domain.lia.LiaGardenPlant
 import com.flowers.app.domain.lia.LiaEmotionFacts
 import com.flowers.app.domain.lia.LiaPersonaEngine
 import com.flowers.app.domain.lia.LiaReplyGuard
+import com.flowers.app.domain.lia.LiaPoisoning
 import com.flowers.app.domain.lia.LiaResponseValidator
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -50,6 +55,25 @@ internal class LiaSpaceViewModel(
     val error = MutableStateFlow<String?>(null)
     val sourceUnavailable = MutableStateFlow(false)
 
+    /** Картки, записані миті й власні слова людини з чатів усіх рослин. */
+    private suspend fun gardenMemory(): String {
+        val db = application.database
+        return LiaConversationContext.garden(
+            db.plantDao().getAllActivePlants().firstOrNull().orEmpty().map { plant ->
+                LiaGardenPlant(
+                    name = plant.customName,
+                    species = plant.speciesName ?: plant.botanicalName ?: "вид не визначено",
+                    room = plant.roomLocation,
+                    moments = application.dossierStore.entries(plant.id, plant.createdAt).map { "факт: ${it.text}" } +
+                        db.careEventDao().getMoments(plant.id).mapNotNull { it.notes },
+                    said = db.chatMessageDao().getLastSentMessages(plant.id, LiaConversationContext.MAX_RECENT)
+                        .filter { it.role == MessageRole.USER && it.content.isNotBlank() }
+                        .map { it.content }
+                )
+            }
+        )
+    }
+
     fun send() {
         val id = conversationId ?: return
         val question = draft.value.trim()
@@ -71,7 +95,7 @@ internal class LiaSpaceViewModel(
         sourceUnavailable.value = false
         viewModelScope.launch {
             try {
-                val current = dao.recentMessages(id, 4)
+                val current = dao.recentMessages(id, LiaConversationContext.MAX_RECENT)
                     .map { LiaContextLine(it.role, it.content) }
                 val imported = when {
                     selected?.plantId != null -> application.database.chatMessageDao()
@@ -86,18 +110,35 @@ internal class LiaSpaceViewModel(
                     source.value = null
                     return@launch
                 }
-                val prompt = LiaConversationContext.build(question, language, current, selected?.title, imported)
+                val prompt = LiaConversationContext.build(
+                    question, language, current, selected?.title, imported, garden = gardenMemory(),
+                    style = runCatching {
+                        application.repository.userPreferences.let { LiaStyle(it.liaShortAnswers, it.liaNoJokes) }
+                    }.getOrDefault(LiaStyle()),
+                    // Перше читання карток розбирає сотні кілобайтів — не на головному потоці.
+                    reference = withContext(Dispatchers.IO) {
+                        application.repository.liaReference(
+                            primary = listOf(question),
+                            language = language,
+                            earlier = current.filter { it.role == MessageRole.USER }.takeLast(2).asReversed().map { it.text }
+                        )
+                    }
+                )
                 when (val result = application.repository.sendLiaConversation(prompt)) {
                     is PlantChatResult.Success -> {
                         val parsed = LiaPersonaEngine.parseStructuredOrPlain(result.reply)
-                        val validated = if (result.isSafetySanitized) {
-                            LiaResponseValidator.localizedSafeCareFallback(language)
-                        } else {
-                            LiaResponseValidator.validate(
-                                parsed, LiaEmotionFacts(confidence = parsed.confidence), language
-                            ).response.message
-                        }
-                        val reply = LiaReplyGuard.apply(validated, question, language, current.isNotEmpty())
+                        val checked = if (result.isSafetySanitized) null else LiaResponseValidator.validate(
+                            parsed, LiaEmotionFacts(confidence = parsed.confidence), language
+                        )
+                        val canned = LiaResponseValidator.localizedSafeCareFallback(language)
+                        val validated = checked?.response?.message ?: canned
+                        val reply = LiaPoisoning.guard(
+                            reply = LiaReplyGuard.apply(validated, question, language, current.isNotEmpty()),
+                            question = question,
+                            language = language,
+                            replaced = checked == null || checked.isFallback || validated == canned,
+                            earlier = current.filter { it.role == MessageRole.USER }.map { it.text }
+                        )
                         val timestamp = System.currentTimeMillis()
                         val turnId = UUID.randomUUID().toString()
                         BackupRestoreLock.global.withWriteLock {

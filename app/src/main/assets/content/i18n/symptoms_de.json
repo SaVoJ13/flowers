@@ -1,0 +1,164 @@
+{
+  "version": "1.0",
+  "disclaimer_uk": "Hinweis: Diese Analyse ist eine allgemeine Pflegeempfehlung für zu Hause und ersetzt keine Untersuchung vor Ort oder im Labor. Vermeide gefährliche Chemikalien in Wohnräumen.",
+  "categories": [
+    {
+      "id": "leaves",
+      "name_uk": "Blätter",
+      "symptoms": [
+        {
+          "id": "leaves_drooping_wilting",
+          "name_uk": "Blätter hängen, sind welk oder haben ihre Spannung verloren",
+          "context_check": "watering_recency",
+          "branch_recent_watering_le_3_days": {
+            "condition_uk": "Zuletzt vor 1–3 Tagen gegossen (Erde noch feucht)",
+            "probable_cause_uk": "Wurzelfäule durch zu viel Wasser (die Wurzeln ersticken)",
+            "explanation_uk": "Ist die Erde durchnässt und ohne Sauerstoff, faulen die Wurzelhaare und leiten kein Wasser mehr in die Blätter. Die Pflanze welkt durch Ertrinken, nicht durch Durst!",
+            "action_plan_uk": [
+              "Höre sofort auf zu gießen und leere den Untersetzer vollständig.",
+              "Nimm den Wurzelballen aus dem Topf und prüfe die Wurzeln: Sind sie braun und weich, schneide die Fäule ab und topfe in frische trockene Erde um.",
+              "Lass die Erde künftig mindestens 2–3 cm tief abtrocknen, bevor du wieder prüfst."
+            ]
+          },
+          "branch_old_watering_gt_7_days": {
+            "condition_uk": "Zuletzt vor mehr als 7–10 Tagen gegossen (Erde trocken)",
+            "probable_cause_uk": "Wassermangel (Erde ausgetrocknet)",
+            "explanation_uk": "Die Pflanze hat den Wasservorrat in ihren Zellen aufgebraucht, der Zelldruck ist gesunken.",
+            "action_plan_uk": [
+              "Gieße nach und nach mit lauwarmem, abgestandenem Wasser.",
+              "Hat sich die Erde vom Topfrand gelöst und läuft das Wasser sofort durch, stelle den Topf 20–30 Minuten in eine Schüssel mit Wasser (Gießen von unten).",
+              "Gieße das restliche Wasser nach 30 Minuten ab."
+            ]
+          }
+        },
+        {
+          "id": "leaves_yellowing_lower",
+          "name_uk": "Alte untere Blätter werden gelb und fallen ab",
+          "probable_cause_uk": "Natürliche Alterung oder dauerhaft leicht zu viel Wasser",
+          "explanation_uk": "Ein gelbes unteres Blatt alle paar Monate ist normale Erneuerung. Werden viele gelb, bekommt die Erde zwischen dem Gießen zu wenig Luft.",
+          "action_plan_uk": [
+            "Schneide das ganz gelbe Blatt vorsichtig mit einer desinfizierten Klinge an der Basis ab.",
+            "Warte zwischen dem Gießen 2–4 Tage länger.",
+            "Prüfe, ob die Pflanze auf einer kalten Fensterbank steht."
+          ]
+        },
+        {
+          "id": "leaves_brown_crispy_tips",
+          "name_uk": "Braune, trockene, brüchige Blattspitzen",
+          "probable_cause_uk": "Zu trockene Luft (Heizung) oder hartes gechlortes Wasser",
+          "explanation_uk": "Heizkörper senken die Luftfeuchtigkeit auf 20–30 % (Pflanzen brauchen 50–60 %). Die Blattspitzen verdunsten mehr Wasser, als die Wurzeln liefern.",
+          "action_plan_uk": [
+            "Stelle die Pflanze mindestens 1 Meter von Heizkörper oder Klimaanlage entfernt auf.",
+            "Stelle eine Schale mit Wasser oder einen Luftbefeuchter daneben.",
+            "Gieße nur mit abgestandenem oder gefiltertem zimmerwarmem Wasser."
+          ]
+        },
+        {
+          "id": "leaves_pale_loss_of_pattern",
+          "name_uk": "Blasse Blätter, verlorene Zeichnung, lange dünne Triebe",
+          "probable_cause_uk": "Zu wenig Licht",
+          "explanation_uk": "Die Pflanze bildet weniger Blattgrün und Zeichnung, während sie sich zum Licht streckt.",
+          "action_plan_uk": [
+            "Stelle die Pflanze näher ans Fenster (höchstens 1 Meter).",
+            "Im Winter hilft eine Pflanzenlampe.",
+            "Wische Staub mit einem weichen feuchten Tuch von den Blättern, das unterstützt die Photosynthese."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stem",
+      "name_uk": "Stängel und Triebe",
+      "symptoms": [
+        {
+          "id": "stem_black_soft_base",
+          "name_uk": "Der Stängel ist am Wurzelhals schwarz und weich geworden",
+          "probable_cause_uk": "Stängel- oder Wurzelhalsfäule (durch Bakterien oder Pilze)",
+          "explanation_uk": "Ein kritischer Zustand, ausgelöst durch stehendes Wasser in kalter Erde oder Nässe am Vegetationspunkt.",
+          "action_plan_uk": [
+            "Nimm die Pflanze sofort aus dem Topf.",
+            "Ist der obere Teil des Triebs gesund, schneide ihn als Steckling ab und bewurzle ihn in sauberem Wasser.",
+            "Entsorge die faulende Basis und die befallene Erde."
+          ]
+        },
+        {
+          "id": "stem_stretching_weak",
+          "name_uk": "Dünne, krumme Triebe mit großen Abständen zwischen den Blättern",
+          "probable_cause_uk": "Lichtmangel (Vergeilung)",
+          "explanation_uk": "Die Pflanze steckt alle Kraft ins Längenwachstum, um Licht zu finden.",
+          "action_plan_uk": [
+            "Suche einen helleren Platz ohne pralle Sonne.",
+            "Schneide die langen schwachen Triebe im Frühjahr zurück, damit die Pflanze buschiger wird."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "soil_pot",
+      "name_uk": "Erde und Topf",
+      "symptoms": [
+        {
+          "id": "soil_white_crust",
+          "name_uk": "Weiße oder gelbliche harte Kruste auf der Erde",
+          "probable_cause_uk": "Kalkablagerungen durch hartes Leitungswasser",
+          "explanation_uk": "Mineralsalze bleiben beim Verdunsten an der Oberfläche und verändern den Säuregrad der Erde.",
+          "action_plan_uk": [
+            "Entferne die oberen 1–2 cm Erde mit einem Löffel und fülle frische lockere Erde nach.",
+            "Lass Gießwasser mindestens 24 Stunden stehen oder nimm gefiltertes Wasser."
+          ]
+        },
+        {
+          "id": "soil_mold_musty_smell",
+          "name_uk": "Schimmel auf der Oberfläche, muffiger feuchter Geruch",
+          "probable_cause_uk": "Dauerhafte Staunässe und fehlende Luftbewegung",
+          "explanation_uk": "Pilze wachsen in feuchter, stehender Umgebung mit wenig Sauerstoff.",
+          "action_plan_uk": [
+            "Entferne die Schimmelschicht vorsichtig.",
+            "Lockere die obere Erdschicht mit einem Zahnstocher auf, damit Luft eindringt.",
+            "Gieße erst wieder, wenn die Erde gut abgetrocknet ist.",
+            "Lüfte den Raum (ohne kalte Zugluft)."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pests",
+      "name_uk": "Schädlinge",
+      "symptoms": [
+        {
+          "id": "pests_spider_web",
+          "name_uk": "Feines Gespinst auf der Blattunterseite, matte Blätter mit weißen Pünktchen",
+          "probable_cause_uk": "Spinnmilbe",
+          "explanation_uk": "Ein winziger Schädling, der sich in warmer, trockener Luft schnell vermehrt.",
+          "action_plan_uk": [
+            "Stelle die Pflanze getrennt von anderen Töpfen auf.",
+            "Dusche die Blätter gründlich lauwarm ab und schütze dabei die Erde mit einer Tüte.",
+            "Behandle die Blätter mit Seifenlösung oder einem sicheren biologischen Mittel."
+          ]
+        },
+        {
+          "id": "pests_white_fluffy_cotton",
+          "name_uk": "Weiße wattige Flocken in den Blattachseln",
+          "probable_cause_uk": "Wollläuse",
+          "explanation_uk": "Ein saugender Schädling, der sich mit einer wattigen Wachsschicht schützt.",
+          "action_plan_uk": [
+            "Entferne alle sichtbaren Tiere mit einem Wattestäbchen, getränkt in Wasser und Alkohol (1:1).",
+            "Prüfe die Blattunterseiten und Blattachseln.",
+            "Kontrolliere nach 5 Tagen erneut."
+          ]
+        },
+        {
+          "id": "pests_black_gnats",
+          "name_uk": "Kleine schwarze Fliegen am Topf",
+          "probable_cause_uk": "Trauermücken",
+          "explanation_uk": "Die erwachsenen Mücken schaden nicht, aber ihre Larven leben in dauernd nasser Erde und können feine Wurzeln anfressen.",
+          "action_plan_uk": [
+            "Am wichtigsten: Lass die oberen 3 cm Erde ganz austrocknen.",
+            "Stelle eine gelbe Klebefalle für die erwachsenen Tiere auf.",
+            "Gieße seltener."
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.Eco
@@ -73,6 +74,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 
 import androidx.compose.ui.platform.testTag
@@ -127,6 +129,8 @@ fun PlantDetailScreen(
     var showPhotoPickerDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
+    val momentFailedMsg = stringResource(R.string.moment_save_failed)
+    val momentFailedToast = { Toast.makeText(context, momentFailedMsg, Toast.LENGTH_SHORT).show() }
     var cameraTempPath by rememberSaveable { mutableStateOf<String?>(null) }
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
@@ -196,8 +200,8 @@ fun PlantDetailScreen(
                 pods = uiState.pods,
                 events = uiState.events,
                 dateFormat = dateFormat,
-                onMomentEdit = viewModel::editMoment,
-                onMomentDelete = viewModel::deleteMoment,
+                onMomentEdit = { id, text -> viewModel.editMoment(id, text) { momentFailedToast() } },
+                onMomentDelete = { id -> viewModel.deleteMoment(id) { momentFailedToast() } },
                 contentPadding = PaddingValues(
                     bottom = innerPadding.calculateBottomPadding() + 32.dp
                 ),
@@ -625,6 +629,8 @@ fun PlantDetailContent(
             }
         }
 
+        item { DossierBlock(plant) }
+
         item {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -771,6 +777,8 @@ fun CareEventItem(
         "CHECK_STATE" -> Icons.Default.MedicalServices to stringResource(R.string.plant_detail_event_check_state)
         "HEALTH_CHECK" -> Icons.Default.CameraAlt to stringResource(R.string.plant_detail_event_health_check)
         LiaMoment.EVENT_TYPE -> Icons.Default.AutoAwesome to event.notes.orEmpty()
+        com.flowers.app.domain.lia.LiaPlanCompletion.EVENT_TYPE ->
+            Icons.Default.CheckCircle to stringResource(R.string.plant_detail_event_plan_summary)
         else -> Icons.Default.Eco to stringResource(R.string.plant_detail_event_other)
     }
 

@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import com.flowers.app.data.content.ContentLanguage
 import com.flowers.app.data.worker.RecoveryStepReminder
 import com.flowers.app.ui.navigation.FlowersApp
 import com.flowers.app.ui.settings.AppLanguageManager
@@ -19,6 +20,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ContentLanguage.changes.value = AppLanguageManager.getActiveLanguageTag(this)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)

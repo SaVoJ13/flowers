@@ -40,8 +40,24 @@ data class LiaStructuredResponse(
 
     /** Пропозиція запису в щоденник; сама нічого не зберігає. */
     @SerializedName("memoryProposal")
-    val memoryProposal: LiaMemoryProposal? = null
+    val memoryProposal: LiaMemoryProposal? = null,
+
+    /** Пропозиція виправити помилкові дані картки; нічого не змінює без згоди людини. */
+    @SerializedName("cardCorrection")
+    val cardCorrection: LiaCardCorrection? = null,
+
+    /** Операції з досьє рослини (пам'ять Лії). */
+    @SerializedName("dossier")
+    val dossier: List<LiaDossierOp>? = null
 )
+
+data class LiaCardCorrection(
+    @SerializedName("species") val species: String? = null,
+    @SerializedName("name") val name: String? = null,
+    @SerializedName("room") val room: String? = null
+) {
+    fun isEmpty() = species.isNullOrBlank() && name.isNullOrBlank() && room.isNullOrBlank()
+}
 
 data class LiaMemoryProposal(
     @SerializedName("text")
@@ -86,5 +102,12 @@ data class LiaRecoveryStepProposal(
     @SerializedName("dayOffset")
     val dayOffset: Int = 0,
     @SerializedName("condition")
-    val condition: String? = null
+    val condition: String? = null,
+    /** Навіщо крок, що очікувати і коли переглянути; усе необов'язкове. */
+    @SerializedName("why")
+    val why: String? = null,
+    @SerializedName("expected")
+    val expected: String? = null,
+    @SerializedName("reviewIf")
+    val reviewIf: String? = null
 )

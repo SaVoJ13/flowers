@@ -1048,3 +1048,9 @@
 
 ### 2026-12-25 — Тексти приватності в застосунку (append-only)
 - Гілка `fix/in-app-privacy-texts`: `settings_privacy_body` і `report_privacy` (5 мов) відповідають коду. Не злито; на телефоні не перевірено.
+
+### 2026-12-26 — Вікно скарги (append-only)
+- `fix/report-dialog-keyboard`: не злито.
+
+### 2026-12-26 — Вікно скарги (append-only)
+- PR #168 перевірено Власником і злито в main.

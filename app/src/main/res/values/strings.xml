@@ -48,11 +48,11 @@
     <string name="backup_export_title">Create backup</string>
     <string name="backup_export_protect_password">Protect backup with a password (AES-256)</string>
     <string name="backup_export_unencrypted_info">Without a password, the backup will not be encrypted. Anyone who obtains the file will be able to view its contents.</string>
-    <string name="backup_export_password_label">Password (min. 4 characters)</string>
+    <string name="backup_export_password_label">Password (min. 8 characters)</string>
     <string name="backup_export_password_confirm_label">Confirm password</string>
     <string name="backup_export_show_password">Show password</string>
     <string name="backup_export_forgot_password_warning">A forgotten password cannot be recovered. Without it, the backup cannot be opened.</string>
-    <string name="backup_export_err_short">Password must be at least 4 characters</string>
+    <string name="backup_export_err_short">Password must be at least 8 characters</string>
     <string name="backup_export_err_mismatch">Passwords do not match</string>
     <string name="backup_export_btn_pick_location">Choose location</string>
 

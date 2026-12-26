@@ -75,12 +75,15 @@ fun restoreStageLabel(stage: RestoreStage): String {
     }
 }
 
+/** Applies to new backups only; archives made with a shorter password still open. */
+private const val MIN_BACKUP_PASSWORD_LENGTH = 8
+
 @Composable
 fun BackupExportDialog(
     onDismiss: () -> Unit,
     onConfirmAndPickLocation: (password: CharArray?) -> Unit
 ) {
-    var usePassword by remember { mutableStateOf(false) }
+    var usePassword by remember { mutableStateOf(true) }
     var passwordText by remember { mutableStateOf("") }
     var confirmText by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
@@ -228,7 +231,7 @@ fun BackupExportDialog(
             Button(
                 onClick = {
                     if (usePassword) {
-                        if (passwordText.length < 4) {
+                        if (passwordText.length < MIN_BACKUP_PASSWORD_LENGTH) {
                             validationError = errShort
                             return@Button
                         }

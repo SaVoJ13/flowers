@@ -48,11 +48,11 @@
     <string name="backup_export_title">Создать резервную копию</string>
     <string name="backup_export_protect_password">Защитить копию паролем (AES-256)</string>
     <string name="backup_export_unencrypted_info">Без пароля резервная копия не будет зашифрована. Если файл попадёт к посторонним лицам, они смогут просмотреть его содержимое.</string>
-    <string name="backup_export_password_label">Пароль (мин. 4 символа)</string>
+    <string name="backup_export_password_label">Пароль (мин. 8 символов)</string>
     <string name="backup_export_password_confirm_label">Подтверждение пароля</string>
     <string name="backup_export_show_password">Показать пароль</string>
     <string name="backup_export_forgot_password_warning">Забытый пароль невозможно восстановить. Без него копию не удастся открыть.</string>
-    <string name="backup_export_err_short">Пароль должен содержать не менее 4 символов</string>
+    <string name="backup_export_err_short">Пароль должен содержать не менее 8 символов</string>
     <string name="backup_export_err_mismatch">Пароли не совпадают</string>
     <string name="backup_export_btn_pick_location">Выбрать место</string>
 

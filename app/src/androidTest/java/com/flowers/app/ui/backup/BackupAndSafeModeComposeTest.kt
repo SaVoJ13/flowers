@@ -218,9 +218,8 @@ class BackupAndSafeModeComposeTest {
 
             composeRule.onNodeWithTag("card_backup_restore").performScrollTo().assertIsDisplayed()
             composeRule.onNodeWithTag("btn_create_backup").performScrollTo().assertIsDisplayed().performClick()
-            composeRule.onNodeWithTag("chk_backup_password").performClick()
-            composeRule.onNodeWithTag("input_export_password").performTextInput("1234")
-            composeRule.onNodeWithTag("input_export_password_confirm").performTextInput("9999")
+            composeRule.onNodeWithTag("input_export_password").performTextInput("12345678")
+            composeRule.onNodeWithTag("input_export_password_confirm").performTextInput("99999999")
             composeRule.onNodeWithTag("btn_export_pick_location").performClick()
             composeRule.onNodeWithText(context.getString(R.string.backup_export_err_mismatch)).assertIsDisplayed()
         } finally {

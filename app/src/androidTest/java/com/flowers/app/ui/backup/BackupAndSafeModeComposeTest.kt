@@ -228,6 +228,49 @@ class BackupAndSafeModeComposeTest {
     }
 
     @Test
+    fun exportDialog_requiresEightCharacters_andPasswordIsOnByDefault() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        var picked: String? = null
+        composeRule.setContent {
+            FlowersTheme {
+                com.flowers.app.ui.backup.BackupExportDialog(
+                    onDismiss = {},
+                    onConfirmAndPickLocation = { picked = it?.concatToString() ?: "no password" }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("input_export_password").performTextInput("1234567")
+        composeRule.onNodeWithTag("input_export_password_confirm").performTextInput("1234567")
+        composeRule.onNodeWithTag("btn_export_pick_location").performClick()
+        composeRule.onNodeWithText(context.getString(R.string.backup_export_err_short)).assertExists()
+        assertEquals(null, picked)
+
+        composeRule.onNodeWithTag("input_export_password").performTextInput("8")
+        composeRule.onNodeWithTag("input_export_password_confirm").performTextInput("8")
+        composeRule.onNodeWithTag("btn_export_pick_location").performClick()
+        assertEquals("12345678", picked)
+    }
+
+    @Test
+    fun exportDialog_unticked_exportsWithoutPasswordAndWarns() {
+        var picked: String? = null
+        composeRule.setContent {
+            FlowersTheme {
+                com.flowers.app.ui.backup.BackupExportDialog(
+                    onDismiss = {},
+                    onConfirmAndPickLocation = { picked = it?.concatToString() ?: "no password" }
+                )
+            }
+        }
+
+        composeRule.onNodeWithTag("chk_backup_password").performClick()
+        composeRule.onNodeWithTag("txt_unencrypted_backup_info").assertExists()
+        composeRule.onNodeWithTag("btn_export_pick_location").performClick()
+        assertEquals("no password", picked)
+    }
+
+    @Test
     fun backupViewModel_realArchivePreviewCancelAndConfirm_respectsZeroMutationAndCleansStaging() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val id = UUID.randomUUID().toString()

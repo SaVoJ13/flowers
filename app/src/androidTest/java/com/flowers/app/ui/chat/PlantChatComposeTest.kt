@@ -740,7 +740,8 @@ class PlantChatComposeTest {
             }
         }
 
-        onNodeWithText("Файл пошкоджено або він порожній").assertIsDisplayed()
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        onNodeWithText(com.flowers.app.data.remote.AiErrorMapper.localize(context, "Файл пошкоджено або він порожній")).assertIsDisplayed()
     }
 
     // --- 17. Довжина тексту обмежена 500 символами ---
@@ -805,11 +806,11 @@ class PlantChatComposeTest {
         }
 
         waitUntil(timeoutMillis = 5_000) {
-            onAllNodesWithTag("btn_ask_ai_chat").fetchSemanticsNodes().isNotEmpty()
+            onAllNodesWithTag("plant_detail_ask_lia_button").fetchSemanticsNodes().isNotEmpty()
         }
 
-        onNodeWithTag("btn_ask_ai_chat").performScrollTo().assertIsDisplayed()
-        onNodeWithTag("btn_ask_ai_chat").performClick()
+        onNodeWithTag("plant_detail_ask_lia_button").performScrollTo().assertIsDisplayed()
+        onNodeWithTag("plant_detail_ask_lia_button").performClick()
         assertEquals(testPlantId, navigatedChatPlantId)
     }
 

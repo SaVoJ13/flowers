@@ -636,4 +636,6 @@
     <string name="lia_plan_step_why">Зачем:</string>
     <string name="lia_plan_step_expected">Ожидаем:</string>
     <string name="lia_plan_step_review">Пересмотрим, если:</string>
+    <string name="lia_photo_question">Что с растением на фото?</string>
+    <string name="lia_photo_failed">Не удалось подготовить фото. Попробуй другое.</string>
 </resources>

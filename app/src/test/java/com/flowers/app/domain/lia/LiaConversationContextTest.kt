@@ -41,6 +41,10 @@ class LiaConversationContextTest {
     fun `both chats share one voice`() {
         val prompt = LiaConversationContext.build("Привіт", "uk", emptyList())
         assertTrue(prompt.systemInstruction.contains(LiaVoice.RULES))
+        assertTrue(prompt.systemInstruction.contains("назви всі ймовірні причини"))
+        assertTrue(prompt.systemInstruction.contains("навіть якщо їх немає в <garden>"))
+        assertTrue(!prompt.systemInstruction.contains("додано фото"))
+        assertTrue(LiaConversationContext.build("Що з нею?", "uk", emptyList(), hasPhoto = true).systemInstruction.contains("додано фото"))
     }
 
     @Test

@@ -1,5 +1,10 @@
 package com.flowers.app.ui
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CompletableDeferred
+import com.flowers.app.data.backup.BackupRestoreLock
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
@@ -266,9 +271,25 @@ class D65PlantDetailScreenComposeTest {
 
                 // 3. Double-tap guard on concurrent performWatering
                 val currentPlant = runBlocking { repository.getPlantById(plantId)!! }
-                runOnIdle {
-                    viewModel.performWatering(currentPlant)
-                    viewModel.performWatering(currentPlant)
+                // Hold the write lock so the first tap is still in progress when the second arrives;
+                // without it the in-memory database can finish the first one in between.
+                val lockHeld = CompletableDeferred<Unit>()
+                val release = CompletableDeferred<Unit>()
+                val holder = CoroutineScope(Dispatchers.IO).launch {
+                    BackupRestoreLock.global.withWriteLock {
+                        lockHeld.complete(Unit)
+                        release.await()
+                    }
+                }
+                try {
+                    runBlocking { lockHeld.await() }
+                    runOnIdle {
+                        viewModel.performWatering(currentPlant)
+                        viewModel.performWatering(currentPlant)
+                    }
+                } finally {
+                    release.complete(Unit)
+                    runBlocking { holder.join() }
                 }
                 waitUntil(timeoutMillis = 5000L) {
                     runBlocking {

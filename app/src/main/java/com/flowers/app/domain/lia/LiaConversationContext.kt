@@ -62,7 +62,8 @@ internal object LiaConversationContext {
         source: List<LiaContextLine> = emptyList(),
         today: LocalDate = LocalDate.now(),
         garden: String = "",
-        style: LiaStyle = LiaStyle()
+        style: LiaStyle = LiaStyle(),
+        reference: String = ""
     ): PlantChatPrompt {
         val locale = Locale.forLanguageTag(language)
         val languageName = locale.getDisplayLanguage(Locale.ENGLISH).ifBlank { "English" }
@@ -87,6 +88,7 @@ internal object LiaConversationContext {
         ).take(MAX_SOURCE).sortedBy { it.index }.map { it.value }
 
         val body = buildString {
+            append(reference)
             if (garden.isNotEmpty()) appendLine(garden)
             if (sourceTitle != null && relevant.isNotEmpty()) {
                 appendLine("<selected_chat>")

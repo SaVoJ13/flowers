@@ -622,4 +622,6 @@
     <string name="lia_plan_step_why">Why:</string>
     <string name="lia_plan_step_expected">Expected:</string>
     <string name="lia_plan_step_review">We’ll review if:</string>
+    <string name="lia_photo_question">What is wrong with the plant in this photo?</string>
+    <string name="lia_photo_failed">Couldn\'t prepare the photo. Try another one.</string>
 </resources>

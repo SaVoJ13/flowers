@@ -7,7 +7,7 @@ permalink: /privacy/en/
 # PRIVACY POLICY — FLOWERS
 **App:** Flowers (Android, `com.savoj.flowers`) — houseplant care.
 
-**Last updated:** December 26, 2026 (clarified which data is sent to Google and what a report contains)
+**Last updated:** December 26, 2026 (clarified which data is sent to Google and what a report contains; named the list of declined Lia suggestions)
 
 **Contact for privacy questions and deletion requests:** appvsdeveloper@gmail.com
 

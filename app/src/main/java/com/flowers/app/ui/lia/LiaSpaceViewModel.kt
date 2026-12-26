@@ -60,6 +60,11 @@ internal class LiaSpaceViewModel(
     val draft = MutableStateFlow("")
     val photo = MutableStateFlow<LiaSpacePhoto?>(null)
 
+    init {
+        // Копії, що лишилися після закриття застосунку під час запиту.
+        java.io.File(application.cacheDir, "lia_general").deleteRecursively()
+    }
+
     fun attachPhoto(uri: android.net.Uri) {
         if (busy.value) return
         val resolver = application.contentResolver

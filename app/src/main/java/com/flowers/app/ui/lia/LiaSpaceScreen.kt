@@ -278,10 +278,15 @@ internal fun LiaGeneralChatScreen(
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = {
                     choosingPhoto = false
-                    val file = camera.prepareCapture(java.io.File(context.cacheDir, "camera")).file
+                    val file = camera.prepareCapture(
+                        java.io.File(context.cacheDir, "camera"),
+                        attachedFile = photo?.preview as? java.io.File
+                    ).file
                     cameraPath = file.absolutePath
-                    runCatching { FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file) }
-                        .getOrNull()?.let(takePicture::launch)
+                    // Без застосунку камери launch кидає виняток.
+                    runCatching {
+                        takePicture.launch(FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file))
+                    }
                 }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.chat_take_photo)) }
                 TextButton(onClick = {
                     choosingPhoto = false

@@ -160,6 +160,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run instrumented tests on a throwaway emulator
+        # Shorter than the job limit, so the report is still uploaded after a hang.
+        timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -167,14 +169,19 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest
+          # TestRunner lines in logcat name the test that hangs; timeout_msec fails it.
+          script: |
+            adb logcat -s TestRunner:I > device-test-log.txt &
+            ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.timeout_msec=180000
 
       - name: Keep the test report when something fails
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: device-test-report
-          path: app/build/reports/androidTests
+          path: |
+            app/build/reports/androidTests
+            device-test-log.txt
           retention-days: 7
 
   server-tests:

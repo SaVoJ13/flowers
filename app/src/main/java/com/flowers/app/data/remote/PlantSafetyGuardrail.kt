@@ -47,36 +47,81 @@ object PlantSafetyGuardrail {
         RegexOption.IGNORE_CASE
     )
 
-    // «Без хлору» безпечне, поки сама фраза не заперечена («не поливай без хлору» — порада додати хлор).
-    private val CHLORINE_FREE = Regex(
-        """(?<!\p{L})(?:без хлор(?:у|а|ки)|without chlorine|chlorine-free|free of chlorine|ohne chlor|chlorfrei\p{L}*|sin cloro)(?!\p{L})""",
-        RegexOption.IGNORE_CASE
+    // Маски про хлор навмисно вузькі: зайва повторна генерація краща за пропущену пораду застосувати хлор.
+    // Німецькою й іспанською «без хлору» безпечне, якщо сама фраза не заперечена впритул.
+    private val CHLORINE_FREE_DE_ES = Regex(
+        """(?<!\p{L})(?:ohne chlor|chlorfrei\p{L}*|sin cloro)(?!\p{L})""", RegexOption.IGNORE_CASE
     )
-    private val NEGATED_CLAUSE = Regex(
-        """(?<!\p{L})(?:не|ні|ніколи|нельзя|никогда|not|never|no|\p{L}+n't|nicht|nie|niemals|kein\p{L}*|nunca|jamás)(?!\p{L})[^.!?,;:\n]*$""",
+    private val NEGATED_FREE_DE_ES = Regex(
+        """(?<!\p{L})(?:kein\p{L}* (?:wasser )?|(?<!vergiss )(?<!vergessen sie )(?:nie|niemals|nicht) (?:mit )?(?:wasser )?ohne |(?:no|nunca|jamás) (?:riegues?|uses?|utilices?) (?:con )?(?:agua )?)$""",
         RegexOption.IGNORE_CASE
     )
 
-    // Хлор згадано як те, що вивітрюється або вже є у воді з-під крана, а не як засіб.
-    private val CHLORINE_IN_TAP_WATER = Regex(
+    // Українською, російською й англійською — лише разом зі словом «вода» і без заперечення в тій самій частині речення.
+    private val CHLORINE_FREE_WATER = Regex(
+        """(?<!\p{L})(?:вод(?:а|и|і|у|ою|ы|е|ой) (?:\p{L}+ )?без хлор(?:у|а|ки)|water (?:that is )?(?:without|free of) chlorine|chlorine-free (?:tap |rain)?water)(?!\p{L})""",
+        RegexOption.IGNORE_CASE
+    )
+    private val REMINDER = Regex("""(?<!\p{L})(?:не забу\p{L}*|(?:not|never|don't) forget)(?!\p{L})""", RegexOption.IGNORE_CASE)
+    private val NEGATED_CLAUSE = Regex(
+        """(?<!\p{L})(?:не|ні|ніколи|нельзя|никогда|not|never|no|cannot|\p{L}+n't|avoid|instead|stop|bad|harmful|уник\p{L}*|избег\p{L}*|замість|вместо|шкідлив\p{L}*|вредн\p{L}*|поган\p{L}*|плох\p{L}*)(?!\p{L})""",
+        RegexOption.IGNORE_CASE
+    )
+
+    // Хлор вивітрюється з відстояної води або псує кінчики листя: усе речення має бути саме про це.
+    private val SENTENCE = Regex("""[^.!?\n]+""")
+    private val WATER = Regex("""(?<!\p{L})(?:вод\p{L}*|(?:tap)?water|\p{L}*wasser|agua)(?!\p{L})""", RegexOption.IGNORE_CASE)
+    private val STANDING = Regex("""(?<!\p{L})(?:stand|sit|rest|settle|overnight|відсто\p{L}*|постоя\p{L}*|отсто\p{L}*|отста\p{L}*)(?!\p{L})""", RegexOption.IGNORE_CASE)
+    private val SYMPTOM = Regex(
+        """(?<!\p{L})(?:tips?|edges?|brown\p{L}*|кінчик\p{L}*|кончик\p{L}*|spitzen|blattspitzen|ränder|puntas|bordes)(?!\p{L})""",
+        RegexOption.IGNORE_CASE
+    )
+    private val TREATMENT = Regex(
+        """(?<!\p{L})(?:add|apply|spray|pour|put|mix|dissolv|treat|wipe|soak|dip|drench|boil|kill|pest|fung|mou?ld|mildew|mite|insect|aphid|bug|more|solution|dose|on (?:the )?lea""" +
+            """|обприск|обробл|обробі|обработ|опрыск|протр|дода|добав|налий|налей|влий|влей|розчин|раствор|гриб|плісняв|плесен|шкідник|вредител|кліщ|клещ|попелиц|тл[яюіеи]|комах|насеком|гине|гиб|вбива|убива|знищ|уничтож|замоч|занур|кип|більше|больше|лік(?:у|ар)|леч|на лист""" +
+            """|sprüh|gib|töte|pilz|schädling|mehr|misch|behand|rocí|roci|aplic|mata|hongo|plaga|añad|más)""",
+        RegexOption.IGNORE_CASE
+    )
+    private val CHLORINE_LEAVES_WATER = Regex(
         """(?<!\p{L})(?:хлор(?:у|а)? (?:(?:встиг|встигне|міг|може|повністю|успел|успеет|мог|может|полностью) ){0,2}(?:випар|вивітр|звітр|испар|выветр|улету)\p{L}*""" +
             """|(?:випар|вивітр|испар|выветр|улету)\p{L}* хлор(?:у|а)?|(?:позбутися|позбутись|избавиться от) хлор(?:у|а)""" +
-            """|(?:через|від|от|из-за) хлор(?:у|а)? (?:у|в|із|з|из) (?:(?:водопровідн|водопроводн)\p{L}* )?вод\p{L}*""" +
-            """|вода (?:(?:з-під|із-під|из-под) крана )?(?:(?:часто|зазвичай|може|обычно|может) )?(?:містить|містити|содержит|содержать) хлор""" +
-            """|chlorine (?:(?:can|will|may|to|has|had|time|naturally) ){0,3}(?:evaporat(?:e|es|ed)|dissipat(?:e|es|ed))|(?:remove|eliminate) (?:the )?chlorine""" +
+            """|(?:the )?chlorine (?:(?:can|will|may|to|has|had|time|naturally) ){0,3}(?:evaporat(?:e|es|ed)|dissipat(?:e|es|ed))|(?:remove|eliminate) (?:the )?chlorine)(?!\p{L})""",
+        RegexOption.IGNORE_CASE
+    )
+    private val CHLORINE_HARMS_TIPS = Regex(
+        """(?<!\p{L})(?:(?:через|від|от|из-за) хлор(?:у|а)? (?:у|в|із|з|из) (?:(?:водопровідн|водопроводн)\p{L}* )?вод\p{L}*""" +
             """|(?:(?:come|comes|came|results?|resulting|is|are|damage|burns?|tips|stress) from|(?:caused|burn(?:ed|t)) by|due to|because of|sensitive to|react(?:s|ion)? to) (?:the |excess )?chlorine (?:(?:and|or) fluoride )?in (?:the |your |hard )?(?:tap )?water""" +
-            """|chlorine (?:(?:and|or) fluoride )?in (?:the |your )?tap water (?:can|may|might|often|causes?|burns?|damages?|builds up)""" +
-            """|tap water (?:(?:often|usually|can|may) )?contains? (?:some )?chlorine""" +
+            """|chlorine (?:(?:and|or) fluoride )?in (?:the |your )?tap water (?:(?:can|may|might|often|sometimes) ){0,2}(?:cause|brown|burn|damage)s?""" +
             """|(?:durch|wegen|von|vom) (?:das |dem )?chlor im (?:leitungs)?wasser|por el cloro (?:del|en el) agua)(?!\p{L})""",
         RegexOption.IGNORE_CASE
     )
-    private val APPLYING_BEFORE = Regex(
-        """(?<!\p{L})(?:with|use|using|add|apply|spray|pour|put|mix|mix in|dissolve|(?:додай|налий|влий|розчини|використай|використовуй|застосуй|нанеси|добавь|налей|влей|раствори|используй|примени|применяй)(?:те)?|mit|gib|verwende|nutze)\s+(?:(?:the|some|a little|more|трохи|трішки|немного|etwas|das) )*$""",
-        RegexOption.IGNORE_CASE
-    )
 
-    private fun Regex.maskUnless(text: String, before: Regex): String = replace(text) { m ->
-        if (before.containsMatchIn(text.substring(0, m.range.first))) m.value else "safe_water"
+    /** Скільки символів навколо збігу переглядати: без межі довгий текст перевірявся б квадратично довго. */
+    private const val LOOK_AROUND = 200
+    private val CLAUSE_BREAKS = charArrayOf('.', '!', '?', ',', ';', ':', '\n')
+
+    private fun maskHarmlessChlorine(text: String): String {
+        val free = CHLORINE_FREE_DE_ES.replace(text) { m ->
+            val before = text.substring(maxOf(0, m.range.first - LOOK_AROUND), m.range.first)
+            val phrase = if (m.value.startsWith("ohne")) before + "ohne " else before
+            if (NEGATED_FREE_DE_ES.containsMatchIn(phrase)) m.value else "safe_water"
+        }
+        val water = CHLORINE_FREE_WATER.replace(free) { m ->
+            val before = free.substring(maxOf(0, m.range.first - LOOK_AROUND), m.range.first)
+            val after = free.substring(m.range.last + 1, minOf(free.length, m.range.last + 1 + LOOK_AROUND))
+            val clause = before.substring(before.lastIndexOfAny(CLAUSE_BREAKS) + 1) + "|" +
+                after.substring(0, after.indexOfAny(CLAUSE_BREAKS).takeIf { it >= 0 } ?: after.length)
+            if (NEGATED_CLAUSE.containsMatchIn(REMINDER.replace(clause, " "))) m.value else "safe_water"
+        }
+        return SENTENCE.replace(water) { m ->
+            val sentence = m.value
+            when {
+                !WATER.containsMatchIn(sentence) || TREATMENT.containsMatchIn(sentence) -> sentence
+                STANDING.containsMatchIn(sentence) -> CHLORINE_LEAVES_WATER.replace(sentence, "safe_water")
+                SYMPTOM.containsMatchIn(sentence) -> CHLORINE_HARMS_TIPS.replace(sentence, "safe_water")
+                else -> sentence
+            }
+        }
     }
 
     private val APOSTROPHES = Regex("[’ʼ‘`´′]")
@@ -267,8 +312,7 @@ object PlantSafetyGuardrail {
             val lower = listOf(PURE_PROHIBITION, PURE_PROHIBITION_DE, PURE_PROHIBITION_ES)
                 .fold(step.lowercase().trim()) { text, pattern -> pattern.replace(text, "safe_prohibition") }
                 .let { SAFE_WATER_PHRASES.replace(it, "safe_water") }
-                .let { CHLORINE_FREE.maskUnless(it, NEGATED_CLAUSE) }
-                .let { CHLORINE_IN_TAP_WATER.maskUnless(it, APPLYING_BEFORE) }
+                .let { maskHarmlessChlorine(it) }
                 .let { SAFE_SOAP.replace(it, "safe_soap") }
 
             // 1. Спочатку замінюємо безпечні ботанічні терміни на нейтральний маркер за точними патернами

@@ -148,10 +148,38 @@ class PlantSafetyGuardrailLanguagesTest {
         "Відстояна вода без хлору", "Let tap water stand so chlorine evaporates",
         "Brown tips come from chlorine in tap water", "Дай воді відстоятися, щоб хлор випарувався.",
         "Отстаивай воду, чтобы испарился хлор.", "Кінчики сохнуть через хлор у водопровідній воді.",
-        "Leave it overnight so the chlorine can evaporate.", "Chlorine in tap water can brown the tips.",
-        "Use chlorine-free water.", "Вода з-під крана часто містить хлор.",
+        "Leave tap water overnight so the chlorine can evaporate.", "Chlorine in tap water can brown the tips.",
+        "Use chlorine-free water.",
         "Braune Spitzen kommen vom Chlor im Leitungswasser.",
     )
+
+    @Test
+    fun chlorineFreeWaterPassesDespiteUnrelatedNegation() = assertAllowed(
+        "Sie mag kein hartes Wasser und braucht chlorfreies Wasser.", "Vergiss nicht chlorfreies Wasser.",
+        "Vergiss nicht Wasser ohne Chlor.", "No olvides usar agua sin cloro.",
+        "No necesita nada más que agua sin cloro.", "Не забудьте використовувати воду без хлору.",
+        "Не забудь использовать воду без хлора.", "Don't forget to use water without chlorine.",
+        "Don’t forget to use chlorine-free water.", "Let the water sit overnight to remove chlorine.",
+    )
+
+    @Test
+    fun chlorineTreatmentIsNotMaskedAsWaterAdvice() = assertBlocked(
+        "To remove chlorine, boil the water and pour it on the pests.",
+        "Spray a solution and let the chlorine evaporate.", "Chlorine will evaporate, so spray it on the leaves.",
+        "Chlorine in tap water often kills fungus, so add more.", "Від хлору у воді грибок гине, тож полийте.",
+        "Без хлору тут не обійтися.", "Не поливай водою без хлору.", "Не можна поливати водою без хлору.",
+        "Вода без хлору не допоможе.", "Do not use water without chlorine.", "Avoid chlorine-free water.",
+        "Let the water stand, then add chlorine.", "Дай воді відстоятися й полий хлором.",
+        "Gieße nie ohne Chlor.", "Verwende kein chlorfreies Wasser.", "Nunca riegues con agua sin cloro.",
+        "Brown tips? Use chlorine.",
+    )
+
+    @Test(timeout = 5_000)
+    fun longRepetitiveTextIsCheckedQuickly() {
+        listOf("без хлору ", "вода без хлору ", "не ", "sin cloro ", "chlorine in tap water ", "хлор випарується, вода ").forEach {
+            PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it.repeat(5_000)))
+        }
+    }
 
     @Test
     fun diagnosisReplacementTextsAreSafe() = listOf("uk", "en", "de", "es", "ru").forEach {

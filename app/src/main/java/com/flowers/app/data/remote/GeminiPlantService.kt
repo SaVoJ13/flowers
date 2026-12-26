@@ -27,6 +27,7 @@ import com.google.firebase.ai.type.thinkingConfig
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 
@@ -653,7 +654,8 @@ class GeminiPlantService(
                 val cause = jsonObject.get("probable_cause")?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString?.trim() ?: ""
                 return PlantHealthDiagnosisResponse(
                     isPlant = false,
-                    probableCause = cause.ifBlank { "На фотографії не розпізнано рослину." },
+                    probableCause = cause.takeUnless { it.isBlank() || PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it)) }
+                        ?: "На фотографії не розпізнано рослину.",
                     confidence = "LOW",
                     visibleSymptoms = emptyList(),
                     alternativeCauses = emptyList(),
@@ -750,11 +752,20 @@ class GeminiPlantService(
 
             // 7. Попередження
             val language = languageProvider()
-            val preliminaryNotice = jsonObject.get("preliminary_notice")?.takeIf { it.isJsonPrimitive }?.asString?.trim()?.ifBlank { null }
-                ?: PlantSafetyGuardrail.preliminaryNotice(language)
+            val modelNotice = jsonObject.get("preliminary_notice")?.takeIf { it.isJsonPrimitive }?.asString?.trim()?.ifBlank { null }
 
             // 8. Захисний шар безпеки (Safety Guardrail)
-            val (sanitizedSteps, isSanitized) = PlantSafetyGuardrail.sanitizeFirstAidSteps(rawFirstAidSteps, language)
+            // Перевіряється кожне текстове поле, яке показують або зберігають, а не лише кроки допомоги.
+            fun unsafe(text: String) = PlantSafetyGuardrail.containsUnsafeAdvice(listOf(text))
+            val (sanitizedSteps, stepsSanitized) = PlantSafetyGuardrail.sanitizeFirstAidSteps(rawFirstAidSteps, language)
+            val causeUnsafe = unsafe(probableCause)
+            val followUpUnsafe = unsafe(followUpAdvice)
+            val safeSymptoms = visibleSymptoms.filterNot { unsafe(it) }
+            val safeAlternatives = alternativeCauses.filterNot { unsafe(it) }
+            val noticeUnsafe = modelNotice != null && unsafe(modelNotice)
+            val preliminaryNotice = modelNotice?.takeUnless { noticeUnsafe } ?: PlantSafetyGuardrail.preliminaryNotice(language)
+            val isSanitized = stepsSanitized || causeUnsafe || followUpUnsafe || noticeUnsafe ||
+                safeSymptoms.size != visibleSymptoms.size || safeAlternatives.size != alternativeCauses.size
             val finalNotice = if (isSanitized) {
                 "$preliminaryNotice\n${PlantSafetyGuardrail.safetyNotice(language)}"
             } else {
@@ -763,12 +774,12 @@ class GeminiPlantService(
 
             PlantHealthDiagnosisResponse(
                 isPlant = true,
-                probableCause = probableCause,
-                confidence = sanitizedConfidence,
-                visibleSymptoms = visibleSymptoms,
-                alternativeCauses = alternativeCauses,
+                probableCause = if (causeUnsafe) PlantSafetyGuardrail.safeProbableCause(language) else probableCause,
+                confidence = if (causeUnsafe) "LOW" else sanitizedConfidence,
+                visibleSymptoms = safeSymptoms,
+                alternativeCauses = safeAlternatives,
                 firstAidSteps = sanitizedSteps,
-                followUpAdvice = followUpAdvice,
+                followUpAdvice = if (followUpUnsafe) PlantSafetyGuardrail.safeFollowUpAdvice(language) else followUpAdvice,
                 preliminaryNotice = finalNotice,
                 isSafetySanitized = isSanitized
             )
@@ -905,8 +916,10 @@ class GeminiPlantService(
             }
 
             var sizeNote = ""
-            val rawGenResponse = kotlinx.coroutines.withTimeout(90_000L) {
+            var firstReply: RawChatGenerationResponse? = null
+            val rawGenResponse = kotlinx.coroutines.withTimeoutOrNull(90_000L) {
                 val first = generateOnce(prompt.userPrompt)
+                firstReply = first
                 // Захист від вигадок: розміри, яких немає в даних, — одна повторна генерація з поправкою.
                 val ungrounded = first.text?.let {
                     com.flowers.app.domain.lia.UngroundedFacts.find(it, prompt.systemInstruction + "\n" + prompt.userPrompt) +
@@ -915,9 +928,24 @@ class GeminiPlantService(
                 if (ungrounded.isEmpty()) first
                 else {
                     sizeNote = com.flowers.app.domain.lia.UngroundedFacts.correctionNote(ungrounded)
-                    val second = generateOnce(prompt.userPrompt + sizeNote)
-                    second.copy(billableTokens = sumBillable(first.billableTokens, second.billableTokens))
+                    // Повтор лише уточнює розміри: якщо він не вдався, лишається перша, уже готова відповідь.
+                    val second = try {
+                        generateOnce(prompt.userPrompt + sizeNote)
+                    } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
+                        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                        null
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        null
+                    }
+                    val billable = if (second == null) first.billableTokens else sumBillable(first.billableTokens, second.billableTokens)
+                    (second?.takeUnless { it.text.isNullOrBlank() } ?: first).copy(billableTokens = billable)
                 }
+            } ?: firstReply
+            if (rawGenResponse == null) {
+                outcome = LiaGenerationOutcome.TIMEOUT
+                return@withContext PlantChatResult.Timeout()
             }
 
             billableTokens = rawGenResponse.billableTokens

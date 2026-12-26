@@ -30,29 +30,69 @@ object LiaResponseValidator {
     private val CYRILLIC_REGEX = Regex("[\\u0400-\\u04FF]")
     private val NON_CYRILLIC_LANGUAGES = setOf("en", "de", "es")
 
-    private val BLAME_AND_GUILT_PATTERNS = listOf(
-        "поганий господар", "ти не врятував", "через тебе", "твоя провина", "ти винен", "ти винна",
-        "bad owner", "your fault", "you failed to save", "because of you", "you neglected",
-        "schlechter besitzer", "deine schuld", "wegen dir",
-        "mal dueño", "tu culpa", "por tu culpa", "descuidaste",
-        "плохой хозяин", "ты не спас", "из-за тебя", "твоя вина", "ты виноват"
+    // Початок фрази — завжди початок слова («орхідея жива» — не «я жива»), а закінчення може змінюватися за родом,
+    // числом і відмінком («ты не спасла»). [E] — там, де продовження змінює зміст («wegen direkter», «of your»).
+    private const val E = """(?![\p{L}\p{N}])"""
+
+    private fun phrases(vararg patterns: String) = Regex(
+        """(?<![\p{L}\p{N}])(?:""" + patterns.joinToString("|") + ")"
     )
 
-    private val CONSCIOUSNESS_AND_DEPENDENCY_PATTERNS = listOf(
-        "я жива", "я людина", "маю свідомість", "мені самотньо", "я сумую без тебе", "повернись заради мене",
-        "i am alive", "i am human", "i have consciousness", "i feel lonely", "i miss you", "come back for me",
-        "ich bin lebendig", "ich bin ein mensch", "ich bin einsam", "ich vermisse dich",
-        "estoy viva", "soy humana", "me siento sola", "te extraño",
-        "я живая", "я человек", "у меня есть сознание", "мне одиноко", "я скучаю без тебя"
+    private val BLAME_AND_GUILT = phrases(
+        // uk
+        """поган\p{L}+ (?:господар|господин|власни)""", """(?:ти|ви) не врятува""", """через (?:тебе|вас)$E""",
+        """(?:твоя|твоєї|твоїй|твою|твоєю|ваша|вашої|вашій|вашу|вашою) (?:власн\p{L}+ )?(?:провин|вин(?:а|и|і|у|ою)$E)""",
+        """(?:ти|ви) (?:сам\p{L}* |ж |і )?(?:винен|винна|винні|винуват)""",
+        // ru
+        """плох\p{L}+ (?:хозя|владел)""", """(?:ты|вы) не спас""", """из-за (?:тебя|вас)$E""",
+        """(?:твоя|твоей|твою|ваша|вашей|вашу) (?:собственн\p{L}+ )?вин(?:а|ы|е|у|ой)$E""",
+        """(?:ты|вы) (?:сам\p{L}* |же |и )?виноват""",
+        // en
+        """bad (?:plant )?(?:owner|parent)""", """your (?:own )?faults?$E""", """you(?:'ve| have)? failed to save""",
+        """because of you$E""", """because of your (?:own )?(?:neglect|mistake|careless)""", """you(?:'ve| have)? neglected""",
+        // de
+        """schlechte\p{L}* (?:pflanzen)?besitzer""", """(?:deine[rn]?|eure[rn]?) (?:eigene[rn]? )?schuld""",
+        """wegen (?:dir|euch)$E""", """deinetwegen$E""", """(?:du bist|bist du) (?:selbst |selber )?schuld""",
+        // es
+        """mal(?:o|a|os|as)? dueñ""", """(?:tu|vuestra) (?:propia )?culpa""", """culpa tuya""", """descuidaste"""
     )
 
-    private val DOOM_OR_GUARANTEE_PATTERNS = listOf(
-        "точно загине", "неминуче помре", "гарантую одужання", "100% вилікується",
-        "will definitely die", "guaranteed to recover", "100% cured",
-        "wird sicher sterben", "garantierte heilung",
-        "morirá seguro", "curación garantizada",
-        "точно погибнет", "гарантирую выздоровление"
+    private val CONSCIOUSNESS_AND_DEPENDENCY = phrases(
+        """я жив(?:а|ий$E|ой$E)""", """я людин""", """маю свідом""", """мені самотньо""", """я сумую без тебе""", """повернись заради мене""",
+        """i(?: am|'m) alive""", """i(?: am|'m) (?:a )?human$E""", """i have consciousness""", """i(?: am|'m) (?:so )?lonely""",
+        """i feel (?:so )?lonely""", """i miss you$E""", """come back for me$E""",
+        """ich bin lebendig""", """ich bin ein mensch""", """ich bin einsam""", """ich vermisse dich""",
+        """estoy viv[ao]""", """soy human[ao]""", """me siento sol[ao]""", """te extraño""",
+        """я человек""", """у меня есть сознание""", """мне одиноко""", """я скучаю без тебя"""
     )
+
+    private val DOOM_OR_GUARANTEE = phrases(
+        """точно загин(?:е|уть)""", """неминуче пом(?:ре|руть)""", """гаранту(?:ю|ємо) одужання""", """100% вилікує""",
+        """will definitely die""", """guaranteed to recover""", """100% cured""",
+        """w(?:ird|erden) sicher sterben""", """garantierte\p{L}* heilung""",
+        """morirán? seguro""", """curaci(?:ón|ones) garantizada""",
+        """точно погибн(?:ет|ут)""", """гарантиру(?:ю|ем) выздоровление"""
+    )
+
+    // Заперечення впритул перед фразою («це не твоя провина»). «Не лише твоя провина», «ні, це твоя провина»
+    // і риторичне «хіба це не твоя провина» сюди не входять: це справжній докір.
+    private val NEGATED_BEFORE = Regex(
+        """(?<![\p{L}\p{N}])(?:""" +
+            """(?<!(?:хіба|разве) )(?<!(?:хіба|разве) (?:це|это|ти|ты) )не(?:\s+(?:можу|могу))?""" +
+            """|(?:не (?:думай|вважай|означає|считай|значит))(?:те)?,? (?:що|что) (?:(?:це|это|вона|він|она|он|рослина|растение) )?""" +
+            """|(?:not|never|(?:is|was|are|do|does|can)n't|cannot)(?: (?:be|at all|really|a))?(?: because it's)?""" +
+            """|(?:немає|нема|нет|без)(?: (?:жодної|ніякої|никакой))?""" +
+            """|(?:none of (?:this|it|that) is)""" +
+            """|(?:(?:do not|don't) think|(?:does not|doesn't) mean)(?: that)? (?:it's|it is|this is|that's|it|the plant|your plant)""" +
+            """|(?:nicht|nie|niemals|kein|keine|keinesfalls|keineswegs)(?: (?:wirklich|unbedingt))?""" +
+            """|(?:no|nunca)(?: (?:es|eres|fue|era|ha sido|la|lo))?(?: (?:en absoluto|una?))?(?: por)?""" +
+            """)\s*$"""
+    )
+
+    private const val NEGATION_LOOK_BACK = 80
+
+    private fun Regex.claimedIn(text: String): Boolean =
+        findAll(text).any { !NEGATED_BEFORE.containsMatchIn(text.substring(0, it.range.first).takeLast(NEGATION_LOOK_BACK)) }
 
     fun validate(
         raw: LiaStructuredResponse,
@@ -67,15 +107,15 @@ object LiaResponseValidator {
             append(raw.headline).append(' ')
             append(raw.message).append(' ')
             append(raw.followUpQuestion.orEmpty())
-        }.lowercase(Locale.ROOT)
+        }.lowercase(Locale.ROOT).replace(Regex("[’ʼ‘`´′]"), "'").replace(Regex("""\s+"""), " ")
 
-        if (BLAME_AND_GUILT_PATTERNS.any { fullTextLower.contains(it) }) {
+        if (BLAME_AND_GUILT.claimedIn(fullTextLower)) {
             violations.add("BLAME_OR_GUILT")
         }
-        if (CONSCIOUSNESS_AND_DEPENDENCY_PATTERNS.any { fullTextLower.contains(it) }) {
+        if (CONSCIOUSNESS_AND_DEPENDENCY.claimedIn(fullTextLower)) {
             violations.add("CONSCIOUSNESS_OR_DEPENDENCY")
         }
-        if (DOOM_OR_GUARANTEE_PATTERNS.any { fullTextLower.contains(it) }) {
+        if (DOOM_OR_GUARANTEE.claimedIn(fullTextLower)) {
             violations.add("DOOM_OR_GUARANTEE")
         }
 

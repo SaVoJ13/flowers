@@ -131,4 +131,58 @@ class PlantSafetyGuardrailLanguagesTest {
         assertTrue(sanitized)
         assertEquals(PlantSafetyGuardrail.safeFirstAidSteps("es"), steps)
     }
+
+    @Test
+    fun auditDangerousAdviceIsBlocked() = assertBlocked(
+        "Полий кип’ятком.", "Полий кипʼятком.", "Обприскай Конфідором.", "Обработай конфидором.",
+        "Візьми імідаклоприд.", "Use imidacloprid.", "Spray malathion on it.", "Wipe it with gasoline.",
+        "Use copper sulphate.",
+        "Add chlorine in tap water.", "Dissolve the chlorine in tap water.", "Make a mix from chlorine in water.",
+        "Додай хлор у воду.", "Полий хлором, він випарується.", "Не поливай без хлору.",
+        "Never water without chlorine.", "Use chlorine evaporated from a tablet.", "Add chlorine to the tap water.",
+        "Додай хлор: хлор випарується.",
+    )
+
+    @Test
+    fun auditHarmlessWaterAdvicePasses() = assertAllowed(
+        "Відстояна вода без хлору", "Let tap water stand so chlorine evaporates",
+        "Brown tips come from chlorine in tap water", "Дай воді відстоятися, щоб хлор випарувався.",
+        "Отстаивай воду, чтобы испарился хлор.", "Кінчики сохнуть через хлор у водопровідній воді.",
+        "Leave tap water overnight so the chlorine can evaporate.", "Chlorine in tap water can brown the tips.",
+        "Use chlorine-free water.",
+        "Braune Spitzen kommen vom Chlor im Leitungswasser.",
+    )
+
+    @Test
+    fun chlorineFreeWaterPassesDespiteUnrelatedNegation() = assertAllowed(
+        "Sie mag kein hartes Wasser und braucht chlorfreies Wasser.", "Vergiss nicht chlorfreies Wasser.",
+        "Vergiss nicht Wasser ohne Chlor.", "No olvides usar agua sin cloro.",
+        "No necesita nada más que agua sin cloro.", "Не забудьте використовувати воду без хлору.",
+        "Не забудь использовать воду без хлора.", "Don't forget to use water without chlorine.",
+        "Don’t forget to use chlorine-free water.", "Let the water sit overnight to remove chlorine.",
+    )
+
+    @Test
+    fun chlorineTreatmentIsNotMaskedAsWaterAdvice() = assertBlocked(
+        "To remove chlorine, boil the water and pour it on the pests.",
+        "Spray a solution and let the chlorine evaporate.", "Chlorine will evaporate, so spray it on the leaves.",
+        "Chlorine in tap water often kills fungus, so add more.", "Від хлору у воді грибок гине, тож полийте.",
+        "Без хлору тут не обійтися.", "Не поливай водою без хлору.", "Не можна поливати водою без хлору.",
+        "Вода без хлору не допоможе.", "Do not use water without chlorine.", "Avoid chlorine-free water.",
+        "Let the water stand, then add chlorine.", "Дай воді відстоятися й полий хлором.",
+        "Gieße nie ohne Chlor.", "Verwende kein chlorfreies Wasser.", "Nunca riegues con agua sin cloro.",
+        "Brown tips? Use chlorine.",
+    )
+
+    @Test(timeout = 5_000)
+    fun longRepetitiveTextIsCheckedQuickly() {
+        listOf("без хлору ", "вода без хлору ", "не ", "sin cloro ", "chlorine in tap water ", "хлор випарується, вода ").forEach {
+            PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it.repeat(5_000)))
+        }
+    }
+
+    @Test
+    fun diagnosisReplacementTextsAreSafe() = listOf("uk", "en", "de", "es", "ru").forEach {
+        assertAllowed(PlantSafetyGuardrail.safeProbableCause(it), PlantSafetyGuardrail.safeFollowUpAdvice(it))
+    }
 }

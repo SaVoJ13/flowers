@@ -352,4 +352,58 @@ class GeminiPlantServiceChatTest {
         val sysInstruction = GeminiPlantService.buildSystemInstructionContent("   ")
         org.junit.Assert.assertNull("Blank system instruction must be null to prevent empty system turns", sysInstruction)
     }
+
+    private fun sizeRetryService(second: suspend () -> String): Pair<GeminiPlantService, () -> Int> {
+        var calls = 0
+        val service = GeminiPlantService(
+            catalogDao, carePodDao, object : NetworkChecker { override fun isOnline() = true },
+            generateChatText = { _, _ -> if (++calls == 1) "The offset is 737 cm tall. Keep it moist." else second() }
+        )
+        return service to { calls }
+    }
+
+    private val sizePrompt
+        get() = PlantChatContextBuilder.buildPrompt(testPlant(), emptyList(), emptyList(), "How is it?", "en")
+
+    @Test
+    fun `failed size retry keeps the first reply`() = runBlocking {
+        val failures = listOf<suspend () -> String>(
+            { throw SocketTimeoutException("timeout") },
+            { throw IllegalStateException("503") },
+            { kotlinx.coroutines.withTimeout(1) { delay(5_000); "late" } },
+            { "  " }
+        )
+        failures.forEach { failure ->
+            val (service, calls) = sizeRetryService(failure)
+            val result = service.sendPlantChatMessage(sizePrompt, plantId = 1)
+            assertEquals(2, calls())
+            assertTrue(result.toString(), result is PlantChatResult.Success)
+            assertTrue((result as PlantChatResult.Success).reply.contains("Keep it moist."))
+        }
+    }
+
+    @Test
+    fun `successful size retry still replaces the first reply`() = runBlocking {
+        val (service, _) = sizeRetryService { "Keep it moist, it looks fine." }
+        val result = service.sendPlantChatMessage(sizePrompt, plantId = 1) as PlantChatResult.Success
+        assertEquals("Keep it moist, it looks fine.", result.reply)
+    }
+
+    @Test
+    fun `cancelling during the size retry is not swallowed`() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        val (service, _) = sizeRetryService { started.complete(Unit); delay(60_000); "late" }
+        val job = async { service.sendPlantChatMessage(sizePrompt, plantId = 1) }
+        started.await()
+        job.cancel()
+        job.join()
+        assertTrue(job.isCancelled)
+    }
+
+    @Test
+    fun `caller timeout during the size retry is not swallowed`() = runBlocking {
+        val (service, _) = sizeRetryService { delay(60_000); "late" }
+        val result = kotlinx.coroutines.withTimeoutOrNull(1_500) { service.sendPlantChatMessage(sizePrompt, plantId = 1) }
+        assertEquals(null, result)
+    }
 }

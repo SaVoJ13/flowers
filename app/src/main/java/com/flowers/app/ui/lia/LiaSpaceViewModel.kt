@@ -5,6 +5,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.flowers.app.FlowersApplication
 import com.flowers.app.data.backup.BackupRestoreLock
+import com.flowers.app.data.image.ImageProcessor
+import com.flowers.app.data.image.ImageProfile
+import com.flowers.app.data.image.ImageSource
 import com.flowers.app.data.local.entity.MessageRole
 import com.flowers.app.data.local.entity.MessageStatus
 import com.flowers.app.data.local.dao.LiaConversationMessage
@@ -34,6 +37,12 @@ internal data class LiaSpaceChat(
     val conversationId: String? = null
 )
 
+/** Фото, вибране для наступної репліки: [preview] — Uri з галереї або файл камери. */
+internal data class LiaSpacePhoto(val source: ImageSource, val preview: Any)
+
+/** Позначка в історії: саме фото в загальному чаті не зберігається. */
+internal const val LIA_PHOTO_MARK = "📷 "
+
 internal class LiaSpaceViewModel(
     private val application: FlowersApplication,
     private val conversationId: String?,
@@ -49,6 +58,28 @@ internal class LiaSpaceViewModel(
         ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
         ?: MutableStateFlow(emptyList())
     val draft = MutableStateFlow("")
+    val photo = MutableStateFlow<LiaSpacePhoto?>(null)
+
+    fun attachPhoto(uri: android.net.Uri) {
+        if (busy.value) return
+        val resolver = application.contentResolver
+        dropPhoto()
+        photo.value = LiaSpacePhoto(ImageSource.ContentUri(uri) { resolver.openInputStream(it) }, uri)
+    }
+
+    fun attachPhoto(file: java.io.File) {
+        if (busy.value || !file.isFile || file.length() <= 0L) return
+        dropPhoto()
+        photo.value = LiaSpacePhoto(ImageSource.FromFile(file), file)
+    }
+
+    /** Прибирає вибране фото разом із тимчасовим файлом камери. */
+    fun dropPhoto() {
+        (photo.value?.preview as? java.io.File)?.delete()
+        photo.value = null
+    }
+
+    override fun onCleared() = dropPhoto()
     val source = MutableStateFlow<LiaSpaceChat?>(null)
     val chooseSource = MutableStateFlow(false)
     val busy = MutableStateFlow(false)
@@ -76,8 +107,10 @@ internal class LiaSpaceViewModel(
 
     fun send() {
         val id = conversationId ?: return
-        val question = draft.value.trim()
-        if (question.isEmpty() || busy.value) return
+        val attached = photo.value
+        val typed = draft.value.trim()
+        if ((typed.isEmpty() && attached == null) || busy.value) return
+        val question = typed.ifEmpty { application.getString(com.flowers.app.R.string.lia_photo_question) }
         val available = chats.value.filter { it.conversationId != id }
         val selected = source.value
         if (selected == null && LiaConversationContext.asksForPriorChat(question)) {
@@ -94,7 +127,20 @@ internal class LiaSpaceViewModel(
         error.value = null
         sourceUnavailable.value = false
         viewModelScope.launch {
+            var prepared: java.io.File? = null
             try {
+                if (attached != null) {
+                    // Зменшена копія без EXIF/GPS живе лише до кінця запиту.
+                    prepared = ImageProcessor(application).process(
+                        attached.source,
+                        ImageProfile.ChatConsultation,
+                        targetDirectory = java.io.File(application.cacheDir, "lia_general")
+                    ).getOrNull()?.file
+                    if (prepared == null) {
+                        error.value = application.getString(com.flowers.app.R.string.lia_photo_failed)
+                        return@launch
+                    }
+                }
                 val current = dao.recentMessages(id, LiaConversationContext.MAX_RECENT)
                     .map { LiaContextLine(it.role, it.content) }
                 val imported = when {
@@ -112,6 +158,7 @@ internal class LiaSpaceViewModel(
                 }
                 val prompt = LiaConversationContext.build(
                     question, language, current, selected?.title, imported, garden = gardenMemory(),
+                    hasPhoto = prepared != null,
                     style = runCatching {
                         application.repository.userPreferences.let { LiaStyle(it.liaShortAnswers, it.liaNoJokes) }
                     }.getOrDefault(LiaStyle()),
@@ -124,7 +171,7 @@ internal class LiaSpaceViewModel(
                         )
                     }
                 )
-                when (val result = application.repository.sendLiaConversation(prompt)) {
+                when (val result = application.repository.sendLiaConversation(prompt, prepared)) {
                     is PlantChatResult.Success -> {
                         val parsed = LiaPersonaEngine.parseStructuredOrPlain(result.reply)
                         val checked = if (result.isSafetySanitized) null else LiaResponseValidator.validate(
@@ -143,12 +190,13 @@ internal class LiaSpaceViewModel(
                         val turnId = UUID.randomUUID().toString()
                         BackupRestoreLock.global.withWriteLock {
                             dao.insertTurn(listOf(
-                                LiaConversationMessage("$turnId-user", id, MessageRole.USER, question, timestamp),
+                                LiaConversationMessage("$turnId-user", id, MessageRole.USER, if (attached == null) question else LIA_PHOTO_MARK + question, timestamp),
                                 LiaConversationMessage("$turnId-lia", id, MessageRole.MODEL, reply, timestamp + 1)
                             ))
                         }
                         draft.value = ""
                         source.value = null
+                        dropPhoto()
                     }
                     is PlantChatResult.Offline -> error.value = result.message
                     is PlantChatResult.RateLimited -> error.value = result.message
@@ -161,6 +209,7 @@ internal class LiaSpaceViewModel(
             } catch (_: Exception) {
                 error.value = AiErrorMapper.MSG_SERVER
             } finally {
+                prepared?.delete()
                 busy.value = false
             }
         }

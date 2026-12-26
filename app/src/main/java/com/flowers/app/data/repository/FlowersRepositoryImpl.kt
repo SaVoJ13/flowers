@@ -81,8 +81,8 @@ class FlowersRepositoryImpl(
     private val recoveryPlanStore: RecoveryPlanStore? = null,
     private val dossierStore: com.flowers.app.data.local.PlantDossierStore? = null
 ) : FlowersRepository {
-    suspend fun sendLiaConversation(prompt: com.flowers.app.domain.PlantChatPrompt):
-        com.flowers.app.data.remote.PlantChatResult = geminiPlantService.sendPlantChatMessage(prompt)
+    suspend fun sendLiaConversation(prompt: com.flowers.app.domain.PlantChatPrompt, photo: java.io.File? = null):
+        com.flowers.app.data.remote.PlantChatResult = geminiPlantService.sendPlantChatMessage(prompt, imageFile = photo)
 
     private val liaPlantCards by lazy {
         runCatching {

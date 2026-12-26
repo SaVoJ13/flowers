@@ -1,5 +1,8 @@
 package com.flowers.app.ui.lia
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -7,6 +10,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material3.*
@@ -22,6 +26,11 @@ import com.flowers.app.R
 import com.flowers.app.data.local.entity.MessageRole
 import com.flowers.app.data.remote.AiErrorMapper
 import com.flowers.app.data.report.AiReport
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.core.content.FileProvider
+import coil.compose.AsyncImage
+import com.flowers.app.ui.chat.ChatCameraCaptureManager
 import com.flowers.app.ui.components.AiDisclaimerText
 import com.flowers.app.ui.components.AiReportButton
 import com.flowers.app.ui.components.LiaAvatar
@@ -73,6 +82,18 @@ internal fun LiaGeneralChatScreen(
     val error by viewModel.error.collectAsState()
     val sourceUnavailable by viewModel.sourceUnavailable.collectAsState()
     var confirmDelete by remember { mutableStateOf(false) }
+    val photo by viewModel.photo.collectAsState()
+    var choosingPhoto by remember { mutableStateOf(false) }
+    var cameraPath by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    val camera = remember { ChatCameraCaptureManager() }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) viewModel.attachPhoto(uri)
+    }
+    val takePicture = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
+        val file = cameraPath?.let { java.io.File(it) }
+        cameraPath = null
+        if (success && file != null && file.length() > 0L) viewModel.attachPhoto(file) else file?.delete()
+    }
     val listState = rememberLazyListState()
     val context = LocalContext.current
     val entrance = rememberLiaMessageEntranceTracker()
@@ -197,11 +218,28 @@ internal fun LiaGeneralChatScreen(
                 }
             }
         }
+        photo?.let { attached ->
+            Row(Modifier.fillMaxWidth().padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                AsyncImage(
+                    model = attached.preview,
+                    contentDescription = stringResource(R.string.chat_photo_preview_desc),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(12.dp))
+                )
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = viewModel::dropPhoto, enabled = !busy) {
+                    Icon(Icons.Default.Close, stringResource(R.string.chat_remove_photo))
+                }
+            }
+        }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            IconButton(onClick = { choosingPhoto = true }, enabled = !busy, modifier = Modifier.testTag("lia_general_attach_photo")) {
+                Icon(Icons.Default.CameraAlt, stringResource(R.string.chat_add_photo))
+            }
             OutlinedTextField(
                 value = draft,
                 onValueChange = { viewModel.draft.value = it.take(500) },
@@ -210,7 +248,7 @@ internal fun LiaGeneralChatScreen(
                 placeholder = { Text(stringResource(R.string.lia_input_placeholder)) },
                 maxLines = 3
             )
-            Button(onClick = viewModel::send, enabled = !busy && draft.isNotBlank()) {
+            Button(onClick = viewModel::send, enabled = !busy && (draft.isNotBlank() || photo != null)) {
                 Text(stringResource(R.string.chat_send_button))
             }
         }
@@ -232,6 +270,23 @@ internal fun LiaGeneralChatScreen(
                         viewModel.chooseSource.value = false
                     }
                 }
+            }
+        }
+    }
+    if (choosingPhoto) {
+        ModalBottomSheet(onDismissRequest = { choosingPhoto = false }) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = {
+                    choosingPhoto = false
+                    val file = camera.prepareCapture(java.io.File(context.cacheDir, "camera")).file
+                    cameraPath = file.absolutePath
+                    runCatching { FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file) }
+                        .getOrNull()?.let(takePicture::launch)
+                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.chat_take_photo)) }
+                TextButton(onClick = {
+                    choosingPhoto = false
+                    gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.chat_choose_gallery)) }
             }
         }
     }

@@ -492,11 +492,13 @@ fun SettingsScreen(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall)
-                    TextButton(
-                        onClick = { showModelDialog = true },
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("settings_ai_model")
-                    ) {
-                        Text("Модель Лії (тест): " + selectedModel.removePrefix("gemini-"))
+                    if (BuildConfig.DEBUG) {
+                        TextButton(
+                            onClick = { showModelDialog = true },
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("settings_ai_model")
+                        ) {
+                            Text("Модель Лії (тест): " + selectedModel.removePrefix("gemini-"))
+                        }
                     }
                     Text(stringResource(R.string.settings_about_license), style = MaterialTheme.typography.bodySmall)
                     Text(stringResource(R.string.settings_about_developer), style = MaterialTheme.typography.bodySmall)
@@ -505,7 +507,7 @@ fun SettingsScreen(
         }
     }
 
-    if (showModelDialog) {
+    if (BuildConfig.DEBUG && showModelDialog) {
         AlertDialog(
             onDismissRequest = { showModelDialog = false },
             title = { Text("Модель Лії (для тестів)") },

@@ -927,6 +927,16 @@ class ChatPhotoManagerTest {
         assertTrue(blockedPhotoInsert.isFailure)
         assertTrue(blockedPhotoInsert.exceptionOrNull() is ChatPhotoException.PlantNotFound)
         assertFalse("Deleted plant directory must not remain on disk", plant1Dir.exists())
+
+        // Відновлення копії повертає рослину з тим самим номером: чат знову приймає і текст, і фото
+        plantDao.insertPlant(plant1)
+        repository.onDatabaseReplaced()
+        assertTrue(
+            repository.insertChatMessage(
+                ChatMessageEntity(plantId = 1L, role = MessageRole.USER, content = "Знову тут", status = MessageStatus.SENDING)
+            ) > 0L
+        )
+        assertTrue(repository.saveUserMessageWithPhoto(1L, "Фото після відновлення", src1).isSuccess)
     }
 
     // 14. Невдале видалення JPEG і повторна спроба

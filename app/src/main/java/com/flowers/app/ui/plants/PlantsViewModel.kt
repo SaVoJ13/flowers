@@ -176,9 +176,16 @@ class PlantsViewModel(
     /**
      * D6.4 (S04 -> S05): Processes camera/gallery photo locally without calling Gemini AI.
      * AI identification remains an explicit opt-in action from S05.
+     *
+     * [temporarySource] is the app's own camera original (with EXIF/GPS); it is deleted once processed.
      */
-    fun onPhotoSelectedWithoutAi(uri: Uri, context: Context) {
-        processSelectedPhoto(uri = uri, context = context, autoAnalyzeWithAi = false)
+    fun onPhotoSelectedWithoutAi(uri: Uri, context: Context, temporarySource: File? = null) {
+        processSelectedPhoto(
+            uri = uri,
+            context = context,
+            autoAnalyzeWithAi = false,
+            temporarySource = temporarySource
+        )
     }
 
     fun identifyPendingPhotoWithAi() {
@@ -196,7 +203,8 @@ class PlantsViewModel(
     private fun processSelectedPhoto(
         uri: Uri,
         context: Context,
-        autoAnalyzeWithAi: Boolean
+        autoAnalyzeWithAi: Boolean,
+        temporarySource: File? = null
     ) {
         // Скасовуємо будь-яку попередню незавершену операцію ШІ
         activeAnalysisJob?.cancel()
@@ -207,7 +215,11 @@ class PlantsViewModel(
         activeAnalysisJob = viewModelScope.launch {
             _addPlantUiState.value = AddPlantUiState.ProcessingPhoto
             val processor = imageProcessorProvider?.invoke(context) ?: ImageProcessor(context)
-            val processResult = processor.processImage(uri, ImageProfile.SpeciesIdentification)
+            val processResult = try {
+                processor.processImage(uri, ImageProfile.SpeciesIdentification)
+            } finally {
+                temporarySource?.delete()
+            }
             val imageResult = processResult.getOrNull()
             if (imageResult == null) {
                 val error = processResult.exceptionOrNull()
@@ -446,9 +458,14 @@ class PlantsViewModel(
     /**
      * D6.5 (S16): Replaces a missing or broken plant photo locally without clearing plant fields or history,
      * and without triggering Gemini AI.
+     *
+     * [temporarySource] is the app's own camera original (with EXIF/GPS); it is deleted in every outcome.
      */
-    fun updatePlantPhotoLocally(plantId: Long, uri: Uri, context: Context) {
-        if (plantId in _processingActionPlantIds.value) return
+    fun updatePlantPhotoLocally(plantId: Long, uri: Uri, context: Context, temporarySource: File? = null) {
+        if (plantId in _processingActionPlantIds.value) {
+            temporarySource?.delete()
+            return
+        }
         _processingActionPlantIds.update { it + plantId }
         viewModelScope.launch {
             try {
@@ -461,6 +478,7 @@ class PlantsViewModel(
                     repository.updatePlant(existing.copy(photoUri = savedFile.absolutePath))
                 }
             } finally {
+                temporarySource?.delete()
                 _processingActionPlantIds.update { it - plantId }
             }
         }

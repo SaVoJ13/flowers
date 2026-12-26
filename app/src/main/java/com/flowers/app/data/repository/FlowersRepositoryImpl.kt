@@ -291,6 +291,12 @@ class FlowersRepositoryImpl(
     private val plantMutexes = java.util.concurrent.ConcurrentHashMap<Long, Mutex>()
     private val deletedPlantIds = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
 
+    /**
+     * Базу замінено (відновлення копії): номери рослин у ній можуть збігатися з видаленими раніше,
+     * тож позначки видалення з попередньої бази більше не чинні.
+     */
+    fun onDatabaseReplaced() = deletedPlantIds.clear()
+
     /** Тестовий хук для детермінованої перевірки конкурентності між очищенням Room та видаленням файлів у clearChatHistory. */
     internal var onAfterClearDbBeforeFileDelete: (suspend (Long) -> Unit)? = null
 

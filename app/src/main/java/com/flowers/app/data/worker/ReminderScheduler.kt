@@ -42,6 +42,23 @@ object ReminderScheduler {
         return (target.timeInMillis - now.timeInMillis).coerceAtLeast(0L)
     }
 
+    /** Пояс разом із поточним зсувом: змінюється і після переїзду, і після переходу на літній час. */
+    internal fun zoneKey(
+        nowMillis: Long = System.currentTimeMillis(),
+        timeZone: TimeZone = TimeZone.getDefault()
+    ): String = "${timeZone.id}|${timeZone.getOffset(nowMillis)}"
+
+    /**
+     * Після зміни поясу 24-годинний період треба почати заново: KEEP і UPDATE зберігають старий час запуску,
+     * і нагадування могло б назавжди потрапити в тихі години.
+     */
+    internal fun effectivePolicy(
+        requested: ExistingPeriodicWorkPolicy,
+        plannedZoneKey: String?,
+        currentZoneKey: String
+    ): ExistingPeriodicWorkPolicy =
+        if (plannedZoneKey == currentZoneKey) requested else ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE
+
     /**
      * Синхронізує стан WorkManager зі збереженим налаштуванням сповіщень.
      */
@@ -64,6 +81,8 @@ object ReminderScheduler {
         context: Context,
         policy: ExistingPeriodicWorkPolicy = ExistingPeriodicWorkPolicy.KEEP
     ) {
+        val userPreferences = UserPreferences(context)
+        val currentZoneKey = zoneKey()
         val initialDelay = calculateInitialDelayMillis()
         val workRequest = PeriodicWorkRequestBuilder<DailyReminderWorker>(24, TimeUnit.HOURS)
             .setInitialDelay(initialDelay, TimeUnit.MILLISECONDS)
@@ -71,9 +90,10 @@ object ReminderScheduler {
 
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             DailyReminderWorker.WORK_NAME,
-            policy,
+            effectivePolicy(policy, userPreferences.reminderZoneKey, currentZoneKey),
             workRequest
         )
+        userPreferences.reminderZoneKey = currentZoneKey
     }
 
     /**

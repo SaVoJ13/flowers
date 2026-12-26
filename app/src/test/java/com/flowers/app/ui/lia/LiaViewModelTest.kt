@@ -104,6 +104,25 @@ class LiaViewModelTest {
     }
 
     @Test
+    fun `failed local save keeps the typed draft and shows an error`() = runTest(testDispatcher) {
+        val repo = FakeLiaRepository(samplePlants()).apply { rejectInsert = true }
+        val vm = LiaViewModel(repo, SavedStateHandle(), language = "uk", ioDispatcher = testDispatcher)
+        advanceUntilIdle()
+
+        vm.updateDraftText("Чому жовтіє листя?")
+        var saved = false
+        vm.sendMessage { saved = true }
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals("Чому жовтіє листя?", state.draftText)
+        assertEquals("Не вдалося зберегти запис у базі даних. Спробуйте ще раз.", state.errorMessage)
+        assertFalse(state.isSending)
+        assertFalse(saved)
+        assertTrue(state.messageItems.isEmpty())
+    }
+
+    @Test
     fun `sendMessage success stores model reply and computes confidence and action`() = runTest(testDispatcher) {
         val repo = FakeLiaRepository(samplePlants())
         repo.nextChatResult = PlantChatResult.Success(
@@ -470,6 +489,7 @@ class LiaViewModelTest {
         val snoozedDays = mutableListOf<Int>()
         val savedMoments = mutableListOf<Pair<Long, String>>()
         var failSave = false
+        var rejectInsert = false
         val declined = mutableListOf<Pair<Long, String>>()
         override suspend fun saveMoment(plantId: Long, text: String): Long? {
             if (failSave) return null
@@ -539,6 +559,7 @@ class LiaViewModelTest {
             messagesFlow.value.firstOrNull { it.message.id == messageId }?.message
 
         override suspend fun insertChatMessage(message: ChatMessageEntity): Long {
+            if (rejectInsert) return -1L
             val id = nextMsgId++
             val saved = message.copy(id = id)
             messagesFlow.value = messagesFlow.value + ChatMessageWithAttachments(saved, emptyList())

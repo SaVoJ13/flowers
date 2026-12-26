@@ -465,7 +465,10 @@ class LiaViewModel(
                             content = boundedText,
                             status = MessageStatus.SENDING
                         )
-                        userMsgId = repository.insertChatMessage(userMessage)
+                        val insertedId = repository.insertChatMessage(userMessage)
+                        // Не збережено: зупиняємось до очищення чернетки, щоб текст людини лишився в полі.
+                        check(insertedId > 0L) { com.flowers.app.data.content.CodeTexts.of(language).saveFailed }
+                        userMsgId = insertedId
                         savedAttachmentPath = null
                     }
 

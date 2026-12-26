@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- TASK-047 / ADR-019 + AUDIT FIX 02:
      cloud-backup (ліміт 25 МБ): ЛИШЕ база даних Room і налаштування користувача.
-     device-transfer (без ліміту 25 МБ, Android 12+): база даних, налаштування та фотографії рослин, діагностики й AI-чату.
+     device-transfer (без ліміту 25 МБ, Android 12+): база даних, налаштування, фотографії рослин, діагностики й AI-чату,
+     нотатки Лії про рослини та плани відновлення (лише тут, не в cloud-backup).
      Кеш Coil, ідентифікатори й токени Firebase/App Check, локальний кеш Firestore, база WorkManager не копіюються. -->
 <data-extraction-rules>
     <cloud-backup>
@@ -17,5 +18,7 @@
         <include domain="sharedpref" path="flowers_user_preferences.xml" />
         <include domain="file" path="plants/" />
         <include domain="file" path="chat_photos/" />
+        <include domain="file" path="lia_dossier.json" />
+        <include domain="file" path="lia_recovery_plans.json" />
     </device-transfer>
 </data-extraction-rules>

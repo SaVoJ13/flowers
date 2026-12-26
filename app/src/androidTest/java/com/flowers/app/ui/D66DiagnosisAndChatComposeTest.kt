@@ -326,7 +326,7 @@ class D66DiagnosisAndChatComposeTest {
         }
 
         onNodeWithText(context.getString(R.string.ai_disclaimer)).assertIsDisplayed()
-        onNodeWithText("Немає підключення до інтернету.").assertIsDisplayed()
+        onNodeWithText(com.flowers.app.data.remote.AiErrorMapper.localize(context, "Немає підключення до інтернету.")).assertIsDisplayed()
         onNodeWithTag("input_chat_message").assertTextContains("Моя чернетка питання")
         onNodeWithTag("btn_retry_42").assertHeightIsAtLeast(48.dp)
         onNodeWithText(continueWithoutAi).performClick()

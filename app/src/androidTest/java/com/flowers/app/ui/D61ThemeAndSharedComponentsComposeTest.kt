@@ -50,7 +50,7 @@ class D61ThemeAndSharedComponentsComposeTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val todayLabel = context.getString(R.string.nav_today)
         val plantsLabel = context.getString(R.string.nav_plants)
-        val settingsLabel = context.getString(R.string.nav_settings)
+        val liaLabel = context.getString(R.string.nav_lia)
         val catalogLabel = context.getString(R.string.nav_catalog)
 
         setContent {
@@ -62,7 +62,7 @@ class D61ThemeAndSharedComponentsComposeTest {
 
         onNodeWithText(todayLabel).assertIsDisplayed()
         onNodeWithText(plantsLabel).assertIsDisplayed()
-        onNodeWithText(settingsLabel).assertIsDisplayed()
+        onNodeWithText(liaLabel).assertIsDisplayed()
         onAllNodesWithText(catalogLabel).assertCountEquals(0)
     }
 

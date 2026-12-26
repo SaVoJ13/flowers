@@ -74,8 +74,8 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
 
-      - name: Run unit tests and build release bundle
-        run: ./gradlew --no-daemon --no-parallel --stacktrace testDebugUnitTest bundleRelease
+      - name: Run unit tests, lint and build release bundle
+        run: ./gradlew --no-daemon --no-parallel --stacktrace testDebugUnitTest lintDebug bundleRelease
 
       - name: Verify release bundle safeguards
         shell: bash
@@ -95,6 +95,94 @@ jobs:
             exit 1
           fi
 
+
+  device-tests:
+    name: Device tests (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Create non-production Firebase config
+        shell: bash
+        run: |
+          cat > app/google-services.json <<'JSON'
+          {
+            "project_info": {
+              "project_number": "123456789012",
+              "project_id": "flowers-ci-placeholder",
+              "storage_bucket": "flowers-ci-placeholder.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:123456789012:android:0123456789abcdef012345",
+                  "android_client_info": {
+                    "package_name": "com.savoj.flowers"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  {
+                    "current_key": "ci-placeholder-not-a-real-key"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
+          echo "Created ephemeral CI-only Firebase configuration."
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x gradlew
+
+      - name: Allow hardware acceleration for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run instrumented tests on a throwaway emulator
+        # Shorter than the job limit, so the report is still uploaded after a hang.
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          # TestRunner lines in logcat name the test that hangs; timeout_msec fails it.
+          script: |
+            adb logcat -s TestRunner:I > device-test-log.txt &
+            ./gradlew --no-daemon --stacktrace connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.timeout_msec=180000
+
+      - name: Keep the test report when something fails
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: device-test-report
+          path: |
+            app/build/reports/androidTests
+            device-test-log.txt
+          retention-days: 7
 
   server-tests:
     name: Server quota and Firestore rules tests

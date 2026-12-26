@@ -68,7 +68,7 @@ class SettingsScreenComposeTest {
                 }
             }
             composeRule.onNodeWithTag("switch_notifications_enabled").assertIsOff()
-            composeRule.onNodeWithTag("btn_open_notification_settings").assertIsDisplayed()
+            composeRule.onNodeWithTag("btn_open_notification_settings").performScrollTo().assertIsDisplayed()
             return
         }
 

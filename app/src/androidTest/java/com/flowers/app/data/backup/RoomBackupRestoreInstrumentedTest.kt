@@ -1015,6 +1015,37 @@ class RoomBackupRestoreInstrumentedTest {
     }
 
     @Test
+    fun archiveMadeByVersion6_restoresIntoCurrentDatabase() = runBlocking {
+        val v6File = File(testRoot, "v6_source.db")
+        val v6 = com.flowers.app.data.local.createV6Database(context, v6File.absolutePath)
+        val archive = ByteArrayOutputStream()
+        try {
+            BackupRestoreCoordinator(
+                filesDir = filesDir,
+                noBackupFilesDir = noBackupDir,
+                liveDbProvider = { v6.writableDatabase },
+                liveDbFileProvider = { v6File },
+                userPreferences = userPrefs,
+                appVersionName = "1.0.66",
+                lock = lock
+            ).exportBackup(archive, password = null).getOrThrow()
+        } finally {
+            v6.close()
+        }
+
+        createCoordinator().restoreBackup(ByteArrayInputStream(archive.toByteArray())).getOrThrow()
+
+        assertEquals("Монстера", db.plantDao().getPlantById(1L)?.customName)
+        db.openHelper.writableDatabase
+            .query("SELECT content, emotion FROM chat_messages WHERE id = 101")
+            .use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                assertEquals("Перевірте вологість", cursor.getString(0))
+                assertTrue(cursor.isNull(1))
+            }
+    }
+
+    @Test
     fun legacyDbVersion1To4_isRejectedBeforeModifyingLiveCollection() = runBlocking {
         seedRichCollection(plantId = 7L, plantName = "Жива Рослина")
         val coordinator = createCoordinator()

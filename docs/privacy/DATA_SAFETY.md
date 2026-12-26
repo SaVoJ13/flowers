@@ -29,7 +29,7 @@
 - Відповідь «ephemeral» для даних ШІ **не** обирати: Google зберігає запити й відповіді 55 днів для виявлення порушень ([usage policies](https://ai.google.dev/gemini-api/docs/usage-policies), прочитано 2026-12-25).
 - Локальні дані (рослини, журнал, історія чатів, локальні фото) не покидають пристрій, окрім вмісту, який надсилається функціям ШІ та в скаргах (див. таблицю), а також:
   - системного `cloud-backup` (`backup_rules.xml` для Android ≤11 і `data_extraction_rules.xml` `<cloud-backup>` для Android 12+): копіює **лише** локальну базу даних Room (`flowers_database.db*`) і налаштування (`flowers_user_preferences.xml`) без фотографій;
-  - системного `device-transfer` (`data_extraction_rules.xml` `<device-transfer>` для Android 12+): при прямому перенесенні даних між пристроями також включає папки `plants/` і `chat_photos/` (кеш Coil та токени Firebase/App Check виключені);
+  - системного `device-transfer` (`data_extraction_rules.xml` `<device-transfer>` для Android 12+): при прямому перенесенні даних між пристроями також включає папки `plants/` і `chat_photos/`, нотатки Лії та плани відновлення (кеш Coil та токени Firebase/App Check виключені);
   - добровільного локального експорту/імпорту користувачем в архів `.flwbak` (з паролем — PBKDF2 + AES-GCM; без пароля не шифрується) через SAF, який не передається розробнику.
 
 ## 4. Інше для Play Console

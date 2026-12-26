@@ -80,7 +80,7 @@ Your device or anonymous sign-in identifiers are **not written** into the report
 Because a report is not linked to you, we can find and delete a specific one only if you give its exact text and approximate time.
 
 ## 5. What we do not do
-We do not show ads, use analytics or Crashlytics, sell data or share it with third parties other than Google as the provider of the services above. General crash and performance data is collected by Google Play itself (Android vitals) under Google's own rules.
+We do not show ads, use third-party analytics SDKs or Crashlytics (our own counters are described in section 3.1), sell data or share it with third parties other than Google as the provider of the services above. General crash and performance data is collected by Google Play itself (Android vitals) under Google's own rules.
 
 ## 6. Your rights and requests
 Contact **appvsdeveloper@gmail.com** to request access to, correction or deletion of data (including reports under section 4) or with questions about this policy. The app does not currently show your anonymous identifier (section 3.1), so we cannot find your particular counters from an e-mail; they are deleted on their own on the schedule in the table. We will reply within a reasonable time (target: within 30 days). If you are in the EU/EEA you may also contact your data protection authority.

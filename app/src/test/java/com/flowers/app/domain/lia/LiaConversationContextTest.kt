@@ -42,6 +42,7 @@ class LiaConversationContextTest {
         val prompt = LiaConversationContext.build("Привіт", "uk", emptyList())
         assertTrue(prompt.systemInstruction.contains(LiaVoice.RULES))
         assertTrue(prompt.systemInstruction.contains("назви всі ймовірні причини"))
+        assertTrue(prompt.systemInstruction.contains("навіть якщо їх немає в <garden>"))
     }
 
     @Test

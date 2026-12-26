@@ -48,11 +48,11 @@
     <string name="backup_export_title">Crear copia de seguridad</string>
     <string name="backup_export_protect_password">Proteger la copia con contraseña (AES-256)</string>
     <string name="backup_export_unencrypted_info">Sin contraseña, la copia de seguridad no estará cifrada. Si el archivo cae en manos de terceros, podrán ver su contenido.</string>
-    <string name="backup_export_password_label">Contraseña (mín. 4 caracteres)</string>
+    <string name="backup_export_password_label">Contraseña (mín. 8 caracteres)</string>
     <string name="backup_export_password_confirm_label">Confirmar contraseña</string>
     <string name="backup_export_show_password">Mostrar contraseña</string>
     <string name="backup_export_forgot_password_warning">Una contraseña olvidada no se puede recuperar. Sin ella no se podrá abrir la copia.</string>
-    <string name="backup_export_err_short">La contraseña debe tener al menos 4 caracteres</string>
+    <string name="backup_export_err_short">La contraseña debe tener al menos 8 caracteres</string>
     <string name="backup_export_err_mismatch">Las contraseñas no coinciden</string>
     <string name="backup_export_btn_pick_location">Elegir ubicación</string>
 

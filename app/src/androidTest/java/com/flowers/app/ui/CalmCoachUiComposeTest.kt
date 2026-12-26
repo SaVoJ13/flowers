@@ -8,6 +8,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onNodeWithTag
@@ -105,6 +107,15 @@ class CalmCoachUiComposeTest {
 
         onNodeWithTag("profile_settings_button").assertIsDisplayed().performClick()
         assertTrue(settingsOpened)
+        assertTaskRowShown()
+    }
+
+    /** The row is loaded from the database after the first frame and may start below the fold. */
+    @OptIn(ExperimentalTestApi::class)
+    private fun ComposeUiTest.assertTaskRowShown() {
+        waitUntil(timeoutMillis = 5_000) {
+            runCatching { onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("today_task_row")) }.isSuccess
+        }
         onNodeWithTag("today_task_row").assertIsDisplayed()
     }
 
@@ -138,7 +149,7 @@ class CalmCoachUiComposeTest {
         }
 
         onNodeWithTag("profile_settings_button").assertIsDisplayed()
-        onNodeWithTag("today_task_row").assertIsDisplayed()
+        assertTaskRowShown()
     }
 
     @Test

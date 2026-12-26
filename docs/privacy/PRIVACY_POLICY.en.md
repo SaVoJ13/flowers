@@ -7,7 +7,7 @@ permalink: /privacy/en/
 # PRIVACY POLICY — FLOWERS
 **App:** Flowers (Android, `com.savoj.flowers`) — houseplant care.
 
-**Last updated:** December 25, 2026 (clarified which data is sent to Google and what a report contains)
+**Last updated:** December 26, 2026 (clarified which data is sent to Google and what a report contains)
 
 **Contact for privacy questions and deletion requests:** appvsdeveloper@gmail.com
 
@@ -37,7 +37,7 @@ When you voluntarily trigger an AI feature, the app sends data to Google service
 - **Species identification from a photo:** the chosen photo.
 - **Leaf photo-diagnosis:** the photo, plant name, species and botanical name, room, light, watering advice and the number of days since the last watering.
 - **Chat about a plant:** your message and photo (if attached); the plant's card (name, species, room, light, check interval, watering date, soil, watering advice, pet and child safety information); care events with notes; earlier messages of that chat (old photos are not sent again); Lia's notes about the plant; moments you saved; recovery plans; the names, species and rooms of your other plants.
-- **General chat with Lia:** your message and earlier messages of that conversation; for your plants, the name, species, room, Lia's notes, saved moments and your messages from each plant's chat; if you picked another chat, or asked Lia to recall it by its title, the messages from that chat.
+- **General chat with Lia:** your message and photo (if attached; the photo is not kept in this chat) and earlier messages of that conversation; for your plants, the name, species, room, Lia's notes, saved moments and your messages from each plant's chat; if you picked another chat, or asked Lia to recall it by its title, the messages from that chat.
 
 Requests also carry the language and, in chats, the current date and your reply style settings ("shorter", "no jokes"). Every photo is stripped of EXIF/GPS before it is sent. The amount of text sent is limited; local file paths are removed from chat requests.
 - **Do not enter personal data** in text fields and do not photograph unrelated objects or people.

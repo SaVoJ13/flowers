@@ -25,7 +25,7 @@ Plants, watering dates and events, notes, settings, saved care cards (including 
 **Android backup and local encrypted archives.**
 - *Android Cloud Backup (`cloud-backup` / Android 11 and below):* backs up only the local Room database and preferences file (without photos) if Android Auto Backup is enabled on your device.
 - *Direct device-to-device transfer (`device-transfer`, Android 12+):* per `data_extraction_rules.xml`, the system may transfer the database, preferences, and local photo directories (`plants/` and `chat_photos/`) when migrating to a new device; we have no access to these copies.
-- *Local encrypted backup (`.flwbak`):* you can manually export and restore a password-protected local archive (database, preferences, photos, Lia's notes about plants, and recovery plans) via Android's Storage Access Framework (SAF); neither the password nor the archive is sent to our servers.
+- *Local backup (`.flwbak`):* you can manually export and restore a local archive (database, preferences, photos, Lia's notes about plants, and recovery plans) via Android's Storage Access Framework (SAF). The password is optional: with a password the archive is encrypted, **without one it is not**, and anyone with access to the file can read it. Neither the password nor the archive is sent to our servers.
 
 **Photos, camera and gallery.** The app uses Android's system Photo Picker / gallery and system camera (`FileProvider`) only when you choose to add a plant photo, a diagnosis photo, or a chat photo. No `CAMERA` manifest permission is requested, and gallery originals are left untouched. Before saving locally or sending to AI, the app downscales the copy and **strips all EXIF/GPS metadata**.
 

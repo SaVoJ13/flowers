@@ -1,6 +1,11 @@
 package com.flowers.app.domain.lia
 
+import com.google.gson.JsonDeserializationContext
+import com.google.gson.JsonDeserializer
+import com.google.gson.JsonElement
+import com.google.gson.annotations.JsonAdapter
 import com.google.gson.annotations.SerializedName
+import java.lang.reflect.Type
 
 /**
  * Typed JSON contract for LIA responses (LIA Persona §7).
@@ -19,6 +24,7 @@ data class LiaStructuredResponse(
     val confidence: String = "MEDIUM",
 
     @SerializedName("observation")
+    @JsonAdapter(LiaObservationDeserializer::class)
     val observation: LiaObservation? = null,
 
     @SerializedName("primaryAction")
@@ -63,6 +69,15 @@ data class LiaMemoryProposal(
     @SerializedName("text")
     val text: String? = null
 )
+
+/** Модель може надіслати рядок замість об'єкта: тоді подію пропускаємо, а не губимо всю відповідь. */
+class LiaObservationDeserializer : JsonDeserializer<LiaObservation?> {
+    override fun deserialize(json: JsonElement, typeOfT: Type, context: JsonDeserializationContext): LiaObservation? {
+        val obj = json.takeIf { it.isJsonObject }?.asJsonObject ?: return null
+        fun text(name: String) = obj.get(name)?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+        return LiaObservation(type = text("type"), evidence = text("evidence"))
+    }
+}
 
 data class LiaObservation(
     @SerializedName("type")

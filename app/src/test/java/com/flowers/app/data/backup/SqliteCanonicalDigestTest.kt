@@ -222,4 +222,21 @@ class SqliteCanonicalDigestTest {
             }
         }
     }
+
+    @Test
+    fun emptyEmotionColumnsKeepTheDigestAndStoredEmotionChangesIt() {
+        val dbFile = tempFolder.newFile("room_v7_test.db")
+        createSchemaV5AndSeed(dbFile)
+        val manager = SqliteSnapshotManager(snapshotReader = jdbcReader)
+        fun digest() = jdbcReader.readOnly(dbFile) { manager.computeCanonicalDigestFromExecutor(it) }
+        fun sql(statement: String) = DriverManager.getConnection("jdbc:sqlite:${dbFile.absolutePath}").use { conn ->
+            conn.createStatement().use { it.executeUpdate(statement) }
+        }
+        val old = digest()
+        sql("ALTER TABLE chat_messages ADD COLUMN emotion TEXT")
+        sql("ALTER TABLE chat_messages ADD COLUMN confidence TEXT")
+        assertEquals(old, digest())
+        sql("UPDATE chat_messages SET emotion = 'CONCERNED'")
+        assertNotEquals(old, digest())
+    }
 }

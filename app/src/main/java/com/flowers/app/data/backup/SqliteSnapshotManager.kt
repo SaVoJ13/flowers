@@ -475,9 +475,15 @@ class SqliteSnapshotManager(
             ORDER BY id ASC
             """.trimIndent()
         )
+        // Копії версій 5–6 не мають емоції: читаємо їх як NULL.
+        val emotionColumns = if (exec.rawQuery("PRAGMA table_info($TABLE_CHAT_MESSAGES)").any { it.getOrNull(1) == "emotion" }) {
+            "emotion, confidence"
+        } else {
+            "NULL AS emotion, NULL AS confidence"
+        }
         val chatMessages = exec.rawQuery(
             """
-            SELECT id, plantId, role, content, status, errorMessage, timestamp
+            SELECT id, plantId, role, content, status, errorMessage, timestamp, $emotionColumns
             FROM chat_messages
             ORDER BY id ASC
             """.trimIndent()
@@ -593,7 +599,10 @@ class SqliteSnapshotManager(
         hashTable(digest, TABLE_CARE_PODS, data.carePods)
         hashTable(digest, TABLE_PLANTS, data.plants)
         hashTable(digest, TABLE_CARE_EVENTS, data.careEvents)
-        hashTable(digest, TABLE_CHAT_MESSAGES, data.chatMessages)
+        // Порожні нові стовпці не входять у зріз: журнал відновлення, записаний до v7, лишається чинним.
+        hashTable(digest, TABLE_CHAT_MESSAGES, data.chatMessages.map { row ->
+            if (row.drop(CHAT_MESSAGE_V6_COLUMNS).all { it == null }) row.take(CHAT_MESSAGE_V6_COLUMNS) else row
+        })
         hashTable(digest, TABLE_CHAT_ATTACHMENTS, data.chatAttachments)
         if (data.liaConversationMessages.isNotEmpty()) {
             hashTable(digest, TABLE_LIA_CONVERSATION_MESSAGES, data.liaConversationMessages)
@@ -723,6 +732,8 @@ class SqliteSnapshotManager(
                 put("status", r[4].toString())
                 putNullableString(this, "errorMessage", r[5])
                 put("timestamp", (r[6] as Number).toLong())
+                putNullableString(this, "emotion", r.getOrNull(7))
+                putNullableString(this, "confidence", r.getOrNull(8))
             }
             db.insert(TABLE_CHAT_MESSAGES, SQLiteDatabase.CONFLICT_ABORT, cv)
         }
@@ -829,7 +840,8 @@ class SqliteSnapshotManager(
 
     companion object {
         const val MIN_SUPPORTED_DB_VERSION = 5
-        const val SUPPORTED_DB_VERSION = 6
+        const val SUPPORTED_DB_VERSION = 7
+        private const val CHAT_MESSAGE_V6_COLUMNS = 7
         private const val COPY_BUFFER_SIZE = 32 * 1024
         private const val MAX_CHECKPOINT_ATTEMPTS = 5
         private const val CHECKPOINT_RETRY_DELAY_MS = 50L

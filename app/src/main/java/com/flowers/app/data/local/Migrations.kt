@@ -107,4 +107,16 @@ object Migrations {
             MIGRATION_4_5_SQL.forEach { db.execSQL(it) }
         }
     }
+
+    /** Міграція Room 6 → 7: емоція й упевненість репліки чату. Лише два нові nullable-стовпці, дані не змінюються. */
+    val MIGRATION_6_7_SQL: List<String> = listOf(
+        "ALTER TABLE `chat_messages` ADD COLUMN `emotion` TEXT",
+        "ALTER TABLE `chat_messages` ADD COLUMN `confidence` TEXT"
+    )
+
+    val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            MIGRATION_6_7_SQL.forEach { db.execSQL(it) }
+        }
+    }
 }

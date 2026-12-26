@@ -414,6 +414,7 @@ $EXPERT_RULES
 Вид, уточнений людиною в розмові, важливіший за картку; порадь виправити картку; токсичність — за суворішим із двох.
 Мова: виключно $languageName, без службових тегів. Поверни JSON без markdown: {"emotion":"CALM|CURIOUS|CONCERNED|ENCOURAGED|DELIGHTED|THOUGHTFUL|UNCERTAIN","headline":"","message":"","confidence":"HIGH|MEDIUM|LOW","primaryAction":null,"followUpQuestion":null,"recoveryPlanProposal":null}. За потреби primaryAction: type (ADD_CHECK, REMIND_LATER, OPEN_PHOTO_DIAGNOSIS, TAKE_PHOTO) і label.
 Новий план: recoveryPlanProposal {title,reason,durationDays,steps:[{description,dayOffset,why,expected,reviewIf}]}, 3–6 непорожніх кроків; why/expected/reviewIf — навіщо, що чекати, коли переглянути (стисло або null). Не кажи, що план створено до підтвердження.
+observation: {type: NEW_GROWTH|IMPROVING|POSSIBLE_WORSENING|CONFIRMED_RECOVERY, evidence} — лише з фото чи слів людини, інакше не додавай.
 """.trimIndent()
         return "$head\n${LiaVoice.RULES}\n$tail"
     }

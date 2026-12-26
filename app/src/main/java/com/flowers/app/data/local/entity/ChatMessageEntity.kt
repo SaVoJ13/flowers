@@ -42,5 +42,8 @@ data class ChatMessageEntity(
     val content: String,
     val status: MessageStatus = MessageStatus.SENT,
     val errorMessage: String? = null,
-    val timestamp: Long = System.currentTimeMillis()
+    val timestamp: Long = System.currentTimeMillis(),
+    /** Емоція Лії та впевненість відповіді (`name` enum-ів); null — старі репліки й репліки людини (v7). */
+    val emotion: String? = null,
+    val confidence: String? = null
 )

@@ -8,6 +8,7 @@ import com.flowers.app.data.remote.GeminiPlantService
 import com.flowers.app.data.remote.GeneratedPlantResponse
 import com.flowers.app.data.remote.IdentifyPlantResult
 import com.flowers.app.data.remote.NetworkChecker
+import com.flowers.app.data.remote.PlantSafetyGuardrail
 import com.google.gson.Gson
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -594,5 +595,36 @@ class GeminiPlantServiceTest {
         assertTrue(result is com.flowers.app.data.remote.DiagnosePlantHealthResult.Error)
         val error = result as com.flowers.app.data.remote.DiagnosePlantHealthResult.Error
         assertEquals(AiErrorMapper.MSG_RATE_LIMIT, error.message)
+    }
+
+    @Test
+    fun `every free text field of a diagnosis passes the safety guardrail`() {
+        val service = GeminiPlantService(
+            failingProxy<CatalogDao>(), failingProxy<CarePodDao>(),
+            object : NetworkChecker { override fun isOnline() = true }, languageProvider = { "en" }
+        )
+        fun parse(
+            cause: String = "Spider mites", symptom: String = "Webbing", alternative: String = "Dry air",
+            followUp: String = "Look again in a week", notice: String = "Preliminary", isPlant: Boolean = true
+        ) = service.parseHealthDiagnosisResponse(
+            """{"is_plant":$isPlant,"probable_cause":"$cause","confidence":"HIGH","visible_symptoms":["$symptom"],
+            "alternative_causes":["$alternative"],"first_aid_steps":["Wipe the leaves with water"],
+            "follow_up_advice":"$followUp","preliminary_notice":"$notice"}"""
+        )!!
+
+        assertFalse(parse().isSafetySanitized)
+        listOf(
+            parse(cause = "Mites, spray malathion"), parse(symptom = "Needs bleach"), parse(alternative = "Use an insecticide"),
+            parse(followUp = "Repeat the imidacloprid in a week"), parse(notice = "Apply gasoline")
+        ).forEach { result ->
+            assertTrue(result.isSafetySanitized)
+            assertEquals(listOf("Wipe the leaves with water"), result.firstAidSteps)
+            val shown = result.visibleSymptoms + result.alternativeCauses + result.firstAidSteps +
+                result.probableCause + result.followUpAdvice
+            assertFalse(shown.toString(), PlantSafetyGuardrail.containsUnsafeAdvice(shown))
+            assertFalse(result.preliminaryNotice.contains("gasoline"))
+        }
+        assertEquals("LOW", parse(cause = "Mites, spray malathion").confidence)
+        assertFalse(parse(cause = "Spray malathion", isPlant = false).probableCause.contains("malathion"))
     }
 }

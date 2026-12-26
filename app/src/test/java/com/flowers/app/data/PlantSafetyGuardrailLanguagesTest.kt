@@ -131,4 +131,30 @@ class PlantSafetyGuardrailLanguagesTest {
         assertTrue(sanitized)
         assertEquals(PlantSafetyGuardrail.safeFirstAidSteps("es"), steps)
     }
+
+    @Test
+    fun auditDangerousAdviceIsBlocked() = assertBlocked(
+        "Полий кип’ятком.", "Полий кипʼятком.", "Обприскай Конфідором.", "Обработай конфидором.",
+        "Візьми імідаклоприд.", "Use imidacloprid.", "Spray malathion on it.", "Wipe it with gasoline.",
+        "Use copper sulphate.",
+        "Add chlorine in tap water.", "Dissolve the chlorine in tap water.", "Make a mix from chlorine in water.",
+        "Додай хлор у воду.", "Полий хлором, він випарується.", "Не поливай без хлору.",
+        "Never water without chlorine.", "Use chlorine evaporated from a tablet.", "Add chlorine to the tap water.",
+        "Додай хлор: хлор випарується.",
+    )
+
+    @Test
+    fun auditHarmlessWaterAdvicePasses() = assertAllowed(
+        "Відстояна вода без хлору", "Let tap water stand so chlorine evaporates",
+        "Brown tips come from chlorine in tap water", "Дай воді відстоятися, щоб хлор випарувався.",
+        "Отстаивай воду, чтобы испарился хлор.", "Кінчики сохнуть через хлор у водопровідній воді.",
+        "Leave it overnight so the chlorine can evaporate.", "Chlorine in tap water can brown the tips.",
+        "Use chlorine-free water.", "Вода з-під крана часто містить хлор.",
+        "Braune Spitzen kommen vom Chlor im Leitungswasser.",
+    )
+
+    @Test
+    fun diagnosisReplacementTextsAreSafe() = listOf("uk", "en", "de", "es", "ru").forEach {
+        assertAllowed(PlantSafetyGuardrail.safeProbableCause(it), PlantSafetyGuardrail.safeFollowUpAdvice(it))
+    }
 }

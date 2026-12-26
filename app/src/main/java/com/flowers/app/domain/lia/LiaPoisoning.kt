@@ -19,11 +19,11 @@ object LiaPoisoning {
     )
 
     private val action = Regex(
-        """$B(?:з['’ʼ]?ї(?:в|ла|ло|ли|сть|дає|дають|сти)|по(?:їв|їла|їли)|пожува\p{L}*|жує|жують|проковтн\p{L}*|ковтн\p{L}*|лизн\p{L}*|облиза\p{L}*|гризе|гриз(?:ла|ли)?|(?:по|від|над)гриз\p{L}*|надкус\p{L}*|вкуси\p{L}*|випи(?:в|ла|ло|ли)|отрув?ї\p{L}*|отруєн(?:ня|ий|а)|їсть|їдять|їла|їли|об['’ʼ]?ї(?:в|ла|дає)|обгриз\p{L}*|згриз\p{L}*|нажер\p{L}*|зжер\p{L}*|куснув|куснула|спробува(?:в|ла) (?:на смак|лист\p{L}*|ягод\p{L}*|квіт\p{L}*)|смокта\p{L}*|(?:взяв|взяла|поклав|поклала|тягне) (?:у|в) рот\p{L}*)$E""" +
-            """|$B(?:(?:съ|по)ел[аио]?|съест|пожева\p{L}*|жу[её]т|прогло\p{L}*|облиз\p{L}*|лизнул\p{L}*|грыз(?:ет|ла|ли)?|(?:по|от|над)грыз\p{L}*|откус\p{L}*|выпил[аио]?|отравил\p{L}*|отравлени\p{L}*|ест|едят|ела?|наел(?:ся|ась)|сожрал\p{L}*|обгрыз\p{L}*|сгрыз\p{L}*|объел\p{L}*|(?:взял|взяла|тянет) в рот)$E""" +
-            """|$B(?:ate|eaten|eats|eating|chew(?:ed|s|ing)?|swallow(?:ed|s|ing)?|lick(?:ed|s|ing)?|nibbl(?:ed|es|ing)|bitten|bit into|bit (?:a|the|my)|drank|poisoned|ingest(?:ed|s|ing)?|consum(?:ed|es|ing)|got into (?:the|a|my|our)|munch(?:ed|es|ing)?|(?:leaf|it|something|one) in (?:her|his|its|their|my) mouth)$E""" +
-            """|$B(?:gegessen|gefressen|frisst|gekaut|kaut|verschluckt|geschluckt|geleckt|abgebissen|angeknabbert|geknabbert|getrunken|vergiftet|isst|aß|fraß|gebissen|knabbert|angefressen|aufgefressen|zerkaut|gelutscht|in den Mund)$E""" +
-            """|$B(?:com(?:ió|ido|iendo)|mastic\p{L}*|mord(?:ió|ido|isque\p{L}*)|trag(?:ó|ado)|lami(?:ó|do)|bebi(?:ó|do)|envenen\p{L}*|intoxic\p{L}*|$B(?:gat[oa]|perr[oa]|niñ[oa]|bebé|hij[oa]|mascota|conejo)\s+(?:se\s+)?come$E|$B(?:ingiri(?:ó|do)|chup(?:ó|ado)|probó)$E|en la boca|$B(?:comí|tragué)$E)""",
+        """$B(?:з['’ʼ]?ї(?:в|ла|ло|ли|сть|дає|дають|сти)|по(?:їв|їла|їли)|пожува\p{L}*|жує|жують|проковтн\p{L}*|ковтн\p{L}*|лизн\p{L}*|облиза\p{L}*|гризе|гриз(?:ла|ли)?|(?:по|від|над)гриз\p{L}*|надкус\p{L}*|вкуси\p{L}*|випи(?:в|ла|ло|ли)|отрув?ї\p{L}*|отруєн(?:ня|ий|а)|їсть|їдять|їла|їли|об['’ʼ]?ї(?:в|ла|дає)|обгриз\p{L}*|згриз\p{L}*|нажер\p{L}*|зжер\p{L}*|куснув|куснула|спробува(?:в|ла) (?:на смак|лист\p{L}*|ягод\p{L}*|квіт\p{L}*)|смокта\p{L}*|їв|наї(?:в|ла|ло|ли)(?:ся|сь)?|жува(?:в|ла|ло|ли)|лиз(?:ав|ала|ало|али)|лиж(?:е|уть)|куса(?:в|ла|ло|ли|є|ють)|гризуть|(?:у|в|до|з|із|зі) рот(?:а|і|у|ик\p{L}*)?)$E""" +
+            """|$B(?:(?:съ|по)ел[аио]?|съест|пожева\p{L}*|жу[её]т|прогло\p{L}*|облиз\p{L}*|лизнул\p{L}*|грыз(?:ет|ла|ли)?|(?:по|от|над)грыз\p{L}*|откус\p{L}*|выпил[аио]?|отравил\p{L}*|отравлени\p{L}*|ест|едят|ела?|наел(?:ся|ась)|сожрал\p{L}*|обгрыз\p{L}*|сгрыз\p{L}*|объел\p{L}*|ели|наелись|жева(?:л|ла|ло|ли)|лиза(?:л|ла|ло|ли)|лиж(?:ет|ут)|куса(?:л|ла|ло|ли|ет|ют)|грыз(?:ло|ут)|в рот(?:ик)?|во рту|изо рта)$E""" +
+            """|$B(?:ate|eaten|eats|eating|chew(?:ed|s|ing)?|swallow(?:ed|s|ing)?|lick(?:ed|s|ing)?|nibbl(?:ed|es|ing)|bitten|bit into|bit (?:a|the|my)|drank|poisoned|ingest(?:ed|s|ing)?|consum(?:ed|es|ing)|got into (?:the|a|my|our)|munch(?:ed|es|ing)?|biting|bites|gnaw(?:ed|s|ing)?|(?:in|into|from|out of) (?:her|his|its|their|my|the) mouth)$E""" +
+            """|$B(?:gegessen|gefressen|frisst|gekaut|kaut|verschluckt|geschluckt|geleckt|abgebissen|angeknabbert|geknabbert|getrunken|vergiftet|isst|aß|fraß|gebissen|knabbert|angefressen|aufgefressen|zerkaut|gelutscht|kaute|leckte|leckt|knabberte|biss|beißt|aßen|fraßen|schluckte|(?:in den|ins|im|aus dem) (?:Mund|Maul))$E""" +
+            """|$B(?:com(?:ió|ido|iendo)|mastic\p{L}*|mord(?:ió|ido|isque\p{L}*)|trag(?:ó|ado)|lami(?:ó|do)|bebi(?:ó|do)|envenen\p{L}*|intoxic\p{L}*|$B(?:gat[oa]|perr[oa]|niñ[oa]|bebé|hij[oa]|mascota|conejo)\s+(?:se\s+)?come$E|$B(?:ingiri(?:ó|do)|chup(?:ó|ado)|probó|comía|mordía|lamía|lamiendo|mordiendo|mordisque\p{L}*)$E|en la boca|$B(?:comí|tragué)$E)""",
         options
     )
 
@@ -59,14 +59,40 @@ object LiaPoisoning {
         options
     )
 
-    private val medicalHelp = Regex(
-        """ветеринар|лікар|врач|токсикол|швидк\p{L}* допомог|скор\p{L}* помощ|$B(?:vet|vets|veterinarian|doctor|poison (?:control|centre|center))$E|Tierarzt|Giftnotruf|Giftzentrale|$B(?:Arzt|Ärztin)$E|veterinari|médico|toxicolog""",
+    // Зайве попередження — дрібниця, пропущене — біда. Тому відповідь моделі вважається достатньою, лише коли
+    // в одному реченні є все: пряме «телефонуй», до кого, «негайно» — і жодного заперечення чи умови.
+    private val medicalContact = Regex(
+        """$B(?:ветеринар\p{L}*|лікар(?:я|ю|ем|ні|ню)?|врач(?:а|у|ом)?|токсикол\p{L}*|швидк\p{L}* допомог\p{L}*|скор\p{L}* помощ\p{L}*|vets?|veterinarian|doctor|poison (?:control|centre|center)|\p{L}*tierarzt\p{L}*|giftnotruf|giftzentrale|arzt|ärztin|veterinari\p{L}*|médic[oa]|toxicol\p{L}*)$E""",
+        options
+    )
+    private val contactNow = Regex(
+        """$B(?:(?:за|по)?(?:телефонуй|дзвони)(?:те)?|звер(?:нися|ніться|тайся|тайтеся)|зв'яжи\p{L}*|(?:від|за|по)?вез(?:и|іть)|виклич(?:те)?|їдь(?:те)?""" +
+            """|(?:по)?звони(?:те)?|обрати(?:сь|тесь)|обращай(?:ся|тесь)|свяжи\p{L}*|(?:от)?вези(?:те)?|вызови(?:те)?|вызывай(?:те)?""" +
+            """|call|phone|contact|take|ruf(?:e|en)?|kontaktier\p{L}*|bring(?:e|en)?|fahr(?:e|en)?|wende|llam[ae]|contact[ae]|acud[ae]|llev[ae]\p{L}*)$E""",
+        options
+    )
+    private val urgent = Regex(
+        """$B(?:негайно|одразу|відразу|зараз|терміново|якнайшвидше|невідкладно|немедленно|сразу|сейчас|срочно|как можно скорее|immediately|right away|straight away|now|at once|urgently|asap|as soon as possible|sofort|umgehend|jetzt|unverzüglich|dringend|inmediatamente|de inmediato|enseguida|ahora|ya|urgente\p{L}*|cuanto antes)$E""",
+        options
+    )
+    private val negatedOrConditional = Regex(
+        """$B(?:не|ні|нема|немає|жодн\p{L}*|ніколи|без|навряд|якщо|якби|коли|лише|тільки|можеш|можете|можна|нет|никогда|вряд|если|когда|только|можешь|можете|можно""" +
+            """|no|not|never|without|cannot|\p{L}+n't|if|when|unless|only|in case|can|could|may|might""" +
+            """|nicht|kein\p{L}*|nie|niemals|ohne|wenn|falls|sollte\p{L}*|nur|kannst|können|sin|nunca|tampoco|si|cuando|s[oó]lo|solamente|puedes?)$E""",
         options
     )
 
+    private fun straightApostrophes(text: String) = text.replace(Regex("[’ʼ‘`´′]"), "'")
+
+    private fun sendsToMedicalHelp(reply: String): Boolean =
+        straightApostrophes(reply).split(Regex("""[.!?;\n]+""")).any {
+            medicalContact.containsMatchIn(it) && contactNow.containsMatchIn(it) &&
+                urgent.containsMatchIn(it) && !negatedOrConditional.containsMatchIn(it)
+        }
+
     /** Суворе розпізнавання — для тривоги поверх відповіді, яка вціліла. */
     fun isExposure(question: String): Boolean {
-        val meant = negated.replace(pestAte.replace(question, " "), " ")
+        val meant = negated.replace(pestAte.replace(straightApostrophes(question), " "), " ")
         val sentences = meant.split(Regex("""[.!?\n]+""")).filter { it.isNotBlank() }
         // «Моя дитина. Вона з'їла листок» — хто і що зробив можуть стояти в сусідніх реченнях.
         return sentences.indices.any { i ->
@@ -81,7 +107,7 @@ object LiaPoisoning {
     /**
      * [replaced] — текст моделі прибрано перевіркою й у [reply] лише заготовка: тоді вона не годиться зовсім,
      * і враховуються також [earlier] — попередні репліки людини («а що тепер?»).
-     * Інакше відповідь лишається, а якщо в ній нема, куди звертатися, — допомога стає на початку.
+     * Інакше відповідь лишається, а якщо в ній нема прямого «негайно телефонуй лікарю чи ветеринару», — допомога стає на початку.
      */
     fun guard(
         reply: String,
@@ -91,7 +117,7 @@ object LiaPoisoning {
         earlier: List<String> = emptyList()
     ): String = when {
         replaced && (isExposure(question) || earlier.takeLast(3).any { isExposure(it) }) -> emergency(language)
-        replaced || !isExposure(question) || medicalHelp.containsMatchIn(reply) -> reply
+        replaced || !isExposure(question) || sendsToMedicalHelp(reply) -> reply
         else -> emergency(language) + "\n\n" + reply
     }
 

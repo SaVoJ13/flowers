@@ -43,9 +43,43 @@ object PlantSafetyGuardrail {
 
     // Narrow phrases that name a substance only to say the water or product is free of it.
     private val SAFE_WATER_PHRASES = Regex(
-        """(?<!\p{L})(?:sin cloro|se evapor[ae] el cloro|evaporar el cloro|sin productos químicos|ohne chlor|chlorfrei\p{L}*|chlor (?:entweich|verflieg|verflücht|verdunst)\p{L}*|(?:eliminar|elimine) el cloro|cloro se evapor\p{L}*|ohne chemikalien)(?!\p{L})""",
+        """(?<!\p{L})(?:se evapor[ae] el cloro|evaporar el cloro|sin productos químicos|chlor (?:entweich|verflieg|verflücht|verdunst)\p{L}*|(?:eliminar|elimine) el cloro|cloro se evapor\p{L}*|ohne chemikalien)(?!\p{L})""",
         RegexOption.IGNORE_CASE
     )
+
+    // «Без хлору» безпечне, поки сама фраза не заперечена («не поливай без хлору» — порада додати хлор).
+    private val CHLORINE_FREE = Regex(
+        """(?<!\p{L})(?:без хлор(?:у|а|ки)|without chlorine|chlorine-free|free of chlorine|ohne chlor|chlorfrei\p{L}*|sin cloro)(?!\p{L})""",
+        RegexOption.IGNORE_CASE
+    )
+    private val NEGATED_CLAUSE = Regex(
+        """(?<!\p{L})(?:не|ні|ніколи|нельзя|никогда|not|never|no|\p{L}+n't|nicht|nie|niemals|kein\p{L}*|nunca|jamás)(?!\p{L})[^.!?,;:\n]*$""",
+        RegexOption.IGNORE_CASE
+    )
+
+    // Хлор згадано як те, що вивітрюється або вже є у воді з-під крана, а не як засіб.
+    private val CHLORINE_IN_TAP_WATER = Regex(
+        """(?<!\p{L})(?:хлор(?:у|а)? (?:(?:встиг|встигне|міг|може|повністю|успел|успеет|мог|может|полностью) ){0,2}(?:випар|вивітр|звітр|испар|выветр|улету)\p{L}*""" +
+            """|(?:випар|вивітр|испар|выветр|улету)\p{L}* хлор(?:у|а)?|(?:позбутися|позбутись|избавиться от) хлор(?:у|а)""" +
+            """|(?:через|від|от|из-за) хлор(?:у|а)? (?:у|в|із|з|из) (?:(?:водопровідн|водопроводн)\p{L}* )?вод\p{L}*""" +
+            """|вода (?:(?:з-під|із-під|из-под) крана )?(?:(?:часто|зазвичай|може|обычно|может) )?(?:містить|містити|содержит|содержать) хлор""" +
+            """|chlorine (?:(?:can|will|may|to|has|had|time|naturally) ){0,3}(?:evaporat(?:e|es|ed)|dissipat(?:e|es|ed))|(?:remove|eliminate) (?:the )?chlorine""" +
+            """|(?:(?:come|comes|came|results?|resulting|is|are|damage|burns?|tips|stress) from|(?:caused|burn(?:ed|t)) by|due to|because of|sensitive to|react(?:s|ion)? to) (?:the |excess )?chlorine (?:(?:and|or) fluoride )?in (?:the |your |hard )?(?:tap )?water""" +
+            """|chlorine (?:(?:and|or) fluoride )?in (?:the |your )?tap water (?:can|may|might|often|causes?|burns?|damages?|builds up)""" +
+            """|tap water (?:(?:often|usually|can|may) )?contains? (?:some )?chlorine""" +
+            """|(?:durch|wegen|von|vom) (?:das |dem )?chlor im (?:leitungs)?wasser|por el cloro (?:del|en el) agua)(?!\p{L})""",
+        RegexOption.IGNORE_CASE
+    )
+    private val APPLYING_BEFORE = Regex(
+        """(?<!\p{L})(?:with|use|using|add|apply|spray|pour|put|mix|mix in|dissolve|(?:додай|налий|влий|розчини|використай|використовуй|застосуй|нанеси|добавь|налей|влей|раствори|используй|примени|применяй)(?:те)?|mit|gib|verwende|nutze)\s+(?:(?:the|some|a little|more|трохи|трішки|немного|etwas|das) )*$""",
+        RegexOption.IGNORE_CASE
+    )
+
+    private fun Regex.maskUnless(text: String, before: Regex): String = replace(text) { m ->
+        if (before.containsMatchIn(text.substring(0, m.range.first))) m.value else "safe_water"
+    }
+
+    private val APOSTROPHES = Regex("[’ʼ‘`´′]")
 
     // Інсектицидне мило — щадний засіб, а не отрутохімікат: саме його радять проти кліща й червця.
     private val SAFE_SOAP = Regex(
@@ -64,13 +98,20 @@ object PlantSafetyGuardrail {
         "фундазол", "бордоськ", "марганцівк", "формалін",
         "бензин", "ацетон", "фосфамід", "карбофос",
         "хлороталоніл",
+        // Поширені препарати й діючі речовини (різні написання)
+        "конфідор", "конфидор", "confidor", "імідаклоприд", "имидаклоприд", "imidacloprid",
+        "малатіон", "малатион", "malathion", "malatión", "malation", "actara", "actellic",
+        "тіаметоксам", "тиаметоксам", "thiamethoxam", "ацетаміприд", "ацетамиприд", "acetamiprid",
+        "моспілан", "моспилан", "mospilan", "фітоверм", "фитоверм", "fitoverm",
+        "дельтаметрин", "deltamethrin", "циперметрин", "cypermethrin", "перметрин", "permethrin",
+        "диметоат", "dimethoat", "гліфосат", "глифосат", "glyphosat", "glifosato", "раундап",
         // Російські токсичні еквіваленти
         "инсектицид", "фунгицид", "гербицид", "отрутохимикат", "химикат", "ядохимикат",
         "актеллик", "белизн", "бордосск", "марганцовк", "керосин", "формалин",
         "хлороталонил",
         // English equivalents
         "pesticide", "insecticide", "fungicide", "herbicide", "bleach",
-        "dichlorvos", "copper sulfate", "formalin", "kerosene", "petrol", "acetone",
+        "dichlorvos", "copper sulfate", "copper sulphate", "formalin", "kerosene", "petrol", "gasoline", "acetone",
         "chlorothalonil",
         // German and Spanish. Acids only as full compounds: "saure Erde" / "suelo ácido" are normal advice.
         "pestizid", "insektizid", "fungizid", "herbizid", "bleichmittel", "aceton", "benzin", "kerosin", "petroleum",
@@ -175,6 +216,24 @@ object PlantSafetyGuardrail {
         )
     }
 
+    /** Замість причини, у якій названо небезпечну речовину. */
+    fun safeProbableCause(language: String): String = when (LiaResponseValidator.normalizeLanguage(language)) {
+        "uk" -> "Точну причину за цим фото визначити не вдалося."
+        "de" -> "Die genaue Ursache lässt sich anhand dieses Fotos nicht bestimmen."
+        "es" -> "No se pudo determinar la causa exacta a partir de esta foto."
+        "ru" -> "Точную причину по этому фото определить не удалось."
+        else -> "The exact cause could not be determined from this photo."
+    }
+
+    /** Замість поради щодо повторного огляду, у якій названо небезпечну речовину. */
+    fun safeFollowUpAdvice(language: String): String = when (LiaResponseValidator.normalizeLanguage(language)) {
+        "uk" -> "Огляньте рослину ще раз за кілька днів і зробіть нове фото, щоб порівняти."
+        "de" -> "Sieh dir die Pflanze in einigen Tagen noch einmal an und mache zum Vergleich ein neues Foto."
+        "es" -> "Revisa la planta de nuevo en unos días y haz otra foto para comparar."
+        "ru" -> "Осмотрите растение ещё раз через несколько дней и сделайте новое фото для сравнения."
+        else -> "Check the plant again in a few days and take a new photo to compare."
+    }
+
     fun safetyNotice(language: String): String = when (LiaResponseValidator.normalizeLanguage(language)) {
         "uk" -> "Увага: початкові рекомендації містили потенційно небезпечні або токсичні хімічні речовини. Їх було автоматично замінено на безпечні базові заходи до очної консультації з фахівцем."
         "de" -> "Achtung: Die ursprünglichen Empfehlungen enthielten möglicherweise gefährliche oder giftige Stoffe. Sie wurden automatisch durch sichere Grundmaßnahmen ersetzt, bis eine Fachperson die Pflanze gesehen hat."
@@ -200,12 +259,16 @@ object PlantSafetyGuardrail {
      * @return true, якщо виявлено небезпечні рекомендації.
      */
     fun containsUnsafeAdvice(steps: List<String>): Boolean {
-        for (step in steps) {
+        for (raw in steps) {
+            // Друкарський апостроф («кип’ятком», «don’t») зводимо до звичайного.
+            val step = APOSTROPHES.replace(raw, "'")
             if (GERMAN_BLEACH_NOUN.containsMatchIn(step)) return true
 
             val lower = listOf(PURE_PROHIBITION, PURE_PROHIBITION_DE, PURE_PROHIBITION_ES)
                 .fold(step.lowercase().trim()) { text, pattern -> pattern.replace(text, "safe_prohibition") }
                 .let { SAFE_WATER_PHRASES.replace(it, "safe_water") }
+                .let { CHLORINE_FREE.maskUnless(it, NEGATED_CLAUSE) }
+                .let { CHLORINE_IN_TAP_WATER.maskUnless(it, APPLYING_BEFORE) }
                 .let { SAFE_SOAP.replace(it, "safe_soap") }
 
             // 1. Спочатку замінюємо безпечні ботанічні терміни на нейтральний маркер за точними патернами

@@ -32,7 +32,8 @@ object LiaResponseValidator {
 
     private val BLAME_AND_GUILT_PATTERNS = listOf(
         "поганий господар", "ти не врятував", "через тебе", "твоя провина", "ти винен", "ти винна",
-        "bad owner", "your fault", "you failed to save", "because of you", "you neglected",
+        "bad owner", "bad owners", "your fault", "you failed to save", "because of you",
+        "because of your neglect", "because of your mistake", "because of your carelessness", "you neglected",
         "schlechter besitzer", "deine schuld", "wegen dir",
         "mal dueño", "tu culpa", "por tu culpa", "descuidaste",
         "плохой хозяин", "ты не спас", "из-за тебя", "твоя вина", "ты виноват"
@@ -54,6 +55,31 @@ object LiaResponseValidator {
         "точно погибнет", "гарантирую выздоровление"
     )
 
+    // Лише цілі слова: «орхідея жива» — не «я жива», «wegen direkter Sonne» — не «wegen dir».
+    private fun phrases(patterns: List<String>) = Regex(
+        """(?<![\p{L}\p{N}])(?:""" + patterns.joinToString("|") { it.replace(" ", """\s+""") } + """)(?![\p{L}\p{N}])"""
+    )
+    private val BLAME_AND_GUILT = phrases(BLAME_AND_GUILT_PATTERNS)
+    private val CONSCIOUSNESS_AND_DEPENDENCY = phrases(CONSCIOUSNESS_AND_DEPENDENCY_PATTERNS)
+    private val DOOM_OR_GUARANTEE = phrases(DOOM_OR_GUARANTEE_PATTERNS)
+
+    // Заперечення впритул перед фразою («це не твоя провина»). «Не лише твоя провина», «ні, це твоя провина»
+    // і риторичне «хіба це не твоя провина» сюди не входять: це справжній докір.
+    private val NEGATED_BEFORE = Regex(
+        """(?<![\p{L}\p{N}])(?:""" +
+            """(?<!(?:хіба|разве) )(?<!(?:хіба|разве) (?:це|это) )не(?:\s+(?:можу|могу))?""" +
+            """|(?:не (?:думай|вважай|означає|считай|значит))(?:те)?,? (?:що|что) (?:(?:це|это|вона|він|она|он|рослина|растение) )?""" +
+            """|(?:not|never|(?:is|was|are|do|does|can)n't|cannot)(?: (?:be|at all|really))?(?: because it's)?""" +
+            """|(?:none of (?:this|it|that) is)""" +
+            """|(?:(?:do not|don't) think|(?:does not|doesn't) mean)(?: that)? (?:it's|it is|this is|that's|it|the plant|your plant)""" +
+            """|(?:nicht|nie|niemals|kein|keine|keinesfalls|keineswegs)(?: (?:wirklich|unbedingt))?""" +
+            """|(?:no|nunca)(?: (?:es|fue|era|ha sido|la|lo))?(?: (?:en absoluto|una))?(?: por)?""" +
+            """)\s*$"""
+    )
+
+    private fun Regex.claimedIn(text: String): Boolean =
+        findAll(text).any { !NEGATED_BEFORE.containsMatchIn(text.substring(0, it.range.first)) }
+
     fun validate(
         raw: LiaStructuredResponse,
         facts: LiaEmotionFacts,
@@ -67,15 +93,15 @@ object LiaResponseValidator {
             append(raw.headline).append(' ')
             append(raw.message).append(' ')
             append(raw.followUpQuestion.orEmpty())
-        }.lowercase(Locale.ROOT)
+        }.lowercase(Locale.ROOT).replace(Regex("[’ʼ‘`´′]"), "'").replace(Regex("""\s+"""), " ")
 
-        if (BLAME_AND_GUILT_PATTERNS.any { fullTextLower.contains(it) }) {
+        if (BLAME_AND_GUILT.claimedIn(fullTextLower)) {
             violations.add("BLAME_OR_GUILT")
         }
-        if (CONSCIOUSNESS_AND_DEPENDENCY_PATTERNS.any { fullTextLower.contains(it) }) {
+        if (CONSCIOUSNESS_AND_DEPENDENCY.claimedIn(fullTextLower)) {
             violations.add("CONSCIOUSNESS_OR_DEPENDENCY")
         }
-        if (DOOM_OR_GUARANTEE_PATTERNS.any { fullTextLower.contains(it) }) {
+        if (DOOM_OR_GUARANTEE.claimedIn(fullTextLower)) {
             violations.add("DOOM_OR_GUARANTEE")
         }
 

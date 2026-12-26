@@ -622,4 +622,6 @@
     <string name="lia_plan_step_why">Wozu:</string>
     <string name="lia_plan_step_expected">Erwartet:</string>
     <string name="lia_plan_step_review">Wir prüfen neu, wenn:</string>
+    <string name="lia_photo_question">Was ist mit der Pflanze auf dem Foto?</string>
+    <string name="lia_photo_failed">Das Foto konnte nicht vorbereitet werden. Versuch ein anderes.</string>
 </resources>

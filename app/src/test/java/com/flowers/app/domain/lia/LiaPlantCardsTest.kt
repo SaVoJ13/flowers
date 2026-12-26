@@ -78,6 +78,12 @@ class LiaPlantCardsTest {
     }
 
     @Test
+    fun `non toxic plants come with a warning against absolute promises`() {
+        assertTrue(cards.reference(listOf("Пілея і кіт"), "uk").contains("Не кажи «абсолютно безпечна»"))
+        assertTrue(!cards.reference(listOf("Дифенбахія і кіт"), "uk").contains("Не кажи «абсолютно безпечна»"))
+    }
+
+    @Test
     fun `follow up uses the plant named before and the block stays small`() {
         assertTrue(named("А як його поливати?", earlier = listOf("Мені подарували заміокулькас")).isNotEmpty())
         val block = cards.reference(listOf("монстера, фікус ліроподібний, заміокулькас і маранта"), "uk")

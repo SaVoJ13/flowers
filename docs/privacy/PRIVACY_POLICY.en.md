@@ -7,7 +7,7 @@ permalink: /privacy/en/
 # PRIVACY POLICY — FLOWERS
 **App:** Flowers (Android, `com.savoj.flowers`) — houseplant care.
 
-**Last updated:** December 26, 2026 (clarified which data is sent to Google and what a report contains; named the list of declined Lia suggestions)
+**Last updated:** December 26, 2026 (clarified which data is sent to Google and what a report contains; named the list of declined Lia suggestions; the backup password is optional; device transfer also carries Lia's notes and recovery plans)
 
 **Contact for privacy questions and deletion requests:** appvsdeveloper@gmail.com
 
@@ -22,7 +22,7 @@ permalink: /privacy/en/
 
 ## 2. What is stored on your device
 Plants, watering dates and events, notes, settings, saved care cards (including AI-created ones), chats with Lia (per-plant and general), Lia's notes about your plants, moments you saved, the list of Lia's suggestions you declined, recovery plans, and locally optimized copies of plant/chat photos (`plants/`, `chat_photos/`). We do not keep copies of this data on our servers; what is sent to Google for an AI answer is described in section 3, and what goes into a report in section 4. In the app you can delete a plant (together with its journal, chat and Lia's notes), individual moments, Lia's notes, and chats. A plant's recovery plans are deleted with it; in earlier versions of the app they could remain on the phone after the plant was deleted. All data on the phone is removed when you clear the app's data in Android settings or uninstall the app (copies in your backup archives and Android backups are separate).
-**Android backup and local encrypted archives.**
+**Android backup and local archives.**
 - *Android Cloud Backup (`cloud-backup` / Android 11 and below):* backs up only the local Room database and preferences file (without photos) if Android Auto Backup is enabled on your device.
 - *Direct device-to-device transfer (`device-transfer`, Android 12+):* per `data_extraction_rules.xml`, the system may transfer the database, preferences, local photo directories (`plants/` and `chat_photos/`), Lia's notes about plants and recovery plans when migrating to a new device; we have no access to these copies.
 - *Local backup (`.flwbak`):* you can manually export and restore a local archive (database, preferences, photos, Lia's notes about plants, and recovery plans) via Android's Storage Access Framework (SAF). The password is optional: with a password the archive is encrypted, **without one it is not**, and anyone with access to the file can read it. Neither the password nor the archive is sent to our servers.

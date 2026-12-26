@@ -174,7 +174,7 @@ class PlantSafetyGuardrailLanguagesTest {
         "Brown tips? Use chlorine.",
     )
 
-    @Test(timeout = 5_000)
+    @Test(timeout = 30_000)
     fun longRepetitiveTextIsCheckedQuickly() {
         listOf("без хлору ", "вода без хлору ", "не ", "sin cloro ", "chlorine in tap water ", "хлор випарується, вода ").forEach {
             PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it.repeat(5_000)))

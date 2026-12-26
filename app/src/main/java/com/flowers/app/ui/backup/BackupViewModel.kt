@@ -96,6 +96,8 @@ class BackupViewModel(
     )
 
     private var pendingExportPassword: CharArray? = null
+    // Tells "the user chose no password" apart from "the process died and the choice is lost".
+    private var exportPrepared = false
     private var pendingRestoreUri: Uri? = null
     private var pendingRestoreFileName: String = "backup.flwbak"
     private var pendingPreviewInfo: BackupPreviewInfo? = null
@@ -118,15 +120,23 @@ class BackupViewModel(
     fun prepareExportPassword(password: CharArray?) {
         clearPendingExportPassword()
         pendingExportPassword = password?.copyOf()
+        exportPrepared = true
         password?.fill('\u0000')
     }
 
     fun onExportDestinationPicked(uri: Uri?) {
         val pw = pendingExportPassword
+        val prepared = exportPrepared
         pendingExportPassword = null
+        exportPrepared = false
         if (uri == null) {
             pw?.fill('\u0000')
             _dialogState.value = BackupDialogState.None
+            return
+        }
+        if (!prepared) {
+            // Never fall back to an unencrypted copy: ask for the choice again.
+            _dialogState.value = BackupDialogState.ExportConfig
             return
         }
         _dialogState.value = BackupDialogState.None
@@ -279,6 +289,7 @@ class BackupViewModel(
     private fun clearPendingExportPassword() {
         pendingExportPassword?.fill('\u0000')
         pendingExportPassword = null
+        exportPrepared = false
     }
 
     private fun discardPendingPreviewIfAny() {

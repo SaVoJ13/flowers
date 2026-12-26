@@ -28,6 +28,11 @@ class UserPreferences private constructor(private val prefs: SharedPreferences) 
         get() = prefs.getBoolean(KEY_NOTIFICATIONS_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_NOTIFICATIONS_ENABLED, value).apply()
 
+    /** Пояс і зсув, за якими розраховано щоденне нагадування; null, якщо ще не планували. */
+    var reminderZoneKey: String?
+        get() = prefs.getString(KEY_REMINDER_ZONE, null)
+        set(value) = prefs.edit().putString(KEY_REMINDER_ZONE, value).apply()
+
     var appLanguageTag: String
         get() = prefs.getString(KEY_APP_LANGUAGE_TAG, "") ?: ""
         set(value) = prefs.edit().putString(KEY_APP_LANGUAGE_TAG, value).apply()
@@ -84,6 +89,7 @@ class UserPreferences private constructor(private val prefs: SharedPreferences) 
         private const val KEY_IS_PREMIUM = "key_is_premium"
         private const val KEY_GEMINI_API_KEY = "key_gemini_api_key"
         const val KEY_NOTIFICATIONS_ENABLED = "key_notifications_enabled"
+        private const val KEY_REMINDER_ZONE = "key_reminder_zone"
         const val KEY_APP_LANGUAGE_TAG = "key_app_language_tag"
         const val KEY_NOTIF_RECOVERY_STEP = "key_notif_recovery_step"
         const val KEY_NOTIF_CONTROL_PHOTO = "key_notif_control_photo"

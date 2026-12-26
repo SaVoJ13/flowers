@@ -241,6 +241,10 @@ class AppPhotoPathResolverTest {
         assertTrue(transferSection.contains("path=\"chat_photos/\""))
 
         val legacyText = backupRules.readText()
+        listOf("lia_dossier.json", "lia_recovery_plans.json").forEach { file ->
+            assertTrue(transferSection.contains("domain=\"file\" path=\"$file\""))
+            assertTrue("$file must stay out of cloud backup", !cloudSection.contains(file) && !legacyText.contains(file))
+        }
         assertTrue(legacyText.contains("flowers_database.db"))
         assertTrue(legacyText.contains("flowers_user_preferences.xml"))
         assertTrue(!legacyText.contains("plants/"))

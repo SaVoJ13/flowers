@@ -118,26 +118,19 @@ private fun AddPlantPhotoFlowContent(
     val context = LocalContext.current
     val addPlantState by viewModel.addPlantUiState.collectAsState()
 
-    // Налаштування тимчасового файлу для зйомки камерою (збереження шляху при повороті екрана)
-    val cameraTempPath = rememberSaveable {
-        File(context.cacheDir, "camera/camera_temp_${System.currentTimeMillis()}.jpg").apply {
-            parentFile?.mkdirs()
-        }.absolutePath
-    }
-    val cameraTempFile = remember(cameraTempPath) { File(cameraTempPath) }
-    val cameraUri = remember(cameraTempFile) {
-        try {
-            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", cameraTempFile)
-        } catch (_: Exception) {
-            null
-        }
-    }
+    // Тимчасовий файл поточної зйомки (шлях переживає поворот екрана). Для кожної зйомки новий,
+    // щоб запізніле прибирання попередньої не зачепило новий знімок.
+    var cameraTempPath by rememberSaveable { mutableStateOf<String?>(null) }
 
     val cameraLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
-        if (success && cameraUri != null) {
-            viewModel.onPhotoSelectedWithoutAi(cameraUri, context)
+        val file = cameraTempPath?.let { File(it) }
+        cameraTempPath = null
+        if (success && file != null) {
+            viewModel.onPhotoSelectedWithoutAi(Uri.fromFile(file), context, temporarySource = file)
+        } else {
+            file?.delete()
         }
     }
 
@@ -199,7 +192,17 @@ private fun AddPlantPhotoFlowContent(
                 is AddPlantUiState.Idle -> {
                     AddPlantSourceSelection(
                         onCameraClick = {
-                            cameraUri?.let { cameraLauncher.launch(it) }
+                            val file = File(context.cacheDir, "camera/camera_temp_${System.currentTimeMillis()}.jpg")
+                            file.parentFile?.mkdirs()
+                            val uri = try {
+                                FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                            } catch (_: Exception) {
+                                null
+                            }
+                            if (uri != null) {
+                                cameraTempPath = file.absolutePath
+                                cameraLauncher.launch(uri)
+                            }
                         },
                         onGalleryClick = {
                             galleryLauncher.launch("image/*")

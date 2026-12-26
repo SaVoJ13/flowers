@@ -7,6 +7,7 @@ import com.flowers.app.ui.settings.AppLanguageManager
 import com.flowers.app.data.backup.BackupRestoreCoordinator
 import com.flowers.app.data.backup.BackupRestoreLock
 import com.flowers.app.data.backup.RecoveryJournal
+import com.flowers.app.data.image.CameraCacheCleaner
 import com.flowers.app.data.image.ChatPhotoManager
 import com.flowers.app.data.local.FlowersDatabase
 import com.flowers.app.data.local.RecoveryPlanStore
@@ -39,7 +40,7 @@ class FlowersApplication : Application() {
         com.flowers.app.data.analytics.LiaCostLedger(File(noBackupFilesDir, "lia_costs.csv"))
     }
 
-    val repository by lazy {
+    private val repositoryDelegate = lazy {
         FlowersRepositoryImpl(
             plantDao = database.plantDao(),
             careEventDao = database.careEventDao(),
@@ -61,6 +62,7 @@ class FlowersApplication : Application() {
             transactionRunner = { block -> database.withTransaction { block() } }
         )
     }
+    val repository by repositoryDelegate
 
     /** Скарги на відповіді ШІ (TASK-027); Firestore ініціалізується ліниво, лише при надсиланні. */
     val aiReportRepository by lazy { AiReportRepository(AndroidNetworkChecker(this), FirestoreReportSink()) }
@@ -88,7 +90,11 @@ class FlowersApplication : Application() {
             liveDbFileProvider = { getDatabasePath(BackupRestoreCoordinator.DATABASE_FILE_NAME) },
             userPreferences = UserPreferences(this),
             lock = BackupRestoreLock.global,
-            onDatabaseMutated = { database.invalidationTracker.refreshVersionsAsync() },
+            onDatabaseMutated = {
+                // Не створюємо репозиторій лише заради цього: новий і так не має позначок видалення.
+                if (repositoryDelegate.isInitialized()) repository.onDatabaseReplaced()
+                database.invalidationTracker.refreshVersionsAsync()
+            },
             beforeDatabaseRestore = { bindLegacyRecoveryPlans() },
             detachUnboundPlansAfterInterruptedRestore = { recoveryPlanStore.bindLegacyPlans(emptyMap()) },
             exportRecoveryPlans = { recoveryPlanStore.exportForBackup() },
@@ -126,7 +132,11 @@ class FlowersApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         Firebase.initialize(this)
-        com.flowers.app.data.remote.GeminiModelChoice.select(com.flowers.app.data.preferences.UserPreferences(this).aiModel)
+        // Вибір моделі існує лише для порівняння в debug; у релізі збережене значення ігноруємо.
+        if (BuildConfig.DEBUG) {
+            com.flowers.app.data.remote.GeminiModelChoice.select(UserPreferences(this).aiModel)
+        }
+        applicationScope.launch { CameraCacheCleaner.sweep(cacheDir) }
         AppCheckHelper.initAppCheck()
         NotificationHelper.createNotificationChannel(AppLanguageManager.wrapContextWithSavedLocale(this))
         // Без ANR: лише швидкий File.exists() на головному потоці; за наявності журналу
@@ -151,7 +161,7 @@ class FlowersApplication : Application() {
                         )
                     )
                 )
-            }.onFailure { android.util.Log.w("FlowersApplication", "Could not journal finished plan", it) }
+            }.onFailure { android.util.Log.w("FlowersApplication", "Could not journal finished plan: ${it.javaClass.simpleName}") }
         }
     }
 
@@ -172,7 +182,7 @@ class FlowersApplication : Application() {
             } catch (error: kotlinx.coroutines.CancellationException) {
                 throw error
             } catch (error: Exception) {
-                android.util.Log.w("FlowersApplication", "Could not bind legacy recovery plans", error)
+                android.util.Log.w("FlowersApplication", "Could not bind legacy recovery plans: ${error.javaClass.simpleName}")
             }
             recoveryPlanStore.observePlans().collect { plans ->
                 try {
@@ -180,7 +190,7 @@ class FlowersApplication : Application() {
                 } catch (error: kotlinx.coroutines.CancellationException) {
                     throw error
                 } catch (error: Exception) {
-                    android.util.Log.w("FlowersApplication", "Could not sync recovery reminders", error)
+                    android.util.Log.w("FlowersApplication", "Could not sync recovery reminders: ${error.javaClass.simpleName}")
                 }
             }
         }

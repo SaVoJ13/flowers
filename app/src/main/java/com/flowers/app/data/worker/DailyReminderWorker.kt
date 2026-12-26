@@ -106,7 +106,7 @@ class DailyReminderWorker(
             }
             Result.success()
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("DailyReminderWorker", "Daily reminder failed: ${e.javaClass.simpleName}")
             Result.retry()
         }
     }

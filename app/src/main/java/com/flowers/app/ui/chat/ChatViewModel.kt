@@ -494,6 +494,11 @@ class ChatViewModel(
                         )
                         createdMessageId = repository.insertChatMessage(userMessage)
                         if (createdMessageId <= 0L) {
+                            if (activeRequestToken == token) {
+                                _uiState.update {
+                                    it.copy(errorMessage = com.flowers.app.data.content.CodeTexts.of(language).saveFailed)
+                                }
+                            }
                             return@withChatSending
                         }
                         withContext(Dispatchers.Main) {

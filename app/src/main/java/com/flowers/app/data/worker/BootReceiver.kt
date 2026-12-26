@@ -9,7 +9,7 @@ import com.flowers.app.data.preferences.UserPreferences
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+        if (intent.action in HANDLED_ACTIONS) {
             if (!shouldSyncScheduleOnBoot(context)) {
                 return
             }
@@ -19,6 +19,12 @@ class BootReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        private val HANDLED_ACTIONS = setOf(
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+            Intent.ACTION_TIMEZONE_CHANGED
+        )
+
         internal fun shouldSyncScheduleOnBoot(
             context: Context,
             lock: BackupRestoreLock = BackupRestoreLock.global

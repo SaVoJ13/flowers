@@ -145,7 +145,8 @@ fun PlantDetailScreen(
         val path = cameraTempPath
         cameraTempPath = null
         if (success && !path.isNullOrBlank()) {
-            viewModel.updatePlantPhotoLocally(plantId, Uri.fromFile(File(path)), context)
+            val file = File(path)
+            viewModel.updatePlantPhotoLocally(plantId, Uri.fromFile(file), context, temporarySource = file)
         } else if (!path.isNullOrBlank()) {
             File(path).delete()
         }

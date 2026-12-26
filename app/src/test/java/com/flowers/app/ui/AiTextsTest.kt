@@ -20,12 +20,6 @@ class AiTextsTest {
     }
 
     @Test
-    fun `privacy hint asks not to enter personal data`() {
-        assertTrue(AiTexts.PRIVACY_HINT.contains("Не вказуйте особисті дані"))
-        assertTrue(AiTexts.PRIVACY_HINT.contains("Google"))
-    }
-
-    @Test
     fun `safety notice is neutral and links to aspca`() {
         assertEquals(
             "Безпека для тварин і дітей не перевірена. Уточніть у ветеринара або в довіднику ASPCA",

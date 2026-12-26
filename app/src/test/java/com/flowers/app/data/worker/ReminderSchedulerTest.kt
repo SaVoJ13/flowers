@@ -1,5 +1,6 @@
 package com.flowers.app.data.worker
 
+import androidx.work.ExistingPeriodicWorkPolicy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -10,6 +11,31 @@ import java.util.TimeZone
 class ReminderSchedulerTest {
 
     private val utc: TimeZone = TimeZone.getTimeZone("UTC")
+
+    @Test
+    fun effectivePolicy_restartsPeriodOnlyWhenZoneChanged() {
+        val now = 1_800_000_000_000L
+        val kyiv = ReminderScheduler.zoneKey(now, TimeZone.getTimeZone("Europe/Kiev"))
+        val lisbon = ReminderScheduler.zoneKey(now, TimeZone.getTimeZone("Europe/Lisbon"))
+        val keep = ExistingPeriodicWorkPolicy.KEEP
+
+        assertEquals(keep, ReminderScheduler.effectivePolicy(keep, kyiv, kyiv))
+        assertEquals(
+            ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
+            ReminderScheduler.effectivePolicy(keep, kyiv, lisbon)
+        )
+        assertEquals(
+            ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
+            ReminderScheduler.effectivePolicy(keep, null, kyiv)
+        )
+    }
+
+    @Test
+    fun zoneKey_changesWithDaylightSaving() {
+        val zone = TimeZone.getTimeZone("Europe/Kiev")
+        fun at(month: Int) = Calendar.getInstance(utc).apply { set(2026, month, 15, 12, 0, 0) }.timeInMillis
+        assertFalse(ReminderScheduler.zoneKey(at(Calendar.JANUARY), zone) == ReminderScheduler.zoneKey(at(Calendar.JULY), zone))
+    }
 
     @Test
     fun calculateInitialDelayMillis_beforeTargetTime_schedulesSameDay() {

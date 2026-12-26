@@ -58,6 +58,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -279,38 +280,42 @@ private fun AddPlantPhotoFlowContent(
                 }
 
                 is AddPlantUiState.Confirmation -> {
-                    PlantConfirmationForm(
-                        state = state,
-                        viewModel = viewModel,
-                        onSave = { name, species, botanical, room, light, interval, advice, soil, toxicity, confidence, isAi ->
-                            // Людина вписала інший вид, а латинська назва лишилася від розпізнаного.
-                            val renamed = state.identification.nameLatin.isNotBlank() &&
-                                botanical.trim() == state.identification.nameLatin.trim() &&
-                                SpeciesCorrection.changed(state.identification.nameUk, species)
-                            viewModel.savePlant(
-                                plantId = null,
-                                customName = name,
-                                speciesId = null,
-                                roomLocation = room,
-                                lightLevel = light,
-                                checkIntervalDays = interval,
-                                photoUri = state.photoFile?.takeIf { it.exists() && it.isFile && it.length() > 0 }?.absolutePath,
-                                speciesName = species,
-                                botanicalName = if (renamed) "" else botanical,
-                                description = if (renamed) null else state.identification.description,
-                                wateringAdvice = if (renamed) SpeciesCorrection.keepIfEdited(advice, state.identification.wateringAdvice) else advice,
-                                soilType = if (renamed) SpeciesCorrection.keepIfEdited(soil, state.identification.soilType) else soil,
-                                toxicityInfo = if (renamed) "UNKNOWN" else toxicity,
-                                aiConfidence = confidence,
-                                isAiGenerated = isAi,
-                                onSaved = onNavigateBack
-                            )
-                        },
-                        onCancel = {
-                            viewModel.resetAddPlantFlow(discardPhoto = true)
-                            onNavigateBack()
-                        }
-                    )
+                    // A new recognition result must refill the form, even if the "analyzing"
+                    // state was too short to be drawn.
+                    key(state.identification.nameUk, state.identification.nameLatin) {
+                        PlantConfirmationForm(
+                            state = state,
+                            viewModel = viewModel,
+                            onSave = { name, species, botanical, room, light, interval, advice, soil, toxicity, confidence, isAi ->
+                                // Людина вписала інший вид, а латинська назва лишилася від розпізнаного.
+                                val renamed = state.identification.nameLatin.isNotBlank() &&
+                                    botanical.trim() == state.identification.nameLatin.trim() &&
+                                    SpeciesCorrection.changed(state.identification.nameUk, species)
+                                viewModel.savePlant(
+                                    plantId = null,
+                                    customName = name,
+                                    speciesId = null,
+                                    roomLocation = room,
+                                    lightLevel = light,
+                                    checkIntervalDays = interval,
+                                    photoUri = state.photoFile?.takeIf { it.exists() && it.isFile && it.length() > 0 }?.absolutePath,
+                                    speciesName = species,
+                                    botanicalName = if (renamed) "" else botanical,
+                                    description = if (renamed) null else state.identification.description,
+                                    wateringAdvice = if (renamed) SpeciesCorrection.keepIfEdited(advice, state.identification.wateringAdvice) else advice,
+                                    soilType = if (renamed) SpeciesCorrection.keepIfEdited(soil, state.identification.soilType) else soil,
+                                    toxicityInfo = if (renamed) "UNKNOWN" else toxicity,
+                                    aiConfidence = confidence,
+                                    isAiGenerated = isAi,
+                                    onSaved = onNavigateBack
+                                )
+                            },
+                            onCancel = {
+                                viewModel.resetAddPlantFlow(discardPhoto = true)
+                                onNavigateBack()
+                            }
+                        )
+                    }
                 }
             }
         }

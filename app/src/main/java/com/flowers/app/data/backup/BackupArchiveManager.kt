@@ -323,7 +323,7 @@ class BackupArchiveManager(
         val prefixRead = readUpTo(pushback, prefix)
         if (prefixRead < 4) {
             return Result.failure(
-                BackupArchiveException.CorruptedArchive("Файл надто малий і не є резервною копією Flowers")
+                BackupArchiveException.CorruptedArchive("Файл надто малий і не є резервною копією Lianta")
             )
         }
         pushback.unread(prefix, 0, prefixRead)
@@ -348,7 +348,7 @@ class BackupArchiveManager(
         } else {
             if (!isZipMagic(prefix)) {
                 return Result.failure(
-                    BackupArchiveException.CorruptedArchive("Файл не є валідним архівом Flowers (.flowers / .zip)")
+                    BackupArchiveException.CorruptedArchive("Файл не є валідним архівом Lianta (.flowers / .zip)")
                 )
             }
             pushback

@@ -5,7 +5,7 @@ import com.google.gson.GsonBuilder
 import com.google.gson.JsonSyntaxException
 
 /**
- * Статистика об'єктів у резервній копії Flowers 2.0.
+ * Статистика об'єктів у резервній копії Lianta 2.0.
  */
 data class BackupCounts(
     val catalogPlants: Int = 0,
@@ -41,7 +41,7 @@ data class BackupManifest(
         if (formatVersion > CURRENT_FORMAT_VERSION) {
             return Result.failure(
                 BackupArchiveException.UnsupportedVersion(
-                    "Формат резервної копії ($formatVersion) новіший за встановлену версію Flowers. Оновіть застосунок."
+                    "Формат резервної копії ($formatVersion) новіший за встановлену версію Lianta. Оновіть застосунок."
                 )
             )
         }

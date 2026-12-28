@@ -172,8 +172,10 @@ internal class LiaSpaceViewModel(
                         application.repository.liaReference(
                             primary = listOf(question),
                             language = language,
-                            // Усі недавні репліки людини: назву рослини кажуть один раз, а питають про неї ще довго.
-                            earlier = current.filter { it.role == MessageRole.USER }.asReversed().map { it.text }
+                            // Назву рослини кажуть один раз, а питають про неї ще кілька реплік.
+                            earlier = com.flowers.app.domain.lia.LiaPlantCards.earlierQuestions(
+                                current.filter { it.role == MessageRole.USER }.map { it.text }
+                            )
                         )
                     }
                 )

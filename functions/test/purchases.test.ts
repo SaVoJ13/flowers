@@ -295,3 +295,27 @@ test("пізніша дата без номера замовлення — ли�
   await notify("t1");
   assert.equal(await spend(), 0);
 });
+
+test("застаріле ACTIVE після відкликання не повертає монети", async () => {
+  const year = Date.UTC(2028, 0, 1);
+  setPlay("t1", "ACTIVE", year);
+  await verifyPurchase(deps, "alice", "t1");
+  await spend();
+  setPlay("t1", "EXPIRED", now, unpaid(now, `t1-${year}`));
+  await notify("t1");
+  setPlay("t1", "ACTIVE", year);
+  await notify("t1");
+  now = FEB;
+  assert.equal(await spend(), 0);
+});
+
+test("без жодного номера замовлення пізніша дата монет не дає", async () => {
+  const noOrder = (expiry: number) => ({ lineItems: [{ productId: "premium", expiryTime: iso(expiry) }] });
+  setPlay("t1", "ACTIVE", FEB, noOrder(FEB));
+  await verifyPurchase(deps, "alice", "t1");
+  await spend();
+  now = FEB;
+  setPlay("t1", "ACTIVE", MAR, noOrder(MAR));
+  await notify("t1");
+  assert.equal(await spend(), 0);
+});

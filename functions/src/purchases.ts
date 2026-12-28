@@ -68,7 +68,7 @@ export function purchaseFrom(sub: PlaySubscription, previous: StoredPeriod | nul
       // Пізніша дата без нового замовлення — лише доступ: запізніле списання, перенесення оплати
       // чи скасування в пільговий період нових монет не дають. Оплачене цим замовленням повертається,
       // якщо його обрізав застарілий стан (наприклад, ON_HOLD, записаний після відновлення).
-      if (expiry > previous.paidUntilMs && previous.order !== null && (order === null || order === previous.order)) {
+      if (expiry > previous.paidUntilMs && (order === null || order === previous.order)) {
         const paidUntilMs = Math.max(previous.paidUntilMs, Math.min(previous.orderPaidUntilMs, expiry));
         return { periodStartMs: previous.periodStartMs, paidUntilMs, accessUntilMs: expiry, order: previous.order };
       }
@@ -88,7 +88,9 @@ export function purchaseFrom(sub: PlaySubscription, previous: StoredPeriod | nul
     case "SUBSCRIPTION_STATE_EXPIRED": {
       if (!previous) return null;
       const paidUntilMs = Math.min(previous.paidUntilMs, now);
-      return { periodStartMs: previous.periodStartMs, paidUntilMs };
+      // EXPIRED (зокрема відкликання) остаточний для цього токена: старе читання оплату не поверне.
+      const final = sub.subscriptionState === "SUBSCRIPTION_STATE_EXPIRED" ? { orderPaidUntilMs: paidUntilMs } : {};
+      return { periodStartMs: previous.periodStartMs, paidUntilMs, ...final };
     }
     default:
       return null;

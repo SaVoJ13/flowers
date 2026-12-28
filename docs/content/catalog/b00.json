@@ -22,10 +22,10 @@
       ],
       "sourcesDisagree": false,
       "explanation": {
-        "uk": "За даними NC State, листя помірно токсичне для котів і собак: поїдання великої кількості може спричинити блювання та діарею. RHS також застерігає людей від поїдання рослини, але не називає тяжкості.",
-        "en": "NC State rates the leaves moderately toxic to cats and dogs; eating a large amount may cause vomiting and diarrhea. RHS also warns that the plant is harmful if eaten by people, without stating a severity.",
-        "ru": "По данным NC State, листья умеренно токсичны для кошек и собак: поедание большого количества может вызвать рвоту и диарею. RHS также предупреждает о вреде для людей, но не указывает степень тяжести.",
-        "pl": "Według NC State liście są umiarkowanie trujące dla kotów i psów: zjedzenie dużej ilości może wywołać wymioty i biegunkę. RHS ostrzega też przed spożyciem przez ludzi, nie określając nasilenia."
+        "uk": "За даними NC State, листя помірно токсичне для котів і собак: можливі блювання та діарея. RHS застерігає людей від поїдання, не називаючи тяжкості. Якщо тварина чи дитина жувала рослину, зверніться до ветеринара або лікаря.",
+        "en": "NC State rates the leaves moderately toxic to cats and dogs: vomiting and diarrhea are possible. RHS warns people against eating it, without stating severity. If a pet or child has chewed it, contact a vet or doctor.",
+        "ru": "По данным NC State, листья умеренно токсичны для кошек и собак: возможны рвота и диарея. RHS предостерегает людей от поедания, не указывая степень тяжести. Если животное или ребёнок жевали растение, обратитесь к ветеринару или врачу.",
+        "pl": "Według NC State liście są umiarkowanie trujące dla kotów i psów: możliwe są wymioty i biegunka. RHS ostrzega ludzi przed jedzeniem, bez oceny nasilenia. Jeśli zwierzę lub dziecko żuło roślinę, skontaktuj się z weterynarzem lub lekarzem."
       },
       "sourceIds": [
         "ncsu_zz",
@@ -345,10 +345,10 @@
       ],
       "sourcesDisagree": false,
       "explanation": {
-        "uk": "Слабко токсична для котів, собак і людей (оксалат кальцію): печіння в роті, слинотеча, блювання, переважно при поїданні у великій кількості. Сік може подразнювати шкіру.",
-        "en": "Low-severity toxicity for cats, dogs and people (calcium oxalate): mouth burning, drooling, vomiting, mainly if eaten in large amounts. The sap may irritate skin.",
-        "ru": "Слабо токсична для кошек, собак и людей (оксалат кальция): жжение во рту, слюнотечение, рвота, в основном при поедании в большом количестве. Сок может раздражать кожу.",
-        "pl": "Słabo toksyczna dla kotów, psów i ludzi (szczawian wapnia): pieczenie w ustach, ślinienie, wymioty, głównie po zjedzeniu dużej ilości. Sok może podrażniać skórę."
+        "uk": "Слабко токсична для котів, собак і людей (оксалат кальцію): печіння в роті, слинотеча, блювання. Сік може подразнювати шкіру. Якщо тварина чи дитина жувала рослину, зверніться до ветеринара або лікаря.",
+        "en": "Low-severity toxicity for cats, dogs and people (calcium oxalate): mouth burning, drooling, vomiting. The sap may irritate skin. If a pet or child has chewed it, contact a vet or doctor.",
+        "ru": "Слабо токсична для кошек, собак и людей (оксалат кальция): жжение во рту, слюнотечение, рвота. Сок может раздражать кожу. Если животное или ребёнок жевали растение, обратитесь к ветеринару или врачу.",
+        "pl": "Słabo toksyczna dla kotów, psów i ludzi (szczawian wapnia): pieczenie w ustach, ślinienie, wymioty. Sok może podrażniać skórę. Jeśli zwierzę lub dziecko żuło roślinę, skontaktuj się z weterynarzem lub lekarzem."
       },
       "sourceIds": [
         "ncsu_monstera",
@@ -443,10 +443,10 @@
       ],
       "sourcesDisagree": false,
       "explanation": {
-        "uk": "Помірно токсичний для котів, собак і дітей: листя з оксалатом кальцію при поїданні у великій кількості спричиняє біль і печіння в роті, слинотечу, блювання.",
-        "en": "Moderately toxic to cats, dogs and children: the leaves contain calcium oxalate and, if eaten in quantity, cause mouth pain and burning, drooling and vomiting.",
-        "ru": "Умеренно токсичен для кошек, собак и детей: листья с оксалатом кальция при поедании в большом количестве вызывают боль и жжение во рту, слюнотечение, рвоту.",
-        "pl": "Umiarkowanie toksyczny dla kotów, psów i dzieci: liście ze szczawianem wapnia zjedzone w większej ilości wywołują ból i pieczenie w ustach, ślinienie i wymioty."
+        "uk": "Помірно токсичний для котів, собак і дітей: листя з оксалатом кальцію при поїданні може спричинити біль і печіння в роті, слинотечу, блювання. Якщо тварина чи дитина жувала рослину, зверніться до ветеринара або лікаря.",
+        "en": "Moderately toxic to cats, dogs and children: the leaves contain calcium oxalate and, if eaten, may cause mouth pain and burning, drooling and vomiting. If a pet or child has chewed it, contact a vet or doctor.",
+        "ru": "Умеренно токсичен для кошек, собак и детей: листья с оксалатом кальция при поедании могут вызвать боль и жжение во рту, слюнотечение, рвоту. Если животное или ребёнок жевали растение, обратитесь к ветеринару или врачу.",
+        "pl": "Umiarkowanie toksyczny dla kotów, psów i dzieci: liście ze szczawianem wapnia po zjedzeniu mogą wywołać ból i pieczenie w ustach, ślinienie i wymioty. Jeśli zwierzę lub dziecko żuło roślinę, skontaktuj się z weterynarzem lub lekarzem."
       },
       "sourceIds": [
         "ncsu_spathiphyllum",

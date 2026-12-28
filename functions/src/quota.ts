@@ -127,6 +127,11 @@ interface Hold {
 interface SubscriptionDoc {
   /** Початок оплаченого періоду (місяця або року). */
   periodStartMs: number;
+  /**
+   * Звідки рахувати місяці: початок періоду, а коли він почався всередині вже виданого місяця —
+   * кінець того місяця. Фіксується один раз на період.
+   */
+  anchorMs: number;
   paidUntilMs: number;
   /** До коли є доступ: довше за paidUntilMs у пільговий період, нових монет він не дає. */
   accessUntilMs: number;
@@ -294,8 +299,8 @@ function currentSubscription(stored: SubscriptionDoc | undefined, now: number) {
   } else {
     while (ref >= end && paidUntilMs - end >= MIN_WINDOW_MS) {
       let months = 1;
-      while (addMonths(periodStartMs, months) < end + MIN_WINDOW_MS) months += 1;
-      [start, end, used] = [end, Math.min(addMonths(periodStartMs, months), paidUntilMs), 0];
+      while (addMonths(stored.anchorMs, months) < end + MIN_WINDOW_MS) months += 1;
+      [start, end, used] = [end, Math.min(addMonths(stored.anchorMs, months), paidUntilMs), 0];
     }
     if (ref >= end) end = Math.max(end, paidUntilMs);
   }
@@ -363,7 +368,7 @@ export class QuotaStore {
       if (previous?.replacedBy) return;
       // Нова покупка замість старої успадковує місяць і витрачене.
       const base: SubscriptionDoc = previous ?? {
-        periodStartMs, paidUntilMs, accessUntilMs,
+        periodStartMs, anchorMs: periodStartMs, paidUntilMs, accessUntilMs,
         windowStartMs: old?.windowStartMs ?? 0,
         windowEndMs: old?.windowEndMs ?? 0,
         used: old?.used ?? 0,
@@ -374,7 +379,9 @@ export class QuotaStore {
         month: old?.month ?? "",
         monthAttempts: old?.monthAttempts ?? 0,
       };
-      const doc: SubscriptionDoc = { ...base, periodStartMs, paidUntilMs, accessUntilMs };
+      const samePeriod = previous?.periodStartMs === periodStartMs;
+      const anchorMs = samePeriod ? previous.anchorMs : Math.max(periodStartMs, base.windowEndMs);
+      const doc: SubscriptionDoc = { ...base, periodStartMs, anchorMs, paidUntilMs, accessUntilMs };
       // Місяць фіксується одразу, щоб наступна зміна дат не видала його вдруге.
       tx.set(ref, currentSubscription(doc, now)?.doc ?? doc);
       if (oldRef && old) tx.update(oldRef, { paidUntilMs: now, accessUntilMs: now, replacedBy: subscription });

@@ -585,3 +585,30 @@ test("картка передплатника не залежить від бю�
   await subscribe();
   await answer({ kind: "card" });
 });
+
+test("перехід на річний будь-якого дня місяця дає 12 норм", async () => {
+  await setConfig({ premiumMonthlyCoins: 1, freeCoins: 0 });
+  for (const day of [2, 12, 20, 23, 29]) {
+    const uid = `user-${day}`;
+    const first = hashRequest([`monthly-${day}`]);
+    const annual = hashRequest([`annual-${day}`]);
+    now = Date.UTC(2027, 0, 1);
+    await store.applyPurchase(first, { periodStartMs: now, paidUntilMs: Date.UTC(2027, 1, 1) });
+    await store.linkPurchase(uid, first);
+    await answer({ uid });
+    now = Date.UTC(2027, 0, day);
+    const purchase = { periodStartMs: now, paidUntilMs: Date.UTC(2028, 1, 1), replaces: first };
+    await store.applyPurchase(annual, purchase);
+    await store.linkPurchase(uid, annual);
+    // Той самий стан з Google ще раз: відлік місяців не зсувається.
+    await store.applyPurchase(annual, purchase);
+    let months = 0;
+    for (; now < Date.UTC(2028, 1, 10); now += 5 * 86_400_000) {
+      const result = await store.reserve(request({ uid }));
+      if (!result.ok) continue;
+      await store.settle(result.ticket, { success: true, actualMicroUsd: 10 });
+      months += 1;
+    }
+    assert.equal(months, 12, `день ${day}`);
+  }
+});

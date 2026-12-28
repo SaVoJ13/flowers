@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -621,6 +622,10 @@ class BackupAndSafeModeComposeTest {
                 }
             }
 
+            // Room читає базу у власному потоці, на який Compose не чекає сам
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                composeRule.onAllNodesWithText("Стара Монстера").fetchSemanticsNodes().isNotEmpty()
+            }
             composeRule.onNodeWithText("Стара Монстера").assertIsDisplayed()
 
             // Відновлюємо архів БЕЗ перезапуску БД або Compose
@@ -632,8 +637,11 @@ class BackupAndSafeModeComposeTest {
                 ).getOrThrow()
             }
 
-            composeRule.waitUntil(timeoutMillis = 5_000) {
-                emittedNames.any { it == listOf("Нова Орхідея") }
+            // Два незалежні колектори: чекаємо і на Flow, і на оновлення самого екрана
+            composeRule.waitUntil(timeoutMillis = 10_000) {
+                emittedNames.any { it == listOf("Нова Орхідея") } &&
+                    composeRule.onAllNodesWithText("Нова Орхідея").fetchSemanticsNodes().isNotEmpty() &&
+                    composeRule.onAllNodesWithText("Стара Монстера").fetchSemanticsNodes().isEmpty()
             }
             composeRule.onNodeWithText("Нова Орхідея").assertIsDisplayed()
             composeRule.onNodeWithText("Стара Монстера").assertDoesNotExist()

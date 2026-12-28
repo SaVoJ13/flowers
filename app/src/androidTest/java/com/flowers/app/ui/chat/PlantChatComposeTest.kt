@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -40,6 +41,7 @@ import com.flowers.app.data.local.entity.ChatMessageWithAttachments
 import com.flowers.app.data.local.entity.MessageRole
 import com.flowers.app.data.local.entity.MessageStatus
 import com.flowers.app.data.local.entity.PlantEntity
+import com.flowers.app.data.remote.PlantChatResult
 import com.flowers.app.data.repository.FlowersRepository
 import com.flowers.app.data.repository.FlowersRepositoryImpl
 import com.flowers.app.ui.navigation.Screen as UiScreen
@@ -63,6 +65,10 @@ import java.io.FileOutputStream
 @OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class PlantChatComposeTest {
+
+    private companion object {
+        const val ROOM_TIMEOUT_MS = 10_000L
+    }
 
     private lateinit var context: Context
     private lateinit var db: FlowersDatabase
@@ -108,6 +114,37 @@ class PlantChatComposeTest {
         db.close()
         testCacheDir.deleteRecursively()
     }
+
+    /**
+     * `waitForIdle()` не чекає на запити Room: вони виконуються поза тестовим годинником Compose.
+     * Тому чекаємо на сам стан ViewModel.
+     */
+    private fun ComposeUiTest.awaitChat(
+        viewModel: ChatViewModel,
+        what: String,
+        condition: (ChatUiState) -> Boolean
+    ) {
+        waitUntil(what, ROOM_TIMEOUT_MS) { condition(viewModel.uiState.value) }
+        waitForIdle()
+    }
+
+    private fun ComposeUiTest.awaitPlantLoaded(viewModel: ChatViewModel) =
+        awaitChat(viewModel, "рослину завантажено") { it.plant != null }
+
+    /** `isSending` стає true синхронно під час натискання, а false — після всіх записів у Room. */
+    private fun ComposeUiTest.awaitSendFinished(viewModel: ChatViewModel) =
+        awaitChat(viewModel, "надсилання завершено") { !it.isSending }
+
+    /** Відповідь ШІ без мережі: результат тесту не залежить від Firebase. */
+    private fun offlineRepository(delegate: FlowersRepository = repository): FlowersRepository =
+        object : FlowersRepository by delegate {
+            override suspend fun sendPlantChatMessage(
+                plantId: Long,
+                userQuestion: String,
+                language: String,
+                currentMessageId: Long?
+            ): PlantChatResult = PlantChatResult.ServiceError("Тест без мережі")
+        }
 
     private fun createDummyPhotoFile(name: String = "test_photo.jpg"): File {
         val file = File(testCacheDir, name)
@@ -1243,7 +1280,7 @@ class PlantChatComposeTest {
     @Test
     fun test29_draftPreservation_whenUserEditsDraftWhileRoomSaveIsDelayed() = runComposeUiTest {
         val saveBarrier = kotlinx.coroutines.CompletableDeferred<Unit>()
-        val delayedRepo = object : FlowersRepository by repository {
+        val delayedRepo = object : FlowersRepository by offlineRepository() {
             override suspend fun insertChatMessage(message: ChatMessageEntity): Long {
                 saveBarrier.await() // Контрольований бар'єр перед записом у Room
                 return repository.insertChatMessage(message)
@@ -1260,7 +1297,7 @@ class PlantChatComposeTest {
             }
         }
 
-        waitForIdle()
+        awaitPlantLoaded(testVm)
 
         // 1. Користувач вводить повідомлення A
         onNodeWithTag("input_chat_message").performTextInput("Повідомлення A")
@@ -1277,7 +1314,7 @@ class PlantChatComposeTest {
 
         // 5. Room підтверджує збереження A
         saveBarrier.complete(Unit)
-        waitForIdle()
+        awaitSendFinished(testVm)
 
         // 6. У полі залишається B
         onNodeWithTag("input_chat_message").assertTextContains("Повідомлення B")
@@ -1300,7 +1337,7 @@ class PlantChatComposeTest {
         bmp.recycle()
         assertTrue(tempCameraFile.exists())
 
-        val testVm = ChatViewModel(plantId = testPlantId, repository = repository)
+        val testVm = ChatViewModel(plantId = testPlantId, repository = offlineRepository())
 
         setContent {
             FlowersTheme {
@@ -1310,7 +1347,7 @@ class PlantChatComposeTest {
                 )
             }
         }
-        waitForIdle()
+        awaitPlantLoaded(testVm)
 
         // Прикріплюємо тимчасове фото камери
         testVm.attachPhoto(tempCameraFile, origin = PendingChatPhotoOrigin.CAMERA)
@@ -1318,7 +1355,7 @@ class PlantChatComposeTest {
 
         onNodeWithTag("input_chat_message").performTextInput("Запитання з фото")
         onNodeWithTag("btn_send_chat_message").performClick()
-        waitForIdle()
+        awaitSendFinished(testVm)
 
         // Тимчасовий JPEG камери видалено
         assertFalse("Успішний Send не повинен залишати тимчасовий JPEG камери", tempCameraFile.exists())
@@ -1366,14 +1403,14 @@ class PlantChatComposeTest {
                 )
             }
         }
-        waitForIdle()
+        awaitPlantLoaded(testVm)
 
         testVm.attachPhoto(tempCameraFile, origin = PendingChatPhotoOrigin.CAMERA)
         waitForIdle()
 
         onNodeWithTag("input_chat_message").performTextInput("Спроба з помилкою Room")
         onNodeWithTag("btn_send_chat_message").performClick()
-        waitForIdle()
+        awaitSendFinished(testVm)
 
         // Тимчасовий файл НЕ видалено при збої Room
         assertTrue("Помилка Room повинна зберігати фото для повторної спроби", tempCameraFile.exists())
@@ -1402,7 +1439,7 @@ class PlantChatComposeTest {
         dummyPhoto.delete()
         assertFalse(dummyPhoto.exists())
 
-        val testVm = ChatViewModel(plantId = testPlantId, repository = repository)
+        val testVm = ChatViewModel(plantId = testPlantId, repository = offlineRepository())
 
         setContent {
             FlowersTheme {
@@ -1412,7 +1449,9 @@ class PlantChatComposeTest {
                 )
             }
         }
-        waitForIdle()
+        awaitChat(testVm, "рослину й повідомлення завантажено") { state ->
+            state.plant != null && state.messageItems.any { it.item.message.id == msgId }
+        }
 
         // Перевіряємо, що постійне вкладення доступне у списку
         val state = testVm.uiState.value
@@ -1422,7 +1461,7 @@ class PlantChatComposeTest {
 
         // Натискаємо кнопку Retry
         onNodeWithTag("btn_retry_$msgId").performScrollTo().assertIsDisplayed().performClick()
-        waitForIdle()
+        awaitSendFinished(testVm)
 
         // Переконуємося, що статус повідомлення змінився (beginChatMessageRetry спрацював)
         val updatedMsg = kotlinx.coroutines.runBlocking {

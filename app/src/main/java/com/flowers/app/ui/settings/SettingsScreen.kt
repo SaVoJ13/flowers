@@ -379,7 +379,8 @@ fun SettingsScreen(
                 BackupSettingsSection(backupViewModel = backupViewModel)
             }
 
-            if (liaCostLedger != null) {
+            // Owner-only diagnostic: the cost export is not shipped in release builds.
+            if (BuildConfig.DEBUG && liaCostLedger != null) {
                 LiaCostExportButton(liaCostLedger)
             }
 

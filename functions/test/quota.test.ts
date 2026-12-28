@@ -529,3 +529,59 @@ test("Premium має власний ліміт спроб", async () => {
   await answer();
   refused(await store.reserve(request()), "ATTEMPT_DAY");
 });
+
+test("доплата наприкінці місяця: нова норма з кінця виданого місяця, одна на оплату", async () => {
+  await setConfig({ premiumMonthlyCoins: 1, freeCoins: 0 });
+  await subscribe("alice", Date.UTC(2027, 0, 10));
+  await answer();
+  // Повторна покупка 6 січня: Google додає залишок, оплачено до 10 лютого.
+  now = Date.UTC(2027, 0, 6);
+  await store.applyPurchase(SUB, { periodStartMs: now, paidUntilMs: Date.UTC(2027, 1, 10) });
+  refused(await store.reserve(request()), "NO_COINS");
+  now = Date.UTC(2027, 0, 10);
+  await answer();
+  now = Date.UTC(2027, 1, 7);
+  refused(await store.reserve(request()), "NO_COINS");
+});
+
+test("перехід на річний наприкінці місяця: 12 норм, перша — з кінця виданого місяця", async () => {
+  await setConfig({ premiumMonthlyCoins: 1, freeCoins: 0 });
+  const next = hashRequest(["annual-token"]);
+  await subscribe("alice", Date.UTC(2027, 0, 10));
+  await answer();
+  now = Date.UTC(2027, 0, 6);
+  await store.applyPurchase(next, { periodStartMs: now, paidUntilMs: Date.UTC(2028, 0, 10), replaces: SUB });
+  await store.linkPurchase("alice", next);
+  await assert.rejects(store.linkPurchase("bob", SUB));
+  let granted_ = 0;
+  for (; now < Date.UTC(2028, 0, 12); now += 86_400_000) {
+    const result = await store.reserve(request());
+    if (!result.ok) continue;
+    await store.settle(result.ticket, { success: true, actualMicroUsd: 10 });
+    granted_ += 1;
+  }
+  assert.equal(granted_, 12);
+});
+
+test("кілька зайвих днів після місяця не дають другої норми", async () => {
+  await setConfig({ premiumMonthlyCoins: 1, freeCoins: 0 });
+  await subscribe("alice", Date.UTC(2027, 0, 13));
+  await answer();
+  now = Date.UTC(2027, 0, 11);
+  refused(await store.reserve(request()), "NO_COINS");
+});
+
+test("у пільговий період дати поновлення немає", async () => {
+  await setConfig({ premiumMonthlyCoins: 0, freeCoins: 0 });
+  const paid = Date.UTC(2027, 0, 10);
+  await store.applyPurchase(SUB, { periodStartMs: START, paidUntilMs: paid, accessUntilMs: paid + 7 * 86_400_000 });
+  await store.linkPurchase("alice", SUB);
+  now = paid + 86_400_000;
+  assert.deepEqual(await store.reserve(request()), { ok: false, reason: "NO_COINS", resetsAt: null });
+});
+
+test("картка передплатника не залежить від бюджету безкоштовних", async () => {
+  await setConfig({ freeDayBudgetMicroUsd: 0 });
+  await subscribe();
+  await answer({ kind: "card" });
+});

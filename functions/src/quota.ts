@@ -273,29 +273,48 @@ function currentUser(stored: UserDoc | undefined, at: number, now: number): User
   };
 }
 
+/** Коротший залишок оплати не дає ще однієї норми, а приєднується до попереднього місяця. */
+const MIN_WINDOW_MS = 20 * DAY_MS;
+
 /**
- * Підписка на момент now або null без доступу. Нові монети — лише коли наступний оплачений місяць
- * починається після кінця попереднього; тож зсув дат, пільгові дні чи годинник їх не повторять.
+ * Підписка на момент now або null без доступу. Нові монети:
+ * - нова оплата, що почалася після кінця виданого місяця;
+ * - інакше (річна підписка або доплата посеред місяця) — коли виданий місяць скінчився й
+ *   оплачено ще щонайменше MIN_WINDOW_MS; виданий місяць не подовжується.
+ * Тож пільгові дні, зсув дат чи годинник монет не повторюють.
  */
 function currentSubscription(stored: SubscriptionDoc | undefined, now: number) {
   if (!stored || now >= stored.accessUntilMs) return null;
-  const window = premiumWindow(stored.periodStartMs, stored.paidUntilMs, Math.min(now, stored.paidUntilMs - 1));
-  const fresh = window !== null && window.startMs >= stored.windowEndMs;
-  if (!fresh && stored.windowEndMs === 0) return null;
+  const { periodStartMs, paidUntilMs } = stored;
+  const ref = Math.min(now, paidUntilMs - 1);
+  let { windowStartMs: start, windowEndMs: end, used } = stored;
+  if (periodStartMs >= end) {
+    const window = premiumWindow(periodStartMs, paidUntilMs, ref);
+    if (window) [start, end, used] = [window.startMs, window.endMs, 0];
+  } else {
+    while (ref >= end && paidUntilMs - end >= MIN_WINDOW_MS) {
+      let months = 1;
+      while (addMonths(periodStartMs, months) < end + MIN_WINDOW_MS) months += 1;
+      [start, end, used] = [end, Math.min(addMonths(periodStartMs, months), paidUntilMs), 0];
+    }
+    if (ref >= end) end = Math.max(end, paidUntilMs);
+  }
+  if (end === 0) return null;
   const sameDay = stored.day === dayKey(now);
   const sameMonth = stored.month === monthKey(now);
   const doc: SubscriptionDoc = {
     ...stored,
-    windowStartMs: fresh ? window!.startMs : stored.windowStartMs,
-    windowEndMs: fresh ? window!.endMs : Math.max(stored.windowEndMs, window?.endMs ?? 0),
-    used: fresh ? 0 : stored.used,
+    windowStartMs: start,
+    windowEndMs: end,
+    used,
     holds: Object.fromEntries(Object.entries(stored.holds).filter(([, until]) => until > now)),
     day: dayKey(now),
     dayAttempts: sameDay ? stored.dayAttempts : 0,
     month: monthKey(now),
     monthAttempts: sameMonth ? stored.monthAttempts : 0,
   };
-  return { doc, endMs: doc.windowEndMs };
+  // У пільговий період дати поновлення ще немає.
+  return { doc, endMs: end > now ? end : null };
 }
 
 type Subscription = ReturnType<typeof currentSubscription>;
@@ -371,6 +390,7 @@ export class QuotaStore {
       const now = this.clock();
       const [userSnap, subSnap] = await tx.getAll(userRef, subRef);
       if (!subSnap.exists) throw new Error("unknown subscription");
+      if ((subSnap.data() as SubscriptionDoc).replacedBy) throw new Error("replaced subscription");
       const stored = userSnap.data() as UserDoc | undefined;
       tx.set(userRef, { ...currentUser(stored, notBefore(stored, now), now), subscription });
     }, TX_OPTIONS);
@@ -453,8 +473,8 @@ export class QuotaStore {
       const deny = (reason: DenyReason, resetsAt: number | null): ReserveResult => ({ ok: false, reason, resetsAt });
       const needsCoin = kind !== "card" && !repeat?.charged;
       const source = needsCoin ? pickSource(config, user, sub) : null;
-      // Платні лише монети Premium; решта, картки теж, іде з бюджету безкоштовних.
-      const paid = source ? source === "premium" : kind !== "card" && premium;
+      // З бюджету безкоштовних: разові й рекламні монети та все без Premium. Картки передплатника — ні.
+      const paid = source ? source === "premium" : premium;
       if (kind === "card") {
         if (user.monthCards >= config.monthCardLimit) return deny("CARD_MONTH", nextMonth(at));
         if (user.dayCards >= config.dayCardLimit) return deny("CARD_DAY", nextDay(at));

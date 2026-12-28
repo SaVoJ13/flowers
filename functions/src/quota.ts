@@ -61,7 +61,7 @@ export interface Ticket {
   worstCaseMicroUsd: number;
   /** Звідки буде списано монету; null, якщо ця дія монети не потребує. */
   source: Source | null;
-  /** Чи має людина Premium: впливає на бюджет безкоштовних. */
+  /** Оплачено монетою Premium: не входить у бюджет безкоштовних. */
   premium: boolean;
 }
 
@@ -120,14 +120,41 @@ interface Hold {
   source: Source;
 }
 
-/** Спільна для всіх пристроїв, що відновили ту саму покупку. */
+/**
+ * Спільна для всіх пристроїв, що відновили ту саму покупку. Тут і ліміти спроб Premium:
+ * інакше кілька анонімних входів з однією покупкою множили б їх.
+ */
 interface SubscriptionDoc {
-  startMs: number;
+  /** Початок оплаченого періоду (місяця або року). */
+  periodStartMs: number;
   paidUntilMs: number;
-  /** Початок оплаченого місяця, до якого належить used. */
+  /** До коли є доступ: довше за paidUntilMs у пільговий період, нових монет він не дає. */
+  accessUntilMs: number;
+  /** Місяць, за який видано монети, і витрачене з них. */
   windowStartMs: number;
+  windowEndMs: number;
   used: number;
   holds: Record<string, number>;
+  /** Ключ покупки, що замінила цю (зміна плану): її більше не відкрити. */
+  replacedBy: string | null;
+  day: string;
+  dayAttempts: number;
+  month: string;
+  monthAttempts: number;
+}
+
+export interface Purchase {
+  /**
+   * Початок оплаченого періоду: перша покупка — її час; поновлення — попередній paidUntilMs;
+   * відновлення після перерви в оплаті — дата відновлення.
+   */
+  periodStartMs: number;
+  /** Кінець оплаченого. Повернення коштів або відкликання: теперішній або минулий час. */
+  paidUntilMs: number;
+  /** Пільговий період; без нього доступ закінчується разом з оплатою. */
+  accessUntilMs?: number;
+  /** Ключ попередньої покупки (linkedPurchaseToken): залишок переходить, а не поповнюється. */
+  replaces?: string;
 }
 
 interface ActionDoc {
@@ -211,6 +238,10 @@ function checkedUid(uid: string): string {
   return uid;
 }
 
+function checkedSubscription(key: string): void {
+  if (!/^[0-9a-f]{64}$/.test(key)) throw new Error("invalid subscription");
+}
+
 function validate(request: ReserveRequest): void {
   checkedUid(request.uid);
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(request.actionId)) throw new Error("invalid actionId");
@@ -242,19 +273,29 @@ function currentUser(stored: UserDoc | undefined, at: number, now: number): User
   };
 }
 
-/** Підписка на момент now: новий оплачений місяць починається з нуля. */
+/**
+ * Підписка на момент now або null без доступу. Нові монети — лише коли наступний оплачений місяць
+ * починається після кінця попереднього; тож зсув дат, пільгові дні чи годинник їх не повторять.
+ */
 function currentSubscription(stored: SubscriptionDoc | undefined, now: number) {
-  if (!stored) return null;
-  const window = premiumWindow(stored.startMs, stored.paidUntilMs, now);
-  if (!window) return null;
-  const same = stored.windowStartMs === window.startMs;
+  if (!stored || now >= stored.accessUntilMs) return null;
+  const window = premiumWindow(stored.periodStartMs, stored.paidUntilMs, Math.min(now, stored.paidUntilMs - 1));
+  const fresh = window !== null && window.startMs >= stored.windowEndMs;
+  if (!fresh && stored.windowEndMs === 0) return null;
+  const sameDay = stored.day === dayKey(now);
+  const sameMonth = stored.month === monthKey(now);
   const doc: SubscriptionDoc = {
     ...stored,
-    windowStartMs: window.startMs,
-    used: same ? stored.used : 0,
+    windowStartMs: fresh ? window!.startMs : stored.windowStartMs,
+    windowEndMs: fresh ? window!.endMs : Math.max(stored.windowEndMs, window?.endMs ?? 0),
+    used: fresh ? 0 : stored.used,
     holds: Object.fromEntries(Object.entries(stored.holds).filter(([, until]) => until > now)),
+    day: dayKey(now),
+    dayAttempts: sameDay ? stored.dayAttempts : 0,
+    month: monthKey(now),
+    monthAttempts: sameMonth ? stored.monthAttempts : 0,
   };
-  return { doc, endMs: window.endMs };
+  return { doc, endMs: doc.windowEndMs };
 }
 
 type Subscription = ReturnType<typeof currentSubscription>;
@@ -285,38 +326,63 @@ export class QuotaStore {
   ) {}
 
   /**
-   * Купівля чи поновлення. Викликати лише після перевірки покупки в Google Play: у клієнта доступу немає.
-   * subscription — хеш purchaseToken; startMs не змінюється при поновленні, paidUntilMs росте.
-   * Відкликання або повернення коштів: той самий виклик з paidUntilMs у минулому.
+   * Стан покупки з Google Play. Викликати лише після перевірки покупки на сервері (subscription — хеш
+   * purchaseToken), з актуальним станом: старіший виклик перепише новіший. Людей не прив'язує.
    */
-  async setSubscription(uid: string, subscription: string, startMs: number, paidUntilMs: number): Promise<void> {
-    if (!/^[0-9a-f]{64}$/.test(subscription)) throw new Error("invalid subscription");
-    if (!Number.isSafeInteger(startMs) || !Number.isSafeInteger(paidUntilMs)) throw new Error("invalid period");
+  async applyPurchase(subscription: string, purchase: Purchase): Promise<void> {
+    const { periodStartMs, paidUntilMs, replaces } = purchase;
+    const accessUntilMs = Math.max(purchase.accessUntilMs ?? paidUntilMs, paidUntilMs);
+    checkedSubscription(subscription);
+    if (replaces !== undefined) checkedSubscription(replaces);
+    if (![periodStartMs, paidUntilMs, accessUntilMs].every(Number.isSafeInteger)) throw new Error("invalid period");
+    const ref = this.db.doc(`subscriptions/${subscription}`);
+    const oldRef = replaces && replaces !== subscription ? this.db.doc(`subscriptions/${replaces}`) : null;
+    await this.db.runTransaction(async (tx) => {
+      const now = this.clock();
+      const previous = (await tx.get(ref)).data() as SubscriptionDoc | undefined;
+      const old = oldRef ? ((await tx.get(oldRef)).data() as SubscriptionDoc | undefined) : undefined;
+      if (previous?.replacedBy) return;
+      // Нова покупка замість старої успадковує місяць і витрачене.
+      const base: SubscriptionDoc = previous ?? {
+        periodStartMs, paidUntilMs, accessUntilMs,
+        windowStartMs: old?.windowStartMs ?? 0,
+        windowEndMs: old?.windowEndMs ?? 0,
+        used: old?.used ?? 0,
+        holds: {},
+        replacedBy: null,
+        day: old?.day ?? "",
+        dayAttempts: old?.dayAttempts ?? 0,
+        month: old?.month ?? "",
+        monthAttempts: old?.monthAttempts ?? 0,
+      };
+      const doc: SubscriptionDoc = { ...base, periodStartMs, paidUntilMs, accessUntilMs };
+      // Місяць фіксується одразу, щоб наступна зміна дат не видала його вдруге.
+      tx.set(ref, currentSubscription(doc, now)?.doc ?? doc);
+      if (oldRef && old) tx.update(oldRef, { paidUntilMs: now, accessUntilMs: now, replacedBy: subscription });
+    }, TX_OPTIONS);
+  }
+
+  /** Прив'язує людину до вже перевіреної покупки: після купівлі або відновлення на іншому пристрої. */
+  async linkPurchase(uid: string, subscription: string): Promise<void> {
+    checkedSubscription(subscription);
     const userRef = this.db.doc(`quota/${checkedUid(uid)}`);
     const subRef = this.db.doc(`subscriptions/${subscription}`);
     await this.db.runTransaction(async (tx) => {
       const now = this.clock();
       const [userSnap, subSnap] = await tx.getAll(userRef, subRef);
+      if (!subSnap.exists) throw new Error("unknown subscription");
       const stored = userSnap.data() as UserDoc | undefined;
-      const previous = subSnap.data() as SubscriptionDoc | undefined;
       tx.set(userRef, { ...currentUser(stored, notBefore(stored, now), now), subscription });
-      const doc: SubscriptionDoc = {
-        windowStartMs: startMs,
-        used: 0,
-        holds: {},
-        ...previous,
-        startMs: previous?.startMs ?? startMs,
-        paidUntilMs,
-      };
-      tx.set(subRef, doc);
     }, TX_OPTIONS);
   }
 
   /**
    * Одна монета за переглянуту рекламу. Викликати лише з перевіреного зворотного виклику рекламної
-   * мережі (AdMob SSV), не з телефона. rewardId робить повтор безпечним.
+   * мережі (AdMob SSV), не з телефона. rewardId робить повтор безпечним; позначки перегляду живуть
+   * 62 дні, тож той виклик мусить відхиляти старіші за часом. Кидає помилку, якщо сервер вимкнено:
+   * тоді мережа має повторити.
    */
-  async grantAdCoin(uid: string, rewardId: string): Promise<boolean> {
+  async grantAdCoin(uid: string, rewardId: string): Promise<"granted" | "duplicate" | "limit"> {
     if (!rewardId || rewardId.length > 256) throw new Error("invalid rewardId");
     const userRef = this.db.doc(`quota/${checkedUid(uid)}`);
     // Спільний для всіх людей: той самий перегляд не зарахувати двом.
@@ -325,15 +391,16 @@ export class QuotaStore {
       const now = this.clock();
       const [configSnap, userSnap, rewardSnap] = await tx.getAll(this.db.doc("config/quota"), userRef, rewardRef);
       const config = parseConfig(configSnap.data());
-      if (!config || rewardSnap.exists) return false;
+      if (!config) throw new Error("disabled");
+      if (rewardSnap.exists) return "duplicate";
       const stored = userSnap.data() as UserDoc | undefined;
       const user = currentUser(stored, notBefore(stored, now), now);
-      if (user.dayAdRewards >= config.adCoinsPerDay) return false;
+      if (user.dayAdRewards >= config.adCoinsPerDay) return "limit";
       user.adCoins += 1;
       user.dayAdRewards += 1;
       tx.set(userRef, user);
       tx.set(rewardRef, { expireAt: Timestamp.fromMillis(now + 62 * DAY_MS) });
-      return true;
+      return "granted";
     }, TX_OPTIONS);
   }
 
@@ -386,15 +453,26 @@ export class QuotaStore {
       const deny = (reason: DenyReason, resetsAt: number | null): ReserveResult => ({ ok: false, reason, resetsAt });
       const needsCoin = kind !== "card" && !repeat?.charged;
       const source = needsCoin ? pickSource(config, user, sub) : null;
+      // Платні лише монети Premium; решта, картки теж, іде з бюджету безкоштовних.
+      const paid = source ? source === "premium" : kind !== "card" && premium;
       if (kind === "card") {
         if (user.monthCards >= config.monthCardLimit) return deny("CARD_MONTH", nextMonth(at));
         if (user.dayCards >= config.dayCardLimit) return deny("CARD_DAY", nextDay(at));
       } else {
-        if (needsCoin && !source) return deny("NO_COINS", sub?.endMs ?? null);
-        const monthLimit = premium ? config.premiumMonthAttemptLimit : config.monthAttemptLimit;
-        const dayLimit = premium ? config.premiumDayAttemptLimit : config.dayAttemptLimit;
-        if (user.monthAttempts >= monthLimit) return deny("ATTEMPT_MONTH", nextMonth(at));
-        if (user.dayAttempts >= dayLimit) return deny("ATTEMPT_DAY", nextDay(at));
+        if (needsCoin && !source) {
+          // Монета є, але її тримає запит, що ще виконується: це не «монет немає».
+          const balance = balanceOf(config, user, sub);
+          if (balance.premium + balance.ad + balance.free > 0) {
+            const holds = [...Object.values(sub?.doc.holds ?? {}), ...Object.values(user.holds).map((h) => h.until)];
+            return deny("IN_PROGRESS", Math.min(...holds));
+          }
+          return deny("NO_COINS", sub?.endMs ?? null);
+        }
+        const counters = sub ? sub.doc : user;
+        const monthLimit = sub ? config.premiumMonthAttemptLimit : config.monthAttemptLimit;
+        const dayLimit = sub ? config.premiumDayAttemptLimit : config.dayAttemptLimit;
+        if (counters.monthAttempts >= monthLimit) return deny("ATTEMPT_MONTH", nextMonth(at));
+        if (counters.dayAttempts >= dayLimit) return deny("ATTEMPT_DAY", nextDay(at));
       }
       // Спільні документи читаємо лише після особистих перевірок: відмови не створюють на них черги.
       const dayRef = this.db.doc(`stats/${day}`);
@@ -402,7 +480,7 @@ export class QuotaStore {
       const [daySnap, monthSnap] = await tx.getAll(dayRef, monthRef);
       const spent = (data: FirebaseFirestore.DocumentData | undefined, field = "spentMicroUsd") =>
         (data?.[field] as number) ?? 0;
-      if (!premium) {
+      if (!paid) {
         if (spent(monthSnap.data(), "freeSpentMicroUsd") + worstCaseMicroUsd > config.freeMonthBudgetMicroUsd) {
           return deny("BUDGET_MONTH", nextMonth(at));
         }
@@ -417,13 +495,14 @@ export class QuotaStore {
         return deny("BUDGET_DAY", nextDay(at));
       }
 
-      const firstToday = user.dayAttempts + user.dayCards === 0;
+      const firstToday = user.dayAttempts + user.dayCards === 0 && (sub?.doc.dayAttempts ?? 0) === 0;
       if (kind === "card") {
         user.dayCards += 1;
         user.monthCards += 1;
       } else {
-        user.dayAttempts += 1;
-        user.monthAttempts += 1;
+        const counters = sub ? sub.doc : user;
+        counters.dayAttempts += 1;
+        counters.monthAttempts += 1;
         if (source === "premium") sub!.doc.holds[actionKey] = now + HOLD_MS;
         else if (source) user.holds[actionKey] = { until: now + HOLD_MS, source };
       }
@@ -433,7 +512,7 @@ export class QuotaStore {
         charged: repeat?.charged ?? false,
         token,
         source,
-        premium,
+        premium: paid,
         subscription: source === "premium" ? user.subscription : null,
         windowStartMs: source === "premium" ? sub!.doc.windowStartMs : 0,
         day,
@@ -445,11 +524,11 @@ export class QuotaStore {
       tx.set(userRef, user);
       tx.set(actionRef, action);
       if (sub && subRef) tx.set(subRef, sub.doc);
-      const totals = { spent: worstCaseMicroUsd, freeSpent: premium ? 0 : worstCaseMicroUsd, attempts: 1, cards: kind === "card" ? 1 : 0 };
+      const totals = { spent: worstCaseMicroUsd, freeSpent: paid ? 0 : worstCaseMicroUsd, attempts: 1, cards: kind === "card" ? 1 : 0 };
       this.addStats(tx, dayRef, now, { ...totals, users: firstToday ? 1 : 0 });
       this.addStats(tx, monthRef, now, totals);
 
-      return granted(day, month, source, premium);
+      return granted(day, month, source, paid);
     }, TX_OPTIONS);
   }
 

@@ -223,5 +223,7 @@ Callable 2-го покоління: `enforceAppCheck: true`, `consumeAppCheckTok
 - Документи: `quota/{uid}` (без строку зберігання, інакше разові видалися б знову), `subscriptions/{хеш purchaseToken}` (спільна для пристроїв), `adRewards/{хеш rewardId}`.
 - `config/quota`: `freeCoins`, `premiumMonthlyCoins`, `adCoinsPerDay`, `dayAttemptLimit`, `monthAttemptLimit`, `premiumDayAttemptLimit`, `premiumMonthAttemptLimit`, `dayCardLimit`, `monthCardLimit`, `dayBudgetMicroUsd`, `monthBudgetMicroUsd`, `freeDayBudgetMicroUsd`, `freeMonthBudgetMicroUsd`, `maxAttemptsPerAction` і параметри моделі.
 - Порядок списання: Premium → рекламні → разові. Невикористані Premium згорають наприкінці оплаченого місяця; рекламні й разові не згорають (припущення, Власник ще не підтверджував).
-- `setSubscription` і `grantAdCoin` клієнтові недоступні: їх викличуть перевірка покупки Google Play та AdMob SSV, яких ще немає.
+- `applyPurchase`, `linkPurchase` і `grantAdCoin` клієнтові недоступні: їх викличуть перевірка покупки Google Play та AdMob SSV, яких ще немає. Ліміти спроб Premium рахуються на підписці, не на людині.
 - Ще не зроблено: безкоштовні відповіді про отруєння на сервері, перевірка покупок, SSV, країни реклами, шлюз у застосунку.
+- Для перевірки покупок: `periodStartMs` — див. опис `Purchase` у `quota.ts`; передавати лише актуальний стан із Google Play; `linkedPurchaseToken` → `replaces`.
+- AdMob SSV: відхиляти виклики, старші за строк зберігання позначок (62 дні).

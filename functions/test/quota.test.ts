@@ -158,7 +158,7 @@ test("повторний settle нічого не змінює", async () => {
 test("завислий резерв відповіді спливає, а бюджет лишається найбільшим", async () => {
   await setConfig({ freeCoins: 1 });
   granted(await store.reserve(request()));
-  refused(await store.reserve(request()), "NO_COINS");
+  refused(await store.reserve(request()), "IN_PROGRESS");
   now += HOLD_MS;
   granted(await store.reserve(request()));
   assert.equal((await stats("2026-12")).spentMicroUsd, 200);
@@ -324,7 +324,11 @@ test("повтор резерву після півночі виправляє �
 
 const SUB = hashRequest(["purchase-token"]);
 const START = Date.UTC(2026, 11, 10);
-const subscribe = (uid = "alice", until = Date.UTC(2027, 11, 10)) => store.setSubscription(uid, SUB, START, until);
+const YEAR = Date.UTC(2027, 11, 10);
+const subscribe = async (uid = "alice", until = YEAR, key = SUB) => {
+  await store.applyPurchase(key, { periodStartMs: START, paidUntilMs: until });
+  await store.linkPurchase(uid, key);
+};
 
 test("Premium: норма на оплачений місяць, потім разові, далі відмова з датою поновлення", async () => {
   await setConfig({ premiumMonthlyCoins: 2, freeCoins: 1 });
@@ -351,12 +355,111 @@ test("31-го числа: коротший місяць закінчується
   assert.deepEqual([window.startMs, window.endMs], [Date.UTC(2027, 1, 28), Date.UTC(2027, 2, 31)]);
 });
 
-test("поновлення тієї самої покупки не повертає витрачене цього місяця", async () => {
-  await setConfig({ premiumMonthlyCoins: 2 });
+test("місячне поновлення дає нову норму лише з нового оплаченого місяця", async () => {
+  await setConfig({ premiumMonthlyCoins: 2, freeCoins: 0 });
+  const first = Date.UTC(2027, 0, 10);
+  await subscribe("alice", first);
+  await answer();
+  // Google поновив трохи раніше кінця періоду: норма та сама до самої дати.
+  now = first - 3_600_000;
+  await store.applyPurchase(SUB, { periodStartMs: first, paidUntilMs: Date.UTC(2027, 1, 10) });
+  assert.equal((await answer()).balance.premium, 0);
+  now = first;
+  assert.equal((await answer()).balance.premium, 1);
+});
+
+test("пільговий період не дає нових монет", async () => {
+  await setConfig({ premiumMonthlyCoins: 2, freeCoins: 0 });
+  const paid = Date.UTC(2027, 0, 10);
+  await store.applyPurchase(SUB, { periodStartMs: START, paidUntilMs: paid, accessUntilMs: paid + 7 * 86_400_000 });
+  await store.linkPurchase("alice", SUB);
+  await answer();
+  now = paid + 86_400_000;
+  assert.equal((await answer()).balance.premium, 0);
+  refused(await store.reserve(request()), "NO_COINS");
+  now = paid + 8 * 86_400_000;
+  refused(await store.reserve(request()), "NO_COINS");
+});
+
+test("відновлення після перерви в оплаті дає одну норму на оплачений місяць, не дві", async () => {
+  await setConfig({ premiumMonthlyCoins: 1, freeCoins: 0 });
   await subscribe("alice", Date.UTC(2027, 0, 10));
   await answer();
-  await subscribe("alice", Date.UTC(2027, 1, 10));
-  assert.equal((await answer()).balance.premium, 0);
+  now = Date.UTC(2027, 0, 29);
+  await store.applyPurchase(SUB, { periodStartMs: now, paidUntilMs: Date.UTC(2027, 1, 28) });
+  await answer();
+  now = Date.UTC(2027, 1, 11);
+  refused(await store.reserve(request()), "NO_COINS");
+});
+
+test("повернення за стару покупку не відв'язує людину від нової", async () => {
+  const next = hashRequest(["annual-token"]);
+  await subscribe("alice", Date.UTC(2027, 0, 10));
+  await subscribe("alice", YEAR, next);
+  await store.applyPurchase(SUB, { periodStartMs: START, paidUntilMs: now });
+  assert.equal((await answer()).balance.premium, 399);
+});
+
+test("зміна плану переносить залишок, а стара покупка вже не відкривається", async () => {
+  await setConfig({ premiumMonthlyCoins: 2, freeCoins: 0 });
+  const next = hashRequest(["annual-token"]);
+  await subscribe("alice", Date.UTC(2027, 0, 10));
+  await subscribe("bob", Date.UTC(2027, 0, 10));
+  await answer();
+  await answer();
+  await store.applyPurchase(next, { periodStartMs: now, paidUntilMs: YEAR, replaces: SUB });
+  await store.linkPurchase("alice", next);
+  refused(await store.reserve(request()), "NO_COINS");
+  await store.applyPurchase(SUB, { periodStartMs: START, paidUntilMs: YEAR });
+  refused(await store.reserve(request({ uid: "bob" })), "NO_COINS");
+  now = Date.UTC(2027, 0, 10, 12);
+  assert.equal((await answer()).balance.premium, 1);
+});
+
+test("відстаючий годинник на межі місяця не повертає норму", async () => {
+  await setConfig({ premiumMonthlyCoins: 1, freeCoins: 0 });
+  await subscribe();
+  now = Date.UTC(2027, 0, 10);
+  await answer();
+  now -= 50;
+  refused(await store.reserve(request()), "NO_COINS");
+  now += 100;
+  refused(await store.reserve(request()), "NO_COINS");
+});
+
+test("прив'язати можна лише перевірену покупку", async () => {
+  await assert.rejects(store.linkPurchase("alice", SUB));
+});
+
+test("кілька входів з однією покупкою не множать ліміт спроб Premium", async () => {
+  await setConfig({ premiumDayAttemptLimit: 2 });
+  await subscribe("alice");
+  await subscribe("bob");
+  await answer({}, false);
+  await answer({ uid: "bob" }, false);
+  refused(await store.reserve(request()), "ATTEMPT_DAY");
+  refused(await store.reserve(request({ uid: "bob" })), "ATTEMPT_DAY");
+});
+
+test("разові монети передплатника йдуть з бюджету безкоштовних", async () => {
+  await setConfig({ premiumMonthlyCoins: 0, freeDayBudgetMicroUsd: 0 });
+  await subscribe();
+  refused(await store.reserve(request()), "BUDGET_DAY");
+});
+
+test("спроби за Premium не блокують людину після закінчення підписки", async () => {
+  await setConfig({ monthAttemptLimit: 1 });
+  await subscribe("alice", START + 86_400_000 * 2);
+  await answer();
+  await answer();
+  now = START + 86_400_000 * 3;
+  await answer();
+});
+
+test("монета в роботі — це не «монет немає»", async () => {
+  await setConfig({ freeCoins: 1 });
+  granted(await store.reserve(request()));
+  refused(await store.reserve(request()), "IN_PROGRESS");
 });
 
 test("два телефони з однією покупкою ділять одну норму, перевстановлення її не поповнює", async () => {
@@ -379,7 +482,7 @@ test("повернення коштів забирає монети Premium", as
   await setConfig({ freeCoins: 0 });
   await subscribe();
   await answer();
-  await subscribe("alice", now);
+  await store.applyPurchase(SUB, { periodStartMs: START, paidUntilMs: now });
   refused(await store.reserve(request()), "NO_COINS");
 });
 
@@ -394,13 +497,13 @@ test("відповідь, почата минулого оплаченого м�
 
 test("монета за рекламу: не більше денної межі, повтор того самого перегляду не рахується", async () => {
   await setConfig({ adCoinsPerDay: 2 });
-  assert.equal(await store.grantAdCoin("alice", "view-1"), true);
-  assert.equal(await store.grantAdCoin("alice", "view-1"), false);
-  assert.equal(await store.grantAdCoin("bob", "view-1"), false);
-  assert.equal(await store.grantAdCoin("alice", "view-2"), true);
-  assert.equal(await store.grantAdCoin("alice", "view-3"), false);
+  assert.equal(await store.grantAdCoin("alice", "view-1"), "granted");
+  assert.equal(await store.grantAdCoin("alice", "view-1"), "duplicate");
+  assert.equal(await store.grantAdCoin("bob", "view-1"), "duplicate");
+  assert.equal(await store.grantAdCoin("alice", "view-2"), "granted");
+  assert.equal(await store.grantAdCoin("alice", "view-3"), "limit");
   now += 86_400_000;
-  assert.equal(await store.grantAdCoin("alice", "view-3"), true);
+  assert.equal(await store.grantAdCoin("alice", "view-3"), "granted");
   assert.equal((await db.doc("quota/alice").get()).data()!.adCoins, 3);
 });
 

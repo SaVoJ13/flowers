@@ -611,7 +611,7 @@
     <string name="style_offer_stop_reminders">Nicht mehr auf Themen zu %1$s zurückkommen?</string>
     <string name="style_offer_yes">Ja</string>
     <string name="style_offer_no">Nein</string>
-    <string name="style_saved">Erledigt. Du kannst das in den Einstellungen ändern.</string>
+    <string name="style_saved">Erledigt. Ändern kannst du das in Lias Einstellungen (Zahnrad im LIA-Tab).</string>
     <string name="settings_lia_style_title">Wie Lia antwortet</string>
     <string name="settings_lia_style_body">Ändert sich nur, wenn du es im Chat verlangst, und du kannst es hier ausschalten.</string>
     <string name="settings_lia_style_short">Kürzere Antworten</string>

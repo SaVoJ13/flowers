@@ -312,7 +312,6 @@ fun FlowersApp(
                 CatalogScreen(viewModel = catalogViewModel)
             }
 
-            // Settings Screen
             composable(Screen.AssistantSettings.route) {
                 LiaSettingsScreen(
                     userPreferences = repository.userPreferences,
@@ -322,6 +321,7 @@ fun FlowersApp(
                 )
             }
 
+            // Settings Screen
             composable(Screen.Settings.route) {
                 val backupViewModel: BackupViewModel = viewModel(
                     factory = BackupViewModel.Factory(

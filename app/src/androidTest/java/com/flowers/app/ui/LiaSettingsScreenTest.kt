@@ -14,6 +14,7 @@ import com.flowers.app.data.preferences.UserPreferences
 import com.flowers.app.ui.lia.LiaJadeSpace
 import com.flowers.app.ui.lia.LiaSettingsScreen
 import com.flowers.app.ui.theme.FlowersTheme
+import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -23,6 +24,14 @@ class LiaSettingsScreenTest {
     val compose = createComposeRule()
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    @After
+    fun restorePreferences() {
+        UserPreferences(context).apply {
+            liaShortAnswers = false
+            notificationsEnabled = true
+        }
+    }
 
     @Test
     fun gearOnLiaTabOpensSettings() {
@@ -45,7 +54,5 @@ class LiaSettingsScreenTest {
         row.assertIsOn()
         assertTrue(prefs.liaShortAnswers)
         compose.onNodeWithTag("lia_settings_open_app").performScrollTo()
-        prefs.liaShortAnswers = false
-        prefs.notificationsEnabled = true
     }
 }

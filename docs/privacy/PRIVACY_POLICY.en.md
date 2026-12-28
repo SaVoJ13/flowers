@@ -59,6 +59,8 @@ Because a report is not linked to you, we can find and delete a specific one onl
 ## 5. What we do not do
 We do not show ads, use analytics or Crashlytics, sell data or share it with third parties other than Google as the provider of the services above. General crash and performance data is collected by Google Play itself (Android vitals) under Google's own rules.
 
+**Update check.** When you open the app, it asks Google Play whether a newer version exists. For this, the Google Play library sends Google technical device information, the app version and the list of installed modules. We do not receive this data.
+
 ## 6. Your rights and requests
 Contact **appvsdeveloper@gmail.com** to request access to, correction or deletion of data (including reports under section 4) or with questions about this policy. We will reply within a reasonable time (target: within 30 days). If you are in the EU/EEA you may also contact your data protection authority.
 

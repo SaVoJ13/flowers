@@ -1,6 +1,5 @@
 package com.flowers.app
 
-import com.flowers.app.update.AppUpdatePrompt
 import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
@@ -13,6 +12,7 @@ import com.flowers.app.data.worker.RecoveryStepReminder
 import com.flowers.app.ui.navigation.FlowersApp
 import com.flowers.app.ui.settings.AppLanguageManager
 import com.flowers.app.ui.theme.FlowersTheme
+import com.flowers.app.update.AppUpdatePrompt
 
 class MainActivity : ComponentActivity() {
     private val updatePrompt = AppUpdatePrompt(this)

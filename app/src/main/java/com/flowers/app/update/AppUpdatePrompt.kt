@@ -12,8 +12,30 @@ import com.google.android.play.core.install.model.UpdateAvailability
 /** Returning sooner than this (camera, photo picker) does not count as opening the app again. */
 internal const val REOPEN_AFTER_MS = 5 * 60 * 1000L
 
-internal fun countsAsOpening(stoppedAtMs: Long?, nowMs: Long): Boolean =
-    stoppedAtMs == null || nowMs - stoppedAtMs >= REOPEN_AFTER_MS
+/**
+ * Decides when an offer is due: once per opening of the app. A recreated activity (rotation,
+ * language change) does not report leaving, so it never makes a new one due.
+ */
+internal class OpeningTracker {
+    private var leftAtMs: Long? = null
+
+    var isDue = true
+        private set
+
+    fun started(nowMs: Long) {
+        leftAtMs?.let { if (nowMs - it >= REOPEN_AFTER_MS) isDue = true }
+        leftAtMs = null
+    }
+
+    fun left(nowMs: Long) {
+        leftAtMs = nowMs
+    }
+
+    /** The offer was shown or answered; wait for the next opening. */
+    fun handled() {
+        isDue = false
+    }
+}
 
 /**
  * Offers a newer Google Play version each time the app is opened, using Play's own full-screen
@@ -24,20 +46,22 @@ class AppUpdatePrompt(private val activity: ComponentActivity) {
     private val manager by lazy { AppUpdateManagerFactory.create(activity.applicationContext) }
     private val launcher = activity.registerForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
-    ) { /* Declined or failed: the app stays usable and asks again on the next opening. */ }
+    ) {
+        // Answered (or failed): the app stays usable. Delivered right after onStart, so a long
+        // stay on Play's screen does not count as a new opening.
+        opening.handled()
+    }
 
     fun onStart() {
-        // Kept in the companion so a recreated activity (rotation, language) does not ask again.
-        val opening = countsAsOpening(stoppedAtMs, SystemClock.elapsedRealtime())
-        stoppedAtMs = null
+        opening.started(SystemClock.elapsedRealtime())
         manager.appUpdateInfo.addOnSuccessListener { info ->
             val interrupted = info.updateAvailability() ==
                 UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS
-            val offer = opening && !asked &&
+            val offer = opening.isDue &&
                 info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
                 info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)
             if ((interrupted || offer) && activity.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                asked = true
+                opening.handled()
                 manager.startUpdateFlowForResult(
                     info,
                     launcher,
@@ -48,13 +72,11 @@ class AppUpdatePrompt(private val activity: ComponentActivity) {
     }
 
     fun onStop() {
-        if (activity.isChangingConfigurations) return
-        stoppedAtMs = SystemClock.elapsedRealtime()
-        asked = false
+        if (!activity.isChangingConfigurations) opening.left(SystemClock.elapsedRealtime())
     }
 
     private companion object {
-        var stoppedAtMs: Long? = null
-        var asked = false
+        // Process-wide, so it survives activity recreation.
+        val opening = OpeningTracker()
     }
 }

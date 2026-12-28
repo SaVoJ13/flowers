@@ -99,6 +99,11 @@ class LiaPlantCards(batches: List<String>) {
 
     companion object {
         const val MAX_CARDS = 2
+        private const val MAX_EARLIER = 10
+
+        /** Де шукати назву, якої немає в запитанні: недавні репліки людини, найновіша перша. */
+        fun earlierQuestions(userTexts: List<String>): List<String> = userTexts.takeLast(MAX_EARLIER).asReversed()
+
         private const val MIN_NAME_CHARS = 4
         private const val NOT_ABSOLUTE = "Увага: NON_TOXIC означає лише, що джерела не називають рослину отруйною для цих груп. " +
             "Не кажи «абсолютно безпечна» чи «не зашкодить»: тваринам усе одно не давати її гризти, бо можливі блювання чи подразнення."

@@ -15,6 +15,20 @@ class LiaPlantCardsTest {
             .map { it.groupValues[1] }.toList()
 
     @Test
+    fun `plant named several questions ago is still found, the newest one first`() {
+        val asked = listOf("Як поливати монстеру?", "У мене є Phalaenopsis Orchid. Квітконіс різати?",
+            "Листя зморшкувате, чому?", "Чому опадають бутони?")
+        val found = named("Як змусити її зацвісти знову?", earlier = LiaPlantCards.earlierQuestions(asked))
+        assertTrue(found.toString(), found.first().startsWith("Phalaenopsis"))
+    }
+
+    @Test
+    fun `plant from a long finished talk does not come back`() {
+        val asked = listOf("Як поливати монстеру?") + List(10) { "Дякую, а ще?" }
+        assertTrue(named("А пересаджувати коли?", earlier = LiaPlantCards.earlierQuestions(asked)).isEmpty())
+    }
+
+    @Test
     fun `plants from the test questions are found in any grammatical case`() {
         mapOf(
             "Як часто поливати заміокулькас узимку?" to "Zamioculcas zamiifolia",

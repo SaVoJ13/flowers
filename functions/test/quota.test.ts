@@ -407,7 +407,7 @@ test("зміна плану переносить залишок, а стара �
   await subscribe("bob", Date.UTC(2027, 0, 10));
   await answer();
   await answer();
-  await store.applyPurchase(next, { periodStartMs: now, paidUntilMs: YEAR, replaces: SUB });
+  await store.applyPurchase(next, { periodStartMs: now, paidUntilMs: YEAR }, SUB);
   await store.linkPurchase("alice", next);
   refused(await store.reserve(request()), "NO_COINS");
   await store.applyPurchase(SUB, { periodStartMs: START, paidUntilMs: YEAR });
@@ -550,7 +550,7 @@ test("перехід на річний наприкінці місяця: 12 н�
   await subscribe("alice", Date.UTC(2027, 0, 10));
   await answer();
   now = Date.UTC(2027, 0, 6);
-  await store.applyPurchase(next, { periodStartMs: now, paidUntilMs: Date.UTC(2028, 0, 10), replaces: SUB });
+  await store.applyPurchase(next, { periodStartMs: now, paidUntilMs: Date.UTC(2028, 0, 10) }, SUB);
   await store.linkPurchase("alice", next);
   await assert.rejects(store.linkPurchase("bob", SUB));
   let granted_ = 0;
@@ -597,11 +597,11 @@ test("перехід на річний будь-якого дня місяця �
     await store.linkPurchase(uid, first);
     await answer({ uid });
     now = Date.UTC(2027, 0, day);
-    const purchase = { periodStartMs: now, paidUntilMs: Date.UTC(2028, 1, 1), replaces: first };
-    await store.applyPurchase(annual, purchase);
+    const purchase = { periodStartMs: now, paidUntilMs: Date.UTC(2028, 1, 1) };
+    await store.applyPurchase(annual, purchase, first);
     await store.linkPurchase(uid, annual);
     // Той самий стан з Google ще раз: відлік місяців не зсувається.
-    await store.applyPurchase(annual, purchase);
+    await store.applyPurchase(annual, purchase, first);
     let months = 0;
     for (; now < Date.UTC(2028, 1, 10); now += 5 * 86_400_000) {
       const result = await store.reserve(request({ uid }));

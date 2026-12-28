@@ -61,19 +61,23 @@ export function purchaseFrom(sub: PlaySubscription, previous: StoredPeriod | nul
       if (!Number.isFinite(expiry)) return null;
       if (!previous) {
         const start = Date.parse(sub.startTime ?? "");
-        return Number.isFinite(start) && expiry > now ? { periodStartMs: start, paidUntilMs: expiry, order } : null;
+        return Number.isFinite(start) && expiry > now
+          ? { periodStartMs: start, paidUntilMs: expiry, order, orderPaidUntilMs: expiry }
+          : null;
       }
       // Пізніша дата без нового замовлення — лише доступ: запізніле списання, перенесення оплати
-      // чи скасування в пільговий період нових монет не дають.
-      if (expiry > previous.paidUntilMs && order !== null && order === previous.order) {
-        return {
-          periodStartMs: previous.periodStartMs, paidUntilMs: previous.paidUntilMs, accessUntilMs: expiry, order,
-        };
+      // чи скасування в пільговий період нових монет не дають. Оплачене цим замовленням повертається,
+      // якщо його обрізав застарілий стан (наприклад, ON_HOLD, записаний після відновлення).
+      if (expiry > previous.paidUntilMs && previous.order !== null && (order === null || order === previous.order)) {
+        const paidUntilMs = Math.max(previous.paidUntilMs, Math.min(previous.orderPaidUntilMs, expiry));
+        return { periodStartMs: previous.periodStartMs, paidUntilMs, accessUntilMs: expiry, order: previous.order };
       }
       const renewed = expiry > previous.paidUntilMs;
       const onTime = now <= previous.accessUntilMs + LATE_RENEWAL_MS;
       const periodStartMs = renewed ? (onTime ? previous.paidUntilMs : now) : previous.periodStartMs;
-      return { periodStartMs, paidUntilMs: expiry, order };
+      return {
+        periodStartMs, paidUntilMs: expiry, order, ...(order !== previous.order ? { orderPaidUntilMs: expiry } : {}),
+      };
     }
     case "SUBSCRIPTION_STATE_IN_GRACE_PERIOD":
       return previous && Number.isFinite(expiry)

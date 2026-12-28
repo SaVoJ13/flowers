@@ -143,6 +143,7 @@ interface SubscriptionDoc {
   /** Ключ покупки, що замінила цю (зміна плану): її більше не відкрити. */
   replacedBy: string | null;
   order: string | null;
+  orderPaidUntilMs: number;
   /** Хоч одна людина прив'язала покупку: тоді її можна підтверджувати й зі сповіщення. */
   linked: boolean;
   day: string;
@@ -158,11 +159,15 @@ export interface StoredPeriod {
   accessUntilMs: number;
   /** Хеш номера останнього оплаченого замовлення. */
   order: string | null;
+  /** До коли це замовлення оплатило: щоб відновити дату після застарілого стану з Google. */
+  orderPaidUntilMs: number;
 }
 
 export interface Purchase {
   /** Хеш номера останнього оплаченого замовлення; без нього лишається попередній. */
   order?: string | null;
+  /** Кінець оплаченого цим замовленням; передається лише з новим замовленням. */
+  orderPaidUntilMs?: number;
   /**
    * Початок оплаченого періоду: перша покупка — її час; поновлення — попередній paidUntilMs;
    * відновлення після перерви в оплаті — дата відновлення.
@@ -393,6 +398,7 @@ export class QuotaStore {
         holds: {},
         replacedBy: null,
         order: null,
+        orderPaidUntilMs: 0,
         linked: false,
         day: old?.day ?? "",
         dayAttempts: old?.dayAttempts ?? 0,
@@ -402,7 +408,10 @@ export class QuotaStore {
       const samePeriod = previous?.periodStartMs === periodStartMs;
       const anchorMs = samePeriod ? previous.anchorMs : Math.max(periodStartMs, base.windowEndMs);
       const order = state.order ?? base.order;
-      const doc: SubscriptionDoc = { ...base, periodStartMs, anchorMs, paidUntilMs, accessUntilMs, order };
+      const orderPaidUntilMs = state.orderPaidUntilMs ?? base.orderPaidUntilMs;
+      const doc: SubscriptionDoc = {
+        ...base, periodStartMs, anchorMs, paidUntilMs, accessUntilMs, order, orderPaidUntilMs,
+      };
       // Місяць фіксується одразу, щоб наступна зміна дат не видала його вдруге.
       tx.set(ref, currentSubscription(doc, now)?.doc ?? doc);
       if (oldRef && old) tx.update(oldRef, { paidUntilMs: now, accessUntilMs: now, replacedBy: subscription });

@@ -13,7 +13,13 @@ export interface PlaySubscription {
   startTime?: string;
   acknowledgementState?: string;
   linkedPurchaseToken?: string;
-  lineItems?: { productId?: string; expiryTime?: string }[];
+  lineItems?: PlayLineItem[];
+}
+
+export interface PlayLineItem {
+  productId?: string;
+  expiryTime?: string;
+  latestSuccessfulOrderId?: string;
 }
 
 export interface PlayApi {
@@ -33,25 +39,41 @@ export interface PurchaseDependencies {
 export const subscriptionKey = (token: string) => hashRequest([token]);
 
 /**
+ * Позиція нашого товару. Під час відкладеної зміни плану їх дві, одна без дати: беремо найпізнішу дату.
+ */
+function premiumItem(sub: PlaySubscription): PlayLineItem | undefined {
+  const time = (line: PlayLineItem) => Date.parse(line.expiryTime ?? "") || 0;
+  return sub.lineItems?.filter((line) => line.productId === PRODUCT_ID).sort((a, b) => time(b) - time(a))[0];
+}
+
+/**
  * Що означає стан Play для нашого обліку. Під час пільгового періоду Google подовжує expiryTime,
  * тому це лише доступ, а не оплата; під час призупинення й після відкликання доступу немає.
  */
 export function purchaseFrom(sub: PlaySubscription, previous: StoredPeriod | null, now: number): Purchase | null {
-  const item = sub.lineItems?.find((line) => line.productId === PRODUCT_ID);
+  const item = premiumItem(sub);
   if (!item) return null;
   const expiry = Date.parse(item.expiryTime ?? "");
+  const order = item.latestSuccessfulOrderId ? hashRequest([item.latestSuccessfulOrderId]) : null;
   switch (sub.subscriptionState) {
     case "SUBSCRIPTION_STATE_ACTIVE":
     case "SUBSCRIPTION_STATE_CANCELED": {
       if (!Number.isFinite(expiry)) return null;
       if (!previous) {
         const start = Date.parse(sub.startTime ?? "");
-        return Number.isFinite(start) && expiry > now ? { periodStartMs: start, paidUntilMs: expiry } : null;
+        return Number.isFinite(start) && expiry > now ? { periodStartMs: start, paidUntilMs: expiry, order } : null;
+      }
+      // Пізніша дата без нового замовлення — лише доступ: запізніле списання, перенесення оплати
+      // чи скасування в пільговий період нових монет не дають.
+      if (expiry > previous.paidUntilMs && order !== null && order === previous.order) {
+        return {
+          periodStartMs: previous.periodStartMs, paidUntilMs: previous.paidUntilMs, accessUntilMs: expiry, order,
+        };
       }
       const renewed = expiry > previous.paidUntilMs;
       const onTime = now <= previous.accessUntilMs + LATE_RENEWAL_MS;
       const periodStartMs = renewed ? (onTime ? previous.paidUntilMs : now) : previous.periodStartMs;
-      return { periodStartMs, paidUntilMs: expiry };
+      return { periodStartMs, paidUntilMs: expiry, order };
     }
     case "SUBSCRIPTION_STATE_IN_GRACE_PERIOD":
       return previous && Number.isFinite(expiry)
@@ -83,7 +105,7 @@ export async function verifyPurchase(
   const sub = await deps.play.getSubscription(token);
   if (!sub) return "invalid";
   if (sub.subscriptionState === "SUBSCRIPTION_STATE_PENDING") return "pending";
-  if (!sub.lineItems?.some((line) => line.productId === PRODUCT_ID)) return "invalid";
+  if (!premiumItem(sub)) return "invalid";
   const state = await apply(deps, token, sub);
   if (!state) return "inactive";
   if (state.replaced) return "replaced";
@@ -96,8 +118,8 @@ export async function verifyPurchase(
 }
 
 /**
- * Сповіщення Google в реальному часі: лише привід перепитати стан. Нікого не прив'язує й не
- * підтверджує — якщо застосунок так і не зміг перевірити покупку, Google сам поверне гроші.
+ * Сповіщення Google в реальному часі: лише привід перепитати стан. Нікого не прив'язує; підтверджує
+ * лише вже прив'язану покупку — якщо застосунок так і не зміг її перевірити, Google поверне гроші.
  */
 export async function handleNotification(deps: PurchaseDependencies, data: unknown): Promise<void> {
   if (typeof data !== "object" || data === null) return;
@@ -113,5 +135,9 @@ export async function handleNotification(deps: PurchaseDependencies, data: unkno
   if (typeof token !== "string" || !token) return;
   const sub = await deps.play.getSubscription(token);
   if (!sub || sub.subscriptionState === "SUBSCRIPTION_STATE_PENDING") return;
-  await apply(deps, token, sub);
+  const state = await apply(deps, token, sub);
+  if (state?.linked && !state.replaced && state.accessUntilMs > (deps.clock ?? Date.now)() &&
+      sub.acknowledgementState === "ACKNOWLEDGEMENT_STATE_PENDING") {
+    await deps.play.acknowledge(token);
+  }
 }

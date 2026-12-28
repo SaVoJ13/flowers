@@ -1,5 +1,6 @@
 // Google Play Developer API: purchases.subscriptionsv2.get і subscriptions.acknowledge.
 // Службовий акаунт функції потребує доступу в Play Console (дія Власника перед розгортанням).
+import { logger } from "firebase-functions";
 import { GoogleAuth } from "google-auth-library";
 import { PACKAGE_NAME, PRODUCT_ID, type PlayApi, type PlaySubscription } from "./purchases.js";
 
@@ -14,7 +15,11 @@ export function googlePlayApi(): PlayApi {
       return (await client.request<T>({ method, url, ...(method === "POST" ? { data: {} } : {}) })).data;
     } catch (error) {
       const status = (error as { response?: { status?: number } }).response?.status;
-      if (method === "GET" && (status === 400 || status === 404 || status === 410)) return null;
+      if (method === "GET" && (status === 400 || status === 404 || status === 410)) {
+        // Без токена: щоб помилка налаштування не виглядала мовчки як «покупки немає».
+        logger.warn("play purchase not found", { status });
+        return null;
+      }
       throw new Error(`play api ${method} failed: ${status ?? "network"}`);
     }
   };

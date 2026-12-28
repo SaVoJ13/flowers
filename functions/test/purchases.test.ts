@@ -59,7 +59,8 @@ function setPlay(token: string, state: string, expiry: number, more: Partial<Pla
     subscriptionState: `SUBSCRIPTION_STATE_${state}`,
     startTime: iso(Date.UTC(2027, 0, 1)),
     acknowledgementState: "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED",
-    lineItems: [{ productId: "premium", expiryTime: iso(expiry) }],
+    // Нове замовлення з кожною новою датою, якщо тест не каже іншого.
+    lineItems: [{ productId: "premium", expiryTime: iso(expiry), latestSuccessfulOrderId: `${token}-${expiry}` }],
     ...more,
   });
 }
@@ -197,4 +198,68 @@ test("сповіщення чужого пакета, тестове й зіпс
   await notify("t1");
   assert.deepEqual(acknowledged, []);
   assert.equal(await spend(), 0);
+});
+
+const unpaid = (expiry: number, order: string) => ({
+  lineItems: [{ productId: "premium", expiryTime: iso(expiry), latestSuccessfulOrderId: order }],
+});
+
+test("запізніле списання: монети лише після нового замовлення, і тільки раз", async () => {
+  setPlay("t1", "ACTIVE", FEB);
+  await verifyPurchase(deps, "alice", "t1");
+  await spend();
+  now = FEB;
+  setPlay("t1", "ACTIVE", FEB + DAY, unpaid(FEB + DAY, `t1-${FEB}`));
+  await notify("t1");
+  assert.equal(await spend(), 0);
+  now = FEB + DAY / 2;
+  setPlay("t1", "ACTIVE", MAR);
+  await notify("t1");
+  assert.equal(await spend(), 2);
+});
+
+test("скасування в пільговий період не дає неоплачених монет", async () => {
+  setPlay("t1", "ACTIVE", FEB);
+  await verifyPurchase(deps, "alice", "t1");
+  await spend();
+  now = FEB;
+  setPlay("t1", "IN_GRACE_PERIOD", FEB + 7 * DAY, unpaid(FEB + 7 * DAY, `t1-${FEB}`));
+  await notify("t1");
+  setPlay("t1", "CANCELED", FEB + 7 * DAY, unpaid(FEB + 7 * DAY, `t1-${FEB}`));
+  await notify("t1");
+  assert.equal(await spend(), 0);
+});
+
+test("перенесення оплати не дає норму за безкоштовні дні", async () => {
+  setPlay("t1", "ACTIVE", FEB);
+  await verifyPurchase(deps, "alice", "t1");
+  await spend();
+  setPlay("t1", "ACTIVE", FEB + 7 * DAY, unpaid(FEB + 7 * DAY, `t1-${FEB}`));
+  await notify("t1");
+  now = FEB + DAY;
+  assert.equal(await spend(), 0);
+  now = FEB + 7 * DAY;
+  setPlay("t1", "ACTIVE", MAR + 7 * DAY);
+  await notify("t1");
+  assert.equal(await spend(), 2);
+});
+
+test("відкладена зміна плану: дві позиції, одна без дати", async () => {
+  setPlay("t1", "ACTIVE", FEB, {
+    lineItems: [
+      { productId: "premium" },
+      { productId: "premium", expiryTime: iso(FEB), latestSuccessfulOrderId: "o1" },
+    ],
+  });
+  assert.equal(await verifyPurchase(deps, "alice", "t1"), "active");
+  assert.equal(await spend(), 2);
+});
+
+test("сповіщення підтверджує лише вже прив'язану покупку", async () => {
+  const pending = { acknowledgementState: "ACKNOWLEDGEMENT_STATE_PENDING" };
+  setPlay("t1", "ACTIVE", FEB, pending);
+  const broken = { ...deps, play: { ...deps.play, acknowledge: async () => { throw new Error("network"); } } };
+  await assert.rejects(verifyPurchase(broken, "alice", "t1"));
+  await notify("t1");
+  assert.deepEqual(acknowledged, ["t1"]);
 });

@@ -215,3 +215,15 @@ Callable 2-го покоління: `enforceAppCheck: true`, `consumeAppCheckTok
 - QA `claude-opus`: FAIL (перевірка відповідей, картка як вільний канал, занижена найбільша вартість, пам'ять) → після виправлень PASS на `ef058ab5`; далі дрібне уточнення `is_plant: "false"`.
 - Для етапу 5: клієнт шле не більше 5 розмірів у `unverifiedMeasures`; сервер прибирає лапки з назви картки.
 - Не виміряно: можливе перевищення ліміту виходу, пам'ять при `concurrency: 8`.
+
+## Оновлення 2026-12-28: гаманець монет замість місячної норми (замінює §3.2–3.4 щодо норми)
+
+За рішеннями Власника 2026-12-28: 1 монета = 1 відповідь; 20 разових; 400 на оплачений місяць Premium; до 5 на день за рекламу.
+
+- Документи: `quota/{uid}` (без строку зберігання, інакше разові видалися б знову), `subscriptions/{хеш purchaseToken}` (спільна для пристроїв), `adRewards/{хеш rewardId}`.
+- `config/quota`: `freeCoins`, `premiumMonthlyCoins`, `adCoinsPerDay`, `dayAttemptLimit`, `monthAttemptLimit`, `premiumDayAttemptLimit`, `premiumMonthAttemptLimit`, `dayCardLimit`, `monthCardLimit`, `dayBudgetMicroUsd`, `monthBudgetMicroUsd`, `freeDayBudgetMicroUsd`, `freeMonthBudgetMicroUsd`, `maxAttemptsPerAction` і параметри моделі.
+- Порядок списання: Premium → рекламні → разові. Невикористані Premium згорають наприкінці оплаченого місяця; рекламні й разові не згорають (припущення, Власник ще не підтверджував).
+- `applyPurchase`, `linkPurchase` і `grantAdCoin` клієнтові недоступні: їх викличуть перевірка покупки Google Play та AdMob SSV, яких ще немає. Ліміти спроб Premium рахуються на підписці, не на людині.
+- Ще не зроблено: безкоштовні відповіді про отруєння на сервері, перевірка покупок, SSV, країни реклами, шлюз у застосунку.
+- Для перевірки покупок: `periodStartMs` — див. опис `Purchase` у `quota.ts`; передавати лише актуальний стан із Google Play; `linkedPurchaseToken` → `replaces`.
+- AdMob SSV: відхиляти виклики, старші за строк зберігання позначок (62 дні).

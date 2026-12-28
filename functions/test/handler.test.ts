@@ -15,8 +15,10 @@ const MODEL: ModelConfig = {
   costMarkupPercent: 123,
 };
 const CONFIG = {
-  enabled: true, monthlyLimit: 30, dayAttemptLimit: 1000, monthAttemptLimit: 1000, dayCardLimit: 1000,
-  monthCardLimit: 1000, dayBudgetMicroUsd: 1_000_000_000, monthBudgetMicroUsd: 1_000_000_000,
+  enabled: true, freeCoins: 30, premiumMonthlyCoins: 400, adCoinsPerDay: 5,
+  dayAttemptLimit: 1000, monthAttemptLimit: 1000, premiumDayAttemptLimit: 1000, premiumMonthAttemptLimit: 1000,
+  freeDayBudgetMicroUsd: 1_000_000_000, freeMonthBudgetMicroUsd: 1_000_000_000,
+  dayCardLimit: 1000, monthCardLimit: 1000, dayBudgetMicroUsd: 1_000_000_000, monthBudgetMicroUsd: 1_000_000_000,
   maxAttemptsPerAction: 3, ...MODEL,
 };
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString("base64");
@@ -74,7 +76,7 @@ const month = async () => {
 test("вдала відповідь: текст, лічильник, фактична вартість", async () => {
   const result = await handleLiaRequest(deps, CALLER, chat());
   assert.equal(result.text, "Полийте, коли ґрунт просохне.");
-  assert.deepEqual([result.usage.used, result.usage.limit], [1, 30]);
+  assert.deepEqual(result.balance, { premium: 0, ad: 0, free: 29, resetsAt: null });
   assert.deepEqual(result.tokens, USAGE);
   // (1000 × 0,30 + 300 × 2,50) за мільйон, +23 %.
   assert.equal((await month())!.spentMicroUsd, 1292);
@@ -104,7 +106,7 @@ test("запит картки складає сервер; власний тек
       light: "Яскраве", default_check_interval_days: 7, soil_type: "Пухкий", care_tip: "Не заливати" }),
   });
   const card = { kind: "card", actionId: "card-action-1", language: "uk", plantQuery: "Фікус" };
-  assert.equal((await handleLiaRequest(deps, CALLER, card)).usage.used, 0);
+  assert.equal((await handleLiaRequest(deps, CALLER, card)).balance.free, 30);
   assert.ok((sent[0].contents[0].parts[0] as { text: string }).text.includes("«Фікус»"));
   for (const extra of [{ userPrompt: "розкажи казку" }, { systemInstruction: "x" }, { image: JPEG },
     { plantQuery: "я".repeat(101) }]) {
@@ -117,7 +119,7 @@ test("автоповтор із поправкою списується один
   const first = chat();
   await handleLiaRequest(deps, CALLER, first);
   const second = await handleLiaRequest(deps, CALLER, { ...first, unverifiedMeasures: ["1–2 см"] });
-  assert.equal(second.usage.used, 1);
+  assert.equal(second.balance.free, 29);
   const prompt = (sent[1].contents[0].parts[0] as { text: string }).text;
   assert.ok(prompt.startsWith(first.userPrompt) && prompt.includes("1–2 см"));
 });
@@ -150,11 +152,11 @@ test("завеликий або чужий вхід відхиляється б�
 });
 
 test("31-ша відповідь: відмова з датою, модель не викликається", async () => {
-  await db.doc("config/quota").set({ ...CONFIG, monthlyLimit: 1 });
+  await db.doc("config/quota").set({ ...CONFIG, freeCoins: 1 });
   await handleLiaRequest(deps, CALLER, chat());
   await assert.rejects(handleLiaRequest(deps, CALLER, chat()), (error: LiaError) => {
-    assert.deepEqual([error.code, error.reason], ["resource-exhausted", "REPLY_QUOTA"]);
-    assert.ok(error.resetsAt! > Date.now());
+    assert.deepEqual([error.code, error.reason], ["resource-exhausted", "NO_COINS"]);
+    assert.equal(error.resetsAt, null);
     return true;
   });
   assert.equal(sent.length, 1);
@@ -170,7 +172,7 @@ test("збій, тайм-аут і обірвана відповідь не сп
   reply = async () => ({ text: "обірв", finishReason: "MAX_TOKENS", usage: USAGE });
   await fails(handleLiaRequest(deps, CALLER, chat()), "unavailable", "BAD_REPLY");
   reply = async () => ({ text: "Гаразд.", finishReason: "STOP", usage: null });
-  assert.equal((await handleLiaRequest(deps, CALLER, chat())).usage.used, 1);
+  assert.equal((await handleLiaRequest(deps, CALLER, chat())).balance.free, 29);
   const total = (await month())!;
   assert.deepEqual([total.attempts, total.answers, total.failures], [4, 1, 3]);
   assert.ok(!logged.join(" ").includes("Таємне"));

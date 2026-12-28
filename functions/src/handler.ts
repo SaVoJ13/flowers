@@ -4,7 +4,7 @@ import { actualMicroUsd, buildModelRequest, parseModelConfig, worstCaseMicroUsd,
   type ModelRequest, type ModelResponse, type ModelUsage } from "./model.js";
 import { BadRequest, parseRequest, requestHash } from "./request.js";
 import { usableReply } from "./reply.js";
-import { QuotaStore, type Usage } from "./quota.js";
+import { QuotaStore, type Balance } from "./quota.js";
 
 export type ErrorCode =
   | "unauthenticated" | "failed-precondition" | "invalid-argument" | "resource-exhausted" | "unavailable"
@@ -31,7 +31,7 @@ export interface Caller {
 
 export interface LiaReply {
   text: string;
-  usage: Usage;
+  balance: Balance;
   tokens: ModelUsage | null;
 }
 
@@ -115,5 +115,5 @@ export async function handleLiaRequest(deps: Dependencies, caller: Caller, data:
   }
   // Резерв прострочений або чужий: відповідь не списана, тож і не віддається.
   if (!settlement.applied) throw new LiaError("unavailable", "STALE");
-  return { text, usage: settlement.usage, tokens: response.usage };
+  return { text, balance: settlement.balance, tokens: response.usage };
 }

@@ -37,6 +37,7 @@ import com.flowers.app.ui.components.BottomNavBar
 import com.flowers.app.ui.diagnosis.DiagnosisViewModel
 import com.flowers.app.ui.diagnosis.PlantDiagnosisScreen
 import com.flowers.app.ui.lia.LiaScreen
+import com.flowers.app.ui.lia.LiaSettingsScreen
 import com.flowers.app.ui.lia.LiaSpaceScreen
 import com.flowers.app.ui.lia.LiaGeneralChatScreen
 import com.flowers.app.ui.lia.LiaSpaceViewModel
@@ -252,6 +253,7 @@ fun FlowersApp(
                 val model: LiaSpaceViewModel = viewModel(factory = LiaSpaceViewModel.factory(application, null, language))
                 LiaSpaceScreen(
                     viewModel = model,
+                    onOpenSettings = { navController.navigate(Screen.AssistantSettings.route) },
                     onNewChat = { navController.navigate(Screen.LiaGeneralChat.createRoute(java.util.UUID.randomUUID().toString())) },
                     onOpenChat = { chat ->
                         chat.plantId?.let { navController.navigate(Screen.Lia.createRoute(it)) }
@@ -308,6 +310,15 @@ fun FlowersApp(
                     factory = CatalogViewModel.Factory(repository)
                 )
                 CatalogScreen(viewModel = catalogViewModel)
+            }
+
+            composable(Screen.AssistantSettings.route) {
+                LiaSettingsScreen(
+                    userPreferences = repository.userPreferences,
+                    onResetReminders = { application.liaTopicMemory.resetMutes() },
+                    onOpenAppSettings = { navController.navigate(Screen.Settings.route) },
+                    onNavigateBack = { navController.popBackStack() }
+                )
             }
 
             // Settings Screen

@@ -42,10 +42,11 @@ import java.util.Date
 internal fun LiaSpaceScreen(
     viewModel: LiaSpaceViewModel,
     onNewChat: () -> Unit,
-    onOpenChat: (LiaSpaceChat) -> Unit
+    onOpenChat: (LiaSpaceChat) -> Unit,
+    onOpenSettings: () -> Unit = {}
 ) {
     val chats by viewModel.chats.collectAsState()
-    LiaJadeSpace(chats = chats, onNewChat = onNewChat, onOpenChat = onOpenChat)
+    LiaJadeSpace(chats = chats, onNewChat = onNewChat, onOpenChat = onOpenChat, onOpenSettings = onOpenSettings)
 }
 
 @Composable

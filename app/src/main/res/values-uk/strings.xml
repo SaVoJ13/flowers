@@ -625,7 +625,7 @@
     <string name="style_offer_stop_reminders">Більше не повертатися до тем про %1$s?</string>
     <string name="style_offer_yes">Так</string>
     <string name="style_offer_no">Ні</string>
-    <string name="style_saved">Готово. Змінити можна в налаштуваннях.</string>
+    <string name="style_saved">Готово. Змінити можна в налаштуваннях Лії (шестерня на вкладці Лії).</string>
     <string name="settings_lia_style_title">Як відповідає Лія</string>
     <string name="settings_lia_style_body">Змінюється лише за вашим проханням у чаті, і ви можете вимкнути тут.</string>
     <string name="settings_lia_style_short">Коротші відповіді</string>
@@ -638,4 +638,7 @@
     <string name="lia_plan_step_review">Переглянемо, якщо:</string>
     <string name="lia_photo_question">Що з рослиною на фото?</string>
     <string name="lia_photo_failed">Не вдалося підготувати фото. Спробуй інше.</string>
+    <string name="lia_settings_title">Налаштування Лії</string>
+    <string name="lia_settings_notif_off">Сповіщення вимкнені. Увімкніть їх у налаштуваннях застосунку.</string>
+    <string name="lia_settings_open_app">Відкрити налаштування застосунку</string>
 </resources>

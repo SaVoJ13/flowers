@@ -269,47 +269,6 @@ fun SettingsScreen(
 
             // 3. Notifications card
             Card(
-                modifier = Modifier.fillMaxWidth().testTag("settings_lia_style_card"),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    var shortOn by remember { mutableStateOf(userPreferences.liaShortAnswers) }
-                    var noJokesOn by remember { mutableStateOf(userPreferences.liaNoJokes) }
-                    var remindersReset by remember { mutableStateOf(false) }
-                    Text(
-                        stringResource(R.string.settings_lia_style_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_lia_style_body),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    LiaNotifToggleRow(
-                        label = stringResource(R.string.settings_lia_style_short),
-                        checked = shortOn,
-                        onCheckedChange = { shortOn = it; userPreferences.liaShortAnswers = it }
-                    )
-                    LiaNotifToggleRow(
-                        label = stringResource(R.string.settings_lia_style_no_jokes),
-                        checked = noJokesOn,
-                        onCheckedChange = { noJokesOn = it; userPreferences.liaNoJokes = it }
-                    )
-                    TextButton(
-                        onClick = {
-                            (context.applicationContext as com.flowers.app.FlowersApplication).liaTopicMemory.resetMutes()
-                            remindersReset = true
-                        },
-                        enabled = !remindersReset,
-                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
-                    ) {
-                        Text(stringResource(if (remindersReset) R.string.settings_lia_style_reminders_done else R.string.settings_lia_style_reminders))
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -369,60 +328,6 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (notificationsEnabled && hasNotificationPermission) {
-                        var recoveryStepOn by remember { mutableStateOf(userPreferences.notifRecoveryStepEnabled) }
-                        var controlPhotoOn by remember { mutableStateOf(userPreferences.notifControlPhotoEnabled) }
-                        var newGrowthOn by remember { mutableStateOf(userPreferences.notifNewGrowthEnabled) }
-                        var postActionOn by remember { mutableStateOf(userPreferences.notifPostActionEnabled) }
-                        var quietHoursOn by remember { mutableStateOf(userPreferences.quietHoursEnabled) }
-
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = stringResource(R.string.settings_lia_notif_categories),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        LiaNotifToggleRow(
-                            label = stringResource(R.string.settings_lia_notif_recovery),
-                            checked = recoveryStepOn,
-                            onCheckedChange = {
-                                recoveryStepOn = it
-                                userPreferences.notifRecoveryStepEnabled = it
-                            }
-                        )
-                        LiaNotifToggleRow(
-                            label = stringResource(R.string.settings_lia_notif_photo),
-                            checked = controlPhotoOn,
-                            onCheckedChange = {
-                                controlPhotoOn = it
-                                userPreferences.notifControlPhotoEnabled = it
-                            }
-                        )
-                        LiaNotifToggleRow(
-                            label = stringResource(R.string.settings_lia_notif_growth),
-                            checked = newGrowthOn,
-                            onCheckedChange = {
-                                newGrowthOn = it
-                                userPreferences.notifNewGrowthEnabled = it
-                            }
-                        )
-                        LiaNotifToggleRow(
-                            label = stringResource(R.string.settings_lia_notif_post_action),
-                            checked = postActionOn,
-                            onCheckedChange = {
-                                postActionOn = it
-                                userPreferences.notifPostActionEnabled = it
-                            }
-                        )
-                        LiaNotifToggleRow(
-                            label = stringResource(R.string.settings_lia_notif_quiet_hours),
-                            checked = quietHoursOn,
-                            onCheckedChange = {
-                                quietHoursOn = it
-                                userPreferences.quietHoursEnabled = it
-                            }
-                        )
-                    }
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
@@ -816,35 +721,6 @@ private fun BackupSettingsSection(
                 onDismiss = { backupViewModel.dismissOperationResult() }
             )
         }
-    }
-}
-
-@Composable
-private fun LiaNotifToggleRow(
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 48.dp)
-            .padding(vertical = 2.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 8.dp)
-        )
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
     }
 }
 

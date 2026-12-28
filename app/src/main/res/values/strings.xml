@@ -611,7 +611,7 @@
     <string name="style_offer_stop_reminders">Stop bringing up topics about %1$s?</string>
     <string name="style_offer_yes">Yes</string>
     <string name="style_offer_no">No</string>
-    <string name="style_saved">Done. You can change this in settings.</string>
+    <string name="style_saved">Done. You can change this in Lia settings (the gear on the LIA tab).</string>
     <string name="settings_lia_style_title">How Lia answers</string>
     <string name="settings_lia_style_body">Changes only when you ask in chat, and you can turn it off here.</string>
     <string name="settings_lia_style_short">Shorter answers</string>
@@ -624,4 +624,7 @@
     <string name="lia_plan_step_review">We’ll review if:</string>
     <string name="lia_photo_question">What is wrong with the plant in this photo?</string>
     <string name="lia_photo_failed">Couldn\'t prepare the photo. Try another one.</string>
+    <string name="lia_settings_title">Lia settings</string>
+    <string name="lia_settings_notif_off">Notifications are off. Turn them on in the app settings.</string>
+    <string name="lia_settings_open_app">Open app settings</string>
 </resources>

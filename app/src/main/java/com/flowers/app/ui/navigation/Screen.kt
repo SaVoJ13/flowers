@@ -23,5 +23,7 @@ sealed class Screen(val route: String) {
         fun createRoute(plantId: Long? = null) = if (plantId != null) "lia?plantId=$plantId" else "lia"
     }
     object Catalog : Screen("catalog")
+    // Без префікса "lia": на цьому екрані нижньої панелі немає.
+    object AssistantSettings : Screen("assistant_settings")
     object Settings : Screen("settings")
 }

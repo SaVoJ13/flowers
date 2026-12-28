@@ -15,6 +15,12 @@ class LiaPlantCardsTest {
             .map { it.groupValues[1] }.toList()
 
     @Test
+    fun `plant named several questions ago is still found`() {
+        val earlier = listOf("Чому опадають бутони?", "Листя зморшкувате, чому?", "У мене є Phalaenopsis Orchid. Квітконіс різати?")
+        assertTrue(named("Як змусити її зацвісти знову?", earlier = earlier).any { it.startsWith("Phalaenopsis") })
+    }
+
+    @Test
     fun `plants from the test questions are found in any grammatical case`() {
         mapOf(
             "Як часто поливати заміокулькас узимку?" to "Zamioculcas zamiifolia",

@@ -638,4 +638,7 @@
     <string name="lia_plan_step_review">Пересмотрим, если:</string>
     <string name="lia_photo_question">Что с растением на фото?</string>
     <string name="lia_photo_failed">Не удалось подготовить фото. Попробуй другое.</string>
+    <string name="lia_settings_title">Настройки Лии</string>
+    <string name="lia_settings_notif_off">Уведомления выключены. Включите их в настройках приложения.</string>
+    <string name="lia_settings_open_app">Открыть настройки приложения</string>
 </resources>

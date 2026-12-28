@@ -1,5 +1,6 @@
 package com.flowers.app.ui.lia
 
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,7 +50,8 @@ import kotlinx.coroutines.delay
 internal fun LiaJadeSpace(
     chats: List<LiaSpaceChat>,
     onNewChat: () -> Unit,
-    onOpenChat: (LiaSpaceChat) -> Unit
+    onOpenChat: (LiaSpaceChat) -> Unit,
+    onOpenSettings: () -> Unit = {}
 ) {
     val baseColor = liaBackdropBaseColor()
     val dark = baseColor.luminance() < 0.5f
@@ -108,14 +110,19 @@ internal fun LiaJadeSpace(
         )
         val contentModifier = if (compact) Modifier.verticalScroll(rememberScrollState()) else Modifier
         Column(Modifier.fillMaxSize().statusBarsPadding().then(contentModifier).padding(horizontal = 20.dp)) {
-            Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-                Text(
-                    stringResource(R.string.lia_title),
-                    style = MaterialTheme.typography.displaySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.onBackground
-                )
-                Text(stringResource(R.string.lia_jade_caption), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.Top) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.lia_title),
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.onBackground
+                    )
+                    Text(stringResource(R.string.lia_jade_caption), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+                IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("lia_space_settings")) {
+                    Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.lia_settings_title), tint = forest)
+                }
             }
             val touchLabel = stringResource(R.string.lia_jade_touch)
             val touchArea = if (compact) Modifier.height(56.dp) else Modifier.weight(1f)

@@ -624,4 +624,7 @@
     <string name="lia_plan_step_review">Wir prüfen neu, wenn:</string>
     <string name="lia_photo_question">Was ist mit der Pflanze auf dem Foto?</string>
     <string name="lia_photo_failed">Das Foto konnte nicht vorbereitet werden. Versuch ein anderes.</string>
+    <string name="lia_settings_title">Lias Einstellungen</string>
+    <string name="lia_settings_notif_off">Benachrichtigungen sind aus. Schalte sie in den App-Einstellungen ein.</string>
+    <string name="lia_settings_open_app">App-Einstellungen öffnen</string>
 </resources>

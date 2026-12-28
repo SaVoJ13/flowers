@@ -111,7 +111,7 @@
     <string name="safe_mode_space_details">Требуется примерно %1$d МБ, доступно %2$d МБ.</string>
     <string name="safe_mode_files_preserved">Ваши резервные файлы сохранены и не удалялись. Редактирование растений и чата временно заблокировано во избежание потери данных.</string>
     <string name="safe_mode_how_to_fix_title">Как исправить:</string>
-    <string name="safe_mode_how_to_fix_body">1. Освободите не менее %1$d МБ свободного места на устройстве (фото, видео или кэш других приложений).\n2. Вернитесь во Lianta и нажмите «Повторить восстановление».</string>
+    <string name="safe_mode_how_to_fix_body">1. Освободите не менее %1$d МБ свободного места на устройстве (фото, видео или кэш других приложений).\n2. Вернитесь в Lianta и нажмите «Повторить восстановление».</string>
     <string name="safe_mode_btn_retry">Повторить восстановление</string>
     <string name="safe_mode_btn_read_only">Просмотреть растения (только чтение)</string>
 

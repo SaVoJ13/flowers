@@ -611,8 +611,12 @@ class BackupAndSafeModeComposeTest {
                 }
             }
 
+            val plantsFlow = db.plantDao().getAllActivePlants()
             composeRule.setContent {
-                val plants by db.plantDao().getAllActivePlants().collectAsState(initial = emptyList())
+                // У тестовому Compose колектор інакше продовжується в потоці Room, і запис стану
+                // звідти під час першої композиції часом не перемальовує список. У застосунку
+                // стан екрана оновлюється на головному потоці.
+                val plants by plantsFlow.collectAsState(initial = emptyList(), context = Dispatchers.Main)
                 FlowersTheme {
                     LazyColumn {
                         items(plants, key = { it.id }) { plant ->

@@ -31,8 +31,8 @@ android {
         applicationId = "com.savoj.flowers"
         minSdk = 26
         targetSdk = 36
-        versionCode = 79
-        versionName = "1.0.75"
+        versionCode = 80
+        versionName = "1.0.76"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -88,6 +88,8 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(libs.play.app.update.ktx)
+    implementation(libs.androidx.fragment)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)

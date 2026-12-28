@@ -12,8 +12,21 @@ import com.flowers.app.data.worker.RecoveryStepReminder
 import com.flowers.app.ui.navigation.FlowersApp
 import com.flowers.app.ui.settings.AppLanguageManager
 import com.flowers.app.ui.theme.FlowersTheme
+import com.flowers.app.update.AppUpdatePrompt
 
 class MainActivity : ComponentActivity() {
+    private val updatePrompt = AppUpdatePrompt(this)
+
+    override fun onStart() {
+        super.onStart()
+        updatePrompt.onStart()
+    }
+
+    override fun onStop() {
+        updatePrompt.onStop()
+        super.onStop()
+    }
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguageManager.wrapContextWithSavedLocale(newBase))
     }

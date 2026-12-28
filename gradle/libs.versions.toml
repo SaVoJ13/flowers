@@ -20,6 +20,9 @@ firebaseBom = "35.2.0"
 googleServices = "4.6.0"
 
 [libraries]
+# Play libraries pull in an old fragment version that breaks the Activity Result API.
+androidx-fragment = { group = "androidx.fragment", name = "fragment", version = "1.8.9" }
+play-app-update-ktx = { group = "com.google.android.play", name = "app-update-ktx", version = "2.1.0" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }

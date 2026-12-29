@@ -24,6 +24,8 @@ export interface LiaRequest {
   /** JPEG у base64 або порожній рядок. */
   image: string;
   unverifiedMeasures: string[];
+  /** Фільтр застосунку відхилив відповідь: сервер сам додає поправку, монета та сама. */
+  safetyRetry: boolean;
 }
 
 export class BadRequest extends Error {}
@@ -74,10 +76,12 @@ export function parseRequest(data: unknown): LiaRequest {
     if ((kind === "identify" || kind === "diagnose") && (!image || systemInstruction)) throw new BadRequest("photo");
   }
   if (measures.length > 0 && kind !== "chat") throw new BadRequest("unverifiedMeasures");
+  const safetyRetry = body.safetyRetry ?? false;
+  if (typeof safetyRetry !== "boolean" || (safetyRetry && kind !== "chat")) throw new BadRequest("safetyRetry");
 
   return {
     kind: kind as Kind, actionId, language: language as Language, plantQuery,
-    systemInstruction, userPrompt, image, unverifiedMeasures: measures as string[],
+    systemInstruction, userPrompt, image, unverifiedMeasures: measures as string[], safetyRetry,
   };
 }
 

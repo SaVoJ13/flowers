@@ -52,7 +52,8 @@ class FlowersApplication : Application() {
                 carePodDao = database.carePodDao(),
                 networkChecker = AndroidNetworkChecker(this),
                 languageProvider = { AppLanguageManager.getActiveLanguageTag(this) },
-                costLedger = liaCostLedger
+                costLedger = liaCostLedger,
+                server = if (BuildConfig.LIA_SERVER) com.flowers.app.data.remote.ServerLiaGateway() else null
             ),
             chatMessageDao = database.chatMessageDao(),
             chatAttachmentDao = database.chatAttachmentDao(),

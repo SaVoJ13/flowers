@@ -208,12 +208,23 @@ class GeminiPlantService(
     private val appCheckPreflight: suspend () -> com.flowers.app.data.security.AppCheckPreflightResult = {
         com.flowers.app.data.security.AppCheckPreflight.check()
     },
-    private val costLedger: LiaCostLedger? = null
+    private val costLedger: LiaCostLedger? = null,
+    /** Шлях через наш сервер (TASK-062); null — напряму через Firebase AI Logic. */
+    private val server: LiaGateway? = null
 ) {
     private val gson = Gson()
     private val plantChatMutexes = java.util.concurrent.ConcurrentHashMap<Long, kotlinx.coroutines.sync.Mutex>()
 
-    private suspend fun generatePhotoResponse(bitmap: Bitmap?, prompt: String): RawChatGenerationResponse {
+    private fun newActionId() = java.util.UUID.randomUUID().toString()
+
+    private suspend fun generatePhotoResponse(
+        bitmap: Bitmap?,
+        prompt: String,
+        kind: LiaCall.Kind
+    ): RawChatGenerationResponse {
+        server?.let {
+            return it.generate(LiaCall(kind, newActionId(), languageProvider(), userPrompt = prompt, image = bitmap))
+        }
         val generator = generateMultimodal
         if (generator != null) return RawChatGenerationResponse(generator(bitmap, prompt))
         val response = defaultModel().generateContent(content {
@@ -313,7 +324,9 @@ class GeminiPlantService(
         val prompt = AiPrompt.plantCareCard(trimmedQuery, languageProvider())
 
         try {
-            val responseText = generateText(prompt) ?: ""
+            val responseText = if (server == null) generateText(prompt) ?: "" else server.generate(
+                LiaCall(LiaCall.Kind.CARD, newActionId(), languageProvider(), plantQuery = trimmedQuery)
+            ).text.orEmpty()
             val generated = parseGeminiResponse(responseText)
 
             if (generated != null) {
@@ -411,7 +424,7 @@ class GeminiPlantService(
         val prompt = AiPrompt.identifyPlantFromPhotoPrompt(languageProvider())
 
         try {
-            val responseText = generatePhotoResponse(bitmap, prompt).text.orEmpty()
+            val responseText = generatePhotoResponse(bitmap, prompt, LiaCall.Kind.IDENTIFY).text.orEmpty()
             val identified = parseIdentificationResponse(responseText)
 
             if (identified != null) {
@@ -538,7 +551,7 @@ class GeminiPlantService(
         var generation: RawChatGenerationResponse? = null
         var outcome = LiaGenerationOutcome.ERROR
         try {
-            generation = generatePhotoResponse(bitmap, prompt)
+            generation = generatePhotoResponse(bitmap, prompt, LiaCall.Kind.DIAGNOSE)
             outcome = LiaGenerationOutcome.INVALID_RESPONSE
             val responseText = generation.text.orEmpty()
             if (responseText.isBlank()) {
@@ -887,7 +900,19 @@ class GeminiPlantService(
             appCheckPreflight()
 
             attempted = true
-            suspend fun generateOnce(userText: String): RawChatGenerationResponse {
+            val actionId = newActionId()
+            var measures = emptyList<String>()
+            suspend fun generateOnce(userText: String, safetyRetry: Boolean = false): RawChatGenerationResponse {
+                if (server != null) {
+                    // Сервер сам додає поправки, тож userText із ними тут не потрібен.
+                    return server.generate(
+                        LiaCall(
+                            LiaCall.Kind.CHAT, actionId, languageProvider(),
+                            systemInstruction = prompt.systemInstruction, userPrompt = prompt.userPrompt,
+                            image = bitmapForRequest, unverifiedMeasures = measures, safetyRetry = safetyRetry
+                        )
+                    )
+                }
                 val multimodalGenerator = generateChatMultimodal
                 return when {
                     multimodalGenerator != null -> {
@@ -928,6 +953,7 @@ class GeminiPlantService(
                 if (ungrounded.isEmpty()) first
                 else {
                     sizeNote = com.flowers.app.domain.lia.UngroundedFacts.correctionNote(ungrounded)
+                    measures = ungrounded
                     // Повтор лише уточнює розміри: якщо він не вдався, лишається перша, уже готова відповідь.
                     val second = try {
                         generateOnce(prompt.userPrompt + sizeNote)
@@ -957,7 +983,7 @@ class GeminiPlantService(
             if (rawGenResponse.text?.let { PlantSafetyGuardrail.containsUnsafeAdvice(listOf(it.trim())) } == true) {
                 val retry = try {
                     kotlinx.coroutines.withTimeoutOrNull(45_000L) {
-                        generateOnce(prompt.userPrompt + sizeNote + PlantSafetyGuardrail.retryNote())
+                        generateOnce(prompt.userPrompt + sizeNote + PlantSafetyGuardrail.retryNote(), safetyRetry = true)
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e

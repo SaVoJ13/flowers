@@ -1,5 +1,5 @@
 // Запит до Gemini (параметри ті самі, що в GeminiPlantService) і його вартість.
-import { correctionNote, plantCareCardPrompt } from "./prompts.js";
+import { correctionNote, plantCareCardPrompt, SAFETY_RETRY_NOTE } from "./prompts.js";
 import type { LiaRequest } from "./request.js";
 
 export const MAX_OUTPUT_TOKENS = 8192;
@@ -57,6 +57,7 @@ export function buildModelRequest(request: LiaRequest, config: ModelConfig): Mod
     ? plantCareCardPrompt(request.plantQuery, request.language)
     : request.userPrompt;
   if (request.unverifiedMeasures.length > 0) prompt += correctionNote(request.unverifiedMeasures);
+  if (request.safetyRetry) prompt += SAFETY_RETRY_NOTE;
   const image = request.image ? [{ inlineData: { mimeType: "image/jpeg" as const, data: request.image } }] : [];
   return {
     model: config.model,

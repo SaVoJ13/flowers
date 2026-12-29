@@ -46,13 +46,23 @@ object AiErrorMapper {
         val chain = flatten(e)
 
         return when {
-            chain.any { isTimeout(it) } -> MSG_TIMEOUT
+            // Свій тайм-аут Functions SDK загортає в IOException: це не «немає інтернету».
+            chain.any { isTimeout(it) || (it is LiaServerException && it.code == "DEADLINE_EXCEEDED") } -> MSG_TIMEOUT
             chain.any { isNetwork(it) } -> MSG_NO_INTERNET
+            chain.any { it is LiaServerException } -> mapServer(chain.filterIsInstance<LiaServerException>().first())
             chain.any { hasAppCheckSignal(it) } -> MSG_APP_CHECK
             chain.any { hasQuotaSignal(it) } -> MSG_RATE_LIMIT
             chain.any { hasServerSignal(it) } -> MSG_SERVER
             else -> MSG_UNKNOWN
         }
+    }
+
+    /** Коди callable-функції. Окремий текст «монети закінчилися» з’явиться разом з екраном монет. */
+    private fun mapServer(e: LiaServerException) = when (e.code) {
+        "DEADLINE_EXCEEDED" -> MSG_TIMEOUT
+        "UNAUTHENTICATED", "PERMISSION_DENIED", "FAILED_PRECONDITION" -> MSG_APP_CHECK
+        "RESOURCE_EXHAUSTED" -> MSG_RATE_LIMIT
+        else -> MSG_SERVER
     }
 
     fun classifyCategory(e: Throwable): String {

@@ -791,3 +791,6 @@
 
 ## 2026-12-29 — CR-006: нові стани, не затверджені
 `docs/design/proposals/CR-006_hybrid_garden/STATES_PROPOSAL.md`. Чинна фіксація не змінена.
+
+## 2026-12-29 — CR-006: OWNER APPROVED — VISUAL FREEZE (Фіксація 2)
+Нові стани включено. Код не дозволений.

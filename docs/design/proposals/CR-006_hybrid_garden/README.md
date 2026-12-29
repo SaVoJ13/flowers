@@ -207,3 +207,6 @@
 7. AdMob, згода: https://developers.google.com/admob/android/privacy
 8. Google Play, правила підписок: https://support.google.com/googleplay/android-developer/answer/9900533
 9. Google Play, видалення облікового запису: https://support.google.com/googleplay/android-developer/answer/13327111
+
+## Статус 2026-12-29
+Прототип `design/` отримав OWNER APPROVED — VISUAL FREEZE (див. `DESIGN_FREEZE.md`, з межами). Це замінює позначку «не затверджено» на початку файлу. CODE APPROVED не надано.

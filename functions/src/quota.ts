@@ -142,13 +142,27 @@ interface SubscriptionDoc {
   holds: Record<string, number>;
   /** Ключ покупки, що замінила цю (зміна плану): її більше не відкрити. */
   replacedBy: string | null;
+  order: string | null;
+  /** Хоч одна людина прив'язала покупку: тоді її можна підтверджувати й зі сповіщення. */
+  linked: boolean;
   day: string;
   dayAttempts: number;
   month: string;
   monthAttempts: number;
 }
 
+/** Що вже відомо про покупку: з цього рахують початок нового періоду. */
+export interface StoredPeriod {
+  periodStartMs: number;
+  paidUntilMs: number;
+  accessUntilMs: number;
+  /** Хеш номера останнього оплаченого замовлення. */
+  order: string | null;
+}
+
 export interface Purchase {
+  /** Хеш номера останнього оплаченого замовлення; без нього лишається попередній. */
+  order?: string | null;
   /**
    * Початок оплаченого періоду: перша покупка — її час; поновлення — попередній paidUntilMs;
    * відновлення після перерви в оплаті — дата відновлення.
@@ -158,8 +172,6 @@ export interface Purchase {
   paidUntilMs: number;
   /** Пільговий період; без нього доступ закінчується разом з оплатою. */
   accessUntilMs?: number;
-  /** Ключ попередньої покупки (linkedPurchaseToken): залишок переходить, а не поповнюється. */
-  replaces?: string;
 }
 
 interface ActionDoc {
@@ -353,19 +365,25 @@ export class QuotaStore {
    * Стан покупки з Google Play. Викликати лише після перевірки покупки на сервері (subscription — хеш
    * purchaseToken), з актуальним станом: старіший виклик перепише новіший. Людей не прив'язує.
    */
-  async applyPurchase(subscription: string, purchase: Purchase): Promise<void> {
-    const { periodStartMs, paidUntilMs, replaces } = purchase;
-    const accessUntilMs = Math.max(purchase.accessUntilMs ?? paidUntilMs, paidUntilMs);
+  async applyPurchase(
+    subscription: string,
+    purchase: Purchase | ((previous: StoredPeriod | null) => Purchase | null),
+    replaces?: string,
+  ): Promise<{ accessUntilMs: number; replaced: boolean; linked: boolean } | null> {
     checkedSubscription(subscription);
     if (replaces !== undefined) checkedSubscription(replaces);
-    if (![periodStartMs, paidUntilMs, accessUntilMs].every(Number.isSafeInteger)) throw new Error("invalid period");
     const ref = this.db.doc(`subscriptions/${subscription}`);
     const oldRef = replaces && replaces !== subscription ? this.db.doc(`subscriptions/${replaces}`) : null;
-    await this.db.runTransaction(async (tx) => {
+    return this.db.runTransaction(async (tx) => {
       const now = this.clock();
       const previous = (await tx.get(ref)).data() as SubscriptionDoc | undefined;
       const old = oldRef ? ((await tx.get(oldRef)).data() as SubscriptionDoc | undefined) : undefined;
-      if (previous?.replacedBy) return;
+      if (previous?.replacedBy) return { accessUntilMs: previous.accessUntilMs, replaced: true, linked: previous.linked };
+      const state = typeof purchase === "function" ? purchase(previous ?? null) : purchase;
+      if (!state) return null;
+      const { periodStartMs, paidUntilMs } = state;
+      const accessUntilMs = Math.max(state.accessUntilMs ?? paidUntilMs, paidUntilMs);
+      if (![periodStartMs, paidUntilMs, accessUntilMs].every(Number.isSafeInteger)) throw new Error("invalid period");
       // Нова покупка замість старої успадковує місяць і витрачене.
       const base: SubscriptionDoc = previous ?? {
         periodStartMs, anchorMs: periodStartMs, paidUntilMs, accessUntilMs,
@@ -374,6 +392,8 @@ export class QuotaStore {
         used: old?.used ?? 0,
         holds: {},
         replacedBy: null,
+        order: null,
+        linked: false,
         day: old?.day ?? "",
         dayAttempts: old?.dayAttempts ?? 0,
         month: old?.month ?? "",
@@ -381,10 +401,12 @@ export class QuotaStore {
       };
       const samePeriod = previous?.periodStartMs === periodStartMs;
       const anchorMs = samePeriod ? previous.anchorMs : Math.max(periodStartMs, base.windowEndMs);
-      const doc: SubscriptionDoc = { ...base, periodStartMs, anchorMs, paidUntilMs, accessUntilMs };
+      const order = state.order ?? base.order;
+      const doc: SubscriptionDoc = { ...base, periodStartMs, anchorMs, paidUntilMs, accessUntilMs, order };
       // Місяць фіксується одразу, щоб наступна зміна дат не видала його вдруге.
       tx.set(ref, currentSubscription(doc, now)?.doc ?? doc);
       if (oldRef && old) tx.update(oldRef, { paidUntilMs: now, accessUntilMs: now, replacedBy: subscription });
+      return { accessUntilMs, replaced: false, linked: doc.linked };
     }, TX_OPTIONS);
   }
 
@@ -400,6 +422,7 @@ export class QuotaStore {
       if ((subSnap.data() as SubscriptionDoc).replacedBy) throw new Error("replaced subscription");
       const stored = userSnap.data() as UserDoc | undefined;
       tx.set(userRef, { ...currentUser(stored, notBefore(stored, now), now), subscription });
+      tx.update(subRef, { linked: true });
     }, TX_OPTIONS);
   }
 

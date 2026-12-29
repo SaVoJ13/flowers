@@ -30,6 +30,8 @@ android {
     defaultConfig {
         // TASK-062: чат Лії через наш сервер. Увімкнути лише після розгортання функції й політики приватності.
         buildConfigField("boolean", "LIA_SERVER", "false")
+        // CR-006: нова навігація. Увімкнути для перевірки: -PnewNav=true. Типово вимкнено.
+        buildConfigField("boolean", "NEW_NAV", (providers.gradleProperty("newNav").orNull == "true").toString())
         applicationId = "com.savoj.flowers"
         minSdk = 26
         targetSdk = 36

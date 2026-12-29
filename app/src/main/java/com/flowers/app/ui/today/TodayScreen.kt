@@ -309,12 +309,24 @@ fun TodayScreen(
         }
     }
 
+    SoilCheckDialogs(viewModel, uiState, soilCheckTarget, onDismissTarget = { soilCheckTarget = null })
+}
+
+/** Soil check and watering confirmation, shared by Today and the CR-006 garden. */
+@Composable
+internal fun SoilCheckDialogs(
+    viewModel: TodayViewModel,
+    uiState: TodayUiState,
+    soilCheckTarget: PlantEntity?,
+    onDismissTarget: () -> Unit
+) {
+    val context = LocalContext.current
     // Soil Check choice dialog triggered by primary "Checked" button
     if (soilCheckTarget != null) {
-        val plant = soilCheckTarget!!
+        val plant: PlantEntity = soilCheckTarget
         val advice = remember(plant, context) { SoilCheckAdvisor.getSoilCheckAdvice(context, plant) }
         AlertDialog(
-            onDismissRequest = { soilCheckTarget = null },
+            onDismissRequest = { onDismissTarget() },
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surface,
             title = { Text(stringResource(R.string.plant_detail_soil_check_title)) },
@@ -322,7 +334,7 @@ fun TodayScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        soilCheckTarget = null
+                        onDismissTarget()
                         viewModel.onWaterClicked(plant)
                     },
                     shape = PillShape,
@@ -336,7 +348,7 @@ fun TodayScreen(
             dismissButton = {
                 OutlinedButton(
                     onClick = {
-                        soilCheckTarget = null
+                        onDismissTarget()
                         viewModel.onSnoozeTwoDaysClicked(plant)
                     },
                     shape = PillShape,

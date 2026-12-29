@@ -1,5 +1,7 @@
 package com.flowers.app.ui.lia
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -72,7 +74,8 @@ internal fun LiaSpaceChatRow(chat: LiaSpaceChat, onClick: () -> Unit) {
 internal fun LiaGeneralChatScreen(
     conversationId: String,
     viewModel: LiaSpaceViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    pinned: (@Composable () -> Unit)? = null
 ) {
     val chats by viewModel.chats.collectAsState()
     val messages by viewModel.messages.collectAsState()
@@ -138,6 +141,17 @@ internal fun LiaGeneralChatScreen(
                     Icon(Icons.Default.DeleteOutline, stringResource(R.string.chat_clear_history))
                 }
             }
+        }
+        if (pinned != null) {
+            // Stays above the conversation; scrolls on its own when the font is very large.
+            Column(
+                Modifier.fillMaxWidth()
+                    .heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.4f).dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp)
+                    .testTag("lia_chat_pinned"),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) { pinned() }
         }
         LazyColumn(
             state = listState,

@@ -329,6 +329,10 @@ const field=(label,value)=>`<div class="card"><span class="note">${label}</span>
 const chip=(t)=>()=>{const v=V.garden();return Object.assign({},v,{head:v.head.replace(coinsChip(),`<div class="coins"><span>${t}</span></div>`)});};
 const liaCard=(h,p)=>()=>{const v=V.garden();return Object.assign({},v,{body:v.body.replace(/<span><b>.*?<\/span><\/button>/,`<span><b>${h}</b>${p}</span></button>`)});};
 const STATES={
+'Запуск':{
+ update:['Доступне оновлення',dlg('garden','Доступна нова версія','Це повноекранне вікно Google Play. Його можна закрити й користуватися далі.',go('Оновити','updating','main'),go('Закрити','garden','link'))],
+ updating:['Оновлення встановлюється',st('Google Play',{icon:'box',h:'Тут Google Play оновлює застосунок',p:'Після оновлення застосунок відкриється знову.',b:[go('До саду','garden','main')]})]
+},
 'Сад':{
  gupdate:['Оновлення зі старої версії',note('garden',`Тепер усе в одному місці. Лія тут, рослини нижче.${stack(act('Зрозуміло','back','main'),go('Показати, як працює','intro','link'))}`,'')],
  gone:['Одна рослина',gardenWith(`<h2>Моя рослина</h2><button class="tile" style="width:100%" data-act="plant:Монстера">${img('monstera','','Монстера')}<div><b>Монстера</b><span class="note">Перевірити сьогодні</span></div></button>${stack(go(ic('plus')+'Додати рослину','add','soft'))}`)],

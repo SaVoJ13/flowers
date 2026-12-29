@@ -155,11 +155,14 @@ internal fun LiaGeneralChatScreen(
         if (pinned != null) {
             // With the keyboard open only the call line stays, so the input is never pushed off the screen.
             val typing = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+            val pinnedScroll = rememberScrollState()
+            // Typing shows the call line again, wherever the block was scrolled to.
+            LaunchedEffect(typing) { if (typing) pinnedScroll.scrollTo(0) }
             // Stays above the conversation; scrolls on its own when the font is very large.
             Column(
                 Modifier.fillMaxWidth()
                     .heightIn(max = if (typing) 88.dp else (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.4f).dp)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(pinnedScroll)
                     .padding(horizontal = 12.dp)
                     .testTag("lia_chat_pinned"),
                 verticalArrangement = Arrangement.spacedBy(8.dp)

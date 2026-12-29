@@ -188,12 +188,12 @@ internal fun Tour(index: Int, onBack: () -> Unit, onNext: () -> Unit, onSkip: ()
     BackHandler(onBack = onBack)
 
     LaunchedEffect(target) {
-        val last = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
         listState.scrollToItem(
             when (target) {
                 TourTarget.TODAY -> 3
                 TourTarget.PLANTS -> 5
-                TourTarget.POISON -> last
+                // Past the end on purpose: the list stops at its last item, even before it was first laid out.
+                TourTarget.POISON -> 100
                 else -> 0
             }
         )

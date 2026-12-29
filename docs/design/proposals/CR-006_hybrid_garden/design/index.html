@@ -133,6 +133,7 @@ button{max-width:100%;overflow-wrap:anywhere}
 <b>Для перевірки (цього не буде в застосунку)</b>
 <label>Екран <select id="screen"></select></label>
 <label>Країна <select id="country"><option value="ua">Україна</option><option value="eu">ЄС</option><option value="us">США / Британія</option><option value="x">Невідома</option></select></label>
+<label>Версія <select id="nocoins"><option value="0">з монетами</option><option value="1">без монет</option></select></label>
 <label>Монети <select id="coins"><option>18</option><option>2</option><option>0</option></select></label>
 <label>Рослини <select id="plants"><option value="3">кілька</option><option value="0">жодної</option></select></label>
 <label>Шрифт <select id="font"><option value="100">звичайний</option><option value="160">×1,6</option><option value="200">×2</option></select></label>
@@ -140,7 +141,7 @@ button{max-width:100%;overflow-wrap:anywhere}
 </div>
 </div>
 <script>
-const S={coins:18,country:'ua',plants:3,net:1,signed:false,tour:0,plant:'Монстера',chat:[],hist:[],cur:'intro',ctx:'',draft:'',pchat:[],pdraft:'',job:'restore',shot:false};
+const S={coins:18,country:'ua',plants:3,net:1,signed:false,tour:0,nocoins:0,plant:'Монстера',chat:[],hist:[],cur:'intro',ctx:'',draft:'',pchat:[],pdraft:'',job:'restore',shot:false};
 const $=id=>document.getElementById(id);
 const P={back:'M15 5l-7 7 7 7',chev:'M9 5l7 7-7 7',camera:'M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z',plus:'M12 5v14M5 12h14',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20c1.5-4 4-5.5 7.5-5.5s6 1.5 7.5 5.5',send:'M4 12l16-8-6 16-3-6z',warn:'M12 4l9 16H3zM12 10v4M12 17v.5',drop:'M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z',leaf:'M5 19C5 9 11 5 20 4c0 10-5 15-13 14M5 20l8-9',sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5',paw:'M12 13c-3 0-5 4-3 6 1 1 2 0 3 0s2 1 3 0c2-2 0-6-3-6zM6 11a1.5 2 0 100-.1M9.5 6a1.5 2 0 100-.1M14.5 6a1.5 2 0 100-.1M18 11a1.5 2 0 100-.1',check:'M5 13l4 4L19 7',chat:'M4 5h16v11H9l-5 4z',box:'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',gear:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2',info:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v6M12 7.5v.5',cloud:'M7 18a4 4 0 010-8 5 5 0 019.6-1A4.5 4.5 0 0117 18z',shield:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',phone:'M5 4h4l2 5-3 2a12 12 0 005 5l2-3 5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
@@ -152,7 +153,7 @@ const act=(t,a,c='')=>btn(t,`data-act="${a}"`,c);
 const item=(icon,t,to,c='')=>go(`${ic(icon)}<span>${t}</span><span class="chev">${ic('chev')}</span>`,to,'item row '+c);
 const back=()=>btn(ic('back'),'data-act="back" aria-label="Назад"','round');
 const hdr=t=>`${back()}<h1>${t}</h1>`;
-const coinsChip=()=>`<span class="coins" id="t-coins"><span class="coin"></span>${S.coins}${go('Додати','buy','main')}</span>`;
+const coinsChip=()=>S.nocoins?'':`<span class="coins" id="t-coins"><span class="coin"></span>${S.coins}${go('Додати','buy','main')}</span>`;
 const PLANTS=[['Монстера','monstera','Перевірити сьогодні','Monstera deliciosa'],['Фікус','ficus','Через 3 дні','Ficus elastica'],['Орхідея','orchid','Через 5 днів','Phalaenopsis']];
 const UNSAFE='Невідомо. Вважай небезпечною, доки фахівець не скаже інше.';
 const SAFETY={'Монстера':'Слабко токсична для котів, собак і людей (оксалат кальцію). Джерела: NC State, RHS.','Фікус':'Може зашкодити котам і собакам, сік подразнює шкіру або шлунок. Тримай подалі від дітей і тварин. Джерела: NC State, Clemson.','Орхідея':UNSAFE};
@@ -174,7 +175,7 @@ body:`<div class="hello">${LIA('happy',250)}<h3>Додамо твою першу
 garden(){const n=+S.plants;
 const lia=n?['Монстеру пора перевірити','Я пам’ятаю про жовті плями з минулого тижня.']:['Покажи першу рослину','Я допоможу її впізнати й запам’ятаю її історію.'];
 return {head:`<h1>Мій сад</h1>${coinsChip()}<span id="t-profile">${btn(ic('user'),'data-go="profile" aria-label="Профіль"','round')}</span>`,
-body:offline()+(S.coins<=3?`<div class="card warn">Монет лишилося: ${S.coins}. <b>Догляд працює й без них.</b></div>`:'')+
+body:offline()+(S.coins<=3&&!S.nocoins?`<div class="card warn">Монет лишилося: ${S.coins}. <b>Догляд працює й без них.</b></div>`:'')+
 `<button id="t-lia" class="lia" data-act="liacard">${LIA(n?'calm':'hello',92)}<span><b>${lia[0]}</b>${lia[1]}</span></button>`+
 (n?`<div id="t-att"><h2>Сьогодні</h2><button class="task" data-go="soil">${img('monstera','')}<span><b>Монстера</b><br><span class="note">Перевірити ґрунт</span></span><span class="go">Перевірити</span></button></div>
 <div id="t-plants"><h2>Мої рослини</h2><div class="grid">${PLANTS.map(p=>`<button class="tile" data-act="plant:${p[0]}">${img(p[1],'',p[0])}<div><b>${p[0]}</b><span class="note">${p[2]}</span></div></button>`).join('')}<button class="tile add" data-go="add">${ic('plus')}Додати рослину</button></div></div>`
@@ -195,7 +196,7 @@ nophoto(){return {head:hdr(S.plant),body:`<div class="missing">${ic('leaf')}<b>�
 chat(){return {head:`${back()}<h1>Лія</h1>${go('Усі розмови','chats','link')}${btn('<b>⋮</b>','data-go="cmenu" aria-label="Меню розмови"','round')}`,
 body:`<p class="note">Про: ${S.ctx||'весь сад'}</p>`+offline()+`<div class="from">${LIA('calm',40)}<div class="bubble">${S.ctx?`Запитуй про рослину «${S.ctx}».`:'Про яку рослину поговоримо?'}</div></div>`+S.chat.join('')+
 (S.chat.length?'':`<div class="chips">${act('Чому жовтіє листя?','hint:Чому жовтіє листя?','soft')}${act('Чи вистачає світла?','hint:Чи вистачає світла?','soft')}${act('Склади план догляду','hint:Склади план догляду','soft')}</div>`)+
-(S.coins==0?`<div class="card warn" style="margin-top:12px">Монети закінчилися. Твій запит збережено.<div class="stack">${go('Додати монети','buy','main')}</div></div>`:''),
+(S.coins==0&&!S.nocoins?`<div class="card warn" style="margin-top:12px">Монети закінчилися. Твій запит збережено.<div class="stack">${go('Додати монети','buy','main')}</div></div>`:''),
 foot:`<input id="q" aria-label="Запит" placeholder="Запитай Лію…" value="${S.draft}">${btn(ic('camera'),'data-go="check" aria-label="Додати фото"','round')}${btn(ic('send'),'data-act="send" aria-label="Надіслати"','round main')}<p class="note ai">1 монета за запит, є ${S.coins}. Лія — ШІ й може помилятися.</p>`};},
 
 chats(){return {head:hdr('Усі розмови'),body:`${go(ic('plus')+'Нова розмова','chat','main')}<div class="stack"><button class="task" data-go="chat">${img('monstera','')}<span><b>Монстера</b><br><span class="note">Жовті плями на листку, 5 грудня</span></span></button><button class="task" data-go="chat">${LIA('calm',56)}<span><b>Весь сад</b><br><span class="note">Що поставити на північне вікно?</span></span></button></div>`};},
@@ -256,22 +257,30 @@ const TOUR=[
 ['foot','Тут запитуй мене будь-що про рослини або покажи фото рослини.'],
 ['t-profile','Тут твій профіль: налаштування, усі розмови й резервна копія.'],
 ['t-poison','Якщо тварина чи дитина з’їла рослину, тисни тут. Це завжди безкоштовно.']];
+// version before coins are switched on: no balance, purchases, prices or account
+const MONEY=['buy','premium','gzero','balload','balnone','baloff','czero','cunknown','boffline','bload','bplay','bcancel','bpending','bverify','bdelay','bdone','bdeclined','brefund','adconsent','adnone','adclosed','adwait','addone','adlimit','pactive','pcancelled','pproblem','ppaused','pnotfound','ppending','pplay','terms','sfail','sok','smerge','sout','sdelete','sdelfail','sweb','swebsent'];
+const NOCOINS=[[/<div class="card">(?:(?!<\/div>).)*?data-act="signin".*?<\/p><\/div>/s,''],
+[/<button[^>]*data-go="(?:buy|premium|adconsent)"[^>]*>.*?<\/button>/gs,''],
+[/ ?1 монета за запит, є \d+\./g,''],[/ за 1 монету| · 1 монета/g,''],[/ Монету не списано\.| Монета не списується\.| Залишок: \d+\./g,''],
+[/<p class="note">Ця розмова безкоштовна\.<\/p>/g,''],[/Безкоштовно\. /g,''],[/ Це завжди безкоштовно\./g,''],[/ безкоштовно/g,''],[/ або 0 монет/g,''],[/ й монет(?=\.)/g,'']];
+const off=(h)=>S.nocoins&&h?NOCOINS.reduce((x,[a,b])=>x.replace(a,b),h):h;
+const tourSteps=()=>S.nocoins?TOUR.filter(t=>t[0]!=='t-coins'):TOUR;
 function drawTour(){const o=$('tour'),on=S.tour>0&&S.cur==='garden';o.style.display=on?'block':'none';if(!on)return;
-const [id,text]=TOUR[S.tour-1],t=$(id),view=$('view'),ph=$('phone');
+const T=tourSteps(),[id,raw]=T[S.tour-1],text=off(raw),t=$(id),view=$('view'),ph=$('phone');
 if(view.contains(t))view.scrollTop+=t.getBoundingClientRect().top-view.getBoundingClientRect().top-Math.max(8,(view.clientHeight-t.offsetHeight)/2);
 const F=ph.getBoundingClientRect(),r=t.getBoundingClientRect(),y=r.top-F.top,h=r.height;
 Object.assign($('spot').style,{top:y-4+'px',left:r.left-F.left-4+'px',width:r.width+8+'px',height:h+8+'px'});
-const b=$('bubble');b.innerHTML=`<div class="who">${LIA(S.tour==4?'happy':'calm',72)}<p>${text}</p></div><div class="bar2">${act('Пропустити','skip','link')}<span class="grow"></span>${act('Назад','prev')}${act(S.tour<TOUR.length?'Далі':'Зрозуміло','next','main')}</div><p class="note">${S.tour} з ${TOUR.length}, приклад саду</p>`;
+const b=$('bubble');b.innerHTML=`<div class="who">${LIA(id==='t-coins'?'happy':'calm',72)}<p>${text}</p></div><div class="bar2">${act('Пропустити','skip','link')}<span class="grow"></span>${act('Назад','prev')}${act(S.tour<T.length?'Далі':'Зрозуміло','next','main')}</div><p class="note">${S.tour} з ${T.length}, приклад саду</p>`;
 const bh=b.offsetHeight+16,below=F.height-y-h;
 b.style.top=below>=bh?y+h+12+'px':Math.max(8,y-bh+4)+'px';}
 // if the whole instruction does not fit, keep the call line pinned and move the rest to the top of the chat
 function fitPin(){const P=$('pin'),card=P.firstElementChild;if(!card||P.scrollHeight<=P.clientHeight+2)return;const rest=[...card.children].slice(1);$('view').insertAdjacentHTML('afterbegin',`<div class="card bad">${rest.map(e=>e.outerHTML).join('')}</div>`);rest.forEach(e=>e.remove());}
-function render(){const v=V[S.cur](),H=$('head'),D=$('dlg');D.style.display=v.dialog?'flex':'none';D.firstElementChild.innerHTML=v.dialog||'';H.innerHTML=v.head;H.className=v.over?'over':'';$('pin').innerHTML=v.pin||'';$('view').innerHTML=v.body;$('foot').innerHTML=v.foot||'';$('foot').style.display=v.foot?'flex':'none';fitPin();$('coins').value=String(S.coins);$('plants').value=String(S.plants);$('screen').value=S.cur;drawTour();}
+function render(){if(S.nocoins){S.signed=false;if(MONEY.includes(S.cur))S.cur='garden';if(S.tour>tourSteps().length)S.tour=tourSteps().length;}const v=Object.assign({},V[S.cur]());for(const k of ['head','body','foot','pin','dialog'])if(v[k])v[k]=off(v[k]);const H=$('head'),D=$('dlg');D.style.display=v.dialog?'flex':'none';D.firstElementChild.innerHTML=v.dialog||'';H.innerHTML=v.head;H.className=v.over?'over':'';$('pin').innerHTML=v.pin||'';$('view').innerHTML=v.body;$('foot').innerHTML=v.foot||'';$('foot').style.display=v.foot?'flex':'none';fitPin();$('coins').value=String(S.coins);$('nocoins').value=String(S.nocoins);for(const o of $('screen').querySelectorAll('option'))o.hidden=o.disabled=!!S.nocoins&&MONEY.includes(o.value);$('plants').value=String(S.plants);$('screen').value=S.cur;drawTour();}
 function open(to){if(to===S.cur){render();return;}if(to==='garden')S.hist=[];else S.hist.push(S.cur);if(to==='intro')S.tour=0;if(to==='buy')S.flash='';S.cur=to;render();$('view').scrollTop=0;}
 const POISON=/отру(ї|єн)|з.?їв|з.?їла|з.?їли|з.?їло|проковт|жував|жувала/i;
 const pushPoison=t=>S.pchat.push(`<div class="bubble me">${t.replace(/</g,'&lt;')}</div>`,`<div class="from">${LIA('calm',40)}<div class="bubble">Спершу зателефонуй ветеринару або лікарю. Скажи, яка це рослина, скільки з’їдено й коли.</div></div>`);
-function say(text){S.draft='';if(POISON.test(text)){if(S.net)pushPoison(text);else S.pdraft=text.replace(/"/g,'&quot;');S.hist.push('chat');S.cur='pchat';return;}if(!S.net){S.draft=text;S.chat.push('<p class="note">Немає інтернету. Запит збережено як чернетку.</p>');return;}if(S.coins==0){S.draft=text;return;}S.coins--;S.chat.push(`<div class="bubble me">${text.replace(/</g,'&lt;')}</div>`,`<div class="from">${LIA('calm',40)}<div class="bubble">Приклад відповіді: спершу перевір ґрунт. Я пам’ятаю, що 5 грудня були жовті плями.</div></div>`);}
-function think(to){if(!S.net){S.ctx='';open('chat');return;}if(S.coins==0){open('buy');return;}S.coins--;S.hist.push(S.cur);S.cur='busy';render();setTimeout(()=>{if(S.cur==='busy'){S.cur=to;render();}},1800);}
+function say(text){S.draft='';if(POISON.test(text)){if(S.net)pushPoison(text);else S.pdraft=text.replace(/"/g,'&quot;');S.hist.push('chat');S.cur='pchat';return;}if(!S.net){S.draft=text;S.chat.push('<p class="note">Немає інтернету. Запит збережено як чернетку.</p>');return;}if(!S.nocoins){if(S.coins==0){S.draft=text;return;}S.coins--;}S.chat.push(`<div class="bubble me">${text.replace(/</g,'&lt;')}</div>`,`<div class="from">${LIA('calm',40)}<div class="bubble">Приклад відповіді: спершу перевір ґрунт. Я пам’ятаю, що 5 грудня були жовті плями.</div></div>`);}
+function think(to){if(S.nocoins&&S.net){S.hist.push(S.cur);S.cur='busy';render();setTimeout(()=>{if(S.cur==='busy'){S.cur=to;render();}},1800);return;}if(!S.net){S.ctx='';open('chat');return;}if(S.coins==0){open('buy');return;}S.coins--;S.hist.push(S.cur);S.cur='busy';render();setTimeout(()=>{if(S.cur==='busy'){S.cur=to;render();}},1800);}
 const A={
 stay(){},
 recheck(){$('view').scrollTop=0;},
@@ -281,7 +290,7 @@ shoot(){S.shot=true;render();},
 export(){S.job='export';open('s20');},restore(){S.job='restore';open('s20');},
 back(){S.cur=S.hist.pop()||'garden';render();},
 tour(){if(!+S.plants)S.plants=3;S.tour=1;open('garden');},
-next(){if(S.tour<TOUR.length){S.tour++;render();}else{S.tour=0;open('first');}},
+next(){if(S.tour<tourSteps().length){S.tour++;render();}else{S.tour=0;open('first');}},
 prev(){if(S.tour>1){S.tour--;render();}else{S.tour=0;S.cur='intro';S.hist=[];render();}},
 skip(){S.tour=0;open('garden');},
 liacard(){if(+S.plants){S.plant=S.ctx='Монстера';open('chat');}else open('add');},
@@ -439,7 +448,7 @@ else A[a]();});
 document.addEventListener('change',e=>{const id=e.target.id;
 if(id==='font'){document.documentElement.style.fontSize=e.target.value+'%';render();return;}
 if(id==='screen'){$('panel').style.display='none';S.tour=0;open(e.target.value);}
-else if(['country','coins','plants','net'].includes(id)){S[id]=id==='country'?e.target.value:+e.target.value;render();}});
+else if(['country','coins','plants','net','nocoins'].includes(id)){S[id]=id==='country'?e.target.value:+e.target.value;render();}});
 onresize=()=>drawTour();
 render();
 </script>

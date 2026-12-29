@@ -1,5 +1,6 @@
 package com.flowers.app.ui.lia
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -51,7 +52,8 @@ internal fun LiaJadeSpace(
     chats: List<LiaSpaceChat>,
     onNewChat: () -> Unit,
     onOpenChat: (LiaSpaceChat) -> Unit,
-    onOpenSettings: () -> Unit = {}
+    onOpenSettings: () -> Unit = {},
+    onBack: (() -> Unit)? = null
 ) {
     val baseColor = liaBackdropBaseColor()
     val dark = baseColor.luminance() < 0.5f
@@ -111,6 +113,11 @@ internal fun LiaJadeSpace(
         val contentModifier = if (compact) Modifier.verticalScroll(rememberScrollState()) else Modifier
         Column(Modifier.fillMaxSize().statusBarsPadding().then(contentModifier).padding(horizontal = 20.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.Top) {
+                if (onBack != null) {
+                    IconButton(onClick = onBack, modifier = Modifier.testTag("lia_back")) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.chat_navigate_back), tint = forest)
+                    }
+                }
                 Column(Modifier.weight(1f)) {
                     Text(
                         stringResource(R.string.lia_title),

@@ -660,4 +660,24 @@
     <string name="poison_which">Tus plantas, para enseñárselas al médico</string>
     <string name="poison_unknown">Desconocido. Considérala peligrosa hasta que un especialista diga lo contrario.</string>
     <string name="poison_ask_lia">Contárselo a LIA</string>
+    <string name="intro_hello">Hola, soy LIA</string>
+    <string name="intro_body">Soy tu ayudante personal para cuidar las plantas de casa. Recordaré todas tus plantas y su historia. Pídeme consejo o cuéntame cómo crece tu planta.</string>
+    <string name="intro_show">Enséñame la app</string>
+    <string name="intro_skip">Omitir</string>
+    <string name="intro_next">Siguiente</string>
+    <string name="intro_done">Entendido</string>
+    <string name="intro_counter">%1$d de %2$d, jardín de ejemplo</string>
+    <string name="tip_lia">Aquí te digo en qué fijarte hoy. Toca la tarjeta para hablar conmigo.</string>
+    <string name="tip_today">Aquí están las tareas pendientes, por ejemplo revisar la tierra.</string>
+    <string name="tip_plants">Estas son tus plantas. Toca una para ver su foto y su historia.</string>
+    <string name="tip_ask">Pregúntame aquí cualquier cosa sobre plantas o enséñame una foto.</string>
+    <string name="tip_profile">Este es tu perfil: ajustes, todas las conversaciones y copia de seguridad.</string>
+    <string name="tip_poison">Si una mascota o un niño ha comido una planta, toca aquí.</string>
+    <string name="intro_first_title">¿Añadimos tu primera planta?</string>
+    <string name="intro_later">Más tarde</string>
+    <string name="intro_hint">Ahora todo está en un mismo sitio. LIA está aquí y tus plantas, debajo.</string>
+    <string name="intro_hint_show">Ver cómo funciona</string>
+    <string name="profile_how">Cómo funciona todo</string>
+    <string name="sample_plant_a">Monstera del salón</string>
+    <string name="sample_plant_b">Ficus</string>
 </resources>

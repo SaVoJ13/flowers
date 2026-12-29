@@ -657,4 +657,24 @@
     <string name="poison_which">Your plants, to show the doctor</string>
     <string name="poison_unknown">Unknown. Treat it as dangerous until a specialist says otherwise.</string>
     <string name="poison_ask_lia">Tell LIA</string>
+    <string name="intro_hello">Hi, I am LIA</string>
+    <string name="intro_body">I am your personal helper for looking after houseplants. I will remember all your plants and their history. Come to me for advice, or just share how your plant is growing.</string>
+    <string name="intro_show">Show me around</string>
+    <string name="intro_skip">Skip</string>
+    <string name="intro_next">Next</string>
+    <string name="intro_done">Got it</string>
+    <string name="intro_counter">%1$d of %2$d, sample garden</string>
+    <string name="tip_lia">Here I say what to look at today. Tap the card to talk to me.</string>
+    <string name="tip_today">These are the tasks waiting for you, such as checking the soil.</string>
+    <string name="tip_plants">These are your plants. Tap one to see its photo and history.</string>
+    <string name="tip_ask">Ask me anything about plants here, or show me a photo of a plant.</string>
+    <string name="tip_profile">This is your profile: settings, all chats and backup.</string>
+    <string name="tip_poison">If a pet or a child has eaten a plant, tap here.</string>
+    <string name="intro_first_title">Shall we add your first plant?</string>
+    <string name="intro_later">Later</string>
+    <string name="intro_hint">Now everything is in one place. LIA is here, your plants are below.</string>
+    <string name="intro_hint_show">Show me how it works</string>
+    <string name="profile_how">How it all works</string>
+    <string name="sample_plant_a">Monstera in the living room</string>
+    <string name="sample_plant_b">Ficus</string>
 </resources>

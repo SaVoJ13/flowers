@@ -671,4 +671,24 @@
     <string name="poison_which">Твои растения, чтобы показать врачу</string>
     <string name="poison_unknown">Неизвестно. Считай опасным, пока специалист не скажет другое.</string>
     <string name="poison_ask_lia">Рассказать Лии</string>
+    <string name="intro_hello">Привет, я Лия</string>
+    <string name="intro_body">Я твоя личная помощница по уходу за домашними растениями. Я буду помнить все твои растения и их историю. Обращайся ко мне за советом или просто поделись, как растёт твоё растение.</string>
+    <string name="intro_show">Покажи, что здесь есть</string>
+    <string name="intro_skip">Пропустить</string>
+    <string name="intro_next">Дальше</string>
+    <string name="intro_done">Понятно</string>
+    <string name="intro_counter">%1$d из %2$d, пример сада</string>
+    <string name="tip_lia">Здесь я говорю, на что обратить внимание сегодня. Коснись карточки, чтобы поговорить со мной.</string>
+    <string name="tip_today">Здесь дела, которые ждут тебя: например, проверить почву.</string>
+    <string name="tip_plants">Здесь твои растения. Коснись любого, чтобы увидеть фото и историю.</string>
+    <string name="tip_ask">Здесь спрашивай меня о растениях что угодно или покажи фото растения.</string>
+    <string name="tip_profile">Здесь твой профиль: настройки, все разговоры и резервная копия.</string>
+    <string name="tip_poison">Если животное или ребёнок съели растение, жми сюда.</string>
+    <string name="intro_first_title">Добавим твоё первое растение?</string>
+    <string name="intro_later">Позже</string>
+    <string name="intro_hint">Теперь всё в одном месте. Лия здесь, растения ниже.</string>
+    <string name="intro_hint_show">Показать, как работает</string>
+    <string name="profile_how">Как всё работает</string>
+    <string name="sample_plant_a">Монстера в гостиной</string>
+    <string name="sample_plant_b">Фикус</string>
 </resources>

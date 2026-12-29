@@ -29,7 +29,4 @@ sealed class Screen(val route: String) {
     // CR-006, лише з увімкненим NEW_NAV.
     object Profile : Screen("profile")
     object Poison : Screen("poison")
-    object PoisonChat : Screen("poison_chat/{conversationId}") {
-        fun createRoute(id: String) = "poison_chat/$id"
-    }
 }

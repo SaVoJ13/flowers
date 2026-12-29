@@ -1,5 +1,8 @@
 package com.flowers.app.ui.lia
 
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.material.icons.filled.Pets
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -45,10 +48,11 @@ internal fun LiaSpaceScreen(
     viewModel: LiaSpaceViewModel,
     onNewChat: () -> Unit,
     onOpenChat: (LiaSpaceChat) -> Unit,
-    onOpenSettings: () -> Unit = {}
+    onOpenSettings: () -> Unit = {},
+    onBack: (() -> Unit)? = null
 ) {
     val chats by viewModel.chats.collectAsState()
-    LiaJadeSpace(chats = chats, onNewChat = onNewChat, onOpenChat = onOpenChat, onOpenSettings = onOpenSettings)
+    LiaJadeSpace(chats = chats, onNewChat = onNewChat, onOpenChat = onOpenChat, onOpenSettings = onOpenSettings, onBack = onBack)
 }
 
 @Composable
@@ -75,7 +79,8 @@ internal fun LiaGeneralChatScreen(
     conversationId: String,
     viewModel: LiaSpaceViewModel,
     onBack: () -> Unit,
-    pinned: (@Composable () -> Unit)? = null
+    pinned: (@Composable () -> Unit)? = null,
+    onPoison: (() -> Unit)? = null
 ) {
     val chats by viewModel.chats.collectAsState()
     val messages by viewModel.messages.collectAsState()
@@ -136,6 +141,11 @@ internal fun LiaGeneralChatScreen(
                 size = 80.dp
             )
             Text(stringResource(R.string.lia_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            if (onPoison != null) {
+                IconButton(onClick = onPoison, modifier = Modifier.testTag("chat_poison")) {
+                    Icon(Icons.Default.Pets, stringResource(R.string.poison_menu), tint = MaterialTheme.colorScheme.error)
+                }
+            }
             if (messages.isNotEmpty()) {
                 IconButton(onClick = { confirmDelete = true }, enabled = !busy) {
                     Icon(Icons.Default.DeleteOutline, stringResource(R.string.chat_clear_history))
@@ -143,10 +153,12 @@ internal fun LiaGeneralChatScreen(
             }
         }
         if (pinned != null) {
+            // With the keyboard open only the call line stays, so the input is never pushed off the screen.
+            val typing = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
             // Stays above the conversation; scrolls on its own when the font is very large.
             Column(
                 Modifier.fillMaxWidth()
-                    .heightIn(max = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.4f).dp)
+                    .heightIn(max = if (typing) 88.dp else (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * 0.4f).dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp)
                     .testTag("lia_chat_pinned"),

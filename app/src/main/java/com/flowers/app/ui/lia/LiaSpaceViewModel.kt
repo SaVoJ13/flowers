@@ -161,7 +161,8 @@ internal class LiaSpaceViewModel(
                     source.value = null
                     return@launch
                 }
-                val prompt = LiaConversationContext.build(
+                val poisonChat = runCatching { id in application.repository.userPreferences.poisonChats }.getOrDefault(false)
+                var prompt = LiaConversationContext.build(
                     question, language, current, selected?.title, imported, garden = gardenMemory(),
                     hasPhoto = prepared != null,
                     style = runCatching {
@@ -179,6 +180,10 @@ internal class LiaSpaceViewModel(
                         )
                     }
                 )
+                if (poisonChat) {
+                    val note = "\nЦя розмова відкрита з екрана «Отруєння»: хтось міг з'їсти рослину. Спершу скажи негайно телефонувати ветеринару або лікарю; не радь домашнє лікування."
+                    prompt = prompt.copy(systemInstruction = prompt.systemInstruction + note, combinedPrompt = prompt.combinedPrompt + note)
+                }
                 when (val result = application.repository.sendLiaConversation(prompt, prepared)) {
                     is PlantChatResult.Success -> {
                         val parsed = LiaPersonaEngine.parseStructuredOrPlain(result.reply)
@@ -192,7 +197,8 @@ internal class LiaSpaceViewModel(
                             question = question,
                             language = language,
                             replaced = checked == null || checked.isFallback || validated == canned,
-                            earlier = current.filter { it.role == MessageRole.USER }.map { it.text }
+                            earlier = current.filter { it.role == MessageRole.USER }.map { it.text },
+                            poisonChat = poisonChat
                         )
                         val timestamp = System.currentTimeMillis()
                         val turnId = UUID.randomUUID().toString()

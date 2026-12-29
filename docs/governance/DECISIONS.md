@@ -441,3 +441,6 @@
 
 ## OWNER-2026-12-29-LIGHT-ONLY — уточнення
 Рішення охоплює й темні макети S13/S19 (PREMIUM_VISUAL_DIRECTION_V2.md, р. 4). Узгоджується з ADR-025: застосунок завжди світлий.
+
+## OWNER-2026-12-29-DESIGN-FREEZE — дизайн CR-006 затверджено
+«Так, затверджую» на запитання про остаточний дизайн. Версія й межі: `docs/design/proposals/CR-006_hybrid_garden/DESIGN_FREEZE.md`. Це не CODE APPROVED.

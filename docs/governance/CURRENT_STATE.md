@@ -1180,3 +1180,6 @@
 
 ## 2026-12-29 — дизайн CR-006
 Прототип у `docs/design/proposals/CR-006_hybrid_garden/design/`, Власнику подобається; не затверджений (не Design Freeze).
+
+## 2026-12-29 — дизайн CR-006 затверджено
+Owner Approved — Visual Freeze. Код ще не дозволений.

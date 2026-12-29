@@ -28,6 +28,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
+        // TASK-062: чат Лії через наш сервер. Увімкнути лише після розгортання функції й політики приватності.
+        buildConfigField("boolean", "LIA_SERVER", "false")
         applicationId = "com.savoj.flowers"
         minSdk = 26
         targetSdk = 36
@@ -119,6 +121,9 @@ dependencies {
     // Firebase (TASK-019)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.ai)
+    // Новіша версія з BoM зібрана Kotlin 2.4, який наш компілятор не читає.
+    implementation(libs.firebase.auth) { version { strictly("24.0.1") } }
+    implementation(libs.firebase.functions)
     implementation(libs.firebase.firestore) // TASK-027: скарги на відповіді ШІ (лише create)
     implementation(libs.firebase.appcheck.playintegrity)
     debugImplementation(libs.firebase.appcheck.debug)

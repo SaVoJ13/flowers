@@ -114,10 +114,12 @@ object LiaPoisoning {
         question: String,
         language: String,
         replaced: Boolean,
-        earlier: List<String> = emptyList()
+        earlier: List<String> = emptyList(),
+        /** The chat was opened from the poisoning screen: every message there is about an exposure. */
+        poisonChat: Boolean = false
     ): String = when {
-        replaced && (isExposure(question) || earlier.takeLast(3).any { isExposure(it) }) -> emergency(language)
-        replaced || !isExposure(question) || sendsToMedicalHelp(reply) -> reply
+        replaced && (poisonChat || isExposure(question) || earlier.takeLast(3).any { isExposure(it) }) -> emergency(language)
+        replaced || !(poisonChat || isExposure(question)) || sendsToMedicalHelp(reply) -> reply
         else -> emergency(language) + "\n\n" + reply
     }
 

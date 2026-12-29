@@ -1,5 +1,6 @@
 package com.flowers.app.ui.lia
 
+import androidx.compose.material.icons.filled.Pets
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
@@ -46,6 +47,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ListAlt
@@ -169,7 +171,9 @@ fun LiaScreen(
     viewModel: LiaViewModel,
     onNavigateToAddPlant: () -> Unit,
     onNavigateToDiagnosis: (Long) -> Unit,
-    onNavigateToPlant: (Long) -> Unit = {}
+    onNavigateToPlant: (Long) -> Unit = {},
+    onBack: (() -> Unit)? = null,
+    onPoison: (() -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
@@ -273,7 +277,9 @@ fun LiaScreen(
                         showPlantPickerSheet = true
                     }
                 },
-                onClearHistoryClick = { showClearHistoryDialog = true }
+                onClearHistoryClick = { showClearHistoryDialog = true },
+                onBack = onBack,
+                onPoison = onPoison
             )
 
             // Connection / Error banner (Offline, Rate limit, App Check / API error, Unavailable)
@@ -853,13 +859,20 @@ private fun LiaHeaderSection(
     hasMessages: Boolean,
     compact: Boolean,
     onSelectPlantClick: () -> Unit,
-    onClearHistoryClick: () -> Unit
+    onClearHistoryClick: () -> Unit,
+    onBack: (() -> Unit)? = null,
+    onPoison: (() -> Unit)? = null
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                IconButton(onClick = onBack, modifier = Modifier.testTag("lia_back")) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.chat_navigate_back))
+                }
+            }
             if (totalPlantCount > 0) {
                 TextButton(
                     onClick = onSelectPlantClick,
@@ -889,7 +902,12 @@ private fun LiaHeaderSection(
                 fontWeight = FontWeight.SemiBold
             )
         }
-        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+        Row(modifier = Modifier.weight(1f), horizontalArrangement = Arrangement.End) {
+            if (onPoison != null) {
+                IconButton(onClick = onPoison, modifier = Modifier.testTag("chat_poison")) {
+                    Icon(Icons.Default.Pets, stringResource(R.string.poison_menu), tint = MaterialTheme.colorScheme.error)
+                }
+            }
             if (hasMessages) {
                 IconButton(onClick = onClearHistoryClick) {
                     Icon(

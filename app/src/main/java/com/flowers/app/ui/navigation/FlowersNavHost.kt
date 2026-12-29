@@ -26,6 +26,8 @@ import java.util.Locale
 import com.flowers.app.BuildConfig
 import com.flowers.app.FlowersApplication
 import com.flowers.app.ui.home.GardenScreen
+import com.flowers.app.ui.home.GardenWithIntro
+import com.flowers.app.ui.home.Intro
 import com.flowers.app.ui.home.PoisonInstructions
 import com.flowers.app.ui.home.PoisonScreen
 import com.flowers.app.ui.home.ProfileScreen
@@ -116,7 +118,8 @@ fun FlowersApp(
         currentRoute?.startsWith("lia") == true)
 
     // Без нижньої панелі чати самі відступають від системних кнопок.
-    val liaTab = newNav && (currentRoute?.startsWith("lia") == true || currentRoute == Screen.PoisonChat.route)
+    val liaTab = newNav && currentRoute?.startsWith("lia") == true
+    val openPoison: (() -> Unit)? = if (newNav) ({ navController.navigate(Screen.Poison.route) { launchSingleTop = true } }) else null
     val openGeneralChat = { navController.navigate(Screen.LiaGeneralChat.createRoute(java.util.UUID.randomUUID().toString())) }
 
     Scaffold(
@@ -141,7 +144,11 @@ fun FlowersApp(
                     factory = TodayViewModel.Factory(repository, application.recoveryPlanStore)
                 )
                 if (newNav) {
-                    GardenScreen(
+                    GardenWithIntro(
+                        viewModel = todayViewModel,
+                        preferences = repository.userPreferences,
+                        onAddPlant = { navController.navigate(Screen.AddPlant.createRoute()) }
+                    ) { GardenScreen(
                         viewModel = todayViewModel,
                         onAddPlant = { navController.navigate(Screen.AddPlant.createRoute()) },
                         onProfile = { navController.navigate(Screen.Profile.route) { launchSingleTop = true } },
@@ -149,7 +156,7 @@ fun FlowersApp(
                         onPlant = { navController.navigate(Screen.PlantDetail.createRoute(it)) },
                         onAskLia = { openGeneralChat() },
                         onAskAboutPlant = { navController.navigate(Screen.Lia.createRoute(it)) { launchSingleTop = true } }
-                    )
+                    ) }
                 } else TodayScreen(
                     viewModel = todayViewModel,
                     onNavigateToAddPlant = { navController.navigate(Screen.AddPlant.createRoute()) },
@@ -222,7 +229,8 @@ fun FlowersApp(
                             launchSingleTop = true
                         }
                     },
-                    onNavigateToEdit = { id -> navController.navigate(Screen.AddPlant.createRoute(id)) }
+                    onNavigateToEdit = { id -> navController.navigate(Screen.AddPlant.createRoute(id)) },
+                    onPoison = openPoison
                 )
             }
 
@@ -276,6 +284,7 @@ fun FlowersApp(
                 val model: LiaSpaceViewModel = viewModel(factory = LiaSpaceViewModel.factory(application, null, language))
                 LiaSpaceScreen(
                     viewModel = model,
+                    onBack = if (newNav) ({ navController.popBackStack(); Unit }) else null,
                     onOpenSettings = { navController.navigate(Screen.AssistantSettings.route) },
                     onNewChat = { navController.navigate(Screen.LiaGeneralChat.createRoute(java.util.UUID.randomUUID().toString())) },
                     onOpenChat = { chat ->
@@ -288,7 +297,12 @@ fun FlowersApp(
                 val id = requireNotNull(entry.arguments?.getString("conversationId"))
                 val language = AppLanguageManager.getActiveLanguageTag(LocalContext.current)
                 val model: LiaSpaceViewModel = viewModel(factory = LiaSpaceViewModel.factory(application, id, language))
-                LiaGeneralChatScreen(id, model, onBack = { navController.popBackStack() })
+                val poisonChat = newNav && id in repository.userPreferences.poisonChats
+                LiaGeneralChatScreen(
+                    id, model, onBack = { navController.popBackStack() },
+                    pinned = if (poisonChat) ({ PoisonInstructions() }) else null,
+                    onPoison = if (poisonChat) null else openPoison
+                )
             }
 
             composable(Screen.Profile.route) {
@@ -297,7 +311,11 @@ fun FlowersApp(
                     onChats = { navController.navigate(Screen.LiaSpace.route) },
                     onSettings = { navController.navigate(Screen.Settings.route) },
                     onLiaSettings = { navController.navigate(Screen.AssistantSettings.route) },
-                    onPoison = { navController.navigate(Screen.Poison.route) }
+                    onPoison = { navController.navigate(Screen.Poison.route) },
+                    onHowItWorks = {
+                        repository.userPreferences.introStep = Intro.WINDOW
+                        navController.popBackStack(Screen.Today.route, inclusive = false)
+                    }
                 )
             }
             composable(Screen.Poison.route) {
@@ -306,16 +324,13 @@ fun FlowersApp(
                 PoisonScreen(
                     plants = plants,
                     onBack = { navController.popBackStack() },
-                    onTellLia = { navController.navigate(Screen.PoisonChat.createRoute(java.util.UUID.randomUUID().toString())) }
+                    onTellLia = {
+                        val id = java.util.UUID.randomUUID().toString()
+                        repository.userPreferences.poisonChats += id
+                        navController.navigate(Screen.LiaGeneralChat.createRoute(id))
+                    }
                 )
             }
-            composable(Screen.PoisonChat.route) { entry ->
-                val id = requireNotNull(entry.arguments?.getString("conversationId"))
-                val language = AppLanguageManager.getActiveLanguageTag(LocalContext.current)
-                val model: LiaSpaceViewModel = viewModel(factory = LiaSpaceViewModel.factory(application, id, language))
-                LiaGeneralChatScreen(id, model, onBack = { navController.popBackStack() }, pinned = { PoisonInstructions() })
-            }
-
             // LIA Personal Care Assistant Screen
             composable(
                 route = Screen.Lia.route,
@@ -348,7 +363,9 @@ fun FlowersApp(
                     viewModel = liaViewModel,
                     onNavigateToAddPlant = { navController.navigate(Screen.AddPlant.createRoute()) },
                     onNavigateToDiagnosis = { id -> navController.navigate(Screen.PlantDiagnosis.createRoute(id)) },
-                    onNavigateToPlant = { id -> navController.navigate(Screen.PlantDetail.createRoute(id)) }
+                    onNavigateToPlant = { id -> navController.navigate(Screen.PlantDetail.createRoute(id)) },
+                    onBack = if (newNav) ({ navController.popBackStack(); Unit }) else null,
+                    onPoison = openPoison
                 )
             }
 

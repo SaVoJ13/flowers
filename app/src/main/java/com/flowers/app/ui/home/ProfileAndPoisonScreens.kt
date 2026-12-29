@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -79,11 +80,13 @@ fun ProfileScreen(
     onChats: () -> Unit,
     onSettings: () -> Unit,
     onLiaSettings: () -> Unit,
-    onPoison: () -> Unit
+    onPoison: () -> Unit,
+    onHowItWorks: () -> Unit
 ) = SimplePage(stringResource(R.string.garden_profile), "profile_screen", onBack) {
     MenuRow(Icons.AutoMirrored.Filled.Chat, stringResource(R.string.garden_load_more), "profile_chats", onChats)
     MenuRow(Icons.Default.Settings, stringResource(R.string.profile_settings), "profile_settings", onSettings)
     MenuRow(Icons.Default.Eco, stringResource(R.string.profile_lia), "profile_lia", onLiaSettings)
+    MenuRow(Icons.Default.Info, stringResource(R.string.profile_how), "profile_how", onHowItWorks)
     PoisonEntry(stringResource(R.string.poison_menu), onPoison)
 }
 

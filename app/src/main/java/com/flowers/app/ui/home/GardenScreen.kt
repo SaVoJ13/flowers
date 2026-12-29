@@ -14,9 +14,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -121,23 +122,25 @@ internal fun GardenContent(
     onPlant: (Long) -> Unit,
     onAskLia: () -> Unit,
     onAskAboutPlant: (Long) -> Unit,
-    onCheckSoil: (PlantEntity) -> Unit
+    onCheckSoil: (PlantEntity) -> Unit,
+    listState: LazyListState = rememberLazyListState()
 ) {
     var cameraChoice by rememberSaveable { mutableStateOf(false) }
     val columns = gardenColumns(LocalDensity.current.fontScale, LocalConfiguration.current.screenWidthDp)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { AskBar(onAsk = onAskLia, onCamera = { cameraChoice = true }) }
+        bottomBar = { Box(Modifier.tourTarget(TourTarget.ASK)) { AskBar(onAsk = onAskLia, onCamera = { cameraChoice = true }) } }
     ) { inner ->
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize().padding(inner).testTag("garden_screen"),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item(key = "header") {
                 Row(
-                    Modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp),
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
@@ -146,7 +149,7 @@ internal fun GardenContent(
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f)
                     )
-                    IconButton(onClick = onProfile, modifier = Modifier.testTag("garden_profile")) {
+                    IconButton(onClick = onProfile, modifier = Modifier.tourTarget(TourTarget.PROFILE).testTag("garden_profile")) {
                         Icon(Icons.Default.Person, stringResource(R.string.garden_profile), tint = calmForestColor())
                     }
                 }
@@ -160,7 +163,7 @@ internal fun GardenContent(
             } else {
                 val card = gardenCard(state)
                 item(key = "lia_card") {
-                    LiaCard(card) {
+                    LiaCard(card, Modifier.tourTarget(TourTarget.LIA)) {
                         when (card) {
                             is GardenCard.PlanStep -> onAskAboutPlant(card.plant.id)
                             is GardenCard.SoilCheck -> onAskAboutPlant(card.plant.id)
@@ -173,14 +176,14 @@ internal fun GardenContent(
                     item(key = "today_header") { SectionTitle(stringResource(R.string.garden_today)) }
                     state.duePlants.forEach { plant ->
                         item(key = "soil_${plant.id}") {
-                            TaskCard(
+                            Box(if (plant === state.duePlants.first()) Modifier.tourTarget(TourTarget.TODAY) else Modifier) { TaskCard(
                                 plant = plant,
                                 text = stringResource(R.string.today_due_action_check_soil),
                                 action = stringResource(R.string.garden_check),
                                 enabled = plant.id !in state.processingPlantIds,
                                 onOpen = { onPlant(plant.id) },
                                 onAction = { onCheckSoil(plant) }
-                            )
+                            ) }
                         }
                     }
                     state.duePlanSteps.forEach { task ->
@@ -208,7 +211,10 @@ internal fun GardenContent(
                     // null is the "add plant" tile at the end of the grid.
                     (state.allPlants + null).chunked(columns).forEachIndexed { index, row ->
                         item(key = "row_${index}_${row.firstOrNull()?.id}") {
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(
+                                if (index == 0) Modifier.tourTarget(TourTarget.PLANTS) else Modifier,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
                                 row.forEach { plant ->
                                     Box(Modifier.weight(1f)) {
                                         if (plant == null) AddTile(onAddPlant)
@@ -221,7 +227,7 @@ internal fun GardenContent(
                     }
                 }
             }
-            item(key = "poison") { PoisonEntry(stringResource(R.string.poison_button), onPoison) }
+            item(key = "poison") { Box(Modifier.tourTarget(TourTarget.POISON)) { PoisonEntry(stringResource(R.string.poison_button), onPoison) } }
         }
     }
 
@@ -249,7 +255,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun LiaCard(card: GardenCard, onClick: () -> Unit) {
+private fun LiaCard(card: GardenCard, modifier: Modifier, onClick: () -> Unit) {
     val (title, body) = when (card) {
         is GardenCard.PlanStep -> stringResource(R.string.garden_card_step_title, card.plant.customName) to card.description
         is GardenCard.SoilCheck -> stringResource(R.string.garden_card_soil_title) to card.plant.customName
@@ -260,7 +266,7 @@ private fun LiaCard(card: GardenCard, onClick: () -> Unit) {
         onClick = onClick,
         shape = RoundedCornerShape(24.dp),
         color = calmSageContainerColor(),
-        modifier = Modifier.fillMaxWidth().testTag("garden_lia_card")
+        modifier = modifier.fillMaxWidth().testTag("garden_lia_card")
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             LiaAvatar(size = 72.dp)

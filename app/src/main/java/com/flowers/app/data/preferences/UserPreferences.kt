@@ -33,6 +33,16 @@ class UserPreferences private constructor(private val prefs: SharedPreferences) 
         get() = prefs.getString(KEY_REMINDER_ZONE, null)
         set(value) = prefs.edit().putString(KEY_REMINDER_ZONE, value).apply()
 
+    /** CR-006 introduction: -1 not decided, 0 LIA's window, then the tips, 100 done. */
+    var introStep: Int
+        get() = prefs.getInt("key_intro_step", -1)
+        set(value) = prefs.edit().putInt("key_intro_step", value).apply()
+
+    /** Conversations started from the poisoning screen: their instructions stay pinned when reopened. */
+    var poisonChats: Set<String>
+        get() = prefs.getStringSet("key_poison_chats", emptySet()).orEmpty().toSet()
+        set(value) = prefs.edit().putStringSet("key_poison_chats", value).apply()
+
     var appLanguageTag: String
         get() = prefs.getString(KEY_APP_LANGUAGE_TAG, "") ?: ""
         set(value) = prefs.edit().putString(KEY_APP_LANGUAGE_TAG, value).apply()

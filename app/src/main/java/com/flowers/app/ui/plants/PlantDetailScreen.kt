@@ -1,5 +1,6 @@
 package com.flowers.app.ui.plants
 
+import com.flowers.app.ui.home.PoisonEntry
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -119,7 +120,8 @@ fun PlantDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToDiagnosis: (Long) -> Unit,
     onNavigateToChat: (Long) -> Unit = {},
-    onNavigateToEdit: ((Long) -> Unit)? = null
+    onNavigateToEdit: ((Long) -> Unit)? = null,
+    onPoison: (() -> Unit)? = null
 ) {
     val stateFlow = remember(plantId) { viewModel.getPlantDetail(plantId) }
     val uiState by stateFlow.collectAsState()
@@ -206,6 +208,7 @@ fun PlantDetailScreen(
                 contentPadding = PaddingValues(
                     bottom = innerPadding.calculateBottomPadding() + 32.dp
                 ),
+                onPoisonClick = onPoison,
                 onCheckSoilClick = { showSoilCheckDialog = true },
                 onDiagnosisClick = { onNavigateToDiagnosis(plant.id) },
                 onChatClick = { onNavigateToChat(plant.id) },
@@ -387,7 +390,8 @@ fun PlantDetailContent(
     onAddPhotoClick: (() -> Unit)? = null,
     onBackClick: () -> Unit = {},
     onEditClick: (() -> Unit)? = null,
-    onDeleteClick: (() -> Unit)? = null
+    onDeleteClick: (() -> Unit)? = null,
+    onPoisonClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val resolver = remember(context) { AppPhotoPathResolver(context.filesDir) }
@@ -726,6 +730,7 @@ fun PlantDetailContent(
                 FlowersSurfaceCard {
                     SafetyNotice(toxic = speciesToxic, modifier = Modifier.padding(14.dp))
                 }
+                if (onPoisonClick != null) PoisonEntry(stringResource(R.string.poison_button), onPoisonClick)
             }
         }
     }

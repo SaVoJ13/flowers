@@ -788,3 +788,6 @@
 Замінює для нової навігації статус «не затверджено» попередніх макетів. Деталі: `docs/design/proposals/CR-006_hybrid_garden/DESIGN_FREEZE.md`. Код не дозволений.
 
 До CODE APPROVED і нового коду чинний застосунок і далі описує попередній набір S01–S20.
+
+## 2026-12-29 — CR-006: нові стани, не затверджені
+`docs/design/proposals/CR-006_hybrid_garden/STATES_PROPOSAL.md`. Чинна фіксація не змінена.

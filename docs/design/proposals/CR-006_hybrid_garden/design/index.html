@@ -228,11 +228,11 @@ return {head:hdr('Монети'),body:(S.net?'':'<div class="card warn">Щоб �
 premium(){const p=price[S.country];
 return {head:hdr('Premium'),body:`${img('hero','photo','Сад на підвіконні')}<h3>Лія поруч щодня</h3><div class="card">${['400 запитів до Лії щомісяця','Без реклами','Сад працює й без Premium'].map(t=>`<div class="num"><span class="row">${ic('check')}${t}</span></div>`).join('')}</div>${p.month?`<div class="stack">${act(p.month+' на місяць','subscribe','main')}${p.year?act(p.year+' на рік','subscribe'):''}</div>`:'<div class="card">Ціни для твоєї країни ще не визначені.</div>'}<p class="note" style="margin-top:12px">Поновлюється автоматично. Скасувати можна в Google Play. Невикористані за місяць запити не переносяться.</p><div class="stack">${go('Відновити покупку','pnotfound')}${go('Умови','terms','link')}${go('Приватність','privacy','link')}${act('Не зараз','back','link')}</div>`};},
 
-profile(){return {head:hdr('Профіль'),body:(S.signed?`<div class="card"><b>Увійшли через Google</b><div class="stack">${act('Вийти','signout')}${act('Видалити обліковий запис','delete','link')}</div></div>`:`<div class="card">${act(ic('user')+'Увійти через Google','signin','main grow')}<p class="note" style="margin-top:10px">Щоб куплені монети й Premium не зникли після перевстановлення чи на новому телефоні. Рослини, фото й розмови лишаються на телефоні.</p></div>`)+
+profile(){return {head:hdr('Профіль'),body:(S.signed?`<div class="card"><b>Увійшли через Google</b><div class="stack">${go('Вийти','sout')}${go('Видалити обліковий запис','sdelete','link')}</div></div>`:`<div class="card">${act(ic('user')+'Увійти через Google','signin','main grow')}<p class="note" style="margin-top:10px">Щоб куплені монети й Premium не зникли після перевстановлення чи на новому телефоні. Рослини, фото й розмови лишаються на телефоні.</p></div>`)+
 `<div class="stack">${item('plus',`Монети: ${S.coins}`,'buy')}${item('sun','Premium','premium')}${item('chat','Усі розмови','chats')}${item('gear','Налаштування','settings')}${item('box','Резервна копія','s17')}${item('info','Як усе працює','intro')}${item('paw','Отруєння: що робити','poison','danger')}</div>`};},
 
 settings(){const rows=r=>`<div class="card">${r.map(x=>`<div class="num"><span>${x[0]}</span>${x[1]==='on'?'<span class="toggle"></span>':`<b>${x[1]}</b>`}</div>`).join('')}</div>`;
-return {head:hdr('Налаштування'),body:`<h2>Загальне</h2>${rows([['Мова','Українська'],['Нагадування','on'],['Тихі години','22:00–08:00']])}<h2>Лія</h2>${rows([['Стиль відповідей','теплий'],['Жарти','on'],['Нагадування Лії','on']])}${go('Повернути нагадування Лії','liareset','soft')}<h2>Дані й приватність</h2><div class="stack">${item('box','Резервна копія','s17')}${item('shield','Приватність','privacy')}${item('info','Про застосунок','about')}${item('shield','Вибір щодо реклами','adconsent')}${item('info','Ліцензії','licenses')}${item('chat','Повідомити про проблему','report')}</div>`};},
+return {head:hdr('Налаштування'),body:`<h2>Загальне</h2>${rows([['Мова','Українська'],['Нагадування','on'],['Тихі години','22:00–08:00']])}<h2>Лія</h2>${rows([['Стиль відповідей','теплий'],['Жарти','on'],['Нагадування Лії','on']])}${go('Повернути нагадування Лії','liareset','soft')}<h2>Дані й приватність</h2><div class="stack">${item('box','Резервна копія','s17')}${item('shield','Приватність','privacy')}${item('info','Про застосунок','about')}${['eu','us'].includes(S.country)?item('shield','Вибір щодо реклами','adconsent'):''}${item('info','Ліцензії','licenses')}${item('chat','Повідомити про проблему','report')}</div>`};},
 
 s17(){return {head:hdr('Резервна копія'),body:`<div class="big-icon">${ic('box')}</div><div class="card"><b>Зберегти копію</b><p class="note">Рослини, догляд, розмови й фото в одному файлі.</p><div class="stack">${act('Створити копію','export','main')}</div></div><div class="card"><b>Відновити</b><p class="note">Дані з копії замінять нинішні. Спершу покажу, що в ній.</p><div class="stack">${go('Вибрати файл','s18')}</div></div>`};},
 s18(){return {head:hdr('Що в копії'),body:`<p class="note">Створено: 4 грудня 2026. Захист: зашифровано паролем</p><h2>Вміст резервної копії</h2>${counts([['Рослин у колекції',3],['Подій догляду',5],['Повідомлень AI-чату',22],['Фотографій',3]])}<div class="stack">${go('Далі','s19','main')}${go('Скасувати','s17','link')}</div>`};},
@@ -288,7 +288,8 @@ send(){const t=$('q').value.trim();if(t)say(t);render();$('view').scrollTop=9999
 identify(){S.ai=true;think('confirm');},analyse(){think('result');},
 save(){S.plants=3;S.plant='Монстера';S.ai=false;open('plant');},
 signin(){S.signed=true;S.flash='Увійшли. Монети збережено.';render();},
-signout(){S.signed=false;render();},
+signout(){S.signed=false;open('profile');},
+dodelete(){S.signed=false;open('profile');},
 delete(){if(this.armed){S.signed=false;this.armed=false;render();}else{this.armed=true;$('view').insertAdjacentHTML('afterbegin','<div class="card bad">Монети буде видалено без відновлення. Натисни «Видалити обліковий запис» ще раз.</div>');$('view').scrollTop=0;}},
 buypack(){S.coins+=30;S.flash=`Додано 30 монет. Тепер ${S.coins}. Це приклад, гроші не списуються.`;render();$('view').scrollTop=0;},
 ad(){S.coins+=1;S.flash='+1 монета (приклад).';render();},
@@ -309,10 +310,13 @@ const retry=(to)=>go('Повторити',to,'main');
 const tile=(p)=>`<button class="tile" data-act="plant:${p[0]}">${img(p[1],'',p[0])}<div><b>${p[0]}</b><span class="note">${p[2]}</span></div></button>`;
 const gardenWith=(inner,extra='')=>()=>Object.assign({},V.garden(),{body:extra+inner+`<div class="stack">${poisonBtn()}</div>`});
 const chatWith=(html)=>()=>{const v=V.chat();return Object.assign({},v,{body:`<p class="note">Про: Монстера</p><div class="bubble me">Чому жовтіє листя?</div>`+html});};
+const broke=(f)=>{const c=S.coins;S.coins=0;const v=f();S.coins=c;return v;};
 const lia=(t)=>`<div class="from">${LIA('calm',40)}<div class="bubble">${t}</div></div>`;
 const buyWith=(html,c='')=>()=>({head:hdr('Монети'),body:msg(html,c)+`<p>Зараз у тебе <b>${S.coins}</b>.</p>`});
 const field=(label,value)=>`<div class="card"><span class="note">${label}</span><div class="num"><b>${value}</b></div></div>`;
 
+const chip=(t)=>()=>{const v=V.garden();return Object.assign({},v,{head:v.head.replace(coinsChip(),`<div class="coins"><span>${t}</span></div>`)});};
+const liaCard=(h,p)=>()=>{const v=V.garden();return Object.assign({},v,{body:v.body.replace(/<span><b>.*?<\/span><\/button>/,`<span><b>${h}</b>${p}</span></button>`)});};
 const STATES={
 'Сад':{
  gupdate:['Оновлення зі старої версії',note('garden',`Тепер усе в одному місці. Лія тут, рослини нижче.${stack(act('Зрозуміло','back','main'),go('Показати, як працює','intro','link'))}`,'')],
@@ -320,8 +324,14 @@ const STATES={
  gmany:['Понад 6 рослин',gardenWith(`<h2>Мої рослини</h2><input class="search" aria-label="Пошук" placeholder="Пошук рослини"><div class="chips row-chips">${['Усі','Вітальня','Кухня','Спальня'].map((r,i)=>btn(r,'data-act="stay"',i?'':'soft')).join('')}</div><div class="grid">${[...PLANTS,...PLANTS,PLANTS[1]].map(tile).join('')}</div>`)],
  gnone:['Нічого не знайдено',gardenWith(`<input class="search" aria-label="Пошук" value="кактус"><div class="card"><b>Такої рослини немає</b>${stack(go('Показати всі','gmany','soft'))}</div>`)],
  gerror:['Помилка читання',st('Мій сад',{icon:'warn',tone:'amber',h:'Не вдалося показати сад',p:'Твої дані не змінювалися.',b:[retry('garden'),poisonBtn()]})],
- gzero:['0 монет',()=>{const v=V.garden();return Object.assign({},v,{body:msg('Монети закінчилися. <b>Сад і догляд працюють як завжди.</b>','warn')+v.body});}],
- goffline:['Без мережі',note('garden','Лія відповість, коли буде інтернет.')]
+ gzero:['0 монет',()=>broke(V.garden)],
+ goffline:['Без мережі',note('garden','Лія відповість, коли буде інтернет.')],
+ balload:['Залишок завантажується',chip('…')],
+ balnone:['Залишок недоступний',()=>{const v=chip('—')();return Object.assign({},v,{body:msg(`Залишок недоступний.${stack(retry('garden'))}`,'warn')+v.body});}],
+ baloff:['Залишок без мережі',()=>{const v=chip(`${S.coins} ·`)();return Object.assign({},v,{body:msg('Залишок оновимо, коли буде інтернет.','warn')+v.body});}],
+ lplan:['Картка Лії: крок плану',liaCard('Монстера: сьогодні крок 2 з 5','Оглянь нижнє листя.')],
+ lback:['Картка Лії: повернення до теми',liaCard('Є твій запис від 5 грудня','«Жовтіє нижній листок». Як це зараз?')],
+ lcalm:['Картка Лії: нічого термінового',liaCard('Сьогодні все за планом','Хочеш щось запитати?')]
 },
 'Рослина':{
  pmenu:['Меню рослини',dlg('plant','Монстера','',go('Редагувати','pedit'),go('Змінити фото','add'),go('Видалити','pdelete','danger'),later('Закрити'))],
@@ -340,10 +350,10 @@ const STATES={
  cfail:['Збій відповіді',chatWith(msg(`Не вдалося відповісти. Монету не списано.${stack(retry('cthink'))}`,'warn'))],
  cunknown:['Залишок перевіряється',chatWith(msg(`Не вдалося відповісти. Перевіряємо залишок.${stack(retry('cthink'))}`,'warn'))],
  cdown:['Лія недоступна',chatWith(msg('Лія тимчасово недоступна. Догляд і записи працюють.','warn'))],
- czero:['0 монет',chatWith(msg(`Монети закінчилися. Твій запит збережено.${stack(go('Додати монети','buy','main'),later('Закрити'))}`,'warn'))],
- cphoto:['Фото не прочитано',chatWith(msg(`Не вдалося підготувати фото. Монета не списується.${stack(go('Обрати інше','add','main'))}`,'warn'))],
+ czero:['0 монет',()=>broke(chatWith(msg(`Монети закінчилися. Твій запит збережено.${stack(go('Додати монети','buy','main'),later('Закрити'))}`,'warn')))],
+ cphoto:['Фото не прочитано',chatWith(msg(`Не вдалося підготувати фото. Монета не списується.${stack(go('Обрати інше','chat','main'))}`,'warn'))],
  cwhich:['Яка рослина?',chatWith(lia('Про яку рослину мова?')+`<div class="chips">${PLANTS.map(p=>btn(p[0],'data-act="stay"','soft')).join('')}</div>`)],
- cfact:['Факт записано',chatWith(lia('Спершу перевір, чи не перезволожений ґрунт.')+msg(`Записала для Монстери: «жовтіє нижній листок». ${go('Скасувати','chat','link')}`))],
+ cfact:['Факт записано',chatWith(lia('Спершу перевір, чи не перезволожений ґрунт.')+msg(`Записала для Монстери: «жовтіє нижній листок».${stack(go('Скасувати','chat','link'))}`))],
  cmoment:['Запам’ятати момент?',chatWith(lia('Чудова новина про новий листок!')+msg(`Запам’ятати: «з’явився новий листок»?${stack(go('Так','cfact','main'),go('Ні','chat','link'))}`))],
  cmenu:['Меню розмови',dlg('chat','Розмова','',go('Усі розмови','chats'),go('Нова розмова','chat'),go('Видалити розмову','xdelete','danger'),later('Закрити'))]
 },
@@ -359,8 +369,8 @@ const STATES={
  noplant:['Рослини не видно',note('preview',`Не бачу рослини на фото. Залишок: ${S.coins}.${stack(go('Інше фото','add','main'),go('Ввести вручну','manual'))}`)],
  iderror:['Помилка визначення',note('preview',`Не вдалося визначити.${stack(retry('busy'),go('Додати без Лії','confirm'))}`)],
  idoffline:['Без мережі або 0 монет',note('preview','Лія зараз не визначить вид. «Додати без Лії» працює, фото збережеться.')],
- unsure:['Непевна відповідь',note('confirm','Я не впевнена. Це може бути <i>Monstera deliciosa</i> або <i>Rhaphidophora tetrasperma</i>. Перевір сам.')],
- noname:['Порожнє ім’я',note('manual','Дай рослині ім’я.')],
+ unsure:['Непевна відповідь',note('confirm','Я не впевнена. Це може бути <i>Monstera deliciosa</i> або <i>Rhaphidophora tetrasperma</i>. Перевір, будь ласка.')],
+ noname:['Порожнє ім’я',()=>{const v=note('manual','Дай рослині ім’я.')();return Object.assign({},v,{body:v.body.replace('<b>Моя рослина</b>','<b>&nbsp;</b>')});}],
  leave:['Вийти без збереження',dlg('confirm','Залишити без збереження?','',go('Продовжити редагування','confirm','main'),go('Вийти','garden','link'))],
  saveerror:['Помилка збереження',note('confirm',`Не вдалося зберегти. Введене не загубилося.${stack(retry('padded'))}`)]
 },
@@ -370,6 +380,7 @@ const STATES={
  checkfail:['Збій або без мережі',note('check','Лія не змогла оглянути фото. Фото й опис лишилися, перевірка без ШІ доступна.')]
 },
 'Монети й покупка':{
+ boffline:['Без мережі',st('Монети',{icon:'warn',tone:'amber',h:'Щоб додати монети, потрібен інтернет',b:[retry('buy'),later()]})],
  bload:['Завантаження цін',st('Монети',{icon:'plus',h:'Дізнаюся ціни',extra:'<div class="skeleton"></div><div class="skeleton"></div>',b:[later()]})],
  bplay:['Google Play недоступний',st('Монети',{icon:'warn',tone:'amber',h:'Google Play зараз недоступний',b:[retry('buy'),later()]})],
  bcancel:['Покупку скасовано',note('buy','Покупку скасовано.','')],
@@ -400,21 +411,22 @@ const STATES={
  sfail:['Вхід не вдався',dlg('profile','Не вдалося увійти','Перевір інтернет.',retry('profile'),later())],
  sok:['Увійшли',note('profile','Увійшли. Монети збережено: 48.','')],
  smerge:['Монети об’єднано',note('profile','Об’єднали монети: 48.','')],
- sout:['Вихід',dlg('profile','Вийти?','На цьому телефоні монети облікового запису зникнуть, доки не увійдеш знову.',go('Вийти','profile','red'),later('Скасувати'))],
- sdelete:['Видалення запису',dlg('profile','Видалити обліковий запис?','Монети буде видалено без відновлення. Підписку Google Play скасовуйте окремо. Рослини й розмови лишаться на телефоні.',go('Видалити','profile','red'),later('Скасувати'))],
- sdelfail:['Видалення не вдалося',dlg('profile','Не вдалося підтвердити видалення','Перевір інтернет і стан облікового запису.',retry('sdelete'),later('Закрити'))],
- sweb:['Вебсторінка видалення',st('Видалення запису',{icon:'shield',h:'Видалити обліковий запис Lianta',p:'Видаляється: вхід і гаманець монет. Записи про платежі зберігаються, скільки вимагає закон.',b:[go('Надіслати запит','pplay','main')]})]
+ sout:['Вихід',dlg('profile','Вийти?','На цьому телефоні монети облікового запису зникнуть, доки не увійдеш знову.',act('Вийти','signout','red'),later('Скасувати'))],
+ sdelete:['Видалення запису',dlg('profile','Видалити обліковий запис?','Монети буде видалено без відновлення. Підписку Google Play скасовуйте окремо. Рослини й розмови лишаться на телефоні.',act('Видалити','dodelete','red'),later('Скасувати'))],
+ sdelfail:['Видалення не вдалося',dlg('profile','Не вдалося видалити','Нічого не змінено.',retry('sdelete'),later('Закрити'))],
+ sweb:['Вебсторінка видалення',st('Видалення запису',{icon:'shield',h:'Видалити обліковий запис Lianta',p:'Видаляється: вхід і гаманець монет. Записи про платежі зберігаються, скільки вимагає закон.',extra:'<input class="search" aria-label="Пошта облікового запису" placeholder="Пошта Google">',b:[go('Надіслати запит','swebsent','main')]})],
+ swebsent:['Запит на видалення надіслано',st('Видалення запису',{icon:'shield',h:'Запит надіслано',p:'Відповімо на вказану пошту.'})]
 },
 'Налаштування':{
  nonotify:['Сповіщення вимкнені',note('settings',`Сповіщення вимкнені в Android.${stack(go('Відкрити налаштування','settings','main'))}`)],
- liareset:['Повернути нагадування Лії',dlg('settings','Повернути нагадування Лії?','Теми, про які ти просив не нагадувати, знову зможуть з’являтися.',go('Повернути','settings','main'),later('Скасувати'))],
+ liareset:['Повернути нагадування Лії',dlg('settings','Повернути нагадування Лії?','Теми з позначкою «Не нагадувати» знову зможуть з’являтися.',go('Повернути','settings','main'),later('Скасувати'))],
  licenses:['Ліцензії',st('Ліцензії',{icon:'info',h:'Ліцензії',p:'Список бібліотек буде тут.'})],
  report:['Повідомити про проблему',()=>({head:hdr('Проблема'),body:`<p>Що сталося?</p><input class="search" aria-label="Опис проблеми" placeholder="Опиши коротко">${stack(go('Надіслати','settings','main'))}<p class="note">Фото й розмови не додаються без твоєї згоди.</p>`})]
 }};
 for(const [group,list] of Object.entries(STATES))for(const [k,[name,view]] of Object.entries(list)){V[k]=view;NAMES[k]=group+': '+name;}
 const base=Object.keys(V).filter(k=>!Object.values(STATES).some(g=>k in g));
 const opt=k=>`<option value="${k}">${NAMES[k]}</option>`;
-$('screen').innerHTML=`<optgroup label="Затверджені екрани">${base.map(opt).join('')}</optgroup>`+Object.entries(STATES).map(([g,l])=>`<optgroup label="Нові стани: ${g}">${Object.keys(l).map(opt).join('')}</optgroup>`).join('');
+$('screen').innerHTML=`<optgroup label="Раніше затверджені (на частині є нові доповнення)">${base.map(opt).join('')}</optgroup>`+Object.entries(STATES).map(([g,l])=>`<optgroup label="Нові стани: ${g}">${Object.keys(l).map(opt).join('')}</optgroup>`).join('');
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 if(b.id==='tbtn'){$('panel').style.display=$('panel').style.display==='block'?'none':'block';return;}
 if(b.dataset.go){open(b.dataset.go);return;}

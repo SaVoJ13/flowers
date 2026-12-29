@@ -187,7 +187,7 @@ body:`${img(p[1],'cover',p[0])}<div class="sheet"><h3>${p[0]}</h3><p class="note
 <div class="card" style="margin-top:14px"><span class="tag">${p[2]}</span><div class="stack">${go(ic('drop')+'Перевірити ґрунт','soil',due?'main':'soft')}${go(ic('camera')+'Щось не так','check')}</div></div>
 <h2>Історія</h2><div class="timeline"><div><b>12 грудня</b><br>Полито</div><div><b>5 грудня</b><br>Лія записала: «жовті плями на нижньому листку»<br><span class="note">Виправити · Видалити</span></div></div>
 <h2>Догляд</h2><div class="card"><b>Безпека для тварин і дітей</b><p>${SAFETY[p[0]]}</p></div>${poisonBtn()}</div>`,
-foot:`${act(`Запитай про ${p[0]}…`,'ask-plant','ask')}${btn(ic('camera'),'data-go="check" aria-label="Показати фото"','round main')}`};},
+foot:`${act(`Запитай про цю рослину…`,'ask-plant','ask')}${btn(ic('camera'),'data-go="check" aria-label="Показати фото"','round main')}`};},
 
 nophoto(){return {head:hdr(S.plant),body:`<div class="missing">${ic('leaf')}<b>Фото недоступне</b></div><div class="stack">${go(ic('camera')+'Додати нове фото','add','main')}</div><h2>Історія</h2><div class="timeline"><div><b>12 грудня</b><br>Полито</div></div><p class="note">Картка й історія збережені.</p>`};},
 

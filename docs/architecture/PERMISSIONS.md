@@ -27,6 +27,13 @@
 ### 2.4. `android.permission.RECEIVE_BOOT_COMPLETED` — normal
 - **Навіщо:** відновити заплановані нагадування (WorkManager) після перезавантаження телефона.
 
+### 2.5. Дозволи, які додають бібліотеки — normal, без запиту людині
+- `WAKE_LOCK`, `FOREGROUND_SERVICE` — WorkManager (нагадування).
+- `com.google.android.providers.gsf.permission.READ_GSERVICES` — з `firebase-auth` (через reCAPTCHA).
+- `com.google.android.c2dm.permission.RECEIVE` — з `firebase-functions` (через firebase-iid). Push-повідомлень застосунок не надсилає й не обробляє.
+
+Два останні з’явилися 2026-12-29 разом із шляхом через сервер (`TASK-062`), який поки вимкнений.
+
 ## 3. Чого немає (і чому)
 - `CAMERA`, `READ_MEDIA_IMAGES`, `READ_EXTERNAL_STORAGE`: застосунок не робить фото й не читає галерею. (У базі є поля `photoUri`, але вибір фото в інтерфейсі не реалізовано; якщо з'явиться, використовувати системний Photo Picker без нових дозволів.)
 - `ACCESS_FINE_LOCATION`/`COARSE`: геолокація не потрібна.

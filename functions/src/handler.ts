@@ -44,6 +44,9 @@ export interface Dependencies {
   log?: (reason: string) => void;
 }
 
+/** Застосунок чекає чат 90 с: пізнішу відповідь людина не побачить, тож і монету не списуємо. */
+const CHAT_TIMEOUT_MS = 80_000;
+
 export async function handleLiaRequest(deps: Dependencies, caller: Caller, data: unknown): Promise<LiaReply> {
   if (!caller.uid) throw new LiaError("unauthenticated", "NO_USER");
   if (!caller.attested || caller.tokenAlreadyConsumed) throw new LiaError("failed-precondition", "APP_CHECK");
@@ -93,7 +96,7 @@ export async function handleLiaRequest(deps: Dependencies, caller: Caller, data:
       timer = setTimeout(() => {
         abort.abort();
         reject(new LiaError("deadline-exceeded", "MODEL_TIMEOUT"));
-      }, deps.modelTimeoutMs ?? 100_000);
+      }, deps.modelTimeoutMs ?? (request.kind === "chat" ? CHAT_TIMEOUT_MS : 100_000));
     });
     response = await Promise.race([deps.generate(buildModelRequest(request, config), abort.signal), timeout]);
   } catch (error) {

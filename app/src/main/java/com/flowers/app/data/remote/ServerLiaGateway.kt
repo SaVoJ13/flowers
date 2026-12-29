@@ -5,6 +5,8 @@ import android.util.Base64
 import com.flowers.app.data.analytics.LiaBillableTokens
 import com.google.android.gms.tasks.Task
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseException
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.auth
 import com.google.firebase.functions.FirebaseFunctionsException
 import com.google.firebase.functions.HttpsCallableOptions
@@ -23,7 +25,15 @@ class ServerLiaGateway : LiaGateway {
 
     override suspend fun generate(call: LiaCall): RawChatGenerationResponse {
         val auth = Firebase.auth
-        if (auth.currentUser == null) auth.signInAnonymously().await()
+        if (auth.currentUser == null) {
+            try {
+                auth.signInAnonymously().await()
+            } catch (e: FirebaseNetworkException) {
+                throw java.io.IOException("Anonymous sign-in: no network", e)
+            } catch (e: FirebaseException) {
+                throw LiaServerException("UNAUTHENTICATED", "SIGN_IN", e)
+            }
+        }
         val callable = Firebase.functions(REGION).getHttpsCallable(
             FUNCTION, HttpsCallableOptions.Builder().setLimitedUseAppCheckTokens(true).build()
         )

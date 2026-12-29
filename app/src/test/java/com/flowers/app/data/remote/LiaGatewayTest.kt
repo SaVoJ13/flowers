@@ -43,5 +43,7 @@ class LiaGatewayTest {
         assertEquals(AiErrorMapper.MSG_APP_CHECK, map("FAILED_PRECONDITION"))
         assertEquals(AiErrorMapper.MSG_TIMEOUT, map("DEADLINE_EXCEEDED"))
         assertEquals(AiErrorMapper.MSG_SERVER, map("UNAVAILABLE"))
+        val sdkTimeout = LiaServerException("DEADLINE_EXCEEDED", null, java.io.InterruptedIOException("timeout"))
+        assertEquals(AiErrorMapper.MSG_TIMEOUT, AiErrorMapper.map(sdkTimeout))
     }
 }

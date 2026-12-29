@@ -46,7 +46,8 @@ object AiErrorMapper {
         val chain = flatten(e)
 
         return when {
-            chain.any { isTimeout(it) } -> MSG_TIMEOUT
+            // Свій тайм-аут Functions SDK загортає в IOException: це не «немає інтернету».
+            chain.any { isTimeout(it) || (it is LiaServerException && it.code == "DEADLINE_EXCEEDED") } -> MSG_TIMEOUT
             chain.any { isNetwork(it) } -> MSG_NO_INTERNET
             chain.any { it is LiaServerException } -> mapServer(chain.filterIsInstance<LiaServerException>().first())
             chain.any { hasAppCheckSignal(it) } -> MSG_APP_CHECK

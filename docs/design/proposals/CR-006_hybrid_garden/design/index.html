@@ -83,6 +83,8 @@ input#q{flex:1;min-width:0;border-radius:26px;border:1px solid var(--line);backg
 .missing{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--sage);color:var(--deep);aspect-ratio:4/3;border-radius:22px}
 .toggle{width:46px;height:28px;border-radius:14px;background:var(--green);position:relative;margin-left:auto;flex:none}
 .toggle:after{content:'';position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff}
+#pin{flex:none;max-height:45%;overflow-y:auto;padding:0 16px;font-size:14px}
+#pin .card{margin-bottom:6px;padding:12px}#pin p+p{margin-top:6px}
 #tour{position:absolute;inset:0;z-index:5;display:none}
 #spot{position:absolute;border-radius:24px;box-shadow:0 0 0 3px var(--glow),0 0 0 2000px rgba(10,30,18,.68)}
 #bubble{position:absolute;left:12px;right:12px;background:var(--card);border-radius:24px;padding:14px}
@@ -97,6 +99,7 @@ input#q{flex:1;min-width:0;border-radius:26px;border:1px solid var(--line);backg
 <body>
 <div id="phone">
 <header id="head"></header>
+<div id="pin"></div>
 <main id="view"></main>
 <footer id="foot"></footer>
 <div id="tour"><div id="spot"></div><div id="bubble"></div></div>
@@ -111,7 +114,7 @@ input#q{flex:1;min-width:0;border-radius:26px;border:1px solid var(--line);backg
 </div>
 </div>
 <script>
-const S={coins:18,country:'ua',plants:3,net:1,signed:false,tour:0,plant:'Монстера',chat:[],hist:[],cur:'intro',ctx:'',draft:'',pchat:[],job:'restore',shot:false};
+const S={coins:18,country:'ua',plants:3,net:1,signed:false,tour:0,plant:'Монстера',chat:[],hist:[],cur:'intro',ctx:'',draft:'',pchat:[],pdraft:'',job:'restore',shot:false};
 const $=id=>document.getElementById(id);
 const P={back:'M15 5l-7 7 7 7',chev:'M9 5l7 7-7 7',camera:'M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z',plus:'M12 5v14M5 12h14',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20c1.5-4 4-5.5 7.5-5.5s6 1.5 7.5 5.5',send:'M4 12l16-8-6 16-3-6z',warn:'M12 4l9 16H3zM12 10v4M12 17v.5',drop:'M12 3s6 7 6 11a6 6 0 01-12 0c0-4 6-11 6-11z',leaf:'M5 19C5 9 11 5 20 4c0 10-5 15-13 14M5 20l8-9',sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5',paw:'M12 13c-3 0-5 4-3 6 1 1 2 0 3 0s2 1 3 0c2-2 0-6-3-6zM6 11a1.5 2 0 100-.1M9.5 6a1.5 2 0 100-.1M14.5 6a1.5 2 0 100-.1M18 11a1.5 2 0 100-.1',check:'M5 13l4 4L19 7',chat:'M4 5h16v11H9l-5 4z',box:'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',gear:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2',info:'M12 21a9 9 0 100-18 9 9 0 000 18zM12 11v6M12 7.5v.5',cloud:'M7 18a4 4 0 010-8 5 5 0 019.6-1A4.5 4.5 0 0117 18z',shield:'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',phone:'M5 4h4l2 5-3 2a12 12 0 005 5l2-3 5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'};
 const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
@@ -187,8 +190,8 @@ result(){return {head:hdr('Результат огляду'),body:`${img('spots'
 
 poison(){return {head:hdr('Отруєння'),body:`<h3>Тварина чи дитина з’їла рослину?</h3><div class="card bad"><div class="row">${ic('phone')}<b>${EMERGENCY[0]}</b></div></div>${EMERGENCY.slice(1).map(t=>`<div class="card">${t}</div>`).join('')}<div class="stack">${go('Яка це рослина?','which')}${act('Розповісти Лії безкоштовно','poison-chat','soft')}</div>`};},
 which(){return {head:hdr('Яка це рослина?'),body:`${PLANTS.map(p=>`<div class="card"><div class="row">${img(p[1],'photo',p[0]).replace('class="photo"','class="photo" style="width:56px;aspect-ratio:1"')}<b>${p[0]}</b></div><p>${SAFETY[p[0]]}</p></div>`).join('')}<div class="card warn"><b>Іншої рослини немає в списку?</b><p>${UNSAFE}</p></div><div class="stack">${act(ic('camera')+'Сфотографувати, щоб показати лікарю','shoot','main')}${S.shot?'<p class="note">Фото збережено (приклад). Без розпізнавання, мережі й монет.</p>':''}</div>`};},
-pchat(){return {head:`${back()}<h1>Лія</h1>`,body:`<div class="card bad">${EMERGENCY.map(t=>`<p><b>${t}</b></p>`).join('')}</div><p class="note">Ця розмова безкоштовна.</p>`+(S.net?'':'<div class="card warn">Немає інтернету. Лія недоступна, інструкція вище діє.</div>')+S.pchat.join(''),
-foot:`<input id="q" aria-label="Що сталося" placeholder="Що сталося?">${btn(ic('send'),'data-act="psend" aria-label="Надіслати"','round main')}<p class="note ai">Безкоштовно. Лія — ШІ й може помилятися, вона не замінює лікаря.</p>`};},
+pchat(){return {head:`${back()}<h1>Лія</h1>`,pin:`<div class="card bad">${EMERGENCY.map(t=>`<p><b>${t}</b></p>`).join('')}</div>`,body:`<p class="note">Ця розмова безкоштовна.</p>`+(S.net?'':'<div class="card warn">Немає інтернету. Лія недоступна, інструкція вище діє.</div>')+S.pchat.join(''),
+foot:`<input id="q" aria-label="Що сталося" placeholder="Що сталося?" value="${S.pdraft}">${btn(ic('send'),'data-act="psend" aria-label="Надіслати"','round main')}<p class="note ai">Безкоштовно. Лія — ШІ й може помилятися, вона не замінює лікаря.</p>`};},
 
 buy(){const p=price[S.country];let h='';
 if(p.pack)h+=`<div class="card"><b>30 запитів</b><div class="price">${p.pack}</div><p class="note">Один платіж, не підписка. Без строку дії.</p>${S.signed?'':`<p class="note">Без входу куплені монети можна втратити, якщо видалити застосунок.</p>${act('Увійти через Google','signin','link')}`}<div class="stack">${act(`Купити за ${p.pack}`,'buypack','main')}</div></div>`;
@@ -235,13 +238,15 @@ Object.assign($('spot').style,{top:y-4+'px',left:r.left-F.left-4+'px',width:r.wi
 const b=$('bubble');b.innerHTML=`<div class="who">${LIA(S.tour==4?'happy':'calm',72)}<p>${text}</p></div><div class="bar2">${act('Пропустити','skip','link')}<span class="grow"></span>${act('Назад','prev')}${act(S.tour<TOUR.length?'Далі':'Зрозуміло','next','main')}</div><p class="note">${S.tour} з ${TOUR.length}, приклад саду</p>`;
 const bh=b.offsetHeight+16,below=F.height-y-h;
 b.style.top=below>=bh?y+h+12+'px':Math.max(8,y-bh+4)+'px';}
-function render(){const v=V[S.cur](),H=$('head');H.innerHTML=v.head;H.className=v.over?'over':'';$('view').innerHTML=v.body;$('foot').innerHTML=v.foot||'';$('foot').style.display=v.foot?'flex':'none';$('coins').value=String(S.coins);$('plants').value=String(S.plants);$('screen').value=S.cur;drawTour();}
+function render(){const v=V[S.cur](),H=$('head');H.innerHTML=v.head;H.className=v.over?'over':'';$('pin').innerHTML=v.pin||'';$('view').innerHTML=v.body;$('foot').innerHTML=v.foot||'';$('foot').style.display=v.foot?'flex':'none';$('coins').value=String(S.coins);$('plants').value=String(S.plants);$('screen').value=S.cur;drawTour();}
 function open(to){if(to===S.cur){render();return;}if(to==='garden')S.hist=[];else S.hist.push(S.cur);if(to==='intro')S.tour=0;if(to==='buy')S.flash='';S.cur=to;render();$('view').scrollTop=0;}
-function say(text){S.draft='';if(!S.net){S.draft=text;S.chat.push('<p class="note">Немає інтернету. Запит збережено як чернетку.</p>');return;}if(S.coins==0){S.draft=text;return;}S.coins--;S.chat.push(`<div class="bubble me">${text.replace(/</g,'&lt;')}</div>`,`<div class="from">${LIA('calm',40)}<div class="bubble">Приклад відповіді: спершу перевір ґрунт. Я пам’ятаю, що 5 грудня були жовті плями.</div></div>`);}
+const POISON=/отру(ї|єн)|з.?їв|з.?їла|з.?їли|з.?їло|проковт|жував|жувала/i;
+const pushPoison=t=>S.pchat.push(`<div class="bubble me">${t.replace(/</g,'&lt;')}</div>`,`<div class="from">${LIA('calm',40)}<div class="bubble">Спершу зателефонуй ветеринару або лікарю. Скажи, яка це рослина, скільки з’їдено й коли.</div></div>`);
+function say(text){S.draft='';if(POISON.test(text)){if(S.net)pushPoison(text);else S.pdraft=text.replace(/"/g,'&quot;');S.hist.push('chat');S.cur='pchat';return;}if(!S.net){S.draft=text;S.chat.push('<p class="note">Немає інтернету. Запит збережено як чернетку.</p>');return;}if(S.coins==0){S.draft=text;return;}S.coins--;S.chat.push(`<div class="bubble me">${text.replace(/</g,'&lt;')}</div>`,`<div class="from">${LIA('calm',40)}<div class="bubble">Приклад відповіді: спершу перевір ґрунт. Я пам’ятаю, що 5 грудня були жовті плями.</div></div>`);}
 function think(to){if(!S.net){S.ctx='';open('chat');return;}if(S.coins==0){open('buy');return;}S.coins--;S.hist.push(S.cur);S.cur='busy';render();setTimeout(()=>{if(S.cur==='busy'){S.cur=to;render();}},1800);}
 const A={
 'poison-chat'(){open('pchat');},
-psend(){const t=$('q').value.trim();if(!t)return;if(S.net)S.pchat.push(`<div class="bubble me">${t.replace(/</g,'&lt;')}</div>`,`<div class="from">${LIA('calm',40)}<div class="bubble">Спершу зателефонуй ветеринару або лікарю. Скажи, яка це рослина, скільки з’їдено й коли.</div></div>`);render();$('view').scrollTop=9999;},
+psend(){const t=$('q').value.trim();if(!t)return;if(!S.net){S.pdraft=t.replace(/"/g,'&quot;');render();return;}S.pdraft='';pushPoison(t);render();$('view').scrollTop=9999;},
 shoot(){S.shot=true;render();},
 export(){S.job='export';open('s20');},restore(){S.job='restore';open('s20');},
 back(){S.cur=S.hist.pop()||'garden';render();},

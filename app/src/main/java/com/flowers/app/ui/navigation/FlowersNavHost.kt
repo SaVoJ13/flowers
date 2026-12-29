@@ -2,6 +2,7 @@ package com.flowers.app.ui.navigation
 
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -22,7 +23,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import java.util.Locale
+import com.flowers.app.BuildConfig
 import com.flowers.app.FlowersApplication
+import com.flowers.app.ui.home.GardenScreen
+import com.flowers.app.ui.home.PoisonInstructions
+import com.flowers.app.ui.home.PoisonScreen
+import com.flowers.app.ui.home.ProfileScreen
 import com.flowers.app.ui.settings.AppLanguageManager
 import com.flowers.app.ui.backup.BackupViewModel
 import com.flowers.app.ui.backup.ReadOnlyPlantsPreview
@@ -54,7 +60,8 @@ import com.flowers.app.ui.today.TodayViewModel
 fun FlowersApp(
     application: FlowersApplication,
     recoveryReminder: String? = null,
-    onRecoveryReminderHandled: () -> Unit = {}
+    onRecoveryReminderHandled: () -> Unit = {},
+    newNav: Boolean = BuildConfig.NEW_NAV
 ) {
     val recoveryState by application.startupRecoveryCoordinator.state.collectAsState()
     var showReadOnlyPlants by remember(recoveryState) { mutableStateOf(false) }
@@ -103,10 +110,14 @@ fun FlowersApp(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    val showBottomBar = currentRoute == Screen.Today.route ||
+    val showBottomBar = !newNav && (currentRoute == Screen.Today.route ||
         currentRoute == Screen.Plants.route ||
         currentRoute == Screen.Lia.route ||
-        currentRoute?.startsWith("lia") == true
+        currentRoute?.startsWith("lia") == true)
+
+    // Без нижньої панелі чати самі відступають від системних кнопок.
+    val liaTab = newNav && (currentRoute?.startsWith("lia") == true || currentRoute == Screen.PoisonChat.route)
+    val openGeneralChat = { navController.navigate(Screen.LiaGeneralChat.createRoute(java.util.UUID.randomUUID().toString())) }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -122,13 +133,24 @@ fun FlowersApp(
             modifier = Modifier
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
+                .then(if (liaTab) Modifier.navigationBarsPadding() else Modifier)
         ) {
             // Today Screen
             composable(Screen.Today.route) {
                 val todayViewModel: TodayViewModel = viewModel(
                     factory = TodayViewModel.Factory(repository, application.recoveryPlanStore)
                 )
-                TodayScreen(
+                if (newNav) {
+                    GardenScreen(
+                        viewModel = todayViewModel,
+                        onAddPlant = { navController.navigate(Screen.AddPlant.createRoute()) },
+                        onProfile = { navController.navigate(Screen.Profile.route) { launchSingleTop = true } },
+                        onPoison = { navController.navigate(Screen.Poison.route) { launchSingleTop = true } },
+                        onPlant = { navController.navigate(Screen.PlantDetail.createRoute(it)) },
+                        onAskLia = { openGeneralChat() },
+                        onAskAboutPlant = { navController.navigate(Screen.Lia.createRoute(it)) { launchSingleTop = true } }
+                    )
+                } else TodayScreen(
                     viewModel = todayViewModel,
                     onNavigateToAddPlant = { navController.navigate(Screen.AddPlant.createRoute()) },
                     onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
@@ -241,7 +263,8 @@ fun FlowersApp(
                     viewModel = chatViewModel,
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToPlants = {
-                        navController.navigate(Screen.Plants.route) {
+                        if (newNav) navController.popBackStack(Screen.Today.route, inclusive = false)
+                        else navController.navigate(Screen.Plants.route) {
                             popUpTo(Screen.Plants.route) { inclusive = true }
                         }
                     }
@@ -266,6 +289,31 @@ fun FlowersApp(
                 val language = AppLanguageManager.getActiveLanguageTag(LocalContext.current)
                 val model: LiaSpaceViewModel = viewModel(factory = LiaSpaceViewModel.factory(application, id, language))
                 LiaGeneralChatScreen(id, model, onBack = { navController.popBackStack() })
+            }
+
+            composable(Screen.Profile.route) {
+                ProfileScreen(
+                    onBack = { navController.popBackStack() },
+                    onChats = { navController.navigate(Screen.LiaSpace.route) },
+                    onSettings = { navController.navigate(Screen.Settings.route) },
+                    onLiaSettings = { navController.navigate(Screen.AssistantSettings.route) },
+                    onPoison = { navController.navigate(Screen.Poison.route) }
+                )
+            }
+            composable(Screen.Poison.route) {
+                val plants by remember { application.database.plantDao().getAllActivePlants() }
+                    .collectAsState(initial = emptyList())
+                PoisonScreen(
+                    plants = plants,
+                    onBack = { navController.popBackStack() },
+                    onTellLia = { navController.navigate(Screen.PoisonChat.createRoute(java.util.UUID.randomUUID().toString())) }
+                )
+            }
+            composable(Screen.PoisonChat.route) { entry ->
+                val id = requireNotNull(entry.arguments?.getString("conversationId"))
+                val language = AppLanguageManager.getActiveLanguageTag(LocalContext.current)
+                val model: LiaSpaceViewModel = viewModel(factory = LiaSpaceViewModel.factory(application, id, language))
+                LiaGeneralChatScreen(id, model, onBack = { navController.popBackStack() }, pinned = { PoisonInstructions() })
             }
 
             // LIA Personal Care Assistant Screen

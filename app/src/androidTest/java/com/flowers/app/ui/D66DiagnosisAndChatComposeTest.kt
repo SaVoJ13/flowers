@@ -168,6 +168,11 @@ class D66DiagnosisAndChatComposeTest {
                 }
             }
 
+            // Until the plant is read from the database, onConfirmAnalysis() does nothing.
+            waitUntil(timeoutMillis = 5000L) {
+                !viewModel.uiState.value.isLoading
+            }
+
             runOnIdle {
                 viewModel.selectMode(DiagnosisMode.PHOTO_DIAGNOSIS)
                 viewModel.onPhotoSelected(samplePhoto)

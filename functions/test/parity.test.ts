@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { correctionNote, plantCareCardPrompt, type Language } from "../src/prompts.js";
+import { correctionNote, plantCareCardPrompt, SAFETY_RETRY_NOTE, type Language } from "../src/prompts.js";
 import { MAX_OUTPUT_TOKENS } from "../src/model.js";
 import { MAX_TEXT_CHARS } from "../src/request.js";
 
@@ -44,6 +44,13 @@ test("поправка про вигадані розміри дослівно �
   const expected = [...body.matchAll(/"([^"]*)"/g)].map((m) => m[1]).filter((s) => s.length > 2).join("")
     .replace(/\\n/g, "\n").replace("<FOUND>", "2 см, 3–4 мм");
   assert.equal(correctionNote(["2 см", "3–4 мм"]), expected);
+});
+
+test("поправка перевірки безпеки дослівно така, як PlantSafetyGuardrail.retryNote", () => {
+  const source = app("data/remote/PlantSafetyGuardrail.kt");
+  const body = source.slice(source.indexOf("fun retryNote"), source.indexOf("fun safeFirstAidSteps"));
+  const expected = [...body.matchAll(/"([^"]*)"/g)].map((m) => m[1]).join("").replace(/\\n/g, "\n");
+  assert.equal(SAFETY_RETRY_NOTE, expected);
 });
 
 test("межі тексту й відповіді ті самі, що в застосунку", () => {

@@ -444,3 +444,6 @@
 
 ## OWNER-2026-12-29-DESIGN-FREEZE — дизайн CR-006 затверджено
 «Так, затверджую» на запитання про остаточний дизайн. Версія й межі: `docs/design/proposals/CR-006_hybrid_garden/DESIGN_FREEZE.md`. Це не CODE APPROVED.
+
+## OWNER-2026-12-29-DESIGN-FREEZE-2 — нові стани CR-006 затверджено
+«Так, затверджую». Версія й межі: `DESIGN_FREEZE.md`, «Фіксація 2». Це не CODE APPROVED.

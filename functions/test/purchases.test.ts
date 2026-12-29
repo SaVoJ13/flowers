@@ -263,3 +263,59 @@ test("сповіщення підтверджує лише вже прив'яз�
   await notify("t1");
   assert.deepEqual(acknowledged, ["t1"]);
 });
+
+test("застарілий ON_HOLD після відновлення не забирає в річного передплатника решту місяців", async () => {
+  setPlay("t1", "ACTIVE", FEB);
+  await verifyPurchase(deps, "alice", "t1");
+  await spend();
+  now = FEB + 7 * DAY;
+  const year = Date.UTC(2028, 1, 8);
+  setPlay("t1", "ACTIVE", year);
+  await notify("t1");
+  assert.equal(await spend(), 2);
+  // Старіше читання записалося останнім.
+  setPlay("t1", "ON_HOLD", now - 1000, unpaid(now - 1000, `t1-${FEB}`));
+  await notify("t1");
+  assert.equal(await spend(), 0);
+  setPlay("t1", "ACTIVE", year);
+  await notify("t1");
+  assert.equal(await spend(), 0);
+  now = Date.UTC(2027, 2, 8);
+  assert.equal(await spend(), 2);
+  now = Date.UTC(2027, 3, 8);
+  assert.equal(await spend(), 2);
+});
+
+test("пізніша дата без номера замовлення — лише доступ", async () => {
+  setPlay("t1", "ACTIVE", FEB);
+  await verifyPurchase(deps, "alice", "t1");
+  await spend();
+  now = FEB;
+  setPlay("t1", "ACTIVE", MAR, { lineItems: [{ productId: "premium", expiryTime: iso(MAR) }] });
+  await notify("t1");
+  assert.equal(await spend(), 0);
+});
+
+test("застаріле ACTIVE після відкликання не повертає монети", async () => {
+  const year = Date.UTC(2028, 0, 1);
+  setPlay("t1", "ACTIVE", year);
+  await verifyPurchase(deps, "alice", "t1");
+  await spend();
+  setPlay("t1", "EXPIRED", now, unpaid(now, `t1-${year}`));
+  await notify("t1");
+  setPlay("t1", "ACTIVE", year);
+  await notify("t1");
+  now = FEB;
+  assert.equal(await spend(), 0);
+});
+
+test("без жодного номера замовлення пізніша дата монет не дає", async () => {
+  const noOrder = (expiry: number) => ({ lineItems: [{ productId: "premium", expiryTime: iso(expiry) }] });
+  setPlay("t1", "ACTIVE", FEB, noOrder(FEB));
+  await verifyPurchase(deps, "alice", "t1");
+  await spend();
+  now = FEB;
+  setPlay("t1", "ACTIVE", MAR, noOrder(MAR));
+  await notify("t1");
+  assert.equal(await spend(), 0);
+});

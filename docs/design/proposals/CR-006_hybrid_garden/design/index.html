@@ -114,6 +114,7 @@ button{max-width:100%;overflow-wrap:anywhere}
 @media (max-width:340px){header{padding-left:10px;padding-right:10px;gap:4px}header h1{font-size:1.3rem;flex-basis:4.5rem}.coins{padding-left:8px;gap:4px}.coins button{padding:0 10px}}
 #dlg{position:absolute;inset:0;z-index:4;display:none;background:rgba(10,30,18,.55);align-items:flex-end}
 #dlg>div{width:100%;max-height:85%;overflow-y:auto;background:var(--bg);border-radius:28px 28px 0 0;padding:14px 16px 20px}
+#view{overflow-x:hidden}#view .card,#view .bubble{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .search{width:100%;min-height:48px;border-radius:24px;border:1px solid var(--line);background:var(--card);padding:0 18px;margin:10px 0}
 .row-chips{flex-direction:row;flex-wrap:wrap;margin:0 0 12px}.row-chips button{min-height:40px;padding:6px 14px}
 .skeleton{height:110px;border-radius:20px;background:var(--sage);margin-top:14px}
@@ -273,6 +274,7 @@ function say(text){S.draft='';if(POISON.test(text)){if(S.net)pushPoison(text);el
 function think(to){if(!S.net){S.ctx='';open('chat');return;}if(S.coins==0){open('buy');return;}S.coins--;S.hist.push(S.cur);S.cur='busy';render();setTimeout(()=>{if(S.cur==='busy'){S.cur=to;render();}},1800);}
 const A={
 stay(){},
+recheck(){$('view').scrollTop=0;},
 'poison-chat'(){open('pchat');},
 psend(){const t=$('q').value.trim();if(!t)return;if(!S.net){S.pdraft=t.replace(/"/g,'&quot;');render();return;}S.pdraft='';pushPoison(t);render();$('view').scrollTop=9999;},
 shoot(){S.shot=true;render();},
@@ -288,8 +290,8 @@ send(){const t=$('q').value.trim();if(t)say(t);render();$('view').scrollTop=9999
 identify(){S.ai=true;think('confirm');},analyse(){think('result');},
 save(){S.plants=3;S.plant='Монстера';S.ai=false;open('plant');},
 signin(){S.signed=true;S.flash='Увійшли. Монети збережено.';render();},
-signout(){S.signed=false;open('profile');},
-dodelete(){S.signed=false;open('profile');},
+signout(){S.signed=false;S.hist=S.hist.filter(k=>!['profile','sout','sdelete'].includes(k));S.cur='profile';render();},
+dodelete(){S.signed=false;S.hist=S.hist.filter(k=>!['profile','sout','sdelete'].includes(k));S.cur='profile';render();},
 delete(){if(this.armed){S.signed=false;this.armed=false;render();}else{this.armed=true;$('view').insertAdjacentHTML('afterbegin','<div class="card bad">Монети буде видалено без відновлення. Натисни «Видалити обліковий запис» ще раз.</div>');$('view').scrollTop=0;}},
 buypack(){S.coins+=30;S.flash=`Додано 30 монет. Тепер ${S.coins}. Це приклад, гроші не списуються.`;render();$('view').scrollTop=0;},
 ad(){S.coins+=1;S.flash='+1 монета (приклад).';render();},
@@ -402,7 +404,7 @@ const STATES={
  pcancelled:['Скасована',st('Premium',{pose:'calm',h:'Діє до 15 січня',p:'Потім лишаться інші монети.',b:[go('Керувати в Google Play','pplay','main')]})],
  pproblem:['Проблема з оплатою',st('Premium',{icon:'warn',tone:'amber',h:'Онови спосіб оплати до 3 січня',p:'Поки що доступ є.',b:[go('Відкрити Google Play','pplay','main'),later()]})],
  ppaused:['Призупинено',st('Premium',{icon:'info',h:'Premium призупинено',p:'Сад та інші монети працюють.',b:[go('Відкрити Google Play','pplay','main'),later()]})],
- pnotfound:['Покупку не знайдено',note('premium','Активної підписки для цього акаунта Google Play не знайдено.')],
+ pnotfound:['Покупку не знайдено',()=>{const v=V.premium();return Object.assign({},v,{body:msg('Активної підписки для цього акаунта Google Play не знайдено.','warn')+v.body.replace('data-go="pnotfound"','data-act="recheck"')});}],
  ppending:['Оплата очікується',note('premium','Google ще обробляє платіж. Premium увімкнеться після підтвердження.')],
  pplay:['Google Play',st('Google Play',{icon:'info',h:'Тут відкриється Google Play'})],
  terms:['Умови',st('Умови',{icon:'info',h:'Умови користування',p:'Повний текст буде тут.'})]
@@ -414,7 +416,7 @@ const STATES={
  sout:['Вихід',dlg('profile','Вийти?','На цьому телефоні монети облікового запису зникнуть, доки не увійдеш знову.',act('Вийти','signout','red'),later('Скасувати'))],
  sdelete:['Видалення запису',dlg('profile','Видалити обліковий запис?','Монети буде видалено без відновлення. Підписку Google Play скасовуйте окремо. Рослини й розмови лишаться на телефоні.',act('Видалити','dodelete','red'),later('Скасувати'))],
  sdelfail:['Видалення не вдалося',dlg('profile','Не вдалося видалити','Нічого не змінено.',retry('sdelete'),later('Закрити'))],
- sweb:['Вебсторінка видалення',st('Видалення запису',{icon:'shield',h:'Видалити обліковий запис Lianta',p:'Видаляється: вхід і гаманець монет. Записи про платежі зберігаються, скільки вимагає закон.',extra:'<input class="search" aria-label="Пошта облікового запису" placeholder="Пошта Google">',b:[go('Надіслати запит','swebsent','main')]})],
+ sweb:['Вебсторінка видалення',st('Видалення запису',{icon:'shield',h:'Видалити обліковий запис Lianta',p:'Видаляється: вхід і гаманець монет. Записи про платежі зберігаються, скільки вимагає закон. Підписку Google Play скасовуйте окремо.',extra:'<input class="search" aria-label="Пошта облікового запису" placeholder="Пошта Google">',b:[go('Надіслати запит','swebsent','main')]})],
  swebsent:['Запит на видалення надіслано',st('Видалення запису',{icon:'shield',h:'Запит надіслано',p:'Відповімо на вказану пошту.'})]
 },
 'Налаштування':{

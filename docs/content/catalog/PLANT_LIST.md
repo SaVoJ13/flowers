@@ -172,7 +172,7 @@
 | 3 | `aphelandra_squarrosa` | *Aphelandra squarrosa* | Афеляндра | квітучі | поширена | ✓ прийнята | ⚠ medium: було «Афеландра»; виправлено за uk.wikipedia/правописом 2019 (QA PR #15) |
 | 4 | `episcia_cupreata` | *Episcia cupreata* | Епісція | квітучі | популярна | ✓ прийнята | ✓ |
 | 5 | `aeschynanthus_radicans` | *Aeschynanthus radicans* | Есхінантус | квітучі | підвісна, популярний | ✓ прийнята | ✓ |
-| 6 | `schlumbergera_truncata` | *Schlumbergera truncata* | Шлюмбергера (декабрист) | квітучі | дуже популярна | ✓ прийнята | ✓ |
+| 6 | `schlumbergera_truncata` | *Schlumbergera truncata* | Шлюмбергера (різдвяник) | квітучі | дуже популярна | ✓ прийнята | ✓ |
 | 7 | `hatiora_gaertneri` | *Hatiora gaertneri* | Хатіора (великодній кактус) | квітучі | популярна | ✓ прийнята | ✓ |
 | 8 | `goeppertia_orbifolia` | *Goeppertia orbifolia* | Калатея круглолиста | марантові | дуже популярна, примхлива | ✓ прийнята | ⚠ medium: орбіфолія - також «кругла»; вживане |
 | 9 | `goeppertia_lancifolia` | *Goeppertia lancifolia* | Калатея списоподібна | марантові | поширена | ⚠ синонім у GBIF → Goeppertia insignis (W.Bull ex W.E.Marshall) J.M.A.Braga, L.J.T.Cardoso & R.Couto; лишаємо поширену назву, прийняту додати в aliases | ✓ |

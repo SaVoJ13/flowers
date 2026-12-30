@@ -58,12 +58,50 @@ class LiaPoisoningTest {
         "Minka meiner Tochter hat die Lilie gefressen"
     )
 
-    @Test fun followUpTakesAudienceFromEarlierReplies() {
+    @Test fun reviewFindingsNeverNarrow() = assertAudience(
+        Audience.UNKNOWN,
+        "Кіт скинув вазон, малий з'їв листок", "Кішка скинула квітку, племінниця з'їла листок",
+        "Кіт поруч, мала з'їла листок", "Це не кіт, племінник з'їв листок", "Собака ні до чого, малий з'їв листок",
+        "Кошка уронила горшок, малой съел лист", "Не кошка, племянник съел лист", "Собака рядом, бабушка съела ягоду",
+        "It wasn't the cat, my nephew ate it", "The dog is fine, my brother ate a berry",
+        "My cat is fine, emma ate the leaf", "Cat palm: my nephew ate it", "Cat grass was eaten by my grandma",
+        "The dog plant was eaten by my nephew", "My dog walker ate a berry",
+        "No fue el gato, mi sobrino comió una hoja", "El gato duerme, mi abuela comió una hoja",
+        "Кіт з'їв листок, і я теж", "Кіт погриз лілію, а потім малий теж", "Кошка съела лист, и я тоже",
+        "My cat ate a lily and so did I", "My cat ate a lily, and my mom ate some too",
+        "Die Katze hat gefressen, ich auch", "Die Katze hat ein Blatt gefressen und mein Mann auch",
+        "El gato mordió una hoja y yo también", "El gato mordió una hoja y mi marido también",
+        "Кіт з'їв листок разом з малим",
+        "My 3 year old labrador ate a sago palm seed", "My 2 year old golden retriever ate a lily",
+        "My son's hamster ate a leaf", "My daughter's guinea pig chewed a pothos leaf", "My husband's horse ate yew",
+        "My fur baby ate a lily", "My baby hamster ate a leaf", "Наш малюк мейн-кун з'їв лілію",
+        "Моя дівчинка, кролиця, з'їла листок", "Моя девочка, крольчиха, съела лист", "Mi niña peluda mordió un lirio",
+        "Дитина кричить, мурчик з'їв лілію", "Чоловік подзвонив, мурка з'їла лілію",
+        "Донька плаче, хом'ячок погриз фікус", "Сын плачет, хомяк съел лист", "Муж позвонил, барсик съел лилию",
+        "My wife called, luna ate a lily", "Mi hija llora, su hámster mordió una hoja",
+        "Мій син має хом'яка. Він з'їв листок", "My daughter has a hamster. He ate a leaf",
+        "Ребёнок не ел, хомяк съел лист", "It wasn't my son, the hamster ate it",
+        "Я прийшла додому, мурчик погриз лілію", "Я не вдома, мурчик з'їв лілію", "Мама, мурчик з'їв лілію",
+        "I noticed my hamster ate a leaf", "Mi pequeño hurón mordió una hoja",
+        "Дитина з'їла листок, Мурчик теж", "Ребёнок съел лист, Барсик тоже",
+        "My son ate a leaf and Luna licked it too", "Mein Kind hat ein Blatt gegessen und der Hamster auch",
+        "Mi hijo mordió una hoja y el hámster también"
+    )
+
+    @Test fun followUpTakesAudienceOnlyFromAgreeingEarlierReplies() {
         assertEquals(Audience.HUMAN, LiaPoisoning.audience("А що тепер?", listOf(child)))
         assertEquals(Audience.ANIMAL, LiaPoisoning.audience("What now?", listOf("My cat ate a lily")))
-        assertEquals(Audience.UNKNOWN, LiaPoisoning.audience("А що тепер?", listOf(child, "Кіт теж гриз листок")))
-        assertEquals(Audience.UNKNOWN, LiaPoisoning.audience("А Мурчик?", listOf(child)))
-        assertEquals(Audience.UNKNOWN, LiaPoisoning.audience("Мурчик теж лизнув", listOf(child)))
+        listOf("Мене нудить", "Мені погано", "I feel sick too", "Mir ist schlecht", "Me siento mal", "А малий?",
+            "And my nephew?", "Emma is vomiting now").forEach {
+            assertEquals(it, Audience.UNKNOWN, LiaPoisoning.audience(it, listOf("My cat ate a lily")))
+        }
+        listOf("Мурчик блює", "мурчик теж", "А хом'як?", "Luna is vomiting now", "What about my horse?").forEach {
+            assertEquals(it, Audience.UNKNOWN, LiaPoisoning.audience(it, listOf(child)))
+        }
+        assertEquals(Audience.UNKNOWN,
+            LiaPoisoning.audience("What now?", listOf("My cat ate a lily", "Wait, it was my nephew")))
+        assertEquals(Audience.UNKNOWN, LiaPoisoning.audience("What now?",
+            listOf("My son ate a leaf", "What now?", "What now?", "My cat ate a lily")))
     }
 
     @Test fun eachAudienceTextNamesOnlyItsHelperInFiveLanguages() = listOf(

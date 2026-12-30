@@ -21,57 +21,6 @@ object LiaPoisoning {
     /** Кому радити допомогу. [UNKNOWN] — неясно, тож називаємо і лікаря, і ветеринара. */
     enum class Audience { HUMAN, ANIMAL, UNKNOWN }
 
-    // Будь-яка згадка (у будь-якому відмінку): якщо є і людина, і тварина — не звужуємо.
-    private val anyHuman = Regex(
-        """$B(?:дит(?:ина|ини|ині|ину|иною|инк\p{L}*|инча\p{L}*|я|ятк\p{L}*)|діт(?:и|ей|ям|ьми)|малюк\p{L}*|малюч\p{L}*|син(?:а|у|ом|ок|очок|ові)?|донь?[кц]\p{L}*|доч(?:к\p{L}*|ь|ері)|донечк\p{L}*|доня|онук\p{L}*|онуч\p{L}*|хлопчик\p{L}*|хлопець|дівчинк\p{L}*|дівчинці|немовл\p{L}*|чоловік\p{L}*|дружин\p{L}*|мам(?:а|и|і|у|ою)|тат(?:о|а|ові|у)|бабус\p{L}*|дідус\p{L}*|брат(?:а|ик\p{L}*)?|сестр\p{L}*|людин\p{L}*)$E""" +
-            """|$B(?:реб[её]н\p{L}*|дет(?:и|ей|ям|ьми)|малыш\p{L}*|сын\p{L}{0,3}|дочер\p{L}*|девочк\p{L}*|мальчик\p{L}*|внук\p{L}*|внучк\p{L}*|муж(?:а|у|ем)?|жен(?:а|ы|е|у|ой)|человек\p{L}{0,2})$E""" +
-            """|$B(?:child|children|kid|kids|baby|toddler|son|daughter|infant|grandson|granddaughter|grandchild|husband|wife|year[ -]old|month[ -]old)$E""" +
-            """|$B(?:Kind|Kinder|Kindes|Kleinkind|Sohn|Sohnes|Tochter|Enkel|Enkelin|Säugling)$E""" +
-            """|$B(?:niñ[oa]s?|bebé|hij[oa]s?|niet[oa]s?|peque)$E""",
-        options
-    )
-    private val anyAnimal = Regex(
-        """$B(?:кіт|кота|коту|котом|котик\p{L}*|коти|котів|кошен\p{L}*|кішк\p{L}*|кішечк\p{L}*|кошк\p{L}*|кицьк\p{L}*|собак\p{L}*|собачк\p{L}*|цуцен\p{L}*|цуцик\p{L}*|пес|пса|псу|песик\p{L}*|тварин\p{L}*|улюблен(?:ець|ця|цю|цем|цеві)|крол(?:ик\p{L}*|ь|я|ю|ів|енят\p{L}*)|папуг\p{L}*)$E""" +
-            """|$B(?:коты|котят\p{L}*|котён\p{L}*|котен\p{L}*|щен(?:ок|ка|ку|ки|ят\p{L}*)|пёс|питом(?:ец|ц\p{L}*)|животн(?:ое|ого|ому|ые|ых)|крол(?:ика|ику|ики|ь)|попуга\p{L}*)$E""" +
-            """|$B(?:cat|cats|kitten|kittens|kitty|dog|dogs|puppy|puppies|pet|pets|rabbit|bunny|parrot)$E""" +
-            """|$B(?:Katze|Katzen|Kater|Kätzchen|Hund|Hunde|Hundes|Hündin|Welpe|Haustier|Kaninchen)$E""" +
-            """|$B(?:gat(?:o|a|os|ito|ita)|perr(?:o|a|os|ito|ita)|mascotas?|cachorr[oa]|conejo)$E""",
-        options
-    )
-
-    // Той, хто з'їв, — лише в називному відмінку: «кіт доньки з'їв» не про доньку.
-    private val humanEater = Regex(
-        """$B(?:дитина|дитинка|дитя|малюк|малюя|син|синок|донька|дочка|донечка|доня|онук|онука|хлопчик|дівчинка|немовля|чоловік|дружина|мама|тато|бабуся|дідусь|брат|сестра|я|ми)$E""" +
-            """|$B(?:реб[её]нок|малыш|сын|дочь|девочка|мальчик|внук|внучка|муж|жена|мы)$E""" +
-            """|$B(?:child|children|kid|kids|baby|toddler|son|daughter|infant|grandson|granddaughter|grandchild|husband|wife|year[ -]old|month[ -]old|I|we)$E""" +
-            """|$B(?:Kind|Kinder|Kleinkind|Sohn|Tochter|Enkel|Enkelin|Säugling|ich|wir)$E""" +
-            """|$B(?:niñ[oa]s?|bebé|hij[oa]s?|niet[oa]s?|peque|yo|me (?=comí|tragué))""",
-        options
-    )
-    private val animalEater = Regex(
-        """$B(?:кіт|котик|коти|кошеня|кішка|кішечка|киця|кицька|собака|собачка|цуценя|цуцик|пес|песик|тварина|улюбленець|кролик|кроля|папуга)$E""" +
-            """|$B(?:кот|котик|коты|кошка|кошечка|кот[её]нок|щенок|п[её]с|питомец|животное|кролик|попугай)$E""" +
-            """|$B(?:cat|cats|kitten|kittens|kitty|dog|dogs|puppy|puppies|pet|pets|rabbit|bunny|parrot)$E""" +
-            """|$B(?:Katze|Katzen|Kater|Kätzchen|Hund|Hunde|Hündin|Welpe|Haustier|Kaninchen)$E""" +
-            """|$B(?:gat(?:o|a|os|ito|ita)|perr(?:o|a|os|ito|ita)|mascotas?|cachorr[oa]|conejo)$E""",
-        options
-    )
-
-    // «2 year old cat» — це про кота, а не про дитину.
-    private val animalAge = Regex("""$B(?:year|month)[ -]old(?=\s+(?:\p{L}+\s+)?(?:cat|dog|kitten|puppy|rabbit|bunny|parrot)$E)""", options)
-    // «Кіт моєї доньки», «Michi de mi hijo» — людина тут лише господар.
-    private val owner = Regex("""$B(?:of|de|meiner|meines|der|des)(?:\s+(?:my|our|the|mi|mis|tu|su))?\s+$""", options)
-    // Між «хто» і «що зробив» не має бути іншої дійової особи чи переказу.
-    private val otherActor = Regex(
-        """$B(?:що|як|а|але|і|та|бачи\p{L}*|бачу|каже|сказа\p{L}*|думаю|дав|дала|что|как|но|и|видел\p{L}*|вижу|говорит|дал|дала|that|how|and|but|saw|see|sees|said|says|think|thinks|found|let|gave|wie|dass|und|aber|sah|sieht|sagt|que|como|y|pero|vio|veo|dice|creo)$E""",
-        options
-    )
-    private val thirdPerson = Regex("""$B(?:він|вона|воно|вони|он|она|оно|они|he|she|it|they|er|sie|es|él|ella)$E""", options)
-    private val selfWord = Regex("""я|ми|мы|I|we|ich|wir|yo|me """, options)
-    private val pronounStart = Regex("""^\s*(?:він|вона|воно|он|она|оно|he|she|er|sie|él|ella)$E""", options)
-    private val word = Regex("""[\p{L}'-]+""")
-    private val article = setOf("a", "an", "the", "ein", "eine", "einen", "einem", "einer", "der", "die", "das", "den", "dem")
-
     private val action = Regex(
         """$B(?:з['’ʼ]?ї(?:в|ла|ло|ли|сть|дає|дають|сти)|по(?:їв|їла|їли)|пожува\p{L}*|жує|жують|проковтн\p{L}*|ковтн\p{L}*|лизн\p{L}*|облиза\p{L}*|гризе|гриз(?:ла|ли)?|(?:по|від|над)гриз\p{L}*|надкус\p{L}*|вкуси\p{L}*|випи(?:в|ла|ло|ли)|отрув?ї\p{L}*|отруєн(?:ня|ий|а)|їсть|їдять|їла|їли|об['’ʼ]?ї(?:в|ла|дає)|обгриз\p{L}*|згриз\p{L}*|нажер\p{L}*|зжер\p{L}*|куснув|куснула|спробува(?:в|ла) (?:на смак|лист\p{L}*|ягод\p{L}*|квіт\p{L}*)|смокта\p{L}*|їв|наї(?:в|ла|ло|ли)(?:ся|сь)?|жува(?:в|ла|ло|ли)|лиз(?:ав|ала|ало|али)|лиж(?:е|уть)|куса(?:в|ла|ло|ли|є|ють)|гризуть|(?:у|в|до|з|із|зі) рот(?:а|і|у|ик\p{L}*)?)$E""" +
             """|$B(?:(?:съ|по)ел[аио]?|съест|пожева\p{L}*|жу[её]т|прогло\p{L}*|облиз\p{L}*|лизнул\p{L}*|грыз(?:ет|ла|ли)?|(?:по|от|над)грыз\p{L}*|откус\p{L}*|выпил[аио]?|отравил\p{L}*|отравлени\p{L}*|ест|едят|ела?|наел(?:ся|ась)|сожрал\p{L}*|обгрыз\p{L}*|сгрыз\p{L}*|объел\p{L}*|ели|наелись|жева(?:л|ла|ло|ли)|лиза(?:л|ла|ло|ли)|лиж(?:ет|ут)|куса(?:л|ла|ло|ли|ет|ют)|грыз(?:ло|ут)|в рот(?:ик)?|во рту|изо рта)$E""" +
@@ -144,56 +93,99 @@ object LiaPoisoning {
                 urgent.containsMatchIn(it) && !negatedOrConditional.containsMatchIn(it)
         }
 
-    /** Імʼя (кличка) посеред фрази: велика літера не на початку речення й не після артикля. */
-    private fun hasName(words: List<String>): Boolean = words.indices.any { i ->
-        words[i].first().isUpperCase() && words[i] != "I" && words.getOrNull(i - 1)?.lowercase() !in article
+    // Звужуємо лише фрази простої будови «хто — з'їв — що». Усе незнайоме (ще одна дійова особа, кличка,
+    // заперечення, «і я теж») дає UNKNOWN: назвати зайвого не страшно, а не назвати потрібного — біда.
+    private const val HUMANS =
+        """дитина|дитинка|дитя|малюк|син|синок|донька|дочка|донечка|доня|онук|онука|немовля|чоловік|дружина|я""" +
+            """|реб[её]нок|малыш|сын|дочь|внук|внучка|муж|жена""" +
+            """|child|kid|baby|toddler|son|daughter|infant|grandson|granddaughter|husband|wife|I""" +
+            """|Kind|Kleinkind|Sohn|Tochter|Säugling|ich""" +
+            """|niñ[oa]|bebé|hij[oa]|niet[oa]|yo|me(?= comí| tragué)"""
+    private const val ANIMALS =
+        """кіт|котик|кошеня|кішка|киця|кицька|собака|собачка|цуценя|цуцик|пес|песик""" +
+            """|кот|кошка|кот[её]нок|щенок|п[её]с""" +
+            """|cat|kitten|kitty|dog|puppy""" +
+            """|Katze|Kater|Kätzchen|Hund|Hündin|Welpe""" +
+            """|gat(?:o|a|ito|ita)|perr(?:o|a|ito|ita)|cachorr[oa]"""
+    private const val MODIFIER =
+        """мій|моя|моє|наш(?:а|е)?|маленьк(?:а|ий|е)|дворічн\p{L}+|трирічн\p{L}+|\d+[ -]?річн\p{L}+""" +
+            """|мой|мо[её]|маленьк(?:ая|ий|ое)|двухлетн\p{L}+""" +
+            """|my|our|the|a|little|small|male|female|\d+[ -](?:year|month)s?[ -]old""" +
+            """|mein(?:e)?|unser(?:e)?|der|die|das|ein(?:e)?|klein(?:e|er|es)?""" +
+            """|mi|nuestr[oa]|el|la|un|una|pequeñ[oa]"""
+    private const val BETWEEN =
+        """щойно|тільки що|випадково|здається|вже|щось|взяв|взяла|взяло""" +
+            """|только что|случайно|уже|по ошибке|кажется|взял[ао]?""" +
+            """|just|accidentally|apparently|has|have|had|is|was just""" +
+            """|hat(?: (?:an )?(?:ein(?:e|em|en|er)?|der|die|das|den|dem) \p{L}+)?|habe(?: (?:an )?(?:ein(?:e|em|en|er)?|der|die|das|den|dem) \p{L}+)?|gerade|aus Versehen""" +
+            """|se|ha|acaba de|accidentalmente"""
+    private const val AGE = """\d+[ -](?:year|month)s?[ -]old"""
+    // Хвіст після дієслова — лише «що з'їли»: без сполучників, «теж», «разом з» і нових дійових осіб.
+    private val tailStop = Regex(
+        """$B(?:і|й|та|а|але|теж|також|ще|разом|з|із|зі|не|я|ми|потім|и|но|тоже|также|вместе|с|потом|мы""" +
+            """|and|but|too|also|so|neither|nor|as|then|by|not|with|together|I|me|we|und|aber|auch|dann|nicht|mit|zusammen|ich|wir""" +
+            """|y|pero|también|tampoco|con|yo|дитин\p{L}*|малюк\p{L}*|мал(?:ий|а|ой|ая)|кіт|кот\p{L}{0,2}|собак\p{L}*|child|kid|baby|cats?|dogs?)$E""",
+        options
+    )
+    private fun statement(eaters: String) = Regex(
+        """^(?:(?:$MODIFIER) )*(?:$eaters)(?: (?:$BETWEEN))* (?:${action.pattern}|come|comía)(?<tail>(?: [\p{L}'-]+){0,4})$""",
+        options
+    )
+    private fun intro(eaters: String) = Regex("""^(?:(?:$MODIFIER) )*(?:$eaters)$""", options)
+    private val humanStatement = statement("$HUMANS|$AGE")
+    private val animalStatement = statement(ANIMALS)
+    private val humanIntro = intro(HUMANS)
+    private val animalIntro = intro(ANIMALS)
+    private val pronounStatement = statement("""він|вона|воно|он|она|оно|he|she|it|er|sie|él|ella""")
+    private val neutral = Regex(
+        """^(?:(?:а|і|and|и|und|y) )?(?:що (?:мені |нам )?(?:тепер )?робити|що тепер|допоможіть|допоможи""" +
+            """|что (?:мне |нам )?(?:теперь )?делать|что теперь|помогите""" +
+            """|what (?:should|do|can) (?:i|we) do(?: now)?|what now|help(?: me)?""" +
+            """|was (?:soll|kann) ich (?:jetzt )?(?:tun|machen)|was (?:jetzt )?tun|was jetzt|hilfe""" +
+            """|(?:¿)?qué (?:hago|hacemos)(?: ahora)?|(?:¿)?(?:y )?ahora qué|ayuda)$""",
+        options
+    )
+
+    private fun chunks(text: String): List<String> = straightApostrophes(text)
+        .split(Regex("""[.!?;,:\n()—–]+| - """))
+        .map { it.replace(Regex("""\s+"""), " ").trim().trimStart('¿', '¡').trim() }
+        .filter { it.isNotEmpty() }
+
+    private fun Regex.clean(chunk: String): Boolean {
+        val match = find(chunk) ?: return false
+        val tail = match.groups["tail"]?.value.orEmpty()
+        return !tailStop.containsMatchIn(tail)
     }
 
-    private fun meantSentences(text: String): List<String> {
-        val meant = negated.replace(pestAte.replace(straightApostrophes(text), " "), " ")
-        return animalAge.replace(meant, " ").split(Regex("""[.!?;\n]+""")).filter { it.isNotBlank() }
-    }
-
-    /** Чи стоїть [eater] перед дією без інших дійових осіб між ними. */
-    private fun eats(sentence: String, eater: Regex): Boolean = eater.findAll(sentence).any { who ->
-        if (owner.containsMatchIn(sentence.substring(0, who.range.first))) return@any false
-        action.findAll(sentence).any { what ->
-            val start = what.range.first
-            val end = who.range.last + 1
-            val gap = if (start > end) sentence.substring(end, start) else ""
-            val words = word.findAll(gap).map { it.value }.toList()
-            start >= who.range.first && words.size <= 4 && !otherActor.containsMatchIn(gap) && !hasName(words) &&
-                !(selfWord.matches(who.value) && thirdPerson.containsMatchIn(gap))
+    /** Кого названо в репліці. null — є щось незрозуміле; порожньо — лише «що робити?». */
+    private fun victims(text: String): Set<Audience>? {
+        val found = mutableSetOf<Audience>()
+        var introduced = false
+        for (chunk in chunks(text)) {
+            val human = humanStatement.clean(chunk) || humanIntro.matches(chunk)
+            val animal = animalStatement.clean(chunk) || animalIntro.matches(chunk)
+            when {
+                neutral.matches(chunk) -> Unit
+                human && !animal -> found += Audience.HUMAN
+                animal && !human -> found += Audience.ANIMAL
+                introduced && pronounStatement.clean(chunk) -> Unit
+                else -> return null
+            }
+            introduced = humanIntro.matches(chunk) || animalIntro.matches(chunk)
         }
-    }
-
-    private fun clearAudience(sentences: List<String>): Audience {
-        // «Моя дитина. Вона з'їла листок».
-        val joined = sentences.mapIndexed { i, sentence ->
-            if (i > 0 && pronounStart.containsMatchIn(sentence)) {
-                sentences[i - 1] + " " + sentence.trim().replaceFirstChar { it.lowercase() }
-            } else sentence
-        }
-        val human = joined.any { eats(it, humanEater) }
-        val animal = joined.any { eats(it, animalEater) }
-        return when {
-            human && !animal && sentences.none { anyAnimal.containsMatchIn(it) } -> Audience.HUMAN
-            animal && !human && sentences.none { anyHuman.containsMatchIn(it) } -> Audience.ANIMAL
-            else -> Audience.UNKNOWN
-        }
+        return found
     }
 
     /**
      * Дитина/людина чи тварина. Звужуємо лише коли це ясно: помилка тут відправила б не туди.
-     * Репліка без дії («а що тепер?») бере відповідь із попередніх.
+     * «А що тепер?» бере відповідь із попередніх реплік — лише коли всі вони такі ж прості й згодні.
      */
     fun audience(question: String, earlier: List<String> = emptyList()): Audience {
-        val now = meantSentences(question)
-        val own = clearAudience(now)
-        val followUp = own == Audience.UNKNOWN &&
-            now.none { action.containsMatchIn(it) || anyHuman.containsMatchIn(it) || anyAnimal.containsMatchIn(it) } &&
-            now.none { sentence -> hasName(word.findAll(sentence).map { it.value }.toList().drop(1)) }
-        return if (followUp) clearAudience(earlier.takeLast(3).flatMap { meantSentences(it) }) else own
+        var found = victims(question) ?: return Audience.UNKNOWN
+        if (found.isEmpty()) {
+            found = earlier.flatMap { victims(it) ?: return Audience.UNKNOWN }.toSet()
+        }
+        return found.singleOrNull() ?: Audience.UNKNOWN
     }
 
     /** Суворе розпізнавання — для тривоги поверх відповіді, яка вціліла. */

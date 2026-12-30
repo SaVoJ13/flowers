@@ -27,6 +27,11 @@ android {
     namespace = "com.flowers.app"
     compileSdk = 36
 
+    // CR-006: образ Лії (№16) потрапляє лише у збірки з -PnewNav=true, доки права на нього не перевірені.
+    if (providers.gradleProperty("newNav").orNull == "true") {
+        sourceSets.getByName("main").assets.srcDir("src/newNav/assets")
+    }
+
     defaultConfig {
         // TASK-062: чат Лії через наш сервер. Увімкнути лише після розгортання функції й політики приватності.
         buildConfigField("boolean", "LIA_SERVER", "false")
@@ -35,8 +40,8 @@ android {
         applicationId = "com.savoj.flowers"
         minSdk = 26
         targetSdk = 36
-        versionCode = 83
-        versionName = "1.0.79"
+        versionCode = 84
+        versionName = "1.0.80"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

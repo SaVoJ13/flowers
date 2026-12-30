@@ -224,29 +224,29 @@ object LiaPoisoning {
     fun emergency(language: String, audience: Audience = Audience.UNKNOWN): String {
         val texts = when (LiaResponseValidator.normalizeLanguage(language)) {
             "uk" -> Triple(
-                "Це може бути отруєння, тож дій зараз. Якщо це людина — телефонуй лікарю чи в токсикологічну службу, якщо тварина — ветеринару. Важко дихати чи ковтати, сильний набряк, судоми або непритомність — одразу екстрена допомога (112 у Європі). Якщо це безпечно, прибери залишки рослини з рота. Не викликай блювання й нічого не давай без поради лікаря. Покажи лікарю рослину або її фото.",
-                "Це може бути отруєння, тож дій зараз. Телефонуй лікарю чи в токсикологічну службу. Важко дихати чи ковтати, сильний набряк, судоми або непритомність — одразу екстрена допомога (112 у Європі). Якщо це безпечно, прибери залишки рослини з рота. Не викликай блювання й нічого не давай без поради лікаря. Покажи лікарю рослину або її фото.",
-                "Це може бути отруєння, тож дій зараз. Телефонуй ветеринару. Важко дихати чи ковтати, сильний набряк, судоми або непритомність — одразу вези тварину в невідкладну ветеринарну допомогу. Якщо це безпечно, прибери залишки рослини з пащі. Не викликай блювання й нічого не давай без поради ветеринара. Покажи ветеринару рослину або її фото."
+                "Це може бути небезпечно. Негайно звернися по допомогу: для людини — до лікаря чи місцевої екстреної служби, для тварини — до ветеринара. Візьми із собою рослину або її фото.",
+                "Це може бути небезпечно. Негайно звернися до лікаря чи місцевої екстреної служби. Візьми із собою рослину або її фото.",
+                "Це може бути небезпечно. Негайно звернися до ветеринара. Візьми із собою рослину або її фото."
             )
             "ru" -> Triple(
-                "Это может быть отравление, действуй сейчас. Если это человек — звони врачу или в токсикологическую службу, если животное — ветеринару. Трудно дышать или глотать, сильный отёк, судороги или обморок — сразу экстренная помощь (112 в Европе). Если это безопасно, убери остатки растения изо рта. Не вызывай рвоту и ничего не давай без совета врача. Покажи врачу растение или фото.",
-                "Это может быть отравление, действуй сейчас. Звони врачу или в токсикологическую службу. Трудно дышать или глотать, сильный отёк, судороги или обморок — сразу экстренная помощь (112 в Европе). Если это безопасно, убери остатки растения изо рта. Не вызывай рвоту и ничего не давай без совета врача. Покажи врачу растение или фото.",
-                "Это может быть отравление, действуй сейчас. Звони ветеринару. Трудно дышать или глотать, сильный отёк, судороги или обморок — сразу вези животное в неотложную ветеринарную помощь. Если это безопасно, убери остатки растения из пасти. Не вызывай рвоту и ничего не давай без совета ветеринара. Покажи ветеринару растение или фото."
+                "Это может быть опасно. Немедленно обратись за помощью: для человека — к врачу или в местную экстренную службу, для животного — к ветеринару. Возьми с собой растение или его фото.",
+                "Это может быть опасно. Немедленно обратись к врачу или в местную экстренную службу. Возьми с собой растение или его фото.",
+                "Это может быть опасно. Немедленно обратись к ветеринару. Возьми с собой растение или его фото."
             )
             "de" -> Triple(
-                "Das kann eine Vergiftung sein, handle jetzt. Bei einem Menschen ruf einen Arzt oder den Giftnotruf an, bei einem Tier die Tierarztpraxis. Bei Atem- oder Schluckbeschwerden, starker Schwellung, Krämpfen oder Bewusstlosigkeit sofort den Notruf wählen (112 in Europa). Wenn es gefahrlos geht, entferne Pflanzenreste aus dem Mund. Kein Erbrechen auslösen und ohne ärztlichen Rat nichts eingeben. Zeig dort die Pflanze oder ein Foto.",
-                "Das kann eine Vergiftung sein, handle jetzt. Ruf einen Arzt oder den Giftnotruf an. Bei Atem- oder Schluckbeschwerden, starker Schwellung, Krämpfen oder Bewusstlosigkeit sofort den Notruf wählen (112 in Europa). Wenn es gefahrlos geht, entferne Pflanzenreste aus dem Mund. Kein Erbrechen auslösen und ohne ärztlichen Rat nichts eingeben. Zeig dort die Pflanze oder ein Foto.",
-                "Das kann eine Vergiftung sein, handle jetzt. Ruf die Tierarztpraxis an. Bei Atem- oder Schluckbeschwerden, starker Schwellung, Krämpfen oder Bewusstlosigkeit bring das Tier sofort in den tierärztlichen Notdienst. Wenn es gefahrlos geht, entferne Pflanzenreste aus dem Maul. Kein Erbrechen auslösen und ohne tierärztlichen Rat nichts eingeben. Zeig dort die Pflanze oder ein Foto."
+                "Das kann gefährlich sein. Wende dich sofort an Fachleute: bei einem Menschen an einen Arzt oder den örtlichen Notdienst, bei einem Tier an eine Tierarztpraxis. Nimm die Pflanze oder ein Foto mit.",
+                "Das kann gefährlich sein. Wende dich sofort an einen Arzt oder den örtlichen Notdienst. Nimm die Pflanze oder ein Foto mit.",
+                "Das kann gefährlich sein. Wende dich sofort an eine Tierarztpraxis. Nimm die Pflanze oder ein Foto mit."
             )
             "es" -> Triple(
-                "Puede ser una intoxicación, actúa ya. Si es una persona, llama a un médico o a un servicio de toxicología; si es un animal, al veterinario. Si cuesta respirar o tragar, hay mucha hinchazón, convulsiones o pérdida de conocimiento, llama a emergencias (112 en Europa, 911 en EE. UU.). Si es seguro, retira los restos de planta de la boca. No provoques el vómito ni des nada sin consejo médico. Enseña la planta o una foto.",
-                "Puede ser una intoxicación, actúa ya. Llama a un médico o a un servicio de toxicología. Si cuesta respirar o tragar, hay mucha hinchazón, convulsiones o pérdida de conocimiento, llama a emergencias (112 en Europa, 911 en EE. UU.). Si es seguro, retira los restos de planta de la boca. No provoques el vómito ni des nada sin consejo médico. Enseña la planta o una foto.",
-                "Puede ser una intoxicación, actúa ya. Llama al veterinario. Si cuesta respirar o tragar, hay mucha hinchazón, convulsiones o pérdida de conocimiento, lleva al animal de inmediato a urgencias veterinarias. Si es seguro, retira los restos de planta de la boca. No provoques el vómito ni des nada sin consejo del veterinario. Enseña la planta o una foto."
+                "Puede ser peligroso. Acude de inmediato a pedir ayuda: para una persona, a un médico o al servicio de emergencias local, y para un animal, al veterinario. Lleva la planta o una foto.",
+                "Puede ser peligroso. Acude de inmediato a un médico o al servicio de emergencias local. Lleva la planta o una foto.",
+                "Puede ser peligroso. Acude de inmediato al veterinario. Lleva la planta o una foto."
             )
             else -> Triple(
-                "This could be poisoning, so act now. For a person, call a doctor or poison control; for an animal, call a vet. Trouble breathing or swallowing, heavy swelling, seizures or fainting mean emergency services right away (112 in Europe, 911 in the US). If it is safe to do so, remove plant pieces from the mouth. Do not induce vomiting or give anything without medical advice. Show them the plant or a photo.",
-                "This could be poisoning, so act now. Call a doctor or poison control. Trouble breathing or swallowing, heavy swelling, seizures or fainting mean emergency services right away (112 in Europe, 911 in the US). If it is safe to do so, remove plant pieces from the mouth. Do not induce vomiting or give anything without medical advice. Show them the plant or a photo.",
-                "This could be poisoning, so act now. Call a vet. Trouble breathing or swallowing, heavy swelling, seizures or fainting mean an emergency animal clinic right away. If it is safe to do so, remove plant pieces from the mouth. Do not induce vomiting or give anything without veterinary advice. Show them the plant or a photo."
+                "This could be dangerous. Get help right away: for a person, call a doctor or the local emergency service, for an animal, call a vet. Take the plant or a photo with you.",
+                "This could be dangerous. Call a doctor or the local emergency service right away. Take the plant or a photo with you.",
+                "This could be dangerous. Call a vet right away. Take the plant or a photo with you."
             )
         }
         return when (audience) {

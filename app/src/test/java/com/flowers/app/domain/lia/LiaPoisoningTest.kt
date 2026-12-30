@@ -128,9 +128,12 @@ class LiaPoisoningTest {
         val human = LiaPoisoning.emergency(language, Audience.HUMAN)
         val animal = LiaPoisoning.emergency(language, Audience.ANIMAL)
         val both = LiaPoisoning.emergency(language)
-        assertTrue(human, human.contains(doctor) && human.contains("112") && !human.contains(vet))
-        assertTrue(animal, animal.contains(vet) && !animal.contains(doctor) && !animal.contains("112"))
+        assertTrue(human, human.contains(doctor) && !human.contains(vet))
+        assertTrue(animal, animal.contains(vet) && !animal.contains(doctor))
         assertTrue(both, both.contains(doctor) && both.contains(vet))
+        // Без номерів (у різних країнах різні) й без порад першої допомоги.
+        val firstAid = Regex("""\d|блюв|рвот|vomit|Erbrechen|vómito""")
+        listOf(human, animal, both).forEach { assertTrue(it, !firstAid.containsMatchIn(it)) }
     }
 
     @Test fun detectsExposureInFiveLanguages() = listOf(

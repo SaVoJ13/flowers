@@ -1,5 +1,6 @@
 package com.flowers.app.ui.components
 
+import android.graphics.BitmapFactory
 import android.provider.Settings
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -10,6 +11,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -23,6 +25,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -35,6 +41,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.flowers.app.BuildConfig
 import com.flowers.app.R
 import com.flowers.app.domain.lia.LiaEmotion
 import com.flowers.app.ui.theme.CalmCoachColors
@@ -120,7 +127,8 @@ fun LiaAvatar(
     reduceMotion: Boolean = rememberReduceMotionEnabled(),
     showHalo: Boolean = true,
     modifier: Modifier = Modifier,
-    showFace: Boolean = size >= LiaFaceMinSize
+    showFace: Boolean = size >= LiaFaceMinSize,
+    greeting: Boolean = false
 ) {
     val normalizedState = when (state) {
         LiaPresenceState.Success -> LiaPresenceState.Delighted
@@ -138,6 +146,12 @@ fun LiaAvatar(
         LiaPresenceState.Uncertain -> stringResource(R.string.lia_state_uncertain_cd)
         LiaPresenceState.Thinking -> stringResource(R.string.lia_state_thinking_cd)
         LiaPresenceState.Offline -> stringResource(R.string.lia_state_offline_cd)
+    }
+
+    if (BuildConfig.NEW_NAV) {
+        val pose = if (greeting) "hello" else liaPose(normalizedState)
+        LiaPicture(pose, stateDescription, size, normalizedState == LiaPresenceState.Offline, modifier)
+        return
     }
 
     val animateInfinitely = !reduceMotion && normalizedState != LiaPresenceState.Offline
@@ -312,6 +326,31 @@ fun LiaAvatar(
             }
         }
     }
+}
+
+/** Which of the four drawn poses of LIA stands for a presence state. */
+internal fun liaPose(state: LiaPresenceState): String = when (state) {
+    LiaPresenceState.Delighted, LiaPresenceState.Success, LiaPresenceState.Encouraged -> "happy"
+    LiaPresenceState.Thinking, LiaPresenceState.Thoughtful, LiaPresenceState.Curious,
+    LiaPresenceState.Uncertain, LiaPresenceState.Concerned, LiaPresenceState.Caution -> "think"
+    LiaPresenceState.Idle, LiaPresenceState.Offline -> "calm"
+}
+
+@Composable
+private fun LiaPicture(pose: String, description: String, size: Dp, faded: Boolean, modifier: Modifier) {
+    val context = LocalContext.current
+    val picture = remember(pose) {
+        context.assets.open("lia/$pose.webp").use { BitmapFactory.decodeStream(it) }.asImageBitmap()
+    }
+    Image(
+        bitmap = picture,
+        contentDescription = null,
+        colorFilter = if (faded) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
+        filterQuality = FilterQuality.Medium,
+        modifier = modifier
+            .size(size)
+            .semantics { contentDescription = description }
+    )
 }
 
 private fun leafPath(p: (Float, Float) -> Offset): Path = Path().apply {

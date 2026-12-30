@@ -159,7 +159,7 @@ internal fun LiaHello(onShow: () -> Unit, onSkip: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            LiaAvatar(size = 180.dp)
+            LiaAvatar(size = 180.dp, greeting = true)
             Text(
                 stringResource(R.string.intro_hello),
                 style = MaterialTheme.typography.headlineMedium,

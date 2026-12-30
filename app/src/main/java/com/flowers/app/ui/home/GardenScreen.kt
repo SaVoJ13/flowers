@@ -269,7 +269,7 @@ private fun LiaCard(card: GardenCard, modifier: Modifier, onClick: () -> Unit) {
         modifier = modifier.fillMaxWidth().testTag("garden_lia_card")
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            LiaAvatar(size = 72.dp)
+            LiaAvatar(size = 92.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

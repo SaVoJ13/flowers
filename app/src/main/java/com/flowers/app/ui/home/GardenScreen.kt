@@ -47,6 +47,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -67,8 +72,12 @@ import com.flowers.app.ui.components.rememberResolvedPlantPhoto
 import com.flowers.app.ui.today.SoilCheckDialogs
 import com.flowers.app.ui.today.TodayUiState
 import com.flowers.app.ui.today.TodayViewModel
-import java.text.DateFormat
+import java.text.SimpleDateFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.util.Date
+import java.util.Locale
 
 /** What LIA's card on the garden talks about: the first that applies (SCENARIOS N02). */
 internal sealed class GardenCard {
@@ -251,7 +260,7 @@ internal fun GardenContent(
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
+    Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
 }
 
 @Composable
@@ -268,11 +277,16 @@ private fun LiaCard(card: GardenCard, modifier: Modifier, onClick: () -> Unit) {
         color = calmSageContainerColor(),
         modifier = modifier.fillMaxWidth().testTag("garden_lia_card")
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        val glow = Modifier.drawBehind {
+            val center = Offset(size.width * 0.16f, size.height / 2f)
+            val radius = size.width * 0.34f
+            drawCircle(Brush.radialGradient(listOf(Color(0xFFFFF3C9), Color.Transparent), center, radius), radius, center)
+        }
+        Row(glow.padding(start = 8.dp, top = 14.dp, end = 16.dp, bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             LiaAvatar(size = 92.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = calmForestColor())
                 Text(body, style = MaterialTheme.typography.bodyMedium)
             }
         }
@@ -280,9 +294,9 @@ private fun LiaCard(card: GardenCard, modifier: Modifier, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PlantPhoto(plant: PlantEntity, modifier: Modifier) {
+private fun PlantPhoto(plant: PlantEntity, modifier: Modifier, corner: Dp = 14.dp) {
     val model = rememberResolvedPlantPhoto(plant.photoUri)
-    Box(modifier.clip(RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+    Box(modifier.clip(RoundedCornerShape(corner)), contentAlignment = Alignment.Center) {
         Surface(color = calmSageContainerColor(), modifier = Modifier.fillMaxSize()) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(Icons.Default.Eco, contentDescription = null, tint = calmForestColor())
@@ -300,7 +314,7 @@ private fun TaskCard(plant: PlantEntity, text: String, action: String?, enabled:
         onClick = onOpen,
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        shadowElevation = 1.dp,
         modifier = Modifier.fillMaxWidth().testTag("garden_task")
     ) {
         Column(Modifier.padding(12.dp)) {
@@ -331,25 +345,37 @@ private fun PlantTile(plant: PlantEntity, due: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 1.dp,
+        shadowElevation = 1.dp,
         modifier = Modifier.fillMaxWidth().testTag("garden_plant_tile")
     ) {
         Column {
-            PlantPhoto(plant, Modifier.fillMaxWidth().aspectRatio(1.1f))
+            PlantPhoto(plant, Modifier.fillMaxWidth().aspectRatio(1f / 1.08f), corner = 0.dp)
             Column(Modifier.padding(12.dp)) {
                 Text(plant.customName, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (due) stringResource(R.string.garden_check_today)
-                    else stringResource(
-                        R.string.garden_next_check,
-                        DateFormat.getDateInstance(DateFormat.MEDIUM, locale).format(Date(plant.nextCheckDate))
-                    ),
+                    when {
+                        due -> stringResource(R.string.garden_check_today)
+                        isTomorrow(plant.nextCheckDate) -> stringResource(R.string.garden_check_tomorrow)
+                        else -> stringResource(R.string.garden_next_check, shortDate(plant.nextCheckDate, locale))
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
     }
+}
+
+private fun Long.asLocalDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
+
+internal fun isTomorrow(time: Long, today: LocalDate = LocalDate.now()): Boolean = time.asLocalDate() == today.plusDays(1)
+
+/** Day and month; the year only for a date about a year away or more, or already in another year. */
+internal fun shortDate(time: Long, locale: Locale, today: LocalDate = LocalDate.now()): String {
+    val date = time.asLocalDate()
+    val near = date.year == today.year || (date.isAfter(today) && date.isBefore(today.plusMonths(11)))
+    val skeleton = if (near) "dMMM" else "dMMMy"
+    return SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton), locale).format(Date(time))
 }
 
 @Composable

@@ -634,6 +634,7 @@
     <string name="garden_check">Check</string>
     <string name="garden_check_today">Check today</string>
     <string name="garden_next_check">Next check: %1$s</string>
+    <string name="garden_check_tomorrow">Check: tomorrow</string>
     <string name="garden_card_step_title">%1$s: a plan step today</string>
     <string name="garden_card_soil_title">Time to check the soil</string>
     <string name="garden_card_calm_title">All on schedule today</string>

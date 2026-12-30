@@ -648,6 +648,7 @@
     <string name="garden_check">Перевірити</string>
     <string name="garden_check_today">Перевірити сьогодні</string>
     <string name="garden_next_check">Перевірка: %1$s</string>
+    <string name="garden_check_tomorrow">Перевірка: завтра</string>
     <string name="garden_card_step_title">%1$s: сьогодні крок плану</string>
     <string name="garden_card_soil_title">Пора перевірити ґрунт</string>
     <string name="garden_card_calm_title">Сьогодні все за планом</string>

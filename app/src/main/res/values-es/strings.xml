@@ -637,6 +637,7 @@
     <string name="garden_check">Revisar</string>
     <string name="garden_check_today">Revisar hoy</string>
     <string name="garden_next_check">Próxima revisión: %1$s</string>
+    <string name="garden_check_tomorrow">Revisión: mañana</string>
     <string name="garden_card_step_title">%1$s: hoy toca un paso del plan</string>
     <string name="garden_card_soil_title">Toca revisar la tierra</string>
     <string name="garden_card_calm_title">Hoy todo va según el plan</string>

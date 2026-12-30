@@ -85,6 +85,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
+import com.flowers.app.BuildConfig
 import com.flowers.app.R
 import com.flowers.app.data.image.AppPhotoPathResolver
 import com.flowers.app.data.image.PhotoPathResolution
@@ -160,7 +161,11 @@ fun PlantDetailScreen(
     }
 
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val backgroundColor = if (isDark) CalmCoachColors.DarkBackground else CalmCoachColors.WarmIvoryBackground
+    val backgroundColor = when {
+        isDark -> CalmCoachColors.DarkBackground
+        BuildConfig.NEW_NAV -> MaterialTheme.colorScheme.background
+        else -> CalmCoachColors.WarmIvoryBackground
+    }
 
     Scaffold(
         containerColor = backgroundColor

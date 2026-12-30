@@ -634,6 +634,7 @@
     <string name="garden_check">Prüfen</string>
     <string name="garden_check_today">Heute prüfen</string>
     <string name="garden_next_check">Nächste Prüfung: %1$s</string>
+    <string name="garden_check_tomorrow">Kontrolle: morgen</string>
     <string name="garden_card_step_title">%1$s: heute ein Planschritt</string>
     <string name="garden_card_soil_title">Zeit, die Erde zu prüfen</string>
     <string name="garden_card_calm_title">Heute läuft alles nach Plan</string>

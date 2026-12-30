@@ -1,5 +1,6 @@
 package com.flowers.app.ui.lia
 
+import com.flowers.app.BuildConfig
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -17,6 +18,7 @@ internal const val LIA_REPLY_CARD_ALPHA = 0.52f
 @Composable
 internal fun liaBackdropBaseColor(): Color =
     if (MaterialTheme.colorScheme.background.luminance() < 0.5f) CalmCoachColors.DarkBackground
+    else if (BuildConfig.NEW_NAV) MaterialTheme.colorScheme.background
     else CalmCoachColors.WarmIvoryBackground
 
 /**

@@ -113,22 +113,29 @@ object LiaPoisoning {
             """|my|our|the|a|little|small|male|female|\d+[ -](?:year|month)s?[ -]old""" +
             """|mein(?:e)?|unser(?:e)?|der|die|das|ein(?:e)?|klein(?:e|er|es)?""" +
             """|mi|nuestr[oa]|el|la|un|una|pequeñ[oa]"""
+    // Усе, що може стояти після дієслова (чи між «hat» і дієсловом), — теж лише з переліку: частини та назви рослин.
+    private const val DET =
+        """a|an|the|my|our|some|one|свій|свою|мій|мою|наш|нашу|один|одну|свой|свою|мой|мою|нашу|одну""" +
+            """|ein|eine|einen|einem|einer|der|die|das|den|dem|mein|meine|meinen|meiner|unser|unsere|unserer|una?|el|la|mi|nuestr[oa]"""
+    private const val PART =
+        """лист(?:ок|ка|очок|очка|я|ик|ика|ья)?|ягод[уиа]?|ягідк[уи]|квіт(?:ку|ка|ки|очку)|цвет(?:ок|ка|очек)|насінин[уа]|семечко|семя""" +
+            """|цибулин[уа]|луковиц[уа]|стебл[оа]|стебель|рослину|растение|вазон|leaf|leaves|berry|berries|flower|petal|seed|bulb|stem|plant""" +
+            """|Blatt|Blätter|Beere|Blüte|Samen|Zwiebel|Pflanze|hojas?|baya|flor|semilla|bulbo|planta"""
+    private const val NAME =
+        """(?:лілі|лили|дифенбах|диффенбах|монстер|олеандр|саговник|плющ|спатифіл|спатифилл|фікус|фикус|нарцис|тюльпан|пуансеті|пуансетти|філодендрон|филодендрон)\p{L}{0,4}""" +
+            """|алое|алоэ|lily|lilies|dieffenbachia|pothos|oleander|sago palm|aloe|monstera|ivy|philodendron|ficus|daffodil|tulip|poinsettia""" +
+            """|Lilie|Efeu|Dieffenbachie|lirio|difenbaquia|potos|adelfa|hiedra"""
+    private const val OBJECT =
+        """(?:(?:$DET) ){0,2}(?:(?:(?:$NAME) )?(?:$PART)(?: (?:(?:de|of) )?(?:(?:the|a|la|una?) )?(?:$NAME))?|(?:$NAME)(?: (?:$PART))?)"""
     private const val BETWEEN =
         """щойно|тільки що|випадково|здається|вже|щось|взяв|взяла|взяло""" +
             """|только что|случайно|уже|по ошибке|кажется|взял[ао]?""" +
             """|just|accidentally|apparently|has|have|had|is|was just""" +
-            """|hat(?: (?:an )?(?:ein(?:e|em|en|er)?|der|die|das|den|dem) \p{L}+)?|habe(?: (?:an )?(?:ein(?:e|em|en|er)?|der|die|das|den|dem) \p{L}+)?|gerade|aus Versehen""" +
+            """|hat(?: (?:an )?(?:$OBJECT))?|habe(?: (?:an )?(?:$OBJECT))?|gerade|aus Versehen""" +
             """|se|ha|acaba de|accidentalmente"""
     private const val AGE = """\d+[ -](?:year|month)s?[ -]old"""
-    // Хвіст після дієслова — лише «що з'їли»: без сполучників, «теж», «разом з» і нових дійових осіб.
-    private val tailStop = Regex(
-        """$B(?:і|й|та|а|але|теж|також|ще|разом|з|із|зі|не|я|ми|потім|и|но|тоже|также|вместе|с|потом|мы""" +
-            """|and|but|too|also|so|neither|nor|as|then|by|not|with|together|I|me|we|und|aber|auch|dann|nicht|mit|zusammen|ich|wir""" +
-            """|y|pero|también|tampoco|con|yo|дитин\p{L}*|малюк\p{L}*|мал(?:ий|а|ой|ая)|кіт|кот\p{L}{0,2}|собак\p{L}*|child|kid|baby|cats?|dogs?)$E""",
-        options
-    )
     private fun statement(eaters: String) = Regex(
-        """^(?:(?:$MODIFIER) )*(?:$eaters)(?: (?:$BETWEEN))* (?:${action.pattern}|come|comía)(?<tail>(?: [\p{L}'-]+){0,4})$""",
+        """^(?:(?:$MODIFIER) )*(?:$eaters)(?: (?:$BETWEEN))* (?:${action.pattern}|come|comía)(?: it| $OBJECT)?$""",
         options
     )
     private fun intro(eaters: String) = Regex("""^(?:(?:$MODIFIER) )*(?:$eaters)$""", options)
@@ -136,7 +143,6 @@ object LiaPoisoning {
     private val animalStatement = statement(ANIMALS)
     private val humanIntro = intro(HUMANS)
     private val animalIntro = intro(ANIMALS)
-    private val pronounStatement = statement("""він|вона|воно|он|она|оно|he|she|it|er|sie|él|ella""")
     private val neutral = Regex(
         """^(?:(?:а|і|and|и|und|y) )?(?:що (?:мені |нам )?(?:тепер )?робити|що тепер|допоможіть|допоможи""" +
             """|что (?:мне |нам )?(?:теперь )?делать|что теперь|помогите""" +
@@ -151,27 +157,18 @@ object LiaPoisoning {
         .map { it.replace(Regex("""\s+"""), " ").trim().trimStart('¿', '¡').trim() }
         .filter { it.isNotEmpty() }
 
-    private fun Regex.clean(chunk: String): Boolean {
-        val match = find(chunk) ?: return false
-        val tail = match.groups["tail"]?.value.orEmpty()
-        return !tailStop.containsMatchIn(tail)
-    }
-
     /** Кого названо в репліці. null — є щось незрозуміле; порожньо — лише «що робити?». */
     private fun victims(text: String): Set<Audience>? {
         val found = mutableSetOf<Audience>()
-        var introduced = false
         for (chunk in chunks(text)) {
-            val human = humanStatement.clean(chunk) || humanIntro.matches(chunk)
-            val animal = animalStatement.clean(chunk) || animalIntro.matches(chunk)
+            val human = humanStatement.matches(chunk) || humanIntro.matches(chunk)
+            val animal = animalStatement.matches(chunk) || animalIntro.matches(chunk)
             when {
                 neutral.matches(chunk) -> Unit
                 human && !animal -> found += Audience.HUMAN
                 animal && !human -> found += Audience.ANIMAL
-                introduced && pronounStatement.clean(chunk) -> Unit
                 else -> return null
             }
-            introduced = humanIntro.matches(chunk) || animalIntro.matches(chunk)
         }
         return found
     }

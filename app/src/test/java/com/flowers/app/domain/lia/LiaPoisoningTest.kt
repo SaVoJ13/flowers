@@ -18,7 +18,6 @@ class LiaPoisoningTest {
         Audience.HUMAN,
         child,
         "Дитина взяла в рот листок дифенбахії",
-        "Моя дитина. Вона з'їла листок дифенбахії!",
         "Я випадково проковтнула ягоду плюща",
         "Я з'їла дифенбахію",
         "Ребёнок съел лист диффенбахии",
@@ -86,6 +85,24 @@ class LiaPoisoningTest {
         "Дитина з'їла листок, Мурчик теж", "Ребёнок съел лист, Барсик тоже",
         "My son ate a leaf and Luna licked it too", "Mein Kind hat ein Blatt gegessen und der Hamster auch",
         "Mi hijo mordió una hoja y el hámster también"
+    )
+
+    @Test fun objectsAndSecondVictimsNeverNarrow() = assertAudience(
+        Audience.UNKNOWN,
+        "Собака вкусила сина", "Собака вкусила дочку", "Кіт лизнув доньку", "The dog bit my son",
+        "The dog bit my daughter", "The cat licked my wife", "Der Hund hat das Kind gebissen",
+        "Der Hund biss meine Tochter", "El perro mordió a mi hija", "Собака вкусила племінника",
+        "Я отруїла мурчика", "Я випадково отруїла хом'яка", "Дитина отруїла папугу", "Я отравила попугая",
+        "Я случайно отравила хомяка", "I poisoned my hamster", "I accidentally poisoned my parrot",
+        "My son poisoned our rabbit", "Ich habe die Katze vergiftet", "Ich habe den Hamster vergiftet",
+        "Yo envenené al conejo",
+        "Кіт з'їв листок або син", "Кіт з'їв лілію чи донька", "Кошка съела лист или сын", "The cat ate it or my son",
+        "Die Katze hat gefressen oder mein Kind", "El gato comió o mi hijo", "Дитина з'їла листок чи мурчик",
+        "My son ate it or the hamster", "Кіт з'їв листок після мене", "Кіт з'їв листок після сина",
+        "Кошка съела лист после сына", "The cat ate what my son ate", "The cat ate it after my son",
+        "кіт з'їв лілію син блює", "кіт з'їв лілію у мене нудота", "кошка съела лист сын лизнул",
+        "cat ate lily my son vomits", "mi gato comió lirio mi hija vomita", "дитина з'їла листок мурчик блює",
+        "ребенок съел лист барсик лизнул", "my son ate leaf luna vomiting", "Кіт. Вона з'їла листок"
     )
 
     @Test fun followUpTakesAudienceOnlyFromAgreeingEarlierReplies() {

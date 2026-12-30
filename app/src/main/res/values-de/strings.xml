@@ -158,6 +158,7 @@
     <string name="settings_notifications_title">Morgendliche Erinnerungen</string>
     <string name="settings_notifications_schedule">Täglich morgens (ca. 09:00 Uhr)</string>
     <string name="settings_notifications_body">Sanfte Erinnerung zur Prüfung von Substrat und Feuchtigkeit. Android kann die Zustellung zur Akkuschonung leicht verschieben. Wenn deaktiviert, bleiben Aufgaben immer im Tab „Heute“.</string>
+    <string name="settings_notifications_body_garden">Sanfte Erinnerung zur Prüfung von Substrat und Feuchtigkeit. Android kann die Zustellung zur Akkuschonung leicht verschieben. Wenn deaktiviert, sind die Aufgaben immer in deinem Garten sichtbar.</string>
     <string name="settings_notifications_denied">Benachrichtigungsberechtigung wurde abgelehnt. Aktivieren Sie sie in den Android-Einstellungen, um Erinnerungen zu erhalten.</string>
     <string name="settings_notifications_rationale">Unter Android 13+ ist die Benachrichtigungsberechtigung für morgendliche Erinnerungen erforderlich.</string>
     <string name="settings_notifications_open">Benachrichtigungseinstellungen</string>

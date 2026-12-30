@@ -160,6 +160,7 @@
     <string name="settings_notifications_title">Утренние уведомления</string>
     <string name="settings_notifications_schedule">Ежедневно утром (ориентировочно в 09:00)</string>
     <string name="settings_notifications_body">Мягкое напоминание проверить грунт и влажность. Android может слегка сдвигать время доставки для экономии батареи. Если выключено — задачи всегда доступны во вкладке «Сегодня».</string>
+    <string name="settings_notifications_body_garden">Мягкое напоминание проверить грунт и влажность. Android может слегка сдвигать время доставки для экономии батареи. Если выключено — задачи всегда видны в «Саду».</string>
     <string name="settings_notifications_denied">Разрешение на уведомления отклонено. Включите его в настройках Android, чтобы получать напоминания.</string>
     <string name="settings_notifications_rationale">Для показа утренних напоминаний на Android 13+ требуется системное разрешение на уведомления.</string>
     <string name="settings_notifications_open">Настройки уведомлений</string>

@@ -225,6 +225,27 @@ class LiaPoisoningTest {
             .substringBefore(" Негайно"))
     }
 
+    @Test fun moreVomitingPhrasingsAreRemoved() = listOf(
+        "Не пытайтесь вызвать рвоту.", "Не пытайтесь самостоятельно вызвать рвоту.",
+        "Versuche nicht, Erbrechen auszulösen.", "Nunca provoques el vómito.", "No se debe provocar el vómito.",
+        "Не намагайся сам викликати блювання."
+    ).forEach {
+        val out = LiaPoisoning.guard(it, child, "uk", replaced = false)
+        assertEquals(it, forChild, out)
+    }
+
+    @Test fun followUpFirstAidIsRemovedEvenWithoutVetWords() = listOf(
+        "Так, дай йому трохи молока.", "Так, дай коту свіжої води й спостерігай за ним.", "Yes, a little milk is fine."
+    ).forEach { assertEquals(it, LiaPoisoning.emergency("uk", Audience.ANIMAL), followUp(it)) }
+
+    @Test fun careSurvivesNextToToxicityWarning() = listOf(
+        "Дай їй трохи води, коли верхній шар підсохне.", "Give it some water once a week.",
+        "Gib ihr einmal pro Woche Wasser.", "Dale agua una vez por semana."
+    ).forEach {
+        val reply = "Монстера токсична для котів, тримай її подалі. $it"
+        assertEquals(reply, followUp(reply))
+    }
+
     @Test fun detectsExposureInFiveLanguages() = listOf(
         child,
         "Кіт з'їв квітку лілії",

@@ -613,6 +613,7 @@
     <string name="style_offer_yes">Yes</string>
     <string name="style_offer_no">No</string>
     <string name="style_saved">Done. You can change this in Lia settings (the gear on the LIA tab).</string>
+    <string name="style_saved_garden">Done. You can change this in Profile, under Lia settings.</string>
     <string name="settings_lia_style_title">How Lia answers</string>
     <string name="settings_lia_style_body">Changes only when you ask in chat, and you can turn it off here.</string>
     <string name="settings_lia_style_short">Shorter answers</string>

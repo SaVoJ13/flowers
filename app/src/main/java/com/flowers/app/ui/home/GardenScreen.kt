@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,9 +31,11 @@ import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -69,6 +73,7 @@ import com.flowers.app.ui.components.LiaAvatar
 import com.flowers.app.ui.components.calmForestColor
 import com.flowers.app.ui.components.calmSageContainerColor
 import com.flowers.app.ui.components.rememberResolvedPlantPhoto
+import com.flowers.app.ui.plants.RoomLocationLocalizer
 import com.flowers.app.ui.today.SoilCheckDialogs
 import com.flowers.app.ui.today.TodayUiState
 import com.flowers.app.ui.today.TodayViewModel
@@ -95,6 +100,21 @@ internal fun gardenCard(state: TodayUiState): GardenCard {
 
 /** One column when two would squeeze the text: large system font or a very narrow screen. */
 internal fun gardenColumns(fontScale: Float, widthDp: Int): Int = if (fontScale >= 1.3f || widthDp < 340) 1 else 2
+
+/** SCENARIOS N02: search, and rooms when there are several, once the garden has more than six plants. */
+internal const val GARDEN_FILTER_FROM = 7
+
+internal fun gardenRooms(plants: List<PlantEntity>): List<String> = plants.map { it.roomLocation }.distinct().sorted()
+
+internal fun gardenFilter(plants: List<PlantEntity>, query: String, room: String?): List<PlantEntity> {
+    val q = query.trim()
+    return plants.filter { plant ->
+        (room == null || plant.roomLocation == room) && (q.isEmpty() ||
+            plant.customName.contains(q, ignoreCase = true) ||
+            plant.roomLocation.contains(q, ignoreCase = true) ||
+            plant.speciesName?.contains(q, ignoreCase = true) == true)
+    }
+}
 
 /** CR-006: one home for the day's care and all plants, with LIA one tap away. */
 @Composable
@@ -135,6 +155,13 @@ internal fun GardenContent(
     listState: LazyListState = rememberLazyListState()
 ) {
     var cameraChoice by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var pickedRoom by rememberSaveable { mutableStateOf<String?>(null) }
+    val filterable = state.allPlants.size >= GARDEN_FILTER_FROM
+    val rooms = gardenRooms(state.allPlants)
+    // A room that no longer exists (plant moved or removed) must not leave the garden empty.
+    val room = pickedRoom?.takeIf { filterable && rooms.size > 1 && it in rooms }
+    val shownPlants = if (filterable) gardenFilter(state.allPlants, query, room) else state.allPlants
     val columns = gardenColumns(LocalDensity.current.fontScale, LocalConfiguration.current.screenWidthDp)
 
     Scaffold(
@@ -217,8 +244,23 @@ internal fun GardenContent(
                 } else {
                     item(key = "plants_header") { SectionTitle(stringResource(R.string.garden_plants)) }
                     val dueIds = state.duePlants.mapTo(HashSet()) { it.id }
+                    if (filterable) {
+                        item(key = "plant_filter") {
+                            PlantFilter(query, { query = it }, if (rooms.size > 1) rooms else emptyList(), room) { pickedRoom = it }
+                        }
+                        if (shownPlants.isEmpty()) {
+                            item(key = "plant_filter_empty") {
+                                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(stringResource(R.string.plants_search_empty_title))
+                                    TextButton(onClick = { query = ""; pickedRoom = null }) {
+                                        Text(stringResource(R.string.plants_search_show_all))
+                                    }
+                                }
+                            }
+                        }
+                    }
                     // null is the "add plant" tile at the end of the grid.
-                    (state.allPlants + null).chunked(columns).forEachIndexed { index, row ->
+                    (shownPlants + null).chunked(columns).forEachIndexed { index, row ->
                         item(key = "row_${index}_${row.firstOrNull()?.id}") {
                             Row(
                                 if (index == 0) Modifier.tourTarget(TourTarget.PLANTS) else Modifier,
@@ -255,6 +297,32 @@ internal fun GardenContent(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun PlantFilter(query: String, onQuery: (String) -> Unit, rooms: List<String>, room: String?, onRoom: (String?) -> Unit) {
+    Column {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQuery,
+            placeholder = { Text(stringResource(R.string.plants_search_placeholder)) },
+            singleLine = true,
+            shape = RoundedCornerShape(26.dp),
+            modifier = Modifier.fillMaxWidth().testTag("garden_search")
+        )
+        if (rooms.isNotEmpty()) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { FilterChip(selected = room == null, onClick = { onRoom(null) }, label = { Text(stringResource(R.string.plants_filter_all)) }) }
+                items(rooms) { name ->
+                    FilterChip(
+                        selected = room == name,
+                        onClick = { onRoom(name) },
+                        label = { Text(RoomLocationLocalizer.localizedRoomName(name), maxLines = 1) }
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -124,6 +124,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
+import com.flowers.app.BuildConfig
 import com.flowers.app.R
 import com.flowers.app.data.local.entity.MessageRole
 import com.flowers.app.data.local.entity.MessageStatus
@@ -233,7 +234,9 @@ fun LiaScreen(
 
     val actionDoneMsg = stringResource(R.string.lia_action_reminder_moved)
     val momentFailedMsg = stringResource(R.string.moment_save_failed)
-    val styleSavedMsg = uiState.styleSaved?.let { stringResource(R.string.style_saved) }
+    val styleSavedMsg = uiState.styleSaved?.let {
+        stringResource(if (BuildConfig.NEW_NAV) R.string.style_saved_garden else R.string.style_saved)
+    }
     LaunchedEffect(uiState.styleSaved) {
         if (styleSavedMsg != null) {
             viewModel.consumeStyleSaved()

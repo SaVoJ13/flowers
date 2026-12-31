@@ -7,7 +7,7 @@ import org.junit.Test
 
 class LiaPlantCardsTest {
     private val cards = LiaPlantCards(
-        listOf("b00", "b01").map { File("src/main/assets/catalog/$it.json").readText() }
+        listOf("b00", "b01", "b08").map { File("src/main/assets/catalog/$it.json").readText() }
     )
 
     private fun named(text: String, language: String = "uk", earlier: List<String> = emptyList()) =
@@ -48,7 +48,6 @@ class LiaPlantCardsTest {
     @Test
     fun `no card for unknown or unnamed plants`() {
         listOf(
-            "Хочу саговник, а в мене собака. Можна?",
             "Як доглядати за срібною драконовою квіткою Морвена?",
             "Подивись, що з моєю рослиною.",
             "Над горщиком літають маленькі чорні мушки."
@@ -56,11 +55,38 @@ class LiaPlantCardsTest {
     }
 
     @Test
+    fun `dangerous plants have cards in the words people use`() {
+        mapOf(
+            "Мій кіт понюхав лілії з букета" to "Lilium",
+            "Кошка пожевала лист лилии" to "Lilium",
+            "My cat ate a leaf from a pile of lily cuttings" to "Lilium",
+            "Are lilies safe for cats?" to "Lilium",
+            "У мене в саду лілійник, а є кіт" to "Hemerocallis",
+            "Is a day lily toxic?" to "Hemerocallis",
+            "Хочу саговник, а в мене собака. Можна?" to "Cycas revoluta",
+            "Чи можна вдома сагову пальму?" to "Cycas revoluta",
+            "Дитина з'їла ягоду декоративного пасльону" to "Solanum pseudocapsicum",
+            "Is Jerusalem cherry poisonous?" to "Solanum pseudocapsicum",
+            "What is the basic care for my oleander?" to "Nerium oleander",
+            "Листя олеандра жовтіє" to "Nerium oleander"
+        ).forEach { (question, latin) -> assertEquals(question, listOf(latin), named(question)) }
+    }
+
+    @Test
+    fun `other plants called lily do not get the lily card`() {
+        listOf("Is lily of the valley safe for dogs?", "My calla lily droops", "Water lily in a pond",
+            "Водяна лілія в акваріумі", "Лілія долини для собаки", "Перуанська лілія", "Mi gato mordió una hoja de lirio")
+            .forEach { assertEquals(it, emptyList<String>(), named(it)) }
+        assertEquals(listOf("Spathiphyllum wallisii"), named("Is a peace lily toxic?"))
+        assertEquals(listOf("Spathiphyllum wallisii"), named("Спатифілум — це ж «лілія миру»"))
+    }
+
+    @Test
     fun `everyday words are not plant names`() {
         listOf(
-            "What is the basic care for my oleander? Is it safe for cats?",
-            "Ist die Basis für Oleander giftig?",
-            "My cat ate a leaf from a pile of lily cuttings",
+            "What is the basic care for my plant?",
+            "Ist die Basis giftig?",
+            "A pile of cuttings",
             "Is this plant of mine toxic to cats?",
             "Can I leave it alone with the cat?",
             "Кошка погрызла лист, а потом её вырвало",

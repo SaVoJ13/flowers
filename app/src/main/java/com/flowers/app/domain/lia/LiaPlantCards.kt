@@ -72,11 +72,17 @@ class LiaPlantCards(batches: List<String>) {
 
     /** «Bog rosemary», «розмарин болотний» — це інші, отруйні рослини, а не картка з тією ж другою назвою. */
     private fun otherPlant(name: List<String>, before: String?, after: String?): Boolean {
+        if (name.size == 1 && name[0] in LILY_WORDS) return otherLily(before, after)
         if (!name[0].startsWith("rosemar") && !name[0].startsWith("розмарин")) return false
         return listOfNotNull(before, after).any {
             it == "bog" || it == "wild" || it == "marsh" || it.startsWith("болот") || it.startsWith("дик")
         }
     }
+
+    /** Конвалія, латаття, кала, «лілія миру» — не Lilium, і порада про лілію для них хибна. */
+    private fun otherLily(before: String?, after: String?): Boolean =
+        before != null && (before in OTHER_LILY_BEFORE || OTHER_LILY_STEMS.any { before.startsWith(it) }) ||
+            after != null && after in OTHER_LILY_AFTER
 
     private fun describe(card: JsonObject, language: String): String {
         // Картки є українською, російською та англійською; іншим мовам — англійський текст, відповідь однаково мовою людини.
@@ -141,6 +147,10 @@ class LiaPlantCards(batches: List<String>) {
             setOf("") + "а я у ю і и ы е є ї о ь й ом ем єм ою ею єю ой ей єї ії ам ям ами ями ах ях ів ов ев".split(' ')
         // Звичайні слова, які в картках є «народними назвами».
         private val NOT_NAMES = setOf("павучок", "паучок", "гібриди", "гибриды", "сить", "сыть", "spath")
+        private val LILY_WORDS = setOf("lily", "lilies", "лілія", "лілії", "лилия", "лилии")
+        private val OTHER_LILY_BEFORE = setOf("water", "calla", "canna", "peace", "glory", "gloriosa", "peruvian")
+        private val OTHER_LILY_STEMS = listOf("водян", "водн", "перуан")
+        private val OTHER_LILY_AFTER = setOf("of", "миру", "мира", "долини", "долин", "долины")
         private val EXTRA_NAMES = mapOf("crassula" to listOf("money tree"))
     }
 }

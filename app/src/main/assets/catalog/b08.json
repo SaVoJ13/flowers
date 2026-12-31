@@ -1,0 +1,526 @@
+[
+  {
+    "id": "lilium",
+    "latin": "Lilium",
+    "family": "Liliaceae",
+    "retired": false,
+    "replacedBy": null,
+    "care": {
+      "difficulty": "MEDIUM",
+      "lightMin": "MEDIUM",
+      "lightMax": "HIGH",
+      "checkIntervalDays": 3,
+      "humidity": "MEDIUM",
+      "soil": "UNIVERSAL"
+    },
+    "safety": {
+      "cats": "SEVERE",
+      "dogs": "LOW",
+      "children": "UNKNOWN",
+      "toxicParts": [
+        "ALL_PARTS"
+      ],
+      "sourcesDisagree": true,
+      "explanation": {
+        "uk": "Смертельно небезпечна для котів: пилок, листя, квіти й вода з вази можуть зруйнувати нирки. Негайно до ветеринара. Щодо собак джерела розходяться: можливий розлад шлунка. Даних про дітей немає.",
+        "en": "Deadly risk for cats: pollen, leaves, flowers and even vase water can cause kidney failure. See a vet at once. Sources disagree about dogs: a mild stomach upset is possible. No confirmed data for children.",
+        "ru": "Смертельно опасна для кошек: пыльца, листья, цветы и вода из вазы могут вызвать отказ почек. Срочно к ветеринару. О собаках источники расходятся: возможно расстройство желудка. Данных о детях нет.",
+        "pl": "Śmiertelnie groźna dla kotów: pyłek, liście, kwiaty i woda z wazonu mogą zniszczyć nerki. Natychmiast do weterynarza. Co do psów źródła różnią się: możliwy rozstrój żołądka. Brak danych o dzieciach."
+      },
+      "sourceIds": [
+        "ncsu_lilium",
+        "fda_lilies",
+        "rhs_lilies",
+        "clemson_easter_lily"
+      ]
+    },
+    "i18n": {
+      "uk": {
+        "name": "Лілія",
+        "aliases": [
+          "Лілії",
+          "Садова лілія",
+          "Великодня лілія",
+          "Азійська лілія",
+          "Східна лілія"
+        ],
+        "summary": "Цибулинна квітка з великими ошатними бутонами, яку часто дарують у букетах і горщиках. У домі з котом їй не місце: отруйна вся рослина.",
+        "watering": "Підтримуйте субстрат злегка вологим і поливайте, коли поверхня підсохне. Не давайте горщику пересохнути повністю чи стояти у воді.",
+        "light": "Удома ставте біля вікна з яскравим розсіяним світлом, без прямих променів. Квіти довше тримаються в прохолоді.",
+        "soil": "Пухкий поживний субстрат без торфу з доброю дренажною здатністю; для дренажу можна додати трохи гравію.",
+        "tip": "Якщо у вас є кіт, не приносьте лілії додому навіть у букеті. Якщо кіт міг торкнутися рослини, не чекайте симптомів, а їдьте до ветеринара."
+      },
+      "en": {
+        "name": "Lily",
+        "aliases": [
+          "Lilies",
+          "Lilium",
+          "Easter lily",
+          "Asiatic lily",
+          "Oriental lily",
+          "Tiger lily"
+        ],
+        "summary": "A bulb plant with large showy blooms, often given as cut flowers or in pots. It does not belong in a home with a cat, because every part is poisonous.",
+        "watering": "Keep the compost lightly moist and water once the surface feels dry. Never let the pot dry out fully or sit in water.",
+        "light": "Indoors, choose a window with bright but indirect light. Blooms last longer in a cooler spot.",
+        "soil": "Use a loose, rich, peat-free potting mix that drains freely; a little grit helps with drainage.",
+        "tip": "With a cat in the house, do not bring lilies home, not even in a bouquet. If your cat may have touched one, do not wait for symptoms: go to a vet."
+      },
+      "ru": {
+        "name": "Лилия",
+        "aliases": [
+          "Лилии",
+          "Садовая лилия",
+          "Пасхальная лилия",
+          "Азиатская лилия",
+          "Восточная лилия"
+        ],
+        "summary": "Луковичный цветок с крупными нарядными бутонами, который часто дарят в букетах и горшках. В доме с кошкой ему не место: ядовито всё растение.",
+        "watering": "Держите грунт слегка влажным и поливайте, когда поверхность подсохнет. Не давайте горшку пересыхать полностью или стоять в воде.",
+        "light": "Дома ставьте у окна с ярким рассеянным светом, без прямых лучей. В прохладе цветы держатся дольше.",
+        "soil": "Рыхлый питательный грунт без торфа, хорошо пропускающий воду; для дренажа можно добавить немного гравия.",
+        "tip": "Если у вас есть кошка, не приносите лилии домой даже в букете. Если кошка могла коснуться растения, не ждите симптомов, а езжайте к ветеринару."
+      },
+      "pl": {
+        "name": "Lilia",
+        "aliases": [
+          "Lilie",
+          "Lilia azjatycka",
+          "Lilia orientalna",
+          "Lilia wielkanocna"
+        ],
+        "summary": "Roślina cebulowa o dużych, ozdobnych kwiatach, często dawana w bukietach i doniczkach. W domu z kotem nie ma dla niej miejsca: trująca jest cała.",
+        "watering": "Utrzymuj podłoże lekko wilgotne i podlewaj, gdy wierzch przeschnie. Nie dopuszczaj do całkowitego wyschnięcia ani stania w wodzie.",
+        "light": "W domu postaw przy oknie z jasnym, rozproszonym światłem, bez ostrego słońca. W chłodzie kwitnie dłużej.",
+        "soil": "Luźne, żyzne podłoże bez torfu, dobrze przepuszczające wodę; dla drenażu można dodać trochę żwiru.",
+        "tip": "Jeśli masz kota, nie przynoś lilii do domu, nawet w bukiecie. Gdy kot mógł dotknąć rośliny, nie czekaj na objawy, tylko jedź do weterynarza."
+      }
+    },
+    "sourceIds": [
+      "clemson_easter_lily",
+      "rhs_lilies"
+    ],
+    "review": {
+      "authoredBy": "agent-sonnet",
+      "factChecked": "2026-12-31",
+      "ownerSampled": false,
+      "nativeReviewed": {
+        "uk": false,
+        "en": false,
+        "ru": false,
+        "pl": false
+      }
+    },
+    "notes": "Картка на рівні роду Lilium. Коти: FDA і Clemson (Easter lily). Собаки: NC State «non-toxic», FDA «minor stomach upset», RHS: цибулини ризик для всіх тварин; показано LOW. Догляд у приміщенні: Clemson про L. longiflorum."
+  },
+  {
+    "id": "hemerocallis",
+    "latin": "Hemerocallis",
+    "family": "Asphodelaceae",
+    "retired": false,
+    "replacedBy": null,
+    "care": {
+      "difficulty": "EASY",
+      "lightMin": "HIGH",
+      "lightMax": "DIRECT",
+      "checkIntervalDays": 4,
+      "humidity": "MEDIUM",
+      "soil": "UNIVERSAL"
+    },
+    "safety": {
+      "cats": "SEVERE",
+      "dogs": "LOW",
+      "children": "UNKNOWN",
+      "toxicParts": [
+        "ALL_PARTS"
+      ],
+      "sourcesDisagree": true,
+      "explanation": {
+        "uk": "Дуже небезпечний для котів: поїдання чи злизаний пилок можуть спричинити відмову нирок і смерть. Негайно до ветеринара. Щодо собак джерела розходяться: можливий легкий розлад шлунка. Даних про дітей немає.",
+        "en": "Very dangerous for cats: eating it or licking off pollen can cause kidney failure and death. See a vet at once. Sources disagree about dogs: a mild stomach upset is possible. No confirmed data for children.",
+        "ru": "Очень опасен для кошек: поедание или слизанная пыльца могут вызвать отказ почек и смерть. Срочно к ветеринару. О собаках источники расходятся: возможно лёгкое расстройство желудка. Данных о детях нет.",
+        "pl": "Bardzo groźny dla kotów: zjedzenie lub zlizany pyłek może spowodować niewydolność nerek i śmierć. Pilnie do weterynarza. Co do psów źródła różnią się: możliwy lekki rozstrój żołądka. Brak danych o dzieciach."
+      },
+      "sourceIds": [
+        "ncsu_hemerocallis",
+        "fda_lilies"
+      ]
+    },
+    "i18n": {
+      "uk": {
+        "name": "Лілійник",
+        "aliases": [
+          "Гемерокаліс",
+          "Денна лілія"
+        ],
+        "summary": "Невибагливий багаторічник із вузьким листям і квітами, кожна з яких живе один день. Хоч це не справжня лілія, для котів він так само небезпечний.",
+        "watering": "Після посадки щедро поливайте, доки рослина не вкорениться. Далі терпить посуху, але під час цвітіння потрібен регулярний полив.",
+        "light": "Найкраще росте на сонці або в легкій півтіні. Це садова рослина, тож удома йому потрібне найсвітліше місце.",
+        "soil": "Слабокислий ґрунт з органікою та доброю водопроникністю. Не любить застою води.",
+        "tip": "Коту не можна навіть гратися з листям. Букети з лілійником теж тримайте подалі від дому, де живуть коти."
+      },
+      "en": {
+        "name": "Daylily",
+        "aliases": [
+          "Daylilies",
+          "Day lily",
+          "Hemerocallis"
+        ],
+        "summary": "An easy perennial with narrow leaves and flowers that each last a single day. It is not a true lily, yet it is just as dangerous to cats.",
+        "watering": "Water deeply after planting until it settles in. Later it copes with drought, but blooms better with regular water.",
+        "light": "Grows best in full sun or light shade. It is a garden plant, so indoors give it the brightest spot you have.",
+        "soil": "Give it humus-rich soil, a little on the acid side, that lets water through. It dislikes waterlogged ground.",
+        "tip": "Do not let a cat even play with the leaves. Keep bouquets containing daylilies out of homes where cats live."
+      },
+      "ru": {
+        "name": "Лилейник",
+        "aliases": [
+          "Гемерокаллис",
+          "Красоднев"
+        ],
+        "summary": "Неприхотливый многолетник с узкими листьями и цветками, каждый из которых живёт один день. Это не настоящая лилия, но кошкам он так же опасен.",
+        "watering": "После посадки обильно поливайте, пока растение не приживётся. Потом переносит засуху, но в цветение нужен регулярный полив.",
+        "light": "Лучше всего растёт на солнце или в лёгкой полутени. Это садовое растение, так что дома ему нужно самое светлое место.",
+        "soil": "Слабокислая почва с органикой и хорошим дренажем. Застоя воды не любит.",
+        "tip": "Кошке нельзя даже играть с листьями. Букеты с лилейником тоже не держите в доме, где живут кошки."
+      },
+      "pl": {
+        "name": "Liliowiec",
+        "aliases": [
+          "Liliowce",
+          "Lilia jednodniowa"
+        ],
+        "summary": "Łatwa bylina o wąskich liściach i kwiatach, z których każdy żyje jeden dzień. To nie prawdziwa lilia, ale dla kotów jest równie groźna.",
+        "watering": "Po posadzeniu obficie podlewaj, aż się przyjmie. Potem znosi suszę, lecz w czasie kwitnienia potrzebuje regularnej wody.",
+        "light": "Najlepiej rośnie w pełnym słońcu lub lekkim półcieniu. To roślina ogrodowa, więc w domu daj jej najjaśniejsze miejsce.",
+        "soil": "Lekko kwaśna, przepuszczalna gleba bogata w próchnicę. Nie lubi zastoju wody.",
+        "tip": "Kot nie powinien nawet bawić się liśćmi. Bukiety z liliowcem trzymaj z dala od domów, w których są koty."
+      }
+    },
+    "sourceIds": [
+      "clemson_daylily",
+      "ncsu_hemerocallis"
+    ],
+    "review": {
+      "authoredBy": "agent-sonnet",
+      "factChecked": "2026-12-31",
+      "ownerSampled": false,
+      "nativeReviewed": {
+        "uk": false,
+        "en": false,
+        "ru": false,
+        "pl": false
+      }
+    },
+    "notes": "Окремо від Lilium: інший рід і родина. Коти: FDA (таблиця високотоксичних) і NC State. Собаки: NC State тег «non-toxic for dogs», FDA «minor stomach upset» про лілії, включно з лілійником; показано LOW."
+  },
+  {
+    "id": "cycas_revoluta",
+    "latin": "Cycas revoluta",
+    "family": "Cycadaceae",
+    "retired": false,
+    "replacedBy": null,
+    "care": {
+      "difficulty": "EASY",
+      "lightMin": "MEDIUM",
+      "lightMax": "HIGH",
+      "checkIntervalDays": 10,
+      "humidity": "MEDIUM",
+      "soil": "CACTUS_MIX"
+    },
+    "safety": {
+      "cats": "SEVERE",
+      "dogs": "SEVERE",
+      "children": "SEVERE",
+      "toxicParts": [
+        "ALL_PARTS"
+      ],
+      "sourcesDisagree": false,
+      "explanation": {
+        "uk": "Дуже отруйний для котів, собак і дітей, уся рослина, найбільше насіння. Можливі блювання, судоми, ураження печінки, смерть. Негайно зверніться до ветеринара або лікаря.",
+        "en": "Highly poisonous to cats, dogs and children; all parts, seeds most of all. It can cause vomiting, seizures, liver failure and death. Contact a vet or doctor at once.",
+        "ru": "Очень ядовит для кошек, собак и детей, всё растение, особенно семена. Возможны рвота, судороги, поражение печени, смерть. Срочно обратитесь к ветеринару или врачу.",
+        "pl": "Silnie trujący dla kotów, psów i dzieci, cała roślina, najbardziej nasiona. Możliwe wymioty, drgawki, niewydolność wątroby i śmierć. Pilnie do weterynarza lub lekarza."
+      },
+      "sourceIds": [
+        "ncsu_cycas"
+      ]
+    },
+    "i18n": {
+      "uk": {
+        "name": "Саговник відгорнений",
+        "aliases": [
+          "Цикас",
+          "Сагова пальма",
+          "Цикас відгорнений"
+        ],
+        "summary": "Повільна рослина з жорсткими блискучими перистими листками. Схожа на пальму, але не є нею. Отруйна для людей і тварин.",
+        "watering": "Дайте субстрату просохнути між поливами, а під час росту нового листя стежте, щоб він не пересихав. Перелив веде до гнилі коренів.",
+        "light": "Яскраве розсіяне світло; удома бажано кілька годин фільтрованого сонця щодня. Різке пряме сонце псує листя.",
+        "soil": "Добре дренований піщаний субстрат, підійде суміш для кактусів. Тісний горщик рослина переносить спокійно.",
+        "tip": "У домі з дітьми чи тваринами краще не тримати. Під час роботи з рослиною бережіться колючок і не залишайте обрізки там, де їх можуть погризти."
+      },
+      "en": {
+        "name": "Sago palm",
+        "aliases": [
+          "Cycas",
+          "King sago",
+          "Japanese sago palm"
+        ],
+        "summary": "A slow-growing plant with stiff, glossy, feather-like fronds. It looks like a palm but is not one, and it is poisonous to people and pets.",
+        "watering": "Let the mix dry between waterings, but keep it from drying out while new leaves are pushing. Too much water rots the roots.",
+        "light": "Bright indirect light; indoors aim for a few hours of filtered sun each day. Harsh direct sun damages the fronds.",
+        "soil": "A sandy, free-draining mix such as cactus compost. It does not mind a snug pot.",
+        "tip": "Best not kept in homes with children or pets. Watch out for the sharp leaflets and never leave trimmings where they can be chewed."
+      },
+      "ru": {
+        "name": "Саговник поникающий",
+        "aliases": [
+          "Цикас",
+          "Саговая пальма",
+          "Цикас поникающий"
+        ],
+        "summary": "Медленно растущее растение с жёсткими блестящими перистыми листьями. Похоже на пальму, но ею не является. Ядовито для людей и животных.",
+        "watering": "Давайте грунту просохнуть между поливами, а пока растут новые листья, не пересушивайте его. Перелив ведёт к гнили корней.",
+        "light": "Яркий рассеянный свет; дома желательно несколько часов притенённого солнца в день. Резкое прямое солнце портит листья.",
+        "soil": "Песчаный хорошо дренированный грунт, подойдёт смесь для кактусов. Тесный горшок переносит спокойно.",
+        "tip": "В доме с детьми или животными лучше не держать. Берегитесь колючих листочков и не оставляйте обрезки там, где их могут погрызть."
+      },
+      "pl": {
+        "name": "Sagowiec odwinięty",
+        "aliases": [
+          "Sagowiec",
+          "Cykas",
+          "Palma sagowa"
+        ],
+        "summary": "Wolno rosnąca roślina o sztywnych, błyszczących, pierzastych liściach. Przypomina palmę, lecz nią nie jest. Trująca dla ludzi i zwierząt.",
+        "watering": "Pozwól podłożu przeschnąć między podlewaniami, ale gdy rosną nowe liście, nie przesuszaj go. Nadmiar wody powoduje gnicie korzeni.",
+        "light": "Jasne, rozproszone światło; w domu najlepiej kilka godzin przefiltrowanego słońca dziennie. Ostre słońce niszczy liście.",
+        "soil": "Piaszczyste, przepuszczalne podłoże, np. mieszanka do kaktusów. Ciasna doniczka mu nie szkodzi.",
+        "tip": "Lepiej nie trzymać go tam, gdzie są dzieci lub zwierzęta. Uważaj na kłujące listki i nie zostawiaj ściętych części w zasięgu."
+      }
+    },
+    "sourceIds": [
+      "ncsu_cycas",
+      "wisc_cycads",
+      "clemson_palms_cycads"
+    ],
+    "review": {
+      "authoredBy": "agent-sonnet",
+      "factChecked": "2026-12-31",
+      "ownerSampled": false,
+      "nativeReviewed": {
+        "uk": false,
+        "en": false,
+        "ru": false,
+        "pl": false
+      }
+    },
+    "notes": "NC State: висока тяжкість, теги для котів, собак і дітей. Вологість повітря MEDIUM: редакційне значення."
+  },
+  {
+    "id": "solanum_pseudocapsicum",
+    "latin": "Solanum pseudocapsicum",
+    "family": "Solanaceae",
+    "retired": false,
+    "replacedBy": null,
+    "care": {
+      "difficulty": "MEDIUM",
+      "lightMin": "HIGH",
+      "lightMax": "DIRECT",
+      "checkIntervalDays": 3,
+      "humidity": "MEDIUM",
+      "soil": "UNIVERSAL"
+    },
+    "safety": {
+      "cats": "SEVERE",
+      "dogs": "SEVERE",
+      "children": "SEVERE",
+      "toxicParts": [
+        "ALL_PARTS"
+      ],
+      "sourcesDisagree": false,
+      "explanation": {
+        "uk": "Дуже отруйний для котів, собак і дітей, уся рослина, зокрема яскраві ягоди. Можливі блювання, судоми, пригнічення дихання. Негайно зверніться до ветеринара або лікаря.",
+        "en": "Highly poisonous to cats, dogs and children: every part, including the bright berries. It can cause vomiting, seizures and breathing trouble. Get medical or veterinary help at once.",
+        "ru": "Очень ядовит для кошек, собак и детей, всё растение, включая яркие ягоды. Возможны рвота, судороги, угнетение дыхания. Срочно обратитесь к ветеринару или врачу.",
+        "pl": "Silnie trująca dla kotów, psów i dzieci, cała roślina, także jaskrawe jagody. Możliwe wymioty, drgawki i zaburzenia oddychania. Pilnie do weterynarza lub lekarza."
+      },
+      "sourceIds": [
+        "ncsu_solanum_pseudocapsicum",
+        "rhs_solanum"
+      ]
+    },
+    "i18n": {
+      "uk": {
+        "name": "Паслін несправжньоперцевий",
+        "aliases": [
+          "Декоративний паслін",
+          "Декоративний пасльон",
+          "Пасльон",
+          "Єрусалимська вишня"
+        ],
+        "summary": "Компактний вічнозелений кущик із помаранчевими чи червоними ягодами, схожими на вишні. Ягоди виглядають їстівними, але вони отруйні.",
+        "watering": "Тримайте субстрат помірно вологим, без застою води. Надмір поливу викликає опадання листя.",
+        "light": "Потрібне яскраве місце: сонце або легка півтінь. Узимку ставте на найсвітліше підвіконня.",
+        "soil": "Суглинистий субстрат із доброю водопроникністю, нейтральної реакції.",
+        "tip": "Не тримайте там, де є малі діти чи тварини. Обрізайте й пересаджуйте в рукавичках, опалі ягоди одразу прибирайте."
+      },
+      "en": {
+        "name": "Jerusalem cherry",
+        "aliases": [
+          "Christmas cherry",
+          "Winter cherry",
+          "Solanum pseudocapsicum"
+        ],
+        "summary": "A compact evergreen shrub with orange or red berries that look like cherries. They seem edible but are poisonous.",
+        "watering": "Keep the mix moderately moist without letting water stand. Overwatering makes the leaves drop.",
+        "light": "It needs a bright place, in sun or light shade. In winter give it your lightest windowsill.",
+        "soil": "A loamy, well-drained mix with a neutral pH.",
+        "tip": "Do not keep it where small children or pets can reach. Wear gloves when handling it and pick up fallen berries straight away."
+      },
+      "ru": {
+        "name": "Паслён ложноперечный",
+        "aliases": [
+          "Декоративный паслён",
+          "Иерусалимская вишня"
+        ],
+        "summary": "Компактный вечнозелёный кустик с оранжевыми или красными ягодами, похожими на вишни. Ягоды выглядят съедобными, но они ядовиты.",
+        "watering": "Держите грунт умеренно влажным, без застоя воды. От перелива опадают листья.",
+        "light": "Нужно яркое место: солнце или лёгкая полутень. Зимой ставьте на самый светлый подоконник.",
+        "soil": "Суглинистый хорошо дренированный грунт нейтральной реакции.",
+        "tip": "Не держите там, где есть маленькие дети или животные. Работайте с растением в перчатках, упавшие ягоды сразу убирайте."
+      },
+      "pl": {
+        "name": "Psianka koralowa",
+        "aliases": [
+          "Psianka ozdobna",
+          "Wisienka jerozolimska"
+        ],
+        "summary": "Zwarty, zimozielony krzew o pomarańczowych lub czerwonych jagodach przypominających wiśnie. Wyglądają na jadalne, ale są trujące.",
+        "watering": "Utrzymuj podłoże umiarkowanie wilgotne, bez zastoju wody. Od przelania opadają liście.",
+        "light": "Potrzebuje jasnego miejsca: słońca lub lekkiego półcienia. Zimą daj jej najjaśniejszy parapet.",
+        "soil": "Gliniasta, przepuszczalna ziemia o obojętnym odczynie.",
+        "tip": "Nie trzymaj jej w zasięgu małych dzieci i zwierząt. Pracuj w rękawiczkach, a opadłe jagody od razu sprzątaj."
+      }
+    },
+    "sourceIds": [
+      "ncsu_solanum_pseudocapsicum",
+      "rhs_solanum"
+    ],
+    "review": {
+      "authoredBy": "agent-sonnet",
+      "factChecked": "2026-12-31",
+      "ownerSampled": false,
+      "nativeReviewed": {
+        "uk": false,
+        "en": false,
+        "ru": false,
+        "pl": false
+      }
+    },
+    "notes": "NC State: висока тяжкість, коти, собаки, діти. RHS «Harmful if eaten» без тяжкості, не суперечить."
+  },
+  {
+    "id": "nerium_oleander",
+    "latin": "Nerium oleander",
+    "family": "Apocynaceae",
+    "retired": false,
+    "replacedBy": null,
+    "care": {
+      "difficulty": "MEDIUM",
+      "lightMin": "HIGH",
+      "lightMax": "DIRECT",
+      "checkIntervalDays": 5,
+      "humidity": "LOW",
+      "soil": "UNIVERSAL"
+    },
+    "safety": {
+      "cats": "SEVERE",
+      "dogs": "SEVERE",
+      "children": "SEVERE",
+      "toxicParts": [
+        "ALL_PARTS"
+      ],
+      "sourcesDisagree": false,
+      "explanation": {
+        "uk": "Смертельно отруйний для котів, собак і дітей: уся рослина, свіжа чи суха. Навіть трохи може порушити роботу серця. Негайно зверніться до ветеринара або лікаря.",
+        "en": "Deadly poisonous to cats, dogs and children: every part, fresh or dried. Even a small amount can disturb the heartbeat. Contact a vet or doctor at once.",
+        "ru": "Смертельно ядовит для кошек, собак и детей: всё растение, свежее или сухое. Даже немного может нарушить работу сердца. Срочно обратитесь к ветеринару или врачу.",
+        "pl": "Śmiertelnie trujący dla kotów, psów i dzieci: cała roślina, świeża lub sucha. Nawet mała ilość może zaburzyć pracę serca. Pilnie do weterynarza lub lekarza."
+      },
+      "sourceIds": [
+        "ncsu_nerium",
+        "clemson_oleander",
+        "ufl_oleander"
+      ]
+    },
+    "i18n": {
+      "uk": {
+        "name": "Олеандр",
+        "aliases": [
+          "Олеандр звичайний",
+          "Нерій"
+        ],
+        "summary": "Вічнозелений кущ із вузьким шкірястим листям і яскравими пахучими квітами. Красивий, але один із найотруйніших у кімнаті чи на терасі.",
+        "watering": "Поливайте, коли верхній шар ґрунту висохне, у спеку частіше. Добре переносить сухість, а застою води не любить.",
+        "light": "Найсвітліше сонячне місце. У тіні витягується й гірше цвіте.",
+        "soil": "Невибагливий до ґрунту, головне, щоб вода вільно стікала.",
+        "tip": "Обрізайте в рукавичках: сік може подразнювати шкіру. Не паліть гілки, бо дим теж отруйний, і не залишайте опале листя тваринам."
+      },
+      "en": {
+        "name": "Oleander",
+        "aliases": [
+          "Nerium",
+          "Rose bay"
+        ],
+        "summary": "An evergreen shrub with narrow leathery leaves and bright, fragrant flowers. Handsome, yet one of the most poisonous plants to keep indoors or on a patio.",
+        "watering": "Water once the top of the soil dries, more often in hot weather. It tolerates drought well but not soggy soil.",
+        "light": "Give it the sunniest spot. In shade it grows leggy and flowers less.",
+        "soil": "Not fussy about soil as long as water drains freely.",
+        "tip": "Prune with gloves, since the sap can irritate skin. Never burn the cuttings, the smoke is harmful too, and keep fallen leaves from animals."
+      },
+      "ru": {
+        "name": "Олеандр",
+        "aliases": [
+          "Олеандр обыкновенный",
+          "Нериум"
+        ],
+        "summary": "Вечнозелёный кустарник с узкими кожистыми листьями и яркими душистыми цветами. Красив, но это одно из самых ядовитых растений для дома и террасы.",
+        "watering": "Поливайте, когда подсохнет верхний слой грунта, в жару чаще. Засуху переносит хорошо, а застой воды нет.",
+        "light": "Самое солнечное место. В тени вытягивается и хуже цветёт.",
+        "soil": "К почве неприхотлив, главное, чтобы вода свободно уходила.",
+        "tip": "Обрезайте в перчатках: сок может раздражать кожу. Не жгите ветки, дым тоже ядовит, и не оставляйте опавшие листья животным."
+      },
+      "pl": {
+        "name": "Oleander pospolity",
+        "aliases": [
+          "Oleander",
+          "Nerium"
+        ],
+        "summary": "Zimozielony krzew o wąskich, skórzastych liściach i jaskrawych, pachnących kwiatach. Piękny, ale należy do najbardziej trujących roślin w domu i na tarasie.",
+        "watering": "Podlewaj, gdy przeschnie wierzch ziemi, w upały częściej. Suszę znosi dobrze, zastoju wody nie.",
+        "light": "Najbardziej słoneczne miejsce. W cieniu wyciąga się i słabiej kwitnie.",
+        "soil": "Nie jest wybredny co do gleby, byle woda swobodnie odpływała.",
+        "tip": "Przycinaj w rękawiczkach, bo sok może drażnić skórę. Nie pal gałęzi, dym też szkodzi, a opadłe liście chroń przed zwierzętami."
+      }
+    },
+    "sourceIds": [
+      "ncsu_nerium",
+      "clemson_oleander",
+      "ufl_oleander"
+    ],
+    "review": {
+      "authoredBy": "agent-sonnet",
+      "factChecked": "2026-12-31",
+      "ownerSampled": false,
+      "nativeReviewed": {
+        "uk": false,
+        "en": false,
+        "ru": false,
+        "pl": false
+      }
+    },
+    "notes": "NC State: висока тяжкість; тег для котів і собак, для людей «Poisonous to Humans» High. Clemson: «extremely poisonous»."
+  }
+]

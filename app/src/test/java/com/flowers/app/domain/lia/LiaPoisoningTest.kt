@@ -163,6 +163,43 @@ class LiaPoisoningTest {
         assertEquals(care, LiaPoisoning.guard(care, "Чим обробити від щитівки?", "uk", replaced = false))
     }
 
+    private fun followUp(reply: String) =
+        LiaPoisoning.guard(reply, "А що тепер?", "uk", replaced = false, earlier = listOf("Кіт з'їв листок лілії"))
+
+    @Test fun removingFirstAidNeverLosesTheCall() = listOf(
+        "Негайно телефонуй ветеринару й не давай молока.",
+        "Не викликай блювання, а негайно вези кота до ветеринара.",
+        "Спостерігай за котом і одразу телефонуй ветеринару."
+    ).forEach {
+        val out = followUp("Лілія дуже токсична для котів. $it")
+        assertTrue(out, out.startsWith("Це може бути небезпечно"))
+        assertTrue(out, out.endsWith("Лілія дуже токсична для котів."))
+    }
+
+    @Test fun plantCareAndDangerDescriptionsSurvive() = listOf(
+        "Промий листя теплою водою.", "Стеж за вологістю ґрунту.", "Следи за влажностью почвы.",
+        "Rinse the leaves under lukewarm water.", "Give the plant water when the soil is dry.",
+        "Wische die Blätter feucht ab.", "Limpia las hojas con un paño húmedo.",
+        "Дифенбахія може викликати сильне блювання та набряк.", "Лілія може викликати в кота блювоту.",
+        "Растение может вызывать рвоту.", "Eating it can make cats vomit.",
+        "Lilien können bei Katzen Erbrechen auslösen.", "El lirio puede provocar vómitos en gatos."
+    ).forEach { assertEquals(it, followUp(it)) }
+
+    @Test fun commonFirstAidPhrasesAreRemoved() = listOf(
+        "Прибери залишки рослини з рота.", "Уберите остатки растения изо рта.", "Remove any plant pieces from the mouth.",
+        "Entferne Pflanzenreste aus dem Mund.", "Retira los restos de la planta de la boca.",
+        "Помийте рот і руки водою.", "Змийте сік зі шкіри.", "Вымойте рот.", "Смойте сок с кожи.",
+        "Wash the mouth with water.", "Wash the skin with soap and water.", "Wasche den Mund mit Wasser aus.",
+        "Lávale la boca.", "Enjuágale la boca.", "Не давайте жодних ліків.", "Дайте сорбент.",
+        "Запропонуйте дитині ковток води.", "Do not give any food or medication.",
+        "Lass das Kind etwas Wasser trinken.", "Ofrécele agua.", "No le des medicamentos.",
+        "Не провокуйте блювання.", "Не провоцируйте рвоту.", "Bring sie nicht zum Erbrechen.",
+        "No induzcas el vómito.", "Прикладіть холодний компрес.", "Apply a cold compress."
+    ).forEach {
+        val out = followUp("Це отруйна рослина. $it Негайно телефонуй ветеринару.")
+        assertEquals(it, "Це отруйна рослина. Негайно телефонуй ветеринару.", out)
+    }
+
     @Test fun detectsExposureInFiveLanguages() = listOf(
         child,
         "Кіт з'їв квітку лілії",

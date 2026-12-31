@@ -5,14 +5,18 @@ import { logger } from "firebase-functions";
 import { defineSecret } from "firebase-functions/params";
 import { onMessagePublished } from "firebase-functions/v2/pubsub";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { claudeGenerate } from "./claude.js";
 import { geminiGenerate } from "./gemini.js";
 import { handleLiaRequest, LiaError } from "./handler.js";
+import { isClaude } from "./model.js";
 import { googlePlayApi } from "./play.js";
 import { handleNotification, verifyPurchase } from "./purchases.js";
 import { QuotaStore } from "./quota.js";
 
 initializeApp();
 const geminiKey = defineSecret("GEMINI_API_KEY");
+// Один клієнт на екземпляр: щоб не отримувати перепустку Google на кожен запит.
+let claude: ReturnType<typeof claudeGenerate> | undefined;
 
 export const liaGenerate = onCall(
   {
@@ -31,7 +35,9 @@ export const liaGenerate = onCall(
       return await handleLiaRequest(
         {
           db: getFirestore(),
-          generate: geminiGenerate(geminiKey.value()),
+          generate: (modelRequest, signal) => (isClaude(modelRequest.model)
+            ? (claude ??= claudeGenerate(process.env.GCLOUD_PROJECT!))
+            : geminiGenerate(geminiKey.value()))(modelRequest, signal),
           log: (reason) => logger.warn("lia request failed", { reason }),
         },
         {

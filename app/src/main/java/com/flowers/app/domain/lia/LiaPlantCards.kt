@@ -77,7 +77,7 @@ class LiaPlantCards(batches: List<String>) {
         if (name.size == 1 && name[0] in LILY_WORDS) {
             // «How to water lilies» — це полив, а не латаття.
             val watering = before == "water" && text.getOrNull(from - 2) in WATERING_BEFORE
-            return otherLily(before.takeUnless { watering }, after)
+            return otherLily(text[from], before.takeUnless { watering }, after)
         }
         if (!name[0].startsWith("rosemar") && !name[0].startsWith("розмарин")) return false
         return listOfNotNull(before, after).any {
@@ -86,10 +86,10 @@ class LiaPlantCards(batches: List<String>) {
     }
 
     /** Конвалія, латаття, кала, глоріоза, «лілія миру» — не Lilium, і порада про лілію для них хибна. */
-    private fun otherLily(before: String?, after: String?): Boolean =
+    private fun otherLily(lily: String, before: String?, after: String?): Boolean =
         before != null && (before in OTHER_LILY_BEFORE || OTHER_LILY_STEMS.any { before.startsWith(it) }) ||
             after != null && after in OTHER_LILY_AFTER ||
-            listOfNotNull(before, after).any { near -> near in CALLA || OTHER_LILY_NAMES.any { near.startsWith(it) } }
+            listOfNotNull(before, after).any { near -> near in CALLA || near == CALLA_SAME_CASE[lily] || OTHER_LILY_NAMES.any { near.startsWith(it) } }
 
     private fun describe(card: JsonObject, language: String): String {
         // Картки є українською, російською та англійською; іншим мовам — англійський текст, відповідь однаково мовою людини.
@@ -125,12 +125,12 @@ class LiaPlantCards(batches: List<String>) {
             "Якщо людина має на увазі іншу рослину, не зважай на цю картку."
         private val word = Regex("""[\p{L}\p{N}]+""")
 
-        private val wordOrComma = Regex("""[\p{L}\p{N}]+|[,;]""")
+        private val wordOrBreak = Regex("""[\p{L}\p{N}]+|[,;.!?\n]""")
 
         private fun words(text: String): List<String> = words(text, word)
 
-        /** Кома лишається окремим словом: «лілії, кала» — це дві рослини, а «лілія кала» — одна. */
-        private fun askedWords(text: String): List<String> = words(text, wordOrComma)
+        /** Розділові знаки лишаються окремими словами: «лілії, кала» — це дві рослини, а «лілія кала» — одна. */
+        private fun askedWords(text: String): List<String> = words(text, wordOrBreak)
 
         private fun words(text: String, token: Regex): List<String> = token.findAll(
             text.lowercase(Locale.ROOT).replace("'", "").replace("’", "").replace("ʼ", "").replace('ё', 'е')
@@ -170,15 +170,16 @@ class LiaPlantCards(batches: List<String>) {
         private val OTHER_LILY_BEFORE = setOf(
             "water", "calla", "canna", "peace", "glory", "gloriosa", "peruvian", "flame", "fire", "spider", "impala",
             "arum", "rain", "toad", "ginger", "plantain", "blood", "belladonna", "amaryllis", "kaffir", "natal",
-            "voodoo", "cobra", "foxtail", "torch"
+            "voodoo", "cobra", "foxtail", "torch", "superba"
         )
         private val OTHER_LILY_STEMS = listOf("водян", "водн", "перуан", "павук", "паук", "павуч", "пауч", "дощов", "дождев", "полум", "пламен")
-        private val OTHER_LILY_AFTER = setOf("of", "миру", "мира", "долини", "долин", "долины", "turf", "pad", "pads")
+        private val OTHER_LILY_AFTER = setOf("of", "миру", "мира", "долини", "долин", "долины", "слави", "славы", "turf", "pad", "pads")
         // Назви інших рослин, що стоять і перед словом «лілія», і після нього.
         private val OTHER_LILY_NAMES = listOf("глоріоз", "глориоз", "gloriosa", "імпал", "импал")
-        private val CALLA =
-            "calla кала кали калі калу калою кал калла калли каллі каллы каллу калле каллою каллой калл".split(' ').toSet()
-        private val WATERING_BEFORE = setOf("i", "to", "you", "we", "should")
+        private val CALLA = "calla калла калли каллі каллы каллу калле каллою каллой калл".split(' ').toSet()
+        // «Кал» з одним «л» — це ще й випорожнення, тож калою він є лише в тому ж відмінку, що й «лілія».
+        private val CALLA_SAME_CASE = mapOf("лілія" to "кала", "лилия" to "кала", "лілії" to "кали", "лілію" to "калу")
+        private val WATERING_BEFORE = setOf("i", "to", "you", "we")
         private val EXTRA_NAMES = mapOf("crassula" to listOf("money tree"))
     }
 }

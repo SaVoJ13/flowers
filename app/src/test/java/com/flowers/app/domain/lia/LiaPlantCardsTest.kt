@@ -74,6 +74,13 @@ class LiaPlantCardsTest {
             "Is a cycad safe for dogs?" to "Cycas revoluta",
             "How often should I water lilies?" to "Lilium",
             "У мене лілії, кала і кіт" to "Lilium",
+            "У кота після лілії кал зелений" to "Lilium",
+            "После лилии кал жидкий" to "Lilium",
+            "У кота после лилии кал с кровью" to "Lilium",
+            "Кіт з'їв лілію. Кал чорний, що робити?" to "Lilium",
+            "Кіт з'їв лілію. Калу в нього не було два дні" to "Lilium",
+            "Після лілії калу не було" to "Lilium",
+            "У мене кала. Лілії небезпечні для кота?" to "Lilium",
             "My cat ate tiger lilies" to "Lilium",
             "Are leopard lilies toxic to dogs?" to "Dieffenbachia seguine",
             "Паслін несправжньоперцевий і кіт" to "Solanum pseudocapsicum"
@@ -87,7 +94,9 @@ class LiaPlantCardsTest {
             "My dog chewed a flame lily", "Spider lily and dogs", "Impala lily", "Arum lily", "Rain lilies", "Lily turf",
             "Lily pad", "Кала лілія і собака", "Калла лилия", "Лілія кала", "Собака гриз лілію калу",
             "Лилию каллу погрызла собака", "Букет калл лилий", "Лілії кали", "Собака з'їв лілію глоріоза", "Глоріоза лілія",
-            "Лилия глориоза и собака", "Лілія імпала", "Water lilies in a pond", "Паукообразная лилия", "Павукова лілія",
+            "Лилия глориоза и собака", "Лілія імпала", "Лілія слави для собаки",
+            "Собака з'їла лілію слави", "Лилия славы и собака", "Глоріоза, або лілія слави", "Gloriosa superba lily",
+            "Should water lilies be in full sun?", "How should water lilies be planted?", "Water lilies in a pond", "Паукообразная лилия", "Павукова лілія",
             "Паслін чорний у дворі", "Паслін жасминовидний", "Паслін солодко-гіркий", "Паслён чёрный", "Чорний пасльон")
             .forEach { assertEquals(it, emptyList<String>(), named(it)) }
         assertEquals(listOf("Spathiphyllum wallisii"), named("Is a peace lily toxic?"))

@@ -160,6 +160,7 @@
     <string name="settings_notifications_title">Ранкові сповіщення</string>
     <string name="settings_notifications_schedule">Щодня вранці (орієнтовно о 09:00)</string>
     <string name="settings_notifications_body">М\'яке нагадування перевірити ґрунт і вологість. Android може злегка зміщувати час доставки для економії батареї. Якщо вимкнено — завдання завжди доступні у вкладці «Сьогодні».</string>
+    <string name="settings_notifications_body_garden">М\'яке нагадування перевірити ґрунт і вологість. Android може злегка зміщувати час доставки для економії батареї. Якщо вимкнено — завдання завжди видно в «Саду».</string>
     <string name="settings_notifications_denied">Дозвіл на сповіщення відхилено. Увімкніть його в налаштуваннях Android, щоб отримувати нагадування.</string>
     <string name="settings_notifications_rationale">Для показу ранкових нагадувань на Android 13+ потрібен системний дозвіл на сповіщення.</string>
     <string name="settings_notifications_open">Налаштування сповіщень</string>
@@ -648,6 +649,7 @@
     <string name="garden_check">Перевірити</string>
     <string name="garden_check_today">Перевірити сьогодні</string>
     <string name="garden_next_check">Перевірка: %1$s</string>
+    <string name="garden_check_tomorrow">Перевірка: завтра</string>
     <string name="garden_card_step_title">%1$s: сьогодні крок плану</string>
     <string name="garden_card_soil_title">Пора перевірити ґрунт</string>
     <string name="garden_card_calm_title">Сьогодні все за планом</string>

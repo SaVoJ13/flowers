@@ -158,6 +158,7 @@
     <string name="settings_notifications_title">Morning reminders</string>
     <string name="settings_notifications_schedule">Daily in the morning (around 09:00)</string>
     <string name="settings_notifications_body">A gentle reminder to check soil and moisture. Android may slightly shift delivery time to save battery. When off, tasks are always visible on the Today tab.</string>
+    <string name="settings_notifications_body_garden">A gentle reminder to check soil and moisture. Android may slightly shift delivery time to save battery. When off, tasks are always visible in your garden.</string>
     <string name="settings_notifications_denied">Notification permission was denied. Enable it in Android settings to receive reminders.</string>
     <string name="settings_notifications_rationale">Android 13+ requires notification permission to show morning reminders.</string>
     <string name="settings_notifications_open">Notification settings</string>
@@ -634,6 +635,7 @@
     <string name="garden_check">Check</string>
     <string name="garden_check_today">Check today</string>
     <string name="garden_next_check">Next check: %1$s</string>
+    <string name="garden_check_tomorrow">Check: tomorrow</string>
     <string name="garden_card_step_title">%1$s: a plan step today</string>
     <string name="garden_card_soil_title">Time to check the soil</string>
     <string name="garden_card_calm_title">All on schedule today</string>

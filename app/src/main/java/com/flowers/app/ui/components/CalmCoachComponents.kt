@@ -57,6 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.flowers.app.BuildConfig
 import com.flowers.app.R
 import com.flowers.app.data.image.AppPhotoPathResolver
 import com.flowers.app.data.image.PhotoPathResolution
@@ -97,31 +98,36 @@ fun rememberResolvedPlantPhoto(photoUri: String?): Any? {
 @Composable
 fun calmCardSurfaceColor(): Color {
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    return if (isDark) CalmCoachColors.DarkCardSurface else CalmCoachColors.WarmCardSurface
+    if (isDark) return CalmCoachColors.DarkCardSurface
+    return if (BuildConfig.NEW_NAV) MaterialTheme.colorScheme.surface else CalmCoachColors.WarmCardSurface
 }
 
 @Composable
 fun calmMutedSurfaceColor(): Color {
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    return if (isDark) CalmCoachColors.DarkSurfaceMuted else CalmCoachColors.WarmSurfaceMuted
+    if (isDark) return CalmCoachColors.DarkSurfaceMuted
+    return if (BuildConfig.NEW_NAV) MaterialTheme.colorScheme.surfaceVariant else CalmCoachColors.WarmSurfaceMuted
 }
 
 @Composable
 fun calmForestColor(): Color {
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    return if (isDark) CalmCoachColors.DarkDeepForest else CalmCoachColors.DeepForestGreen
+    if (isDark) return CalmCoachColors.DarkDeepForest
+    return if (BuildConfig.NEW_NAV) MaterialTheme.colorScheme.onPrimaryContainer else CalmCoachColors.DeepForestGreen
 }
 
 @Composable
 fun calmSageContainerColor(): Color {
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    return if (isDark) CalmCoachColors.DarkMutedSage else CalmCoachColors.MutedSage
+    if (isDark) return CalmCoachColors.DarkMutedSage
+    return if (BuildConfig.NEW_NAV) MaterialTheme.colorScheme.primaryContainer else CalmCoachColors.MutedSage
 }
 
 @Composable
 fun calmSageTextColor(): Color {
     val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    return if (isDark) CalmCoachColors.DarkMutedSageText else CalmCoachColors.MutedSageText
+    if (isDark) return CalmCoachColors.DarkMutedSageText
+    return if (BuildConfig.NEW_NAV) MaterialTheme.colorScheme.onPrimaryContainer else CalmCoachColors.MutedSageText
 }
 
 /**

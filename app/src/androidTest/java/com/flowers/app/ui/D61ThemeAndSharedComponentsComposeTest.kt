@@ -162,7 +162,12 @@ class D61ThemeAndSharedComponentsComposeTest {
                 }
             }
         }
-        org.junit.Assert.assertEquals(com.flowers.app.ui.theme.BackgroundLight, resolvedBackground)
+        val expectedBackground = if (com.flowers.app.BuildConfig.NEW_NAV) {
+            com.flowers.app.ui.theme.HybridLightColorScheme.background
+        } else {
+            com.flowers.app.ui.theme.BackgroundLight
+        }
+        org.junit.Assert.assertEquals(expectedBackground, resolvedBackground)
         org.junit.Assert.assertEquals(com.flowers.app.ui.theme.SurfaceLight, resolvedSurface)
         assertTrue(androidx.compose.ui.graphics.Color.White.let { resolvedSurface != null && androidx.compose.ui.graphics.Color(resolvedSurface!!.value).red > 0.5f })
         onNodeWithText("Light Card Under Night Config").assertIsDisplayed()

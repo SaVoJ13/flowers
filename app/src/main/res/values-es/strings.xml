@@ -158,6 +158,7 @@
     <string name="settings_notifications_title">Avisos de la mañana</string>
     <string name="settings_notifications_schedule">Cada mañana (aprox. a las 09:00)</string>
     <string name="settings_notifications_body">Recordatorio suave para revisar sustrato y humedad. Android puede ajustar ligeramente la hora para ahorrar batería. Si está desactivado, las tareas siguen disponibles en «Hoy».</string>
+    <string name="settings_notifications_body_garden">Recordatorio suave para revisar sustrato y humedad. Android puede ajustar ligeramente la hora para ahorrar batería. Si está desactivado, las tareas siguen visibles en tu jardín.</string>
     <string name="settings_notifications_denied">Permiso de notificaciones denegado. Actívalo en los ajustes de Android para recibir avisos.</string>
     <string name="settings_notifications_rationale">En Android 13+ se necesita permiso de notificaciones para mostrar avisos matutinos.</string>
     <string name="settings_notifications_open">Ajustes de notificaciones</string>
@@ -637,6 +638,7 @@
     <string name="garden_check">Revisar</string>
     <string name="garden_check_today">Revisar hoy</string>
     <string name="garden_next_check">Próxima revisión: %1$s</string>
+    <string name="garden_check_tomorrow">Revisión: mañana</string>
     <string name="garden_card_step_title">%1$s: hoy toca un paso del plan</string>
     <string name="garden_card_soil_title">Toca revisar la tierra</string>
     <string name="garden_card_calm_title">Hoy todo va según el plan</string>

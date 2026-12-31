@@ -324,7 +324,10 @@ fun SettingsScreen(
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = stringResource(R.string.settings_notifications_body),
+                        text = stringResource(
+                            if (BuildConfig.NEW_NAV) R.string.settings_notifications_body_garden
+                            else R.string.settings_notifications_body
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

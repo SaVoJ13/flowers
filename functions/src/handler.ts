@@ -1,6 +1,6 @@
 // Порядок однієї відповіді: перевірка → резерв → модель → перевірка відповіді → списання.
 import type { Firestore } from "firebase-admin/firestore";
-import { actualMicroUsd, buildModelRequest, parseModelConfig, worstCaseMicroUsd,
+import { actualMicroUsd, buildModelRequest, selectModel, worstCaseMicroUsd,
   type ModelRequest, type ModelResponse, type ModelUsage } from "./model.js";
 import { BadRequest, parseRequest, requestHash } from "./request.js";
 import { usableReply } from "./reply.js";
@@ -72,7 +72,7 @@ export async function handleLiaRequest(deps: Dependencies, caller: Caller, data:
   };
 
   const config = await guard("CONFIG_READ", async () =>
-    parseModelConfig((await deps.db.doc("config/quota").get()).data()));
+    selectModel(request, (await deps.db.doc("config/quota").get()).data()));
   if (!config) throw new LiaError("unavailable", "DISABLED");
 
   const reservation = await guard("RESERVE", () => store.reserve({

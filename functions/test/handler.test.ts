@@ -82,6 +82,20 @@ test("вдала відповідь: текст, лічильник, факти�
   assert.equal((await month())!.spentMicroUsd, 1292);
 });
 
+test("chatModel у config перемикає чат на Claude й назад; списується за його цінами", async () => {
+  const chatModel = {
+    model: "claude-haiku-5-5", inputMicroUsdPerMTok: 100_000, outputMicroUsdPerMTok: 500_000, costMarkupPercent: 136,
+  };
+  await db.doc("config/quota").set({ ...CONFIG, chatModel });
+  await handleLiaRequest(deps, CALLER, chat());
+  assert.equal(sent[0].model, "claude-haiku-5-5");
+  // (1000 × 0,10 + 300 × 0,50) за мільйон, +36 %.
+  assert.equal((await month())!.spentMicroUsd, 340);
+  await db.doc("config/quota").set(CONFIG);
+  await handleLiaRequest(deps, CALLER, chat());
+  assert.equal(sent[1].model, MODEL.model);
+});
+
 test("параметри моделі ті самі, що в застосунку", async () => {
   await handleLiaRequest(deps, CALLER, chat());
   assert.deepEqual(sent[0].config, {

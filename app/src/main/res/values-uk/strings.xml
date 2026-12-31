@@ -669,7 +669,6 @@
     <string name="poison_call">Негайно зателефонуй ветеринару або лікарю. Не чекай на симптоми.</string>
     <string name="poison_emergency">Якщо важко дихати, є судоми або втрата свідомості, телефонуй до екстреної служби.</string>
     <string name="poison_keep">Забери залишки рослини. Збережи її назву й фото, щоб показати лікарю.</string>
-    <string name="poison_no_vomit">Не викликай блювання й не давай ліків без вказівки лікаря.</string>
     <string name="poison_which">Твої рослини, щоб показати лікарю</string>
     <string name="poison_unknown">Невідомо. Вважай небезпечною, доки фахівець не скаже інше.</string>
     <string name="poison_ask_lia">Розповісти Лії</string>

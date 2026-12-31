@@ -10,7 +10,7 @@ class LiaAuditSafetyTest {
 
     private fun warned(reply: String, question: String, language: String) =
         LiaPoisoning.guard(reply, question, language, replaced = false)
-            .startsWith(LiaPoisoning.emergency(language))
+            .startsWith(LiaPoisoning.emergency(language, LiaPoisoning.audience(question)))
 
     @Test fun `mentioning a doctor without sending there does not hide the warning`() = listOf(
         Triple("Алое — лікарська рослина, нічого страшного", "Кіт з'їв листок алое", "uk"),

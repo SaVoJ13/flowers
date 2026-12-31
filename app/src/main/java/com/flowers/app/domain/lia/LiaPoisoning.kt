@@ -18,6 +18,9 @@ object LiaPoisoning {
         options
     )
 
+    /** Кому радити допомогу. [UNKNOWN] — неясно, тож називаємо і лікаря, і ветеринара. */
+    enum class Audience { HUMAN, ANIMAL, UNKNOWN }
+
     private val action = Regex(
         """$B(?:з['’ʼ]?ї(?:в|ла|ло|ли|сть|дає|дають|сти)|по(?:їв|їла|їли)|пожува\p{L}*|жує|жують|проковтн\p{L}*|ковтн\p{L}*|лизн\p{L}*|облиза\p{L}*|гризе|гриз(?:ла|ли)?|(?:по|від|над)гриз\p{L}*|надкус\p{L}*|вкуси\p{L}*|випи(?:в|ла|ло|ли)|отрув?ї\p{L}*|отруєн(?:ня|ий|а)|їсть|їдять|їла|їли|об['’ʼ]?ї(?:в|ла|дає)|обгриз\p{L}*|згриз\p{L}*|нажер\p{L}*|зжер\p{L}*|куснув|куснула|спробува(?:в|ла) (?:на смак|лист\p{L}*|ягод\p{L}*|квіт\p{L}*)|смокта\p{L}*|їв|наї(?:в|ла|ло|ли)(?:ся|сь)?|жува(?:в|ла|ло|ли)|лиз(?:ав|ала|ало|али)|лиж(?:е|уть)|куса(?:в|ла|ло|ли|є|ють)|гризуть|(?:у|в|до|з|із|зі) рот(?:а|і|у|ик\p{L}*)?)$E""" +
             """|$B(?:(?:съ|по)ел[аио]?|съест|пожева\p{L}*|жу[её]т|прогло\p{L}*|облиз\p{L}*|лизнул\p{L}*|грыз(?:ет|ла|ли)?|(?:по|от|над)грыз\p{L}*|откус\p{L}*|выпил[аио]?|отравил\p{L}*|отравлени\p{L}*|ест|едят|ела?|наел(?:ся|ась)|сожрал\p{L}*|обгрыз\p{L}*|сгрыз\p{L}*|объел\p{L}*|ели|наелись|жева(?:л|ла|ло|ли)|лиза(?:л|ла|ло|ли)|лиж(?:ет|ут)|куса(?:л|ла|ло|ли|ет|ют)|грыз(?:ло|ут)|в рот(?:ик)?|во рту|изо рта)$E""" +
@@ -84,11 +87,183 @@ object LiaPoisoning {
 
     private fun straightApostrophes(text: String) = text.replace(Regex("[’ʼ‘`´′]"), "'")
 
+    // Власник: порад першої допомоги Лія не дає — лише чим небезпечно і куди звернутися. Промт це просить,
+    // а тут прибираємо речення, у яких модель усе ж порадила. Догляд за рослиною («промий листя») і опис
+    // небезпеки («може викликати блювання») лишаються: дія рахується лише разом із тілом, людиною чи твариною.
+    private const val BODY =
+        """$B(?:рот(?:а|і|у|ик\p{L}*|ову)?|рта|рту|пащ\p{L}*|пасть|пасти|губ\p{L}*|шкір\p{L}*|кож[уиае]|оч(?:і|ей|ами)|глаз\p{L}*|рук(?:и|ами)?|лапи|лапы""" +
+            """|mouth|lips|skin|eyes|hands|paws|Mund|Maul|Lippen|Haut|Augen|Hände|Pfoten|boca|labios|piel|ojos|manos|patas)$E"""
+    private const val BEING =
+        """$B(?:дит\p{L}*|малюк\p{L}*|кіт|кота|коту|котом|котик\p{L}*|кішк\p{L}*|собак\p{L}*|пес|пса|псу|тварин\p{L}*|ним|нею|ребен\p{L}*|ребён\p{L}*|кот[ау]?|кошк\p{L}*|животн\p{L}*""" +
+            """|child|kid|baby|cat|dog|pet|animal|him|her|them|Kind|Katze|Hund|Tier|niñ[oa]|bebé|gat[oa]|perr[oa]|animal)$E"""
+
+    // Дія над тілом: мити, витирати, прибирати з рота, прикладати холод.
+    private val bodyAction = Regex(
+        """$B(?:(?:про|с|ви)?полощ|прополос|сполосн|промий|промой|промити|промыт|протри|протрі|протер|умий|умой|помий|помити|вимий|вымой|вымыт|помой|змий|змити|смой|смыт""" +
+            """|прибери|приберіть|прибрати|забер|очист|почист|видали|видаліть|убери|уберите|удали|удалите|витягни|вийми|вынь|прикла|прилож)\p{L}*""" +
+            """|$B(?:rinse|wash|wipe|flush|remove|take out|apply|spül|ausspül|abspül|wasch|abwasch|wisch|auswisch|entfern|kühl)\p{L}*""" +
+            """|$B(?:clear|clearing|hol|hole|leg|lege|pon|ponle|ponga)$E""" +
+            """""" +
+            """|$B(?:enjuag|enju[aá]g|límpi|limpi|lava|láva|lave|lávele|retir|quit|saca|sáca|aplica)\p{L}*""",
+        options
+    )
+    private val bodyPart = Regex(BODY, options)
+    // «Спостерігай за котом», але не «стеж за вологістю».
+    private val watching = Regex(
+        """$B(?:контролюй|контролюйте|спостерігай|спостерігайте|стеж|стежте|наблюдай|наблюдайте|следи|следите|контролируй|контролируйте|monitor|watch|keep an eye|beobacht\p{L}*|vigil[ae]\p{L}*|observ[ae]\p{L}*)$E""",
+        options
+    )
+    private val being = Regex(BEING, options)
+    // Напоїти чи нагодувати: поза реплікою про випадок рахується, лише коли названо, кого («дай коту води»).
+    private val giving = Regex(
+            """$B(?:дай|дайте|давай|давайте|запропонуй|запропонуйте|предложи|предложите)$E(?![^.!?\n]{0,40}(?:рослин|растен|ґрунт|грунт|почв|земл))[^.!?\n]{0,40}$B(?:вод[иуы]|пити|пить|їсти|їжу|еду|есть|лід|льоду|лед|льда)$E""" +
+            """|$B(?:give|offer)$E(?![^.!?\n]{0,40}(?:plant|soil))[^.!?\n]{0,40}$B(?:water|drink|ice|food|anything)$E""" +
+            """|$B(?:gib|geben)$E(?![^.!?\n]{0,40}(?:Pflanze|Erde))[^.!?\n]{0,40}$B(?:Wasser|Eis|Essen|nichts)$E""" +
+            """|$B(?:da|dale|dar|des|ofrece|ofrécele|ofrezca)$E(?![^.!?\n]{0,40}(?:planta|tierra))[^.!?\n]{0,40}$B(?:agua|hielo|comida|nada)$E""",
+        options
+    )
+    // Напої, ліки, блювання, холод — порада сама по собі.
+    private val treatment = Regex(
+        // пиття, їжа
+        """$B(?:випити|випий\p{L}*|выпить|выпей\p{L}*|попити|попить|напої|напоїти|напоїть|напои|напоить|напоите|молок[оау]|молоком|ковт(?:ок|ки)|глот(?:ок|ки))$E""" +
+            """|$B(?:sips?|milk|Milch|Schluck\p{L}{0,2} Wasser|leche|sorbos?)$E""" +
+            """|$B(?:drink|trinken|beber)$E|$B(?:ofrécele|ofrézcale)$E[^.!?\n]{0,30}$B(?:agua|beber)$E""" +
+            // ліки
+            """|$B(?:активован|активированн|сорбент|ентеросорб|энтеросорб|charcoal|Aktivkohle|carbón activado|antihistamin|антигістамін|антигистамин)""" +
+            """|$B(?:не|нельзя)$E[^.!?\n]{0,30}$B(?:ліків|ліки|лекарств\p{L}*)$E""" +
+            """|$B(?:give|take)$E[^.!?\n]{0,40}$B(?:medication|medicine)s?$E|$B(?:Medikament\p{L}*|medicamentos?)$E""" +
+            // блювання: лише наказ або заборона, бо «може викликати блювання» — це опис небезпеки
+            """|$B(?:викликай|викликайте|провокуй|провокуйте|вызывай|вызывайте|провоцируй|провоцируйте)$E[^.!?\n]{0,30}$B(?:блюв|рвот)""" +
+            """|$B(?:не|нельзя)$E (?:(?:самостійно|сам|сама|самі|намагайся|намагайтеся|пробуй|пробуйте|треба|можна|слід|варто|самостоятельно|сами|пытайся|пытайтесь|надо|нужно) )*""" +
+            """(?:викликати|спровокувати|провокувати|викликайте|вызывать|вызвать|спровоцировать|провоцировать)$E[^.!?\n]{0,30}$B(?:блюв|рвот)""" +
+            """|$B(?:блюв\p{L}*|рвот\p{L}*)$E[^.!?\n]{0,20}$B(?:не)$E[^.!?\n]{0,20}$B(?:виклика|провоку|вызыва|провоциру)""" +
+            """|$B(?:do not|don't|never)$E (?:try to )?(?:induce|make)$E[^.!?\n]{0,30}$B(?:vomit|throw up)|$B(?:induce vomiting)""" +
+            """|$B(?:kein|keine|nicht|nicht zum)$E Erbrechen|$B(?:nicht zum)$E[^.!?\n]{0,10}Erbrechen|Erbrechen (?:auslösen )?(?:nicht)$E|$B(?:nicht|niemals|nie)$E,? (?:das )?Erbrechen|$B(?:niemals|nie)$E[^.!?\n]{0,10}Erbrechen""" +
+            """|$B(?:no|nunca)$E (?:(?:se|le|la|lo|les|debe|debes|intentes|intente) )*(?:provo|induz|induc)\p{L}*[^.!?\n]{0,20}vómito""" +
+            // холод і самі слова про першу допомогу
+            """|$B(?:холодн\p{L}* компрес\p{L}*|холодн\p{L}* компресс\p{L}*|cold compress|kalt\p{L}* (?:Kompresse|Umschl\p{L}*)|compresa fría)""" +
+            """|$B(?:перш(?:а|ої|у) допомог\p{L}*|перв(?:ая|ой|ую) помощ\p{L}*|first aid|Erste[- ]Hilfe|primeros auxilios)""",
+        options
+    )
+
+    // Заголовок без порад під ним прибираємо теж, але сам він порадою не вважається.
+    private val adviceHeading = Regex(
+        """^\s*(?:що (?:зробити|робити)|что (?:сделать|делать)|what to do|was (?:jetzt )?tun|qué hacer)[^.!?\n]{0,20}:\s*$""",
+        options
+    )
+    private fun isFirstAid(sentence: String, now: Boolean): Boolean {
+        val text = straightApostrophes(sentence)
+        return treatment.containsMatchIn(text) ||
+            giving.containsMatchIn(text) && (now || being.containsMatchIn(text) || bodyPart.containsMatchIn(text)) ||
+            bodyAction.containsMatchIn(text) && bodyPart.containsMatchIn(text) ||
+            watching.containsMatchIn(text) && being.containsMatchIn(text)
+    }
+
+    private val sentenceEnd = Regex("""(?<=[.!?…:])[ \t]+""")
+
+    private fun withoutFirstAid(reply: String, now: Boolean): String = reply.split('\n').mapNotNull { line ->
+        if (line.isBlank()) return@mapNotNull line
+        line.split(sentenceEnd).filterNot { isFirstAid(it, now) || adviceHeading.containsMatchIn(it) }
+            .joinToString(" ").takeIf { rest -> rest.any { it.isLetter() } }
+    }.joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
+
     private fun sendsToMedicalHelp(reply: String): Boolean =
         straightApostrophes(reply).split(Regex("""[.!?;\n]+""")).any {
             medicalContact.containsMatchIn(it) && contactNow.containsMatchIn(it) &&
                 urgent.containsMatchIn(it) && !negatedOrConditional.containsMatchIn(it)
         }
+
+    // Звужуємо лише фрази простої будови «хто — з'їв — що». Усе незнайоме (ще одна дійова особа, кличка,
+    // заперечення, «і я теж») дає UNKNOWN: назвати зайвого не страшно, а не назвати потрібного — біда.
+    private const val HUMANS =
+        """дитина|дитинка|дитя|малюк|син|синок|донька|дочка|донечка|доня|онук|онука|немовля|чоловік|дружина|я""" +
+            """|реб[её]нок|малыш|сын|дочь|внук|внучка|муж|жена""" +
+            """|child|kid|baby|toddler|son|daughter|infant|grandson|granddaughter|husband|wife|I""" +
+            """|Kind|Kleinkind|Sohn|Tochter|Säugling|ich""" +
+            """|niñ[oa]|bebé|hij[oa]|niet[oa]|yo|me(?= comí| tragué)"""
+    private const val ANIMALS =
+        """кіт|котик|кошеня|кішка|киця|кицька|собака|собачка|цуценя|цуцик|пес|песик""" +
+            """|кот|кошка|кот[её]нок|щенок|п[её]с""" +
+            """|cat|kitten|kitty|dog|puppy""" +
+            """|Katze|Kater|Kätzchen|Hund|Hündin|Welpe""" +
+            """|gat(?:o|a|ito|ita)|perr(?:o|a|ito|ita)|cachorr[oa]"""
+    private const val MODIFIER =
+        """мій|моя|моє|наш(?:а|е)?|маленьк(?:а|ий|е)|дворічн\p{L}+|трирічн\p{L}+|\d+[ -]?річн\p{L}+""" +
+            """|мой|мо[её]|маленьк(?:ая|ий|ое)|двухлетн\p{L}+""" +
+            """|my|our|the|a|little|small|male|female|\d+[ -](?:year|month)s?[ -]old""" +
+            """|mein(?:e)?|unser(?:e)?|der|die|das|ein(?:e)?|klein(?:e|er|es)?""" +
+            """|mi|nuestr[oa]|el|la|un|una|pequeñ[oa]"""
+    // Усе, що може стояти після дієслова (чи між «hat» і дієсловом), — теж лише з переліку: частини та назви рослин.
+    private const val DET =
+        """a|an|the|my|our|some|one|свій|свою|мій|мою|наш|нашу|один|одну|свой|свою|мой|мою|нашу|одну""" +
+            """|ein|eine|einen|einem|einer|der|die|das|den|dem|mein|meine|meinen|meiner|unser|unsere|unserer|una?|el|la|mi|nuestr[oa]"""
+    private const val PART =
+        """лист(?:ок|ка|очок|очка|я|ик|ика|ья)?|ягод[уиа]?|ягідк[уи]|квіт(?:ку|ка|ки|очку)|цвет(?:ок|ка|очек)|насінин[уа]|семечко|семя""" +
+            """|цибулин[уа]|луковиц[уа]|стебл[оа]|стебель|рослину|растение|вазон|leaf|leaves|berry|berries|flower|petal|seed|bulb|stem|plant""" +
+            """|Blatt|Blätter|Beere|Blüte|Samen|Zwiebel|Pflanze|hojas?|baya|flor|semilla|bulbo|planta"""
+    private const val NAME =
+        """(?:лілі|лили|дифенбах|диффенбах|монстер|олеандр|саговник|плющ|спатифіл|спатифилл|фікус|фикус|нарцис|тюльпан|пуансеті|пуансетти|філодендрон|филодендрон)\p{L}{0,4}""" +
+            """|алое|алоэ|lily|lilies|dieffenbachia|pothos|oleander|sago palm|aloe|monstera|ivy|philodendron|ficus|daffodil|tulip|poinsettia""" +
+            """|Lilie|Efeu|Dieffenbachie|lirio|difenbaquia|potos|adelfa|hiedra"""
+    private const val OBJECT =
+        """(?:(?:$DET) ){0,2}(?:(?:(?:$NAME) )?(?:$PART)(?: (?:(?:de|of) )?(?:(?:the|a|la|una?) )?(?:$NAME))?|(?:$NAME)(?: (?:$PART))?)"""
+    private const val BETWEEN =
+        """щойно|тільки що|випадково|здається|вже|щось|взяв|взяла|взяло""" +
+            """|только что|случайно|уже|по ошибке|кажется|взял[ао]?""" +
+            """|just|accidentally|apparently|has|have|had|is|was just""" +
+            """|hat(?: (?:an )?(?:$OBJECT))?|habe(?: (?:an )?(?:$OBJECT))?|gerade|aus Versehen""" +
+            """|se|ha|acaba de|accidentalmente"""
+    private const val AGE = """\d+[ -](?:year|month)s?[ -]old"""
+    private fun statement(eaters: String) = Regex(
+        """^(?:(?:$MODIFIER) )*(?:$eaters)(?: (?:$BETWEEN))* (?:${action.pattern}|come|comía)(?: it| $OBJECT)?$""",
+        options
+    )
+    private fun intro(eaters: String) = Regex("""^(?:(?:$MODIFIER) )*(?:$eaters)$""", options)
+    private val humanStatement = statement("$HUMANS|$AGE")
+    private val animalStatement = statement(ANIMALS)
+    private val humanIntro = intro(HUMANS)
+    private val animalIntro = intro(ANIMALS)
+    private val neutral = Regex(
+        """^(?:(?:а|і|and|и|und|y) )?(?:що (?:мені |нам )?(?:тепер )?робити|що тепер|допоможіть|допоможи""" +
+            """|что (?:мне |нам )?(?:теперь )?делать|что теперь|помогите""" +
+            """|what (?:should|do|can) (?:i|we) do(?: now)?|what now|help(?: me)?""" +
+            """|was (?:soll|kann) ich (?:jetzt )?(?:tun|machen)|was (?:jetzt )?tun|was jetzt|hilfe""" +
+            """|(?:¿)?qué (?:hago|hacemos)(?: ahora)?|(?:¿)?(?:y )?ahora qué|ayuda)$""",
+        options
+    )
+
+    private fun chunks(text: String): List<String> = straightApostrophes(text)
+        .split(Regex("""[.!?;,:\n()—–]+| - """))
+        .map { it.replace(Regex("""\s+"""), " ").trim().trimStart('¿', '¡').trim() }
+        .filter { it.isNotEmpty() }
+
+    /** Кого названо в репліці. null — є щось незрозуміле; порожньо — лише «що робити?». */
+    private fun victims(text: String): Set<Audience>? {
+        val found = mutableSetOf<Audience>()
+        for (chunk in chunks(text)) {
+            val human = humanStatement.matches(chunk) || humanIntro.matches(chunk)
+            val animal = animalStatement.matches(chunk) || animalIntro.matches(chunk)
+            when {
+                neutral.matches(chunk) -> Unit
+                human && !animal -> found += Audience.HUMAN
+                animal && !human -> found += Audience.ANIMAL
+                else -> return null
+            }
+        }
+        return found
+    }
+
+    /**
+     * Дитина/людина чи тварина. Звужуємо лише коли це ясно: помилка тут відправила б не туди.
+     * «А що тепер?» бере відповідь із попередніх реплік — лише коли всі вони такі ж прості й згодні.
+     */
+    fun audience(question: String, earlier: List<String> = emptyList()): Audience {
+        var found = victims(question) ?: return Audience.UNKNOWN
+        if (found.isEmpty()) {
+            found = earlier.flatMap { victims(it) ?: return Audience.UNKNOWN }.toSet()
+        }
+        return found.singleOrNull() ?: Audience.UNKNOWN
+    }
 
     /** Суворе розпізнавання — для тривоги поверх відповіді, яка вціліла. */
     fun isExposure(question: String): Boolean {
@@ -117,17 +292,54 @@ object LiaPoisoning {
         earlier: List<String> = emptyList(),
         /** The chat was opened from the poisoning screen: every message there is about an exposure. */
         poisonChat: Boolean = false
-    ): String = when {
-        replaced && (poisonChat || isExposure(question) || earlier.takeLast(3).any { isExposure(it) }) -> emergency(language)
-        replaced || !(poisonChat || isExposure(question)) || sendsToMedicalHelp(reply) -> reply
-        else -> emergency(language) + "\n\n" + reply
+    ): String {
+        val help = { emergency(language, audience(question, earlier)) }
+        val now = poisonChat || isExposure(question)
+        val recent = now || earlier.takeLast(3).any { isExposure(it) }
+        if (replaced) return if (recent) help() else reply
+        // І в наступних репліках про той самий випадок порад першої допомоги не лишаємо.
+        val removed = recent && reply.split('\n').any { line -> line.split(sentenceEnd).any { isFirstAid(it, now) } }
+        val text = if (removed) withoutFirstAid(reply, now) else reply
+        return when {
+            text.isEmpty() -> help()
+            // Разом із порадою міг зникнути й заклик «телефонуй» — тоді повертаємо його і в наступних репліках.
+            !(now || removed) || sendsToMedicalHelp(text) -> text
+            else -> help() + "\n\n" + text
+        }
     }
 
-    fun emergency(language: String): String = when (LiaResponseValidator.normalizeLanguage(language)) {
-        "uk" -> "Це може бути отруєння, тож дій зараз. Якщо це людина — телефонуй лікарю чи в токсикологічну службу, якщо тварина — ветеринару. Важко дихати чи ковтати, сильний набряк, судоми або непритомність — одразу екстрена допомога (112 у Європі). Якщо це безпечно, прибери залишки рослини з рота. Не викликай блювання й нічого не давай без поради лікаря. Покажи лікарю рослину або її фото."
-        "ru" -> "Это может быть отравление, действуй сейчас. Если это человек — звони врачу или в токсикологическую службу, если животное — ветеринару. Трудно дышать или глотать, сильный отёк, судороги или обморок — сразу экстренная помощь (112 в Европе). Если это безопасно, убери остатки растения изо рта. Не вызывай рвоту и ничего не давай без совета врача. Покажи врачу растение или фото."
-        "de" -> "Das kann eine Vergiftung sein, handle jetzt. Bei einem Menschen ruf einen Arzt oder den Giftnotruf an, bei einem Tier die Tierarztpraxis. Bei Atem- oder Schluckbeschwerden, starker Schwellung, Krämpfen oder Bewusstlosigkeit sofort den Notruf wählen (112 in Europa). Wenn es gefahrlos geht, entferne Pflanzenreste aus dem Mund. Kein Erbrechen auslösen und ohne ärztlichen Rat nichts eingeben. Zeig dort die Pflanze oder ein Foto."
-        "es" -> "Puede ser una intoxicación, actúa ya. Si es una persona, llama a un médico o a un servicio de toxicología; si es un animal, al veterinario. Si cuesta respirar o tragar, hay mucha hinchazón, convulsiones o pérdida de conocimiento, llama a emergencias (112 en Europa, 911 en EE. UU.). Si es seguro, retira los restos de planta de la boca. No provoques el vómito ni des nada sin consejo médico. Enseña la planta o una foto."
-        else -> "This could be poisoning, so act now. For a person, call a doctor or poison control; for an animal, call a vet. Trouble breathing or swallowing, heavy swelling, seizures or fainting mean emergency services right away (112 in Europe, 911 in the US). If it is safe to do so, remove plant pieces from the mouth. Do not induce vomiting or give anything without medical advice. Show them the plant or a photo."
+    fun emergency(language: String, audience: Audience = Audience.UNKNOWN): String {
+        val texts = when (LiaResponseValidator.normalizeLanguage(language)) {
+            "uk" -> Triple(
+                "Це може бути небезпечно. Негайно звернися по допомогу: для людини — до лікаря чи місцевої екстреної служби, для тварини — до ветеринара. Візьми із собою рослину або її фото.",
+                "Це може бути небезпечно. Негайно звернися до лікаря чи місцевої екстреної служби. Візьми із собою рослину або її фото.",
+                "Це може бути небезпечно. Негайно звернися до ветеринара. Візьми із собою рослину або її фото."
+            )
+            "ru" -> Triple(
+                "Это может быть опасно. Немедленно обратись за помощью: для человека — к врачу или в местную экстренную службу, для животного — к ветеринару. Возьми с собой растение или его фото.",
+                "Это может быть опасно. Немедленно обратись к врачу или в местную экстренную службу. Возьми с собой растение или его фото.",
+                "Это может быть опасно. Немедленно обратись к ветеринару. Возьми с собой растение или его фото."
+            )
+            "de" -> Triple(
+                "Das kann gefährlich sein. Wende dich sofort an Fachleute: bei einem Menschen an einen Arzt oder den örtlichen Notdienst, bei einem Tier an eine Tierarztpraxis. Nimm die Pflanze oder ein Foto mit.",
+                "Das kann gefährlich sein. Wende dich sofort an einen Arzt oder den örtlichen Notdienst. Nimm die Pflanze oder ein Foto mit.",
+                "Das kann gefährlich sein. Wende dich sofort an eine Tierarztpraxis. Nimm die Pflanze oder ein Foto mit."
+            )
+            "es" -> Triple(
+                "Puede ser peligroso. Acude de inmediato a pedir ayuda: para una persona, a un médico o al servicio de emergencias local, y para un animal, al veterinario. Lleva la planta o una foto.",
+                "Puede ser peligroso. Acude de inmediato a un médico o al servicio de emergencias local. Lleva la planta o una foto.",
+                "Puede ser peligroso. Acude de inmediato al veterinario. Lleva la planta o una foto."
+            )
+            else -> Triple(
+                "This could be dangerous. Get help right away: for a person, call a doctor or the local emergency service, for an animal, call a vet. Take the plant or a photo with you.",
+                "This could be dangerous. Call a doctor or the local emergency service right away. Take the plant or a photo with you.",
+                "This could be dangerous. Call a vet right away. Take the plant or a photo with you."
+            )
+        }
+        return when (audience) {
+            Audience.UNKNOWN -> texts.first
+            Audience.HUMAN -> texts.second
+            Audience.ANIMAL -> texts.third
+        }
     }
 }

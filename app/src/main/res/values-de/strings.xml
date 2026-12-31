@@ -655,7 +655,6 @@
     <string name="poison_call">Ruf sofort eine Tierarztpraxis oder ärztliche Hilfe an. Warte nicht auf Symptome.</string>
     <string name="poison_emergency">Bei Atemnot, Krämpfen oder Bewusstlosigkeit ruf den Notruf an.</string>
     <string name="poison_keep">Entferne die Pflanzenreste. Bewahre Name und Foto auf, um sie dem Arzt zu zeigen.</string>
-    <string name="poison_no_vomit">Löse kein Erbrechen aus und gib ohne ärztliche Anweisung keine Medikamente.</string>
     <string name="poison_which">Deine Pflanzen, um sie dem Arzt zu zeigen</string>
     <string name="poison_unknown">Unbekannt. Behandle sie als gefährlich, bis eine Fachperson etwas anderes sagt.</string>
     <string name="poison_ask_lia">LIA erzählen</string>

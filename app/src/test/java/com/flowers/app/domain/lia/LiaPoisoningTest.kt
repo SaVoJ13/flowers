@@ -136,6 +136,33 @@ class LiaPoisoningTest {
         listOf(human, animal, both).forEach { assertTrue(it, !firstAid.containsMatchIn(it)) }
     }
 
+    @Test fun firstAidIsRemovedFromTheModelReply() {
+        val danger = "Дифенбахія дуже токсична: кристали оксалату викликають набряк рота й горла, можливе блювання."
+        val call = "Негайно зверніться до лікаря або викличте швидку допомогу."
+        val aid = "Що зробити одразу: обережно протріть або промийте рот дитини прохолодною водою та дайте випити трохи чистої води або молока. " +
+            "Не намагайтеся самостійно викликати блювоту. Обов'язково контролюйте стан дитини до приїзду медиків."
+        val out = LiaPoisoning.guard("$danger\n\n$call\n\n$aid", child, "uk", replaced = false)
+        assertEquals("$danger\n\n$call", out)
+    }
+
+    @Test fun firstAidIsRemovedInFiveLanguages() = listOf(
+        "uk" to "Прополощи рот водою.", "uk" to "Дай коту пити.", "uk" to "Не викликай блювання.",
+        "ru" to "Промойте рот водой.", "ru" to "Дайте выпить молока.", "ru" to "Не вызывайте рвоту.",
+        "en" to "Rinse the mouth with water.", "en" to "Give a few sips of milk.", "en" to "Do not induce vomiting.",
+        "de" to "Spüle den Mund mit Wasser aus.", "de" to "Gib etwas Wasser zu trinken.", "de" to "Kein Erbrechen auslösen.",
+        "es" to "Enjuaga la boca con agua.", "es" to "Dale un poco de leche.", "es" to "No provoques el vómito."
+    ).forEach { (language, advice) ->
+        val out = LiaPoisoning.guard(advice, child, language, replaced = false)
+        assertEquals(advice, LiaPoisoning.emergency(language, Audience.HUMAN), out)
+    }
+
+    @Test fun symptomsAndCallSurviveAndOtherChatsKeepWatering() {
+        val symptoms = "Лілія викликає блювання та слинотечу. Негайно телефонуй ветеринару."
+        assertEquals(symptoms, LiaPoisoning.guard(symptoms, "Кіт з'їв листок лілії", "uk", replaced = false))
+        val care = "Промий листя водою й дай ґрунту підсохнути."
+        assertEquals(care, LiaPoisoning.guard(care, "Чим обробити від щитівки?", "uk", replaced = false))
+    }
+
     @Test fun detectsExposureInFiveLanguages() = listOf(
         child,
         "Кіт з'їв квітку лілії",

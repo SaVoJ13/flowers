@@ -87,6 +87,37 @@ object LiaPoisoning {
 
     private fun straightApostrophes(text: String) = text.replace(Regex("[’ʼ‘`´′]"), "'")
 
+    // Власник: порад першої допомоги Лія не дає — лише чим небезпечно і куди звернутися. Промт це просить,
+    // а тут прибираємо речення, у яких модель усе ж порадила.
+    private val firstAid = Regex(
+        // рот і шкіра
+        """$B(?:(?:про|с|ви)?полощ\p{L}*|прополос\p{L}*|сполосн\p{L}*|промий\p{L}*|промой\p{L}*|промити|промыть|протри\p{L}*|протрі\p{L}*|протер\p{L}*|умий\p{L}*|умой\p{L}*)$E""" +
+            """|$B(?:rinse|wipe|flush|spül\p{L}*|ausspül\p{L}*|abspül\p{L}*|wisch\p{L}*|auswisch\p{L}*|enjuag\p{L}*|enjuagu\p{L}*|límpi\p{L}*|limpi[ae]\p{L}*|lav[ae](?:r|le|lo|la)?)$E""" +
+            // пиття, їжа, ліки
+            """|$B(?:випити|выпить|попити|попить|напої(?:ти|ть)?|напої\p{L}*|напои\p{L}*|молок[оауі]|молоком|активован\p{L}*|активированн\p{L}*)$E""" +
+            """|$B(?:milk|sips?|charcoal|Milch|Aktivkohle|leche|carbón activado)$E""" +
+            """|$B(?:дай(?:те)?|давай(?:те)?)$E[^.!?\n]{0,40}$B(?:вод[иуы]|пити|пить|лід|льоду|лед|льда|ліки|лекарств\p{L}*)$E""" +
+            """|$B(?:give|offer|drink)$E[^.!?\n]{0,40}$B(?:water|drink|ice|medicine)$E""" +
+            """|$B(?:gib|geben|trink\p{L}*)$E[^.!?\n]{0,40}$B(?:Wasser|trinken|Eis|Medikamente)$E""" +
+            """|$B(?:da|dale|dar|ofrece|ofrézcale)$E[^.!?\n]{0,40}$B(?:agua|beber|hielo|medicamentos)$E""" +
+            // блювання
+            """|$B(?:блюв\p{L}*|рвот\p{L}*)$E(?=[^.!?\n]{0,40}$B(?:виклика\p{L}*|вызыва\p{L}*)$E)""" +
+            """|$B(?:виклика(?:й|йте|ти)|вызыва(?:й|йте|ть))$E[^.!?\n]{0,40}$B(?:блюв\p{L}*|рвот\p{L}*)""" +
+            """|$B(?:induce|make)$E[^.!?\n]{0,30}$B(?:vomit\p{L}*|throw up)|$B(?:Erbrechen)$E[^.!?\n]{0,30}$B(?:auslösen|herbeiführen)|$B(?:provo(?:ques|que|car))$E[^.!?\n]{0,20}vómito""" +
+            // спостереження вдома
+            """|$B(?:контролюй|контролюйте|спостерігай|спостерігайте|стеж|стежте|наблюдай|наблюдайте|следи|следите|контролируй|контролируйте)$E""" +
+            """|$B(?:monitor|watch (?:them|him|her|the)|keep an eye|beobacht\p{L}*|vigil[ae]\p{L}*|observ[ae])$E""" +
+            """|$B(?:перш(?:а|ої|у) допомог\p{L}*|перв(?:ая|ой|ую) помощ\p{L}*|first aid|Erste[- ]Hilfe|primeros auxilios)""",
+        options
+    )
+    private val sentenceEnd = Regex("""(?<=[.!?…])[ \t]+""")
+
+    private fun withoutFirstAid(reply: String): String = reply.split('\n').mapNotNull { line ->
+        if (line.isBlank()) return@mapNotNull line
+        line.split(sentenceEnd).filterNot { firstAid.containsMatchIn(it) }
+            .joinToString(" ").takeIf { rest -> rest.any { it.isLetter() } }
+    }.joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
+
     private fun sendsToMedicalHelp(reply: String): Boolean =
         straightApostrophes(reply).split(Regex("""[.!?;\n]+""")).any {
             medicalContact.containsMatchIn(it) && contactNow.containsMatchIn(it) &&
@@ -214,10 +245,15 @@ object LiaPoisoning {
         poisonChat: Boolean = false
     ): String {
         val help = { emergency(language, audience(question, earlier)) }
+        val now = poisonChat || isExposure(question)
+        val recent = now || earlier.takeLast(3).any { isExposure(it) }
+        if (replaced) return if (recent) help() else reply
+        // І в наступних репліках про той самий випадок порад першої допомоги не лишаємо.
+        val text = if (recent) withoutFirstAid(reply) else reply
         return when {
-            replaced && (poisonChat || isExposure(question) || earlier.takeLast(3).any { isExposure(it) }) -> help()
-            replaced || !(poisonChat || isExposure(question)) || sendsToMedicalHelp(reply) -> reply
-            else -> help() + "\n\n" + reply
+            text.isEmpty() -> help()
+            !now || sendsToMedicalHelp(text) -> text
+            else -> help() + "\n\n" + text
         }
     }
 

@@ -49,13 +49,13 @@ class LiaPlantCards(batches: List<String>) {
 
     /** Назва — це слова поспіль у тому ж порядку; «rubber plant» усередині «baby rubber plant» не рахується. */
     private fun find(texts: List<String>): List<Card> {
-        val asked = texts.map { words(it) }
+        val asked = texts.map { askedWords(it) }
         val matches = cards.flatMap { card ->
             card.names.flatMap { name ->
                 asked.indices.flatMap { t ->
                     val text = asked[t]
                     (0..text.size - name.size).filter { from ->
-                        name.indices.all { same(name[it], text[from + it]) } && !otherPlant(name, text.getOrNull(from - 1), text.getOrNull(from + name.size))
+                        name.indices.all { same(name[it], text[from + it]) } && !otherPlant(name, text, from)
                     }.map { Match(card, t, it, name.size, name.sumOf { part -> part.length }) }
                 }
             }
@@ -71,8 +71,14 @@ class LiaPlantCards(batches: List<String>) {
     }
 
     /** «Bog rosemary», «розмарин болотний» — це інші, отруйні рослини, а не картка з тією ж другою назвою. */
-    private fun otherPlant(name: List<String>, before: String?, after: String?): Boolean {
-        if (name.size == 1 && name[0] in LILY_WORDS) return otherLily(before, after)
+    private fun otherPlant(name: List<String>, text: List<String>, from: Int): Boolean {
+        val before = text.getOrNull(from - 1)
+        val after = text.getOrNull(from + name.size)
+        if (name.size == 1 && name[0] in LILY_WORDS) {
+            // «How to water lilies» — це полив, а не латаття.
+            val watering = before == "water" && text.getOrNull(from - 2) in WATERING_BEFORE
+            return otherLily(before.takeUnless { watering }, after)
+        }
         if (!name[0].startsWith("rosemar") && !name[0].startsWith("розмарин")) return false
         return listOfNotNull(before, after).any {
             it == "bog" || it == "wild" || it == "marsh" || it.startsWith("болот") || it.startsWith("дик")
@@ -82,7 +88,8 @@ class LiaPlantCards(batches: List<String>) {
     /** Конвалія, латаття, кала, глоріоза, «лілія миру» — не Lilium, і порада про лілію для них хибна. */
     private fun otherLily(before: String?, after: String?): Boolean =
         before != null && (before in OTHER_LILY_BEFORE || OTHER_LILY_STEMS.any { before.startsWith(it) }) ||
-            after != null && after in OTHER_LILY_AFTER
+            after != null && after in OTHER_LILY_AFTER ||
+            listOfNotNull(before, after).any { near -> near in CALLA || OTHER_LILY_NAMES.any { near.startsWith(it) } }
 
     private fun describe(card: JsonObject, language: String): String {
         // Картки є українською, російською та англійською; іншим мовам — англійський текст, відповідь однаково мовою людини.
@@ -118,7 +125,14 @@ class LiaPlantCards(batches: List<String>) {
             "Якщо людина має на увазі іншу рослину, не зважай на цю картку."
         private val word = Regex("""[\p{L}\p{N}]+""")
 
-        private fun words(text: String): List<String> = word.findAll(
+        private val wordOrComma = Regex("""[\p{L}\p{N}]+|[,;]""")
+
+        private fun words(text: String): List<String> = words(text, word)
+
+        /** Кома лишається окремим словом: «лілії, кала» — це дві рослини, а «лілія кала» — одна. */
+        private fun askedWords(text: String): List<String> = words(text, wordOrComma)
+
+        private fun words(text: String, token: Regex): List<String> = token.findAll(
             text.lowercase(Locale.ROOT).replace("'", "").replace("’", "").replace("ʼ", "").replace('ё', 'е')
         ).map { it.value }.toList()
 
@@ -128,7 +142,10 @@ class LiaPlantCards(batches: List<String>) {
          */
         private fun same(part: String, asked: String): Boolean {
             if (part == asked) return true
-            if (part.none { it in 'а'..'я' || it in "іїєґ" }) return asked == part + "s" || asked == part + "es"
+            if (part.none { it in 'а'..'я' || it in "іїєґ" }) {
+                return asked == part + "s" || asked == part + "es" ||
+                    part.endsWith("y") && asked == part.dropLast(1) + "ies"
+            }
             val adjective = part.length > 4 && part.takeLast(2) in ADJECTIVE
             val stem = when {
                 adjective -> part.dropLast(2)
@@ -153,10 +170,15 @@ class LiaPlantCards(batches: List<String>) {
         private val OTHER_LILY_BEFORE = setOf(
             "water", "calla", "canna", "peace", "glory", "gloriosa", "peruvian", "flame", "fire", "spider", "impala",
             "arum", "rain", "toad", "ginger", "plantain", "blood", "belladonna", "amaryllis", "kaffir", "natal",
-            "voodoo", "cobra", "foxtail", "torch", "кала", "калла"
+            "voodoo", "cobra", "foxtail", "torch"
         )
         private val OTHER_LILY_STEMS = listOf("водян", "водн", "перуан", "павук", "паук", "павуч", "пауч", "дощов", "дождев", "полум", "пламен")
-        private val OTHER_LILY_AFTER = setOf("of", "миру", "мира", "долини", "долин", "долины", "turf", "pad", "pads", "кала", "калла")
+        private val OTHER_LILY_AFTER = setOf("of", "миру", "мира", "долини", "долин", "долины", "turf", "pad", "pads")
+        // Назви інших рослин, що стоять і перед словом «лілія», і після нього.
+        private val OTHER_LILY_NAMES = listOf("глоріоз", "глориоз", "gloriosa", "імпал", "импал")
+        private val CALLA =
+            "calla кала кали калі калу калою кал калла калли каллі каллы каллу калле каллою каллой калл".split(' ').toSet()
+        private val WATERING_BEFORE = setOf("i", "to", "you", "we", "should")
         private val EXTRA_NAMES = mapOf("crassula" to listOf("money tree"))
     }
 }

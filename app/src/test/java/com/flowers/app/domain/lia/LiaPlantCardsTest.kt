@@ -72,6 +72,10 @@ class LiaPlantCardsTest {
             "Are day lilies toxic to cats?" to "Hemerocallis",
             "Jerusalem cherries and kids" to "Solanum pseudocapsicum",
             "Is a cycad safe for dogs?" to "Cycas revoluta",
+            "How often should I water lilies?" to "Lilium",
+            "У мене лілії, кала і кіт" to "Lilium",
+            "My cat ate tiger lilies" to "Lilium",
+            "Are leopard lilies toxic to dogs?" to "Dieffenbachia seguine",
             "Паслін несправжньоперцевий і кіт" to "Solanum pseudocapsicum"
         ).forEach { (question, latin) -> assertEquals(question, listOf(latin), named(question)) }
     }
@@ -81,10 +85,14 @@ class LiaPlantCardsTest {
         listOf("Is lily of the valley safe for dogs?", "My calla lily droops", "Water lily in a pond",
             "Водяна лілія в акваріумі", "Лілія долини для собаки", "Перуанська лілія", "Mi gato mordió una hoja de lirio",
             "My dog chewed a flame lily", "Spider lily and dogs", "Impala lily", "Arum lily", "Rain lilies", "Lily turf",
-            "Lily pad", "Кала лілія і собака", "Калла лилия", "Лілія кала", "Паукообразная лилия", "Павукова лілія",
+            "Lily pad", "Кала лілія і собака", "Калла лилия", "Лілія кала", "Собака гриз лілію калу",
+            "Лилию каллу погрызла собака", "Букет калл лилий", "Лілії кали", "Собака з'їв лілію глоріоза", "Глоріоза лілія",
+            "Лилия глориоза и собака", "Лілія імпала", "Water lilies in a pond", "Паукообразная лилия", "Павукова лілія",
             "Паслін чорний у дворі", "Паслін жасминовидний", "Паслін солодко-гіркий", "Паслён чёрный", "Чорний пасльон")
             .forEach { assertEquals(it, emptyList<String>(), named(it)) }
         assertEquals(listOf("Spathiphyllum wallisii"), named("Is a peace lily toxic?"))
+        assertEquals(listOf("Spathiphyllum wallisii"), named("My peace lilies droop"))
+        assertEquals(listOf("Anthurium andraeanum"), named("Flamingo lilies and my dog"))
         assertEquals(listOf("Spathiphyllum wallisii"), named("Спатифілум — це ж «лілія миру»"))
     }
 

@@ -68,14 +68,21 @@ class LiaPlantCardsTest {
             "Дитина з'їла ягоду декоративного пасльону" to "Solanum pseudocapsicum",
             "Is Jerusalem cherry poisonous?" to "Solanum pseudocapsicum",
             "What is the basic care for my oleander?" to "Nerium oleander",
-            "Листя олеандра жовтіє" to "Nerium oleander"
+            "Листя олеандра жовтіє" to "Nerium oleander",
+            "Are day lilies toxic to cats?" to "Hemerocallis",
+            "Jerusalem cherries and kids" to "Solanum pseudocapsicum",
+            "Is a cycad safe for dogs?" to "Cycas revoluta",
+            "Паслін несправжньоперцевий і кіт" to "Solanum pseudocapsicum"
         ).forEach { (question, latin) -> assertEquals(question, listOf(latin), named(question)) }
     }
 
     @Test
     fun `other plants called lily do not get the lily card`() {
         listOf("Is lily of the valley safe for dogs?", "My calla lily droops", "Water lily in a pond",
-            "Водяна лілія в акваріумі", "Лілія долини для собаки", "Перуанська лілія", "Mi gato mordió una hoja de lirio")
+            "Водяна лілія в акваріумі", "Лілія долини для собаки", "Перуанська лілія", "Mi gato mordió una hoja de lirio",
+            "My dog chewed a flame lily", "Spider lily and dogs", "Impala lily", "Arum lily", "Rain lilies", "Lily turf",
+            "Lily pad", "Кала лілія і собака", "Калла лилия", "Лілія кала", "Паукообразная лилия", "Павукова лілія",
+            "Паслін чорний у дворі", "Паслін жасминовидний", "Паслін солодко-гіркий", "Паслён чёрный", "Чорний пасльон")
             .forEach { assertEquals(it, emptyList<String>(), named(it)) }
         assertEquals(listOf("Spathiphyllum wallisii"), named("Is a peace lily toxic?"))
         assertEquals(listOf("Spathiphyllum wallisii"), named("Спатифілум — це ж «лілія миру»"))

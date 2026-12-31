@@ -574,9 +574,9 @@
     "previous": null
   },
   "solanum_pseudocapsicum": {
-    "cats": "ncsu_solanum_pseudocapsicum: Poison Severity: High; \"Problem for Cats\"; rhs_solanum: \"Harmful if eaten\", \"Pets (dogs): Harmful if eaten\"",
+    "cats": "ncsu_solanum_pseudocapsicum: Poison Severity: High; \"Problem for Cats\"; rhs_solanum: \"Harmful if eaten\"",
     "dogs": "ncsu_solanum_pseudocapsicum: Poison Severity: High; \"Problem for Dogs\"; rhs_solanum: \"Harmful if eaten\", \"Pets (dogs): Harmful if eaten\"",
-    "children": "ncsu_solanum_pseudocapsicum: Poison Severity: High; \"Problem for Children\"; rhs_solanum: \"Harmful if eaten\", \"Pets (dogs): Harmful if eaten\"",
+    "children": "ncsu_solanum_pseudocapsicum: Poison Severity: High; \"Problem for Children\"; rhs_solanum: \"Harmful if eaten\"",
     "disagreementNote": null,
     "changeVsCurrent": "нова картка",
     "previous": null

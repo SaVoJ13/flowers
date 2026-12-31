@@ -164,6 +164,7 @@
         "aliases": [
           "Daylilies",
           "Day lily",
+          "Day lilies",
           "Hemerocallis"
         ],
         "summary": "An easy perennial with narrow leaves and flowers that each last a single day. It is not a true lily, yet it is just as dangerous to cats.",
@@ -265,6 +266,7 @@
         "aliases": [
           "Cycas",
           "King sago",
+          "Cycad",
           "Japanese sago palm"
         ],
         "summary": "A slow-growing plant with stiff, glossy, feather-like fronds. It looks like a palm but is not one, and it is poisonous to people and pets.",
@@ -357,7 +359,6 @@
         "aliases": [
           "Декоративний паслін",
           "Декоративний пасльон",
-          "Пасльон",
           "Єрусалимська вишня"
         ],
         "summary": "Компактний вічнозелений кущик із помаранчевими чи червоними ягодами, схожими на вишні. Ягоди виглядають їстівними, але вони отруйні.",
@@ -370,6 +371,8 @@
         "name": "Jerusalem cherry",
         "aliases": [
           "Christmas cherry",
+          "Jerusalem cherries",
+          "Christmas cherries",
           "Winter cherry",
           "Solanum pseudocapsicum"
         ],

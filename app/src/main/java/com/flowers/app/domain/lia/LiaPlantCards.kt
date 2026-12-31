@@ -79,7 +79,7 @@ class LiaPlantCards(batches: List<String>) {
         }
     }
 
-    /** Конвалія, латаття, кала, «лілія миру» — не Lilium, і порада про лілію для них хибна. */
+    /** Конвалія, латаття, кала, глоріоза, «лілія миру» — не Lilium, і порада про лілію для них хибна. */
     private fun otherLily(before: String?, after: String?): Boolean =
         before != null && (before in OTHER_LILY_BEFORE || OTHER_LILY_STEMS.any { before.startsWith(it) }) ||
             after != null && after in OTHER_LILY_AFTER
@@ -146,11 +146,17 @@ class LiaPlantCards(batches: List<String>) {
         private val NOUN_ENDINGS =
             setOf("") + "а я у ю і и ы е є ї о ь й ом ем єм ою ею єю ой ей єї ії ам ям ами ями ах ях ів ов ев".split(' ')
         // Звичайні слова, які в картках є «народними назвами».
-        private val NOT_NAMES = setOf("павучок", "паучок", "гібриди", "гибриды", "сить", "сыть", "spath")
+        private val NOT_NAMES = setOf("павучок", "паучок", "гібриди", "гибриды", "сить", "сыть", "spath",
+            // Пасльонів багато (чорний, солодко-гіркий…): картка декоративного лише за повною назвою.
+            "паслін", "паслен", "пасльон")
         private val LILY_WORDS = setOf("lily", "lilies", "лілія", "лілії", "лилия", "лилии")
-        private val OTHER_LILY_BEFORE = setOf("water", "calla", "canna", "peace", "glory", "gloriosa", "peruvian")
-        private val OTHER_LILY_STEMS = listOf("водян", "водн", "перуан")
-        private val OTHER_LILY_AFTER = setOf("of", "миру", "мира", "долини", "долин", "долины")
+        private val OTHER_LILY_BEFORE = setOf(
+            "water", "calla", "canna", "peace", "glory", "gloriosa", "peruvian", "flame", "fire", "spider", "impala",
+            "arum", "rain", "toad", "ginger", "plantain", "blood", "belladonna", "amaryllis", "kaffir", "natal",
+            "voodoo", "cobra", "foxtail", "torch", "кала", "калла"
+        )
+        private val OTHER_LILY_STEMS = listOf("водян", "водн", "перуан", "павук", "паук", "павуч", "пауч", "дощов", "дождев", "полум", "пламен")
+        private val OTHER_LILY_AFTER = setOf("of", "миру", "мира", "долини", "долин", "долины", "turf", "pad", "pads", "кала", "калла")
         private val EXTRA_NAMES = mapOf("crassula" to listOf("money tree"))
     }
 }

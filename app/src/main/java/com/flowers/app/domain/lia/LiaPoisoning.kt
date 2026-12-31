@@ -94,15 +94,17 @@ object LiaPoisoning {
         """$B(?:рот(?:а|і|у|ик\p{L}*|ову)?|рта|рту|пащ\p{L}*|пасть|пасти|губ\p{L}*|шкір\p{L}*|кож[уиае]|оч(?:і|ей|ами)|глаз\p{L}*|рук(?:и|ами)?|лапи|лапы""" +
             """|mouth|lips|skin|eyes|hands|paws|Mund|Maul|Lippen|Haut|Augen|Hände|Pfoten|boca|labios|piel|ojos|manos|patas)$E"""
     private const val BEING =
-        """$B(?:дит\p{L}*|малюк\p{L}*|кіт|кота|коту|котом|котик\p{L}*|кішк\p{L}*|собак\p{L}*|пес|пса|псу|тварин\p{L}*|стан(?:ом|у)?|ним|нею|ребен\p{L}*|ребён\p{L}*|кот[ау]?|кошк\p{L}*|животн\p{L}*|состояни\p{L}*""" +
-            """|child|kid|baby|cat|dog|pet|animal|him|her|them|condition|Kind|Katze|Hund|Tier|Zustand|niñ[oa]|bebé|gat[oa]|perr[oa]|animal|estado)$E"""
+        """$B(?:дит\p{L}*|малюк\p{L}*|кіт|кота|коту|котом|котик\p{L}*|кішк\p{L}*|собак\p{L}*|пес|пса|псу|тварин\p{L}*|ним|нею|ребен\p{L}*|ребён\p{L}*|кот[ау]?|кошк\p{L}*|животн\p{L}*""" +
+            """|child|kid|baby|cat|dog|pet|animal|him|her|them|Kind|Katze|Hund|Tier|niñ[oa]|bebé|gat[oa]|perr[oa]|animal)$E"""
 
     // Дія над тілом: мити, витирати, прибирати з рота, прикладати холод.
     private val bodyAction = Regex(
         """$B(?:(?:про|с|ви)?полощ|прополос|сполосн|промий|промой|промити|промыт|протри|протрі|протер|умий|умой|помий|помити|вимий|вымой|вымыт|помой|змий|змити|смой|смыт""" +
-            """|прибери|приберіть|прибрати|видали|видаліть|убери|уберите|удали|удалите|витягни|вийми|вынь|прикла|прилож)\p{L}*""" +
-            """|$B(?:rinse|wash|wipe|flush|remove|clear|take out|apply|spül|ausspül|abspül|wasch|abwasch|wisch|auswisch|entfern|hol|leg|kühl)\p{L}*""" +
-            """|$B(?:enjuag|enju[aá]g|límpi|limpi|lava|láva|lave|lávele|retir|quit|saca|sáca|aplica|pon)\p{L}*""",
+            """|прибери|приберіть|прибрати|забер|очист|почист|видали|видаліть|убери|уберите|удали|удалите|витягни|вийми|вынь|прикла|прилож)\p{L}*""" +
+            """|$B(?:rinse|wash|wipe|flush|remove|take out|apply|spül|ausspül|abspül|wasch|abwasch|wisch|auswisch|entfern|kühl)\p{L}*""" +
+            """|$B(?:clear|clearing|hol|hole|leg|lege|pon|ponle|ponga)$E""" +
+            """""" +
+            """|$B(?:enjuag|enju[aá]g|límpi|limpi|lava|láva|lave|lávele|retir|quit|saca|sáca|aplica)\p{L}*""",
         options
     )
     private val bodyPart = Regex(BODY, options)
@@ -127,15 +129,27 @@ object LiaPoisoning {
             """|$B(?:give|take)$E[^.!?\n]{0,40}$B(?:medication|medicine)s?$E|$B(?:Medikament\p{L}*|medicamentos?)$E""" +
             // блювання: лише наказ або заборона, бо «може викликати блювання» — це опис небезпеки
             """|$B(?:викликай|викликайте|провокуй|провокуйте|вызывай|вызывайте|провоцируй|провоцируйте)$E[^.!?\n]{0,30}$B(?:блюв|рвот)""" +
-            """|$B(?:не|нельзя)$E[^.!?\n]{0,40}$B(?:викликати|провокувати|викликайте|вызывать|провоцировать)$E[^.!?\n]{0,30}$B(?:блюв|рвот)""" +
+            """|$B(?:не|нельзя)$E (?:(?:самостійно|намагайся|намагайтеся|пробуй|пробуйте|треба|можна|слід|варто|самостоятельно|пытайся|пытайтесь|надо|нужно) )*""" +
+            """(?:викликати|провокувати|викликайте|вызывать|провоцировать)$E[^.!?\n]{0,30}$B(?:блюв|рвот)""" +
             """|$B(?:блюв\p{L}*|рвот\p{L}*)$E[^.!?\n]{0,20}$B(?:не)$E[^.!?\n]{0,20}$B(?:виклика|провоку|вызыва|провоциру)""" +
-            """|$B(?:do not|don't|never|not)$E[^.!?\n]{0,20}$B(?:induce|make)$E[^.!?\n]{0,30}$B(?:vomit|throw up)|$B(?:induce vomiting)""" +
-            """|$B(?:kein|keine|nicht)$E[^.!?\n]{0,30}Erbrechen|Erbrechen$E[^.!?\n]{0,20}$B(?:nicht)$E""" +
-            """|$B(?:no)$E[^.!?\n]{0,20}$B(?:provo|induz|induc)\p{L}*[^.!?\n]{0,20}vómito""" +
+            """|$B(?:do not|don't|never)$E (?:try to )?(?:induce|make)$E[^.!?\n]{0,30}$B(?:vomit|throw up)|$B(?:induce vomiting)""" +
+            """|$B(?:kein|keine|nicht|nicht zum)$E Erbrechen|$B(?:nicht zum)$E[^.!?\n]{0,10}Erbrechen|Erbrechen (?:auslösen )?(?:nicht)$E""" +
+            """|$B(?:no)$E (?:(?:le|la|lo|les|intentes|intente) )*(?:provo|induz|induc)\p{L}*[^.!?\n]{0,20}vómito""" +
             // холод і самі слова про першу допомогу
             """|$B(?:холодн\p{L}* компрес\p{L}*|холодн\p{L}* компресс\p{L}*|cold compress|kalt\p{L}* (?:Kompresse|Umschl\p{L}*)|compresa fría)""" +
-            """|$B(?:перш(?:а|ої|у) допомог\p{L}*|перв(?:ая|ой|ую) помощ\p{L}*|first aid|Erste[- ]Hilfe|primeros auxilios)""" +
-            """|^\s*(?:що зробити|что сделать|what to do|was (?:jetzt )?tun|qué hacer)[^.!?\n]{0,20}:\s*$""",
+            """|$B(?:перш(?:а|ої|у) допомог\p{L}*|перв(?:ая|ой|ую) помощ\p{L}*|first aid|Erste[- ]Hilfe|primeros auxilios)""",
+        options
+    )
+
+    // Заголовок без порад під ним прибираємо теж, але сам він порадою не вважається.
+    private val adviceHeading = Regex(
+        """^\s*(?:що (?:зробити|робити)|что (?:сделать|делать)|what to do|was (?:jetzt )?tun|qué hacer)[^.!?\n]{0,20}:\s*$""",
+        options
+    )
+    // Поза реплікою про випадок фільтр чіпає лише відповіді, що самі говорять про отруєння: «дай їй води» — це полив.
+    private val poisonTopic = Regex(
+        """$B(?:отру[йєї]|отрав|токсич|poison|toxic|vomit|блюв|рвот|giftig|vergift|Erbrechen|vómit|venen|tóxic)""" +
+            """|$B(?:рот(?:а|і|у)?|пащ\p{L}*|пасть|mouth|Mund|Maul|boca)$E""",
         options
     )
 
@@ -150,7 +164,7 @@ object LiaPoisoning {
 
     private fun withoutFirstAid(reply: String): String = reply.split('\n').mapNotNull { line ->
         if (line.isBlank()) return@mapNotNull line
-        line.split(sentenceEnd).filterNot(::isFirstAid)
+        line.split(sentenceEnd).filterNot { isFirstAid(it) || adviceHeading.containsMatchIn(it) }
             .joinToString(" ").takeIf { rest -> rest.any { it.isLetter() } }
     }.joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
 
@@ -285,7 +299,8 @@ object LiaPoisoning {
         val recent = now || earlier.takeLast(3).any { isExposure(it) }
         if (replaced) return if (recent) help() else reply
         // І в наступних репліках про той самий випадок порад першої допомоги не лишаємо.
-        val removed = recent && reply.split('\n').any { line -> line.split(sentenceEnd).any(::isFirstAid) }
+        val relevant = now || recent && (medicalContact.containsMatchIn(reply) || poisonTopic.containsMatchIn(reply))
+        val removed = relevant && reply.split('\n').any { line -> line.split(sentenceEnd).any(::isFirstAid) }
         val text = if (removed) withoutFirstAid(reply) else reply
         return when {
             text.isEmpty() -> help()

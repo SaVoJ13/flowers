@@ -200,6 +200,31 @@ class LiaPoisoningTest {
         assertEquals(it, "Це отруйна рослина. Негайно телефонуй ветеринару.", out)
     }
 
+    @Test fun careAnswersAfterAnIncidentStayUntouched() = listOf(
+        "Дай їй трохи води, коли верхній шар підсохне.", "Дай їй більше світла і менше води.",
+        "Give it some water once a week.", "Give your monstera some water.", "Gib ihr einmal pro Woche Wasser.",
+        "Dale agua una vez por semana.", "Стеж за станом листя.", "Следи за состоянием листьев.",
+        "Monitor the condition of the leaves.", "Beobachte den Zustand der Blätter.", "Vigila el estado de las hojas.",
+        "Що зробити: полий рослину.", "What to do: water it."
+    ).forEach { assertEquals(it, followUp(it)) }
+
+    @Test fun dangerDescriptionsWithNegationSurvive() = listOf(
+        "It is not safe and can make cats vomit.", "It is not deadly but may make her vomit.",
+        "Die Pflanze ist nicht harmlos und kann Erbrechen auslösen.", "Das ist nicht essbar und führt zu Erbrechen.",
+        "No es comestible y provoca vómitos.", "It is clearly irritating to the mouth.",
+        "Вона не їстівна і може викликати блювання."
+    ).forEach {
+        val out = LiaPoisoning.guard(it, child, "uk", replaced = false)
+        assertTrue(out, out.endsWith(it))
+    }
+
+    @Test fun moreMouthClearingIsRemoved() = listOf(
+        "Заберіть залишки рослини з рота.", "Очистіть рот від залишків рослини.", "Очистите рот от остатков."
+    ).forEach {
+        assertEquals(it, "Це отруйна рослина.", followUp("Це отруйна рослина. $it Негайно телефонуй ветеринару.")
+            .substringBefore(" Негайно"))
+    }
+
     @Test fun detectsExposureInFiveLanguages() = listOf(
         child,
         "Кіт з'їв квітку лілії",

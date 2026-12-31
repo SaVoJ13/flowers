@@ -1,6 +1,8 @@
 package com.flowers.app.ui.home
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -162,6 +165,13 @@ internal fun GardenContent(
     // A room that no longer exists (plant moved or removed) must not leave the garden empty.
     val room = pickedRoom?.takeIf { filterable && rooms.size > 1 && it in rooms }
     val shownPlants = if (filterable) gardenFilter(state.allPlants, query, room) else state.allPlants
+    // While searching, keep the field at the top so the results are not hidden behind the keyboard.
+    // Items above it: header, LIA's card, today's tasks with their title, and the plants title.
+    val tasks = state.duePlants.size + state.duePlanSteps.size
+    val filterIndex = 3 + if (tasks > 0) tasks + 1 else 0
+    LaunchedEffect(query) {
+        if (filterable && query.isNotEmpty()) listState.animateScrollToItem(filterIndex)
+    }
     val columns = gardenColumns(LocalDensity.current.fontScale, LocalConfiguration.current.screenWidthDp)
 
     Scaffold(
@@ -170,7 +180,7 @@ internal fun GardenContent(
     ) { inner ->
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().padding(inner).testTag("garden_screen"),
+            modifier = Modifier.fillMaxSize().padding(inner).consumeWindowInsets(inner).imePadding().testTag("garden_screen"),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

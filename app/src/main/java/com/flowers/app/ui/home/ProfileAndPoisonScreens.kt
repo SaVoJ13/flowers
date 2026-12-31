@@ -90,10 +90,10 @@ fun ProfileScreen(
     PoisonEntry(stringResource(R.string.poison_menu), onPoison)
 }
 
-/** The four instructions shown on the poisoning screen and pinned above the poisoning chat (N10). */
+/** The three instructions shown on the poisoning screen and pinned above the poisoning chat (N10). */
 @Composable
 internal fun PoisonInstructions() {
-    listOf(R.string.poison_call, R.string.poison_emergency, R.string.poison_keep, R.string.poison_no_vomit)
+    listOf(R.string.poison_call, R.string.poison_emergency, R.string.poison_keep)
         .forEachIndexed { index, text ->
             Surface(
                 shape = RoundedCornerShape(16.dp),

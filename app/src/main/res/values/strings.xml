@@ -653,7 +653,6 @@
     <string name="poison_call">Call a vet or a doctor right away. Do not wait for symptoms.</string>
     <string name="poison_emergency">If breathing is difficult, or there are seizures or loss of consciousness, call the emergency service.</string>
     <string name="poison_keep">Remove what is left of the plant. Keep its name and a photo to show the doctor.</string>
-    <string name="poison_no_vomit">Do not induce vomiting or give any medicine unless a doctor tells you to.</string>
     <string name="poison_which">Your plants, to show the doctor</string>
     <string name="poison_unknown">Unknown. Treat it as dangerous until a specialist says otherwise.</string>
     <string name="poison_ask_lia">Tell LIA</string>

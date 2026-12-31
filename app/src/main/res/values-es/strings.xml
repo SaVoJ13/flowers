@@ -656,7 +656,6 @@
     <string name="poison_call">Llama enseguida a un veterinario o a un médico. No esperes a que aparezcan síntomas.</string>
     <string name="poison_emergency">Si cuesta respirar, hay convulsiones o pérdida del conocimiento, llama a emergencias.</string>
     <string name="poison_keep">Retira los restos de la planta. Guarda su nombre y una foto para enseñárselos al médico.</string>
-    <string name="poison_no_vomit">No provoques el vómito ni des medicamentos sin indicación médica.</string>
     <string name="poison_which">Tus plantas, para enseñárselas al médico</string>
     <string name="poison_unknown">Desconocido. Considérala peligrosa hasta que un especialista diga lo contrario.</string>
     <string name="poison_ask_lia">Contárselo a LIA</string>

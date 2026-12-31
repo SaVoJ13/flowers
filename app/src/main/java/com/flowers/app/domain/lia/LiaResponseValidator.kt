@@ -261,22 +261,22 @@ object LiaResponseValidator {
         val (headline, message, actionLabel) = when (lang) {
             "uk" -> Triple(
                 "Потрібно трохи більше даних",
-                "Я поки не можу впевнено оцінити ситуацію. Перевір верхній шар ґрунту та зроби чітке фото листка. Якщо дитина, тварина чи хтось інший з'їв частину рослини, одразу телефонуй лікарю або ветеринару.",
+                "Я поки не можу впевнено оцінити ситуацію. Перевірте верхній шар ґрунту та зробіть чітке фото листка. Якщо дитина, тварина чи хтось інший з'їв частину рослини, одразу телефонуйте лікарю або ветеринару.",
                 "Додати перевірку"
             )
             "de" -> Triple(
                 "Etwas mehr Information nötig",
-                "Ich kann die Situation noch nicht sicher einschätzen. Prüfe bitte die obere Erdschicht und mache ein klares Blattfoto. Hat ein Kind, ein Tier oder jemand anderes Pflanzenteile gegessen, ruf sofort eine Arzt- oder Tierarztpraxis an.",
+                "Ich kann die Situation noch nicht sicher einschätzen. Prüfen Sie bitte die obere Erdschicht und machen Sie ein klares Blattfoto. Hat ein Kind, ein Tier oder jemand anderes Pflanzenteile gegessen, rufen Sie sofort eine Arzt- oder Tierarztpraxis an.",
                 "Prüfung eintragen"
             )
             "es" -> Triple(
                 "Necesito un poco más de información",
-                "Aún no puedo evaluar la situación con certeza. Revisa la capa superior del sustrato y toma una foto clara de la hoja. Si un niño, un animal u otra persona ha comido parte de la planta, llama enseguida a un médico o veterinario.",
+                "Aún no puedo evaluar la situación con certeza. Revise la capa superior del sustrato y tome una foto clara de la hoja. Si un niño, un animal u otra persona ha comido parte de la planta, llame enseguida a un médico o veterinario.",
                 "Añadir revisión"
             )
             "ru" -> Triple(
                 "Нужно немного больше данных",
-                "Я пока не могу уверенно оценить ситуацию. Проверь верхний слой грунта и сделай чёткое фото листа. Если ребёнок, животное или кто-то другой съел часть растения, сразу звони врачу или ветеринару.",
+                "Я пока не могу уверенно оценить ситуацию. Проверьте верхний слой грунта и сделайте чёткое фото листа. Если ребёнок, животное или кто-то другой съел часть растения, сразу звоните врачу или ветеринару.",
                 "Добавить проверку"
             )
             else -> Triple(
@@ -296,10 +296,10 @@ object LiaResponseValidator {
     }
 
     fun localizedSafetyNotice(languageCode: String): String = when (normalizeLanguage(languageCode)) {
-        "uk" -> "Обережно: рослина може бути токсичною для тварин і дітей. Не використовуй агресивні хімікати; за сумнівів порадься з фахівцем."
+        "uk" -> "Обережно: рослина може бути токсичною для тварин і дітей. Не використовуйте агресивні хімікати; за сумнівів порадьтеся з фахівцем."
         "de" -> "Bitte Vorsicht: Die Pflanze kann für Haustiere und Kinder giftig sein. Keine aggressiven Chemikalien verwenden; im Zweifel Fachrat einholen."
-        "es" -> "Precaución: la planta puede ser tóxica para mascotas y niños. Evita químicos agresivos y consulta a un especialista ante dudas."
-        "ru" -> "Осторожно: растение может быть токсичным для животных и детей. Не используй агрессивные химикаты; при сомнениях обратись к специалисту."
+        "es" -> "Precaución: la planta puede ser tóxica para mascotas y niños. Evite químicos agresivos y consulte a un especialista ante dudas."
+        "ru" -> "Осторожно: растение может быть токсичным для животных и детей. Не используйте агрессивные химикаты; при сомнениях обратитесь к специалисту."
         else -> "Please take care: this plant may be toxic to pets and children. Avoid harsh chemicals and consult a specialist when unsure."
     }
 
@@ -312,10 +312,10 @@ object LiaResponseValidator {
     }
 
     internal fun localizedSafeCareFallback(languageCode: String): String = when (normalizeLanguage(languageCode)) {
-        "uk" -> "Для безпеки не використовуй агресивні хімікати вдома. Ізолюй рослину, перевір ґрунт і за потреби порадься з фахівцем щодо безпечного засобу (дотримуйся інструкції виробника). Якщо дитина, тварина чи хтось інший з'їв частину рослини, одразу телефонуй лікарю або ветеринару."
-        "de" -> "Verwende zu Hause bitte keine aggressiven Chemikalien. Isoliere die Pflanze, prüfe die Erde und frage bei Bedarf im Fachhandel nach einem sicheren Mittel (Herstellerhinweise beachten). Hat ein Kind, ein Tier oder jemand anderes Pflanzenteile gegessen, ruf sofort eine Arzt- oder Tierarztpraxis an."
-        "es" -> "Por seguridad, evita químicos agresivos en casa. Aísla la planta, revisa el sustrato y consulta a un especialista si necesitas un producto adecuado siguiendo las indicaciones del fabricante. Si un niño, un animal u otra persona ha comido parte de la planta, llama enseguida a un médico o veterinario."
-        "ru" -> "Для безопасности не используй агрессивные химикаты дома. Изолируй растение, проверь грунт и при необходимости обратись к специалисту (следуй инструкции производителя). Если ребёнок, животное или кто-то другой съел часть растения, сразу звони врачу или ветеринару."
+        "uk" -> "Для безпеки не використовуйте агресивні хімікати вдома. Ізолюйте рослину, перевірте ґрунт і за потреби порадьтеся з фахівцем щодо безпечного засобу (дотримуйтеся інструкції виробника). Якщо дитина, тварина чи хтось інший з'їв частину рослини, одразу телефонуйте лікарю або ветеринару."
+        "de" -> "Verwenden Sie zu Hause bitte keine aggressiven Chemikalien. Isolieren Sie die Pflanze, prüfen Sie die Erde und fragen Sie bei Bedarf im Fachhandel nach einem sicheren Mittel (Herstellerhinweise beachten). Hat ein Kind, ein Tier oder jemand anderes Pflanzenteile gegessen, rufen Sie sofort eine Arzt- oder Tierarztpraxis an."
+        "es" -> "Por seguridad, evite químicos agresivos en casa. Aísle la planta, revise el sustrato y consulte a un especialista si necesita un producto adecuado siguiendo las indicaciones del fabricante. Si un niño, un animal u otra persona ha comido parte de la planta, llame enseguida a un médico o veterinario."
+        "ru" -> "Для безопасности не используйте агрессивные химикаты дома. Изолируйте растение, проверьте грунт и при необходимости обратитесь к специалисту (следуйте инструкции производителя). Если ребёнок, животное или кто-то другой съел часть растения, сразу звоните врачу или ветеринару."
         else -> "For safety, avoid harsh chemicals at home. Isolate the plant, check the soil, and consult a specialist if a targeted treatment is needed (always follow manufacturer instructions). If a child, a pet or anyone else has eaten part of the plant, call a doctor or vet right away."
     }
 

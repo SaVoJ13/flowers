@@ -15,6 +15,16 @@ class LiaPlantCardsTest {
             .map { it.groupValues[1] }.toList()
 
     @Test
+    fun `garden plant called by its nickname gets the card of its species`() {
+        val garden = listOf("Діфа" to "Zamioculcas zamiifolia", "Мій вазон" to "вид не визначено")
+        val reference = cards.reference(listOf("Кіт погриз Діфу, що робити?"), "uk", garden = garden)
+        assertTrue(reference, reference.contains("(Zamioculcas zamiifolia)"))
+        val later = cards.reference(listOf("А це небезпечно?"), "uk", listOf("Як там Діфа?"), garden)
+        assertTrue(later, later.contains("(Zamioculcas zamiifolia)"))
+        assertTrue(cards.reference(listOf("Кіт погриз листок"), "uk", garden = garden).isEmpty())
+    }
+
+    @Test
     fun `plant named several questions ago is still found, the newest one first`() {
         val asked = listOf("Як поливати монстеру?", "У мене є Phalaenopsis Orchid. Квітконіс різати?",
             "Листя зморшкувате, чому?", "Чому опадають бутони?")

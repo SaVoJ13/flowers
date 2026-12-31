@@ -232,18 +232,18 @@ object PlantSafetyGuardrail {
             "Зверніться до фахівця або ботанічного центру для безпечного підбору біологічних засобів захисту."
         )
         "de" -> listOf(
-            "Stelle die Pflanze getrennt von anderen Töpfen auf, damit sich mögliche Schädlinge oder Infektionen nicht ausbreiten.",
-            "Sieh dir die Blätter von beiden Seiten an und prüfe mit einem Holzstäbchen, ob die Erde in 3–4 cm Tiefe feucht ist.",
-            "Wenn du Staub oder Insekten siehst, wische die Blätter mit einem weichen Tuch und sauberem, zimmerwarmem Wasser ab.",
-            "Sorge für weiches, indirektes Licht und frische Luft ohne Zugluft.",
-            "Frage eine Fachperson oder ein Gartencenter nach einem sicheren biologischen Pflanzenschutz."
+            "Stellen Sie die Pflanze getrennt von anderen Töpfen auf, damit sich mögliche Schädlinge oder Infektionen nicht ausbreiten.",
+            "Sehen Sie sich die Blätter von beiden Seiten an und prüfen Sie mit einem Holzstäbchen, ob die Erde in 3–4 cm Tiefe feucht ist.",
+            "Wenn Sie Staub oder Insekten sehen, wischen Sie die Blätter mit einem weichen Tuch und sauberem, zimmerwarmem Wasser ab.",
+            "Sorgen Sie für weiches, indirektes Licht und frische Luft ohne Zugluft.",
+            "Fragen Sie eine Fachperson oder ein Gartencenter nach einem sicheren biologischen Pflanzenschutz."
         )
         "es" -> listOf(
-            "Separa la planta de las demás macetas para evitar que se propaguen posibles plagas o infecciones.",
-            "Revisa las hojas por ambos lados y comprueba con un palito de madera la humedad del sustrato a 3–4 cm de profundidad.",
-            "Si ves polvo o insectos, limpia las hojas con un paño suave y agua limpia a temperatura ambiente.",
-            "Dale luz suave e indirecta y aire fresco sin corrientes.",
-            "Pide a un especialista o a un centro de jardinería una protección biológica segura."
+            "Separe la planta de las demás macetas para evitar que se propaguen posibles plagas o infecciones.",
+            "Revise las hojas por ambos lados y compruebe con un palito de madera la humedad del sustrato a 3–4 cm de profundidad.",
+            "Si ve polvo o insectos, limpie las hojas con un paño suave y agua limpia a temperatura ambiente.",
+            "Dele luz suave e indirecta y aire fresco sin corrientes.",
+            "Pida a un especialista o a un centro de jardinería una protección biológica segura."
         )
         "ru" -> listOf(
             "Отставьте растение от других горшков, чтобы возможные вредители или инфекция не распространились.",
@@ -273,8 +273,8 @@ object PlantSafetyGuardrail {
     /** Замість поради щодо повторного огляду, у якій названо небезпечну речовину. */
     fun safeFollowUpAdvice(language: String): String = when (LiaResponseValidator.normalizeLanguage(language)) {
         "uk" -> "Огляньте рослину ще раз за кілька днів і зробіть нове фото, щоб порівняти."
-        "de" -> "Sieh dir die Pflanze in einigen Tagen noch einmal an und mache zum Vergleich ein neues Foto."
-        "es" -> "Revisa la planta de nuevo en unos días y haz otra foto para comparar."
+        "de" -> "Sehen Sie sich die Pflanze in einigen Tagen noch einmal an und machen Sie zum Vergleich ein neues Foto."
+        "es" -> "Revise la planta de nuevo en unos días y haga otra foto para comparar."
         "ru" -> "Осмотрите растение ещё раз через несколько дней и сделайте новое фото для сравнения."
         else -> "Check the plant again in a few days and take a new photo to compare."
     }

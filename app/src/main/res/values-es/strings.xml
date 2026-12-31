@@ -10,23 +10,23 @@
     <!-- AI Plant Chat -->
     <string name="chat_title">Asistente de planta</string>
     <string name="chat_action_ask_ai">Preguntar al asistente IA</string>
-    <string name="chat_input_placeholder">Pregunta sobre la planta…</string>
+    <string name="chat_input_placeholder">Pregunte sobre la planta…</string>
     <string name="chat_send_button">Enviar</string>
     <string name="chat_add_photo">Añadir foto</string>
     <string name="chat_take_photo">Hacer foto</string>
     <string name="chat_choose_gallery">Elegir de la galería</string>
     <string name="chat_remove_photo">Eliminar foto</string>
     <string name="chat_empty_history_title">Aún no hay mensajes</string>
-    <string name="chat_empty_history_subtitle">¡Pregunta sobre el cuidado, riego o salud de la planta!</string>
+    <string name="chat_empty_history_subtitle">¡Pregunte sobre el cuidado, riego o salud de la planta!</string>
     <string name="chat_clear_history">Borrar historial</string>
     <string name="chat_clear_dialog_title">¿Borrar el historial de chat?</string>
-    <string name="chat_clear_dialog_message">¿Seguro que deseas eliminar el historial de chat y las fotos de esta planta? El perfil de la planta no cambiará.</string>
+    <string name="chat_clear_dialog_message">¿Seguro que desea eliminar el historial de chat y las fotos de esta planta? El perfil de la planta no cambiará.</string>
     <string name="chat_clear_dialog_confirm">Borrar</string>
     <string name="chat_dialog_cancel">Cancelar</string>
     <string name="chat_retry">Reintentar</string>
     <string name="chat_photo_missing">Foto no disponible (el archivo no está en la copia de seguridad)</string>
     <string name="chat_plant_deleted_title">Planta eliminada</string>
-    <string name="chat_plant_deleted_message">Esta planta fue eliminada. Vuelve a la lista de plantas.</string>
+    <string name="chat_plant_deleted_message">Esta planta fue eliminada. Vuelva a la lista de plantas.</string>
     <string name="chat_return_to_plants">A la lista de plantas</string>
     <string name="chat_status_sending">Enviando…</string>
     <string name="chat_status_error">Error al enviar</string>
@@ -41,7 +41,7 @@
     <!-- Backup & Restore / Startup Recovery / Safe Mode (PR-C) -->
     <string name="backup_card_title">Copia de seguridad</string>
     <string name="backup_card_subtitle">Localmente o mediante Google Drive (Android SAF)</string>
-    <string name="backup_card_description">Guarda toda tu colección, historial de cuidados, fotos y chats en un archivo o restáuralos en un dispositivo nuevo.</string>
+    <string name="backup_card_description">Guarde toda su colección, historial de cuidados, fotos y chats en un archivo o restáurelos en un dispositivo nuevo.</string>
     <string name="backup_btn_create">Crear copia de seguridad</string>
     <string name="backup_btn_restore">Restaurar copia de seguridad</string>
 
@@ -56,7 +56,7 @@
     <string name="backup_export_err_mismatch">Las contraseñas no coinciden</string>
     <string name="backup_export_btn_pick_location">Elegir ubicación</string>
 
-    <string name="backup_pw_prompt_title">Introduce la contraseña</string>
+    <string name="backup_pw_prompt_title">Introduzca la contraseña</string>
     <string name="backup_pw_prompt_file">Archivo: %1$s</string>
     <string name="backup_pw_prompt_label">Contraseña</string>
     <string name="backup_pw_prompt_open">Abrir</string>
@@ -71,7 +71,7 @@
     <string name="backup_preview_care">• Eventos de cuidado: %1$d</string>
     <string name="backup_preview_chat">• Mensajes del chat IA: %1$d</string>
     <string name="backup_preview_photos">• Fotos: %1$d</string>
-    <string name="backup_preview_replace_warning">ATENCIÓN: Tu colección actual de plantas, historial de cuidados, fotos y chats en este dispositivo serán REEMPLAZADOS POR COMPLETO por los datos de esta copia.</string>
+    <string name="backup_preview_replace_warning">ATENCIÓN: Su colección actual de plantas, historial de cuidados, fotos y chats en este dispositivo serán REEMPLAZADOS POR COMPLETO por los datos de esta copia.</string>
     <string name="backup_preview_btn_replace">Reemplazar y restaurar</string>
 
     <string name="backup_progress_a11y">Indicador de progreso de copia o restauración</string>
@@ -93,7 +93,7 @@
     <string name="backup_result_export_partial_title">Copia creada parcialmente</string>
     <string name="backup_result_export_partial_msg">Se guardaron los datos de plantas y chats, pero algunas fotos no estaban disponibles en este dispositivo.\n\n• Plantas: %1$d\n• Eventos de cuidado: %2$d\n• Fotos incluidas: %3$d\n• Mensajes del chat IA: %4$d\n• Fotos faltantes omitidas: %5$d\n• Rutas no válidas omitidas: %6$d</string>
     <string name="backup_result_restore_success_title">Colección reemplazada y restaurada</string>
-    <string name="backup_result_restore_success_msg">Tu colección anterior se ha reemplazado correctamente con los datos de la copia.\n\n• Plantas restauradas: %1$d\n• Eventos de cuidado: %2$d\n• Fotos: %3$d\n• Mensajes del chat IA: %4$d</string>
+    <string name="backup_result_restore_success_msg">Su colección anterior se ha reemplazado correctamente con los datos de la copia.\n\n• Plantas restauradas: %1$d\n• Eventos de cuidado: %2$d\n• Fotos: %3$d\n• Mensajes del chat IA: %4$d</string>
     <string name="backup_result_inspect_error_title">No se puede abrir la copia</string>
     <string name="backup_result_error_title">Error de copia de seguridad</string>
     <string name="backup_result_ok">Aceptar</string>
@@ -109,9 +109,9 @@
     <string name="safe_mode_reason_recoverable">No se pudo completar la restauración.</string>
     <string name="safe_mode_reason_critical">Se requiere comprobar la integridad del registro de recuperación o de la base de datos.</string>
     <string name="safe_mode_space_details">Se necesitan aproximadamente %1$d MB, disponibles %2$d MB.</string>
-    <string name="safe_mode_files_preserved">Tus archivos de copia de seguridad se han conservado y no se eliminaron. La edición de plantas y chat está temporalmente bloqueada para evitar pérdida de datos.</string>
+    <string name="safe_mode_files_preserved">Sus archivos de copia de seguridad se han conservado y no se eliminaron. La edición de plantas y chat está temporalmente bloqueada para evitar pérdida de datos.</string>
     <string name="safe_mode_how_to_fix_title">Cómo solucionarlo:</string>
-    <string name="safe_mode_how_to_fix_body">1. Libera al menos %1$d MB de espacio libre en tu dispositivo (fotos, vídeos o caché de otras aplicaciones).\n2. Vuelve a Lianta y pulsa «Reintentar recuperación».</string>
+    <string name="safe_mode_how_to_fix_body">1. Libere al menos %1$d MB de espacio libre en su dispositivo (fotos, vídeos o caché de otras aplicaciones).\n2. Vuelva a Lianta y pulse «Reintentar recuperación».</string>
     <string name="safe_mode_btn_retry">Reintentar recuperación</string>
     <string name="safe_mode_btn_read_only">Ver plantas (solo lectura)</string>
 
@@ -124,7 +124,7 @@
     <string name="ai_unavailable_continue">Continuar sin IA</string>
     <string name="today_due_action_check_soil">Comprobar tierra</string>
     <string name="today_due_action_still_moist">Aún húmeda</string>
-    <string name="empty_plants_title">Aún no tienes plantas</string>
+    <string name="empty_plants_title">Aún no tiene plantas</string>
     <string name="empty_plants_add_first">+ Añadir primera planta</string>
     <string name="plants_search_empty_title">No se encontró nada</string>
     <string name="plants_search_show_all">Mostrar todas las plantas</string>
@@ -134,17 +134,17 @@
     <string name="light_level_shade">Sombra</string>
     <string name="light_level_indirect">Luz indirecta</string>
     <string name="plant_detail_update_photo_title">Actualizar foto</string>
-    <string name="plant_detail_update_photo_body">Elige una nueva foto de la galería o haz una foto. Los datos y el historial de cuidados se conservarán.</string>
+    <string name="plant_detail_update_photo_body">Elija una nueva foto de la galería o haga una foto. Los datos y el historial de cuidados se conservarán.</string>
     <string name="plant_detail_back_to_plants">Volver a plantas</string>
     <string name="settings_app_check_protected">Protegido por Firebase App Check</string>
-    <string name="plant_detail_ask_ai">Pregunta a LIA</string>
+    <string name="plant_detail_ask_ai">Pregunte a LIA</string>
     <string name="settings_language_title">Idioma de la aplicación</string>
     <string name="settings_language_system">Predeterminado del sistema</string>
     <string name="settings_language_change">Cambiar</string>
     <string name="settings_language_dialog_title">Elegir idioma</string>
     <string name="settings_language_cancel">Cancelar</string>
     <string name="notification_channel_name">Recordatorios de revisión del sustrato</string>
-    <string name="notification_channel_desc">Recordatorios locales para comprobar la humedad del sustrato de tus plantas</string>
+    <string name="notification_channel_desc">Recordatorios locales para comprobar la humedad del sustrato de sus plantas</string>
     <string name="notification_reminder_title">Hora de revisar el sustrato</string>
     <string name="notification_reminder_single">Hora de revisar el sustrato de %1$s</string>
     <string name="notification_reminder_two">Hora de revisar el sustrato de %1$s y %2$s</string>
@@ -158,12 +158,12 @@
     <string name="settings_notifications_title">Avisos de la mañana</string>
     <string name="settings_notifications_schedule">Cada mañana (aprox. a las 09:00)</string>
     <string name="settings_notifications_body">Recordatorio suave para revisar sustrato y humedad. Android puede ajustar ligeramente la hora para ahorrar batería. Si está desactivado, las tareas siguen disponibles en «Hoy».</string>
-    <string name="settings_notifications_body_garden">Recordatorio suave para revisar sustrato y humedad. Android puede ajustar ligeramente la hora para ahorrar batería. Si está desactivado, las tareas siguen visibles en tu jardín.</string>
+    <string name="settings_notifications_body_garden">Recordatorio suave para revisar sustrato y humedad. Android puede ajustar ligeramente la hora para ahorrar batería. Si está desactivado, las tareas siguen visibles en su jardín.</string>
     <string name="settings_notifications_denied">Permiso de notificaciones denegado. Actívalo en los ajustes de Android para recibir avisos.</string>
     <string name="settings_notifications_rationale">En Android 13+ se necesita permiso de notificaciones para mostrar avisos matutinos.</string>
     <string name="settings_notifications_open">Ajustes de notificaciones</string>
     <string name="settings_privacy_title">Privacidad y seguridad</string>
-    <string name="settings_privacy_body">• Las plantas, fotos, historial de cuidados y chats se guardan en el teléfono\n• Cuando usas funciones de IA, se envía a Google lo necesario para responder (proveedor de servicios; no se usa para mejorar productos de Google): el nombre de planta que escribes; las fotos que eliges, sin EXIF/GPS; datos de la planta, registros y notas de cuidado; mensajes de los chats; notas de Lia, momentos guardados y planes de recuperación; datos de tus otras plantas; idioma, fecha y estilo de respuesta\n• Google conserva estas solicitudes y respuestas 55 días para detectar infracciones; Firebase App Check verifica la autenticidad de la app\n• El reporte de una respuesta de IA se envía a la base del desarrollador (hasta 12 meses)\n• Sin registro y sin anuncios</string>
+    <string name="settings_privacy_body">• Las plantas, fotos, historial de cuidados y chats se guardan en el teléfono\n• Cuando usa funciones de IA, se envía a Google lo necesario para responder (proveedor de servicios; no se usa para mejorar productos de Google): el nombre de planta que escribe; las fotos que elige, sin EXIF/GPS; datos de la planta, registros y notas de cuidado; mensajes de los chats; notas de Lia, momentos guardados y planes de recuperación; datos de sus otras plantas; idioma, fecha y estilo de respuesta\n• Google conserva estas solicitudes y respuestas 55 días para detectar infracciones; Firebase App Check verifica la autenticidad de la app\n• El reporte de una respuesta de IA se envía a la base del desarrollador (hasta 12 meses)\n• Sin registro y sin anuncios</string>
     <string name="settings_about_title">Acerca de Lianta</string>
     <string name="settings_about_version">Versión: %1$s</string>
     <string name="settings_about_license">Licencia: Proprietary (All rights reserved)</string>
@@ -190,7 +190,7 @@
     <string name="today_action_diagnose">Problema / Diagnóstico</string>
     <string name="today_all_checked_title">¡Todas las plantas revisadas!</string>
     <string name="today_all_checked_body">¡Buen trabajo! No hay revisiones pendientes. Las próximas revisiones están programadas para los próximos días.</string>
-    <string name="today_empty_body">Añade tu primera planta para configurar revisiones del sustrato y evitar el exceso de riego.</string>
+    <string name="today_empty_body">Añada su primera planta para configurar revisiones del sustrato y evitar el exceso de riego.</string>
 
     <string name="plants_title">Mis plantas</string>
     <plurals name="plants_count_label">
@@ -204,8 +204,8 @@
     <string name="plants_add_cta">+ Añadir planta</string>
     <string name="plants_filter_empty_title">No hay plantas en «%1$s»</string>
     <string name="plants_search_empty_body">No se encontraron plantas para «%1$s».</string>
-    <string name="plants_filter_empty_body">Prueba a restablecer el filtro o elegir otra habitación.</string>
-    <string name="plants_empty_body">Añade tu primera planta — con foto o manualmente — para seguir el estado del sustrato.</string>
+    <string name="plants_filter_empty_body">Pruebe a restablecer el filtro o elegir otra habitación.</string>
+    <string name="plants_empty_body">Añada su primera planta — con foto o manualmente — para seguir el estado del sustrato.</string>
     <string name="room_living_room">Salón</string>
     <string name="room_bedroom">Dormitorio</string>
     <string name="room_kitchen">Cocina</string>
@@ -222,7 +222,7 @@
     <string name="plant_detail_soil_dry_water">Sustrato seco — Regar</string>
     <string name="plant_detail_soil_still_moist_2d">Aún húmedo (2 días)</string>
     <string name="plant_detail_delete_title">¿Eliminar planta?</string>
-    <string name="plant_detail_delete_body">¿Seguro que quieres eliminar «%1$s» y todo su historial de cuidados? Esta acción no se puede deshacer.</string>
+    <string name="plant_detail_delete_body">¿Seguro que quiere eliminar «%1$s» y todo su historial de cuidados? Esta acción no se puede deshacer.</string>
     <string name="plant_detail_delete_confirm">Eliminar</string>
     <string name="plant_detail_check_today">Revisar sustrato hoy</string>
     <string name="plant_detail_next_check_in_days">Próxima revisión en %1$d d</string>
@@ -253,15 +253,15 @@
     <string name="add_plant_fill_manually">Rellenar manualmente</string>
     <string name="add_plant_ai_error_title">Error de reconocimiento con IA</string>
     <string name="add_plant_source_title">Añadir planta por foto</string>
-    <string name="add_plant_source_subtitle">Las fotos se guardan localmente en tu dispositivo. El reconocimiento con IA es opcional.</string>
+    <string name="add_plant_source_subtitle">Las fotos se guardan localmente en su dispositivo. El reconocimiento con IA es opcional.</string>
     <string name="add_plant_camera">Cámara</string>
     <string name="add_plant_gallery">Galería</string>
     <string name="add_plant_manual_no_photo">Introducir datos manualmente sin foto</string>
     <string name="add_plant_default_name">Mi planta</string>
     <string name="add_plant_photo_cd">Foto de la planta</string>
     <string name="add_plant_identify_ai">Identificar especie con IA</string>
-    <string name="add_plant_candidates_title">Especies similares (toca para elegir):</string>
-    <string name="add_plant_candidate_reset_note">Especie alternativa elegida: se han restablecido las recomendaciones anteriores por seguridad. Revisa las condiciones de cuidado.</string>
+    <string name="add_plant_candidates_title">Especies similares (toque para elegir):</string>
+    <string name="add_plant_candidate_reset_note">Especie alternativa elegida: se han restablecido las recomendaciones anteriores por seguridad. Revise las condiciones de cuidado.</string>
     <string name="add_plant_field_custom_name">Nombre propio de la planta *</string>
     <string name="add_plant_field_custom_name_hint">Ej. Monstera de la ventana</string>
     <string name="add_plant_field_species">Especie (común)</string>
@@ -278,11 +278,11 @@
     <string name="add_plant_badge_manual_alt">Selección manual (especie alternativa)</string>
     <string name="add_plant_badge_manual_offline">Entrada manual (sin conexión)</string>
     <string name="add_plant_badge_conf_high">Alta confianza de IA</string>
-    <string name="add_plant_badge_conf_medium">Confianza media de IA — revisa el nombre</string>
+    <string name="add_plant_badge_conf_medium">Confianza media de IA — revise el nombre</string>
     <string name="add_plant_badge_conf_low">Baja confianza de IA</string>
     <string name="edit_plant_title">Editar planta</string>
     <string name="edit_plant_species_label">Especie botánica del catálogo</string>
-    <string name="edit_plant_species_placeholder">Elige una especie del catálogo (opcional)</string>
+    <string name="edit_plant_species_placeholder">Elija una especie del catálogo (opcional)</string>
     <string name="edit_plant_species_custom">No está en la lista / Especie propia</string>
     <string name="edit_plant_save_cta">Guardar cambios</string>
 
@@ -296,10 +296,10 @@
     <string name="catalog_found_count">Especies encontradas (%1$d)</string>
     <string name="catalog_ai_search">Búsqueda IA</string>
     <string name="catalog_empty_title">No encontrado en el catálogo base</string>
-    <string name="catalog_empty_body">«%1$s» aún no está en la base.\n¿Quieres generar una ficha completa con reglas de riego usando IA?</string>
+    <string name="catalog_empty_body">«%1$s» aún no está en la base.\n¿Quiere generar una ficha completa con reglas de riego usando IA?</string>
     <string name="catalog_generate_ai_cta">Generar ficha con IA</string>
     <string name="catalog_dialog_title">Generador de plantas con IA</string>
-    <string name="catalog_dialog_body">Introduce el nombre de cualquier planta de interior (ej. Philodendron Birkin, Strelitzia, Calathea, Bonsái). Google Gemini creará una ficha con intervalo de revisión, luz y consejo.</string>
+    <string name="catalog_dialog_body">Introduzca el nombre de cualquier planta de interior (ej. Philodendron Birkin, Strelitzia, Calathea, Bonsái). Google Gemini creará una ficha con intervalo de revisión, luz y consejo.</string>
     <string name="catalog_dialog_input_label">Nombre de la planta</string>
     <string name="catalog_dialog_input_hint">Ej. Philodendron Birkin</string>
     <string name="catalog_dialog_generate">Generar</string>
@@ -308,19 +308,19 @@
     <string name="catalog_card_light">Luz: %1$s</string>
     <string name="catalog_card_check">Revisión base: cada %1$d días</string>
     <string name="catalog_card_soil">Sustrato: %1$s</string>
-    <string name="ai_disclaimer">Consejo de IA, no es garantía. Verifica antes de aplicar.</string>
-    <string name="ai_privacy_hint">Introduce solo el nombre de la planta. No indiques datos personales: el nombre se envía a Google únicamente para generar la ficha (no se usa para mejorar los productos de Google).</string>
-    <string name="ai_safety_not_verified">Seguridad para mascotas y niños no verificada. Consulta con un veterinario o ASPCA</string>
+    <string name="ai_disclaimer">Consejo de IA, no es garantía. Verifique antes de aplicar.</string>
+    <string name="ai_privacy_hint">Introduzca solo el nombre de la planta. No indique datos personales: el nombre se envía a Google únicamente para generar la ficha (no se usa para mejorar los productos de Google).</string>
+    <string name="ai_safety_not_verified">Seguridad para mascotas y niños no verificada. Consulte con un veterinario o ASPCA</string>
     <string name="ai_toxic_warning">Atención: tóxica para gatos y perros al masticarla</string>
-    <string name="ai_safety_advice">Si una mascota o un niño ingirió parte de la planta, contacta de inmediato con un veterinario o médico. Anota el nombre o toma una foto.</string>
+    <string name="ai_safety_advice">Si una mascota o un niño ingirió parte de la planta, contacte de inmediato con un veterinario o médico. Anote el nombre o haga una foto.</string>
     <string name="ai_aspca_label">ASPCA (sitio en inglés)</string>
-    <string name="ai_aspca_hint">Tu navegador puede traducir la página</string>
+    <string name="ai_aspca_hint">Su navegador puede traducir la página</string>
 
     <string name="report_button">Reportar respuesta de IA</string>
     <string name="report_title">Reportar respuesta de IA</string>
     <string name="report_reason_hint">¿Qué salió mal?</string>
     <string name="report_comment_label">Comentario (opcional)</string>
-    <string name="report_privacy">No incluyas datos personales. Se enviarán la respuesta de la IA (puede repetir tus registros), su tipo, el nombre de la planta, el motivo y tu comentario, la versión de la app y la hora. Se guarda hasta 12 meses.</string>
+    <string name="report_privacy">No incluyas datos personales. Se enviarán la respuesta de la IA (puede repetir sus registros), su tipo, el nombre de la planta, el motivo y su comentario, la versión de la app y la hora. Se guarda hasta 12 meses.</string>
     <string name="report_send">Enviar</string>
     <string name="report_close">Cerrar</string>
     <string name="report_reason_wrong">Respuesta incorrecta</string>
@@ -328,31 +328,31 @@
     <string name="report_reason_offensive">Contenido ofensivo o inadecuado</string>
     <string name="report_reason_other">Otro</string>
     <string name="report_msg_queued">El reporte se enviará en cuanto vuelva la conexión.</string>
-    <string name="report_msg_failed">No se pudo enviar el reporte. Inténtalo más tarde.</string>
+    <string name="report_msg_failed">No se pudo enviar el reporte. Inténtelo más tarde.</string>
     <string name="report_msg_thanks">¡Gracias! Reporte enviado.</string>
 
     <string name="diagnosis_title">Análisis de salud de la planta</string>
     <string name="diagnosis_header">Diagnóstico: %1$s</string>
     <string name="diagnosis_plant_fallback">Planta</string>
     <string name="diagnosis_change_mode">Cambiar método</string>
-    <string name="diagnosis_choose_mode">Elige un método de diagnóstico:</string>
+    <string name="diagnosis_choose_mode">Elija un método de diagnóstico:</string>
     <string name="diagnosis_photo_mode_title">Diagnóstico por foto (IA)</string>
     <string name="diagnosis_photo_mode_desc">Fotografía la hoja o tallo afectado. La IA evaluará la causa, la confianza y propondrá un plan seguro.</string>
     <string name="diagnosis_manual_mode_title">Análisis manual de síntomas</string>
     <string name="diagnosis_manual_mode_desc" formatted="false">Selección paso a paso de síntomas (hojas, tallo, sustrato) según árbol de signos. Funciona 100% sin conexión.</string>
-    <string name="diagnosis_take_photo_title">Toma una foto de la zona afectada</string>
+    <string name="diagnosis_take_photo_title">Haga una foto de la zona afectada</string>
     <string name="diagnosis_take_photo_desc">Fotografía hojas amarillas, manchas o tallos de cerca con buena luz.</string>
     <string name="diagnosis_preview_title">Vista previa</string>
     <string name="diagnosis_preview_cd">Foto seleccionada</string>
-    <string name="diagnosis_preview_desc">Comprueba que la zona afectada se vea con claridad antes de analizar.</string>
+    <string name="diagnosis_preview_desc">Compruebe que la zona afectada se vea con claridad antes de analizar.</string>
     <string name="diagnosis_analyze_ai_cta">Analizar estado (IA)</string>
     <string name="diagnosis_choose_other_photo">Elegir otra foto</string>
     <string name="diagnosis_analyzing_title">La IA está analizando síntomas...</string>
     <string name="diagnosis_analyzing_desc">Identificando la causa probable y pasos seguros de ayuda.</string>
     <string name="diagnosis_error_title">No se pudo completar el diagnóstico</string>
     <string name="diagnosis_switch_to_manual">Ir a selección manual de síntomas</string>
-    <string name="diagnosis_step1_title">Paso 1: ¿Dónde notaste el problema?</string>
-    <string name="diagnosis_step2_title">Paso 2: Elige síntoma (%1$s)</string>
+    <string name="diagnosis_step1_title">Paso 1: ¿Dónde notó el problema?</string>
+    <string name="diagnosis_step2_title">Paso 2: Elija síntoma (%1$s)</string>
     <string name="diagnosis_change_zone">Cambiar zona</string>
     <string name="diagnosis_probable_cause">Causa probable:</string>
     <string name="diagnosis_action_plan">Plan paso a paso:</string>
@@ -366,33 +366,33 @@
     <string name="diagnosis_observed_symptoms">Síntomas observados:</string>
     <string name="diagnosis_alt_causes_title">Posibles causas alternativas:</string>
     <string name="diagnosis_alt_explanations_title">Explicaciones alternativas:</string>
-    <string name="diagnosis_alt_none">La IA no determinó causas alternativas fiables. Toma otra foto nítida con mejor luz o usa el análisis manual.</string>
+    <string name="diagnosis_alt_none">La IA no determinó causas alternativas fiables. Haga otra foto nítida con mejor luz o use el análisis manual.</string>
     <string name="diagnosis_guardrail_note">Atención: las recomendaciones iniciales de la IA incluían químicos potencialmente inseguros y se sustituyeron por acciones seguras hasta consultar a un especialista.</string>
     <string name="diagnosis_safe_first_aid">Plan seguro de primeros auxilios:</string>
     <string name="diagnosis_recheck_title">Revisión de seguimiento:</string>
     <string name="diagnosis_save_to_history">Guardar resultado en el historial</string>
-    <string name="soil_advice_succulent">Deja que el sustrato se seque por completo entre revisiones. Evita el agua estancada en el plato.</string>
-    <string name="soil_advice_ficus">Revisa el sustrato a 3–5 cm: riega el ficus cuando la capa superior esté seca pero abajo siga algo húmedo. Evita encharcamientos y sequía extrema.</string>
-    <string name="soil_advice_aroid">Revisa los 2–3 cm superiores: riega solo cuando la capa superior se haya secado.</string>
-    <string name="soil_advice_moisture">Mantén el sustrato moderadamente húmedo sin encharcar. No dejes que se seque por completo.</string>
-    <string name="soil_advice_fallback">Especie no confirmada; comprueba la humedad manualmente (con el dedo o un palillo) y riega solo si hace falta.</string>
+    <string name="soil_advice_succulent">Deje que el sustrato se seque por completo entre revisiones. Evite el agua estancada en el plato.</string>
+    <string name="soil_advice_ficus">Revise el sustrato a 3–5 cm: riegue el ficus cuando la capa superior esté seca pero abajo siga algo húmedo. Evite encharcamientos y sequía extrema.</string>
+    <string name="soil_advice_aroid">Revise los 2–3 cm superiores: riegue solo cuando la capa superior se haya secado.</string>
+    <string name="soil_advice_moisture">Mantenga el sustrato moderadamente húmedo sin encharcar. No deje que se seque por completo.</string>
+    <string name="soil_advice_fallback">Especie no confirmada; compruebe la humedad manualmente (con el dedo o un palillo) y riegue solo si hace falta.</string>
     <string name="soil_advice_light_direct">Con sol directo, el sustrato se seca más rápido.</string>
-    <string name="soil_advice_light_shade">En sombra, la humedad dura más — revisa más profundo.</string>
+    <string name="soil_advice_light_shade">En sombra, la humedad dura más — revise más profundo.</string>
     <string name="soil_advice_season_winter">(En invierno reduce el riego por menor crecimiento).</string>
     <string name="soil_advice_season_summer">(Con el calor de verano el sustrato se seca antes).</string>
     <string name="soil_advice_season_spring">(En primavera comienza el crecimiento activo).</string>
     <string name="soil_advice_season_autumn">(En otoño reduce gradualmente la frecuencia de revisión).</string>
 
-    <string name="ai_err_no_internet">Sin conexión a internet. Comprueba el Wi-Fi o los datos móviles e inténtalo de nuevo.</string>
-    <string name="ai_err_timeout">La solicitud a la IA tarda demasiado. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="ai_err_no_internet">Sin conexión a internet. Compruebe el Wi-Fi o los datos móviles e inténtelo de nuevo.</string>
+    <string name="ai_err_timeout">La solicitud a la IA tarda demasiado. Revise su conexión e inténtelo de nuevo.</string>
     <string name="ai_err_app_check">Error de verificación del dispositivo (App Check). Acceso restringido temporalmente.</string>
     <string name="ai_err_rate_limit">La IA no está disponible temporalmente. El resto de funciones sigue activo.</string>
-    <string name="ai_err_server">El servicio de IA no está disponible temporalmente. Inténtalo más tarde.</string>
-    <string name="ai_err_unknown">No se pudo generar la ficha. Comprueba el nombre de la planta y la conexión.</string>
+    <string name="ai_err_server">El servicio de IA no está disponible temporalmente. Inténtelo más tarde.</string>
+    <string name="ai_err_unknown">No se pudo generar la ficha. Compruebe el nombre de la planta y la conexión.</string>
 
     <string name="chat_err_empty_response">Se recibió una respuesta vacía o no válida del servicio de IA.</string>
-    <string name="chat_err_photo_missing">No se encontró el archivo de foto adjunto en el dispositivo. Toma una foto nueva.</string>
-    <string name="chat_err_photo_corrupt">No se pudo leer o decodificar la foto. Elige otra imagen.</string>
+    <string name="chat_err_photo_missing">No se encontró el archivo de foto adjunto en el dispositivo. Haga una foto nueva.</string>
+    <string name="chat_err_photo_corrupt">No se pudo leer o decodificar la foto. Elija otra imagen.</string>
     <string name="chat_err_photo_oom">No hay suficiente memoria para procesar la foto.</string>
 
     <string name="backup_err_open_write">No se pudo abrir el archivo para escribir la copia</string>
@@ -420,14 +420,14 @@
     <string name="calm_today_fact_checked_recently">Revisada recientemente</string>
     <string name="calm_today_fact_watered_days">Regada hace %1$d días</string>
     <string name="calm_today_fact_ready_for_care">Lista para una revisión tranquila</string>
-    <string name="calm_today_action_title_check">Revisa el sustrato: %1$s</string>
-    <string name="calm_today_action_subtitle_check">Riega solo si la capa superior está seca</string>
+    <string name="calm_today_action_title_check">Revise el sustrato: %1$s</string>
+    <string name="calm_today_action_subtitle_check">Riegue solo si la capa superior está seca</string>
     <string name="calm_today_action_btn_checked">Revisado</string>
-    <string name="calm_today_action_title_all_calm">Todas tus plantas están tranquilas hoy</string>
+    <string name="calm_today_action_title_all_calm">Todas sus plantas están tranquilas hoy</string>
     <string name="calm_today_action_subtitle_all_calm">La próxima revisión sigue según lo previsto</string>
     <string name="calm_today_action_btn_open_plant">Abrir planta</string>
-    <string name="calm_today_empty_title">Añade tu primera planta</string>
-    <string name="calm_today_empty_subtitle">Haz una foto y LIA preparará un plan de cuidado tranquilo</string>
+    <string name="calm_today_empty_title">Añada su primera planta</string>
+    <string name="calm_today_empty_subtitle">Haga una foto y LIA preparará un plan de cuidado tranquilo</string>
 
     <!-- LIA Avatar & Screen -->
     <string name="lia_state_idle_cd">LIA está tranquila y lista para ayudar</string>
@@ -437,17 +437,17 @@
     <string name="lia_state_offline_cd">LIA está sin conexión ahora</string>
     <string name="lia_title">LIA</string>
     <plurals name="lia_knows_plants_count">
-        <item quantity="one">Conoce tu %1$d planta</item>
-        <item quantity="other">Conoce tus %1$d plantas</item>
+        <item quantity="one">Conoce su %1$d planta</item>
+        <item quantity="other">Conoce sus %1$d plantas</item>
     </plurals>
-    <string name="lia_knows_no_plants">Lista para conocer tus plantas</string>
-    <string name="lia_select_plant">Elige una planta</string>
+    <string name="lia_knows_no_plants">Lista para conocer sus plantas</string>
+    <string name="lia_select_plant">Elija una planta</string>
     <string name="lia_change_plant_cd">Cambiar planta</string>
-    <string name="lia_input_placeholder">Pregunta a LIA…</string>
+    <string name="lia_input_placeholder">Pregunte a LIA…</string>
     <string name="lia_empty_title">Charla tranquila con LIA</string>
-    <string name="lia_empty_subtitle">Elige una planta y pregunta sobre riego, luz o cambios en las hojas.</string>
-    <string name="lia_no_plants_title">Añade una planta primero</string>
-    <string name="lia_no_plants_subtitle">Añade al menos una planta para que LIA use su historial de cuidados.</string>
+    <string name="lia_empty_subtitle">Elija una planta y pregunte sobre riego, luz o cambios en las hojas.</string>
+    <string name="lia_no_plants_title">Añada una planta primero</string>
+    <string name="lia_no_plants_subtitle">Añada al menos una planta para que LIA use su historial de cuidados.</string>
     <string name="lia_quick_yellow_leaves">Hojas amarillas</string>
     <string name="lia_quick_check_light">Revisar luz</string>
     <string name="lia_quick_care_plan">Plan de cuidado</string>
@@ -456,15 +456,15 @@
     <string name="lia_confidence_low">Confianza baja</string>
     <string name="lia_action_remind_later">Recordar más tarde</string>
     <string name="lia_action_photo_diagnosis">Ir al diagnóstico por foto</string>
-    <string name="lia_action_reminder_moved">Revisión aplazada: te lo recordaré en 2 días</string>
+    <string name="lia_action_reminder_moved">Revisión aplazada: se lo recordaré en 2 días</string>
     <string name="lia_offline_banner">Sin conexión a internet. El historial está disponible y LIA responderá cuando vuelvas a conectarte.</string>
     <string name="lia_rate_limit_banner">La IA no está disponible temporalmente. El resto de funciones sigue activo.</string>
-    <string name="lia_unavailable_banner">LIA no está disponible temporalmente. Inténtalo más tarde.</string>
+    <string name="lia_unavailable_banner">LIA no está disponible temporalmente. Inténtelo más tarde.</string>
 
     <!-- Calm Coach Plant Detail -->
     <string name="plant_detail_menu_cd">Menú de la planta</string>
     <string name="plant_detail_add_observation">Añadir observación</string>
-    <string name="plant_detail_observation_sheet_title">¿Qué quieres registrar?</string>
+    <string name="plant_detail_observation_sheet_title">¿Qué quiere registrar?</string>
     <string name="plant_detail_obs_soil_check">Revisar sustrato o regar</string>
     <string name="plant_detail_obs_photo_diag">Diagnóstico por foto</string>
     <string name="plant_detail_obs_ask_lia">Preguntar a LIA</string>
@@ -477,10 +477,10 @@
     <string name="plant_detail_stat_humidity_comfort">Agradable</string>
     <string name="plant_detail_lia_insight_title">Resumen tranquilo de LIA</string>
     <string name="plant_detail_lia_insight_stable">Crecimiento estable. No hace falta cambiar el cuidado.</string>
-    <string name="plant_detail_lia_insight_due">Revisa con calma la capa superior del sustrato antes de regar.</string>
+    <string name="plant_detail_lia_insight_due">Revise con calma la capa superior del sustrato antes de regar.</string>
     <string name="plant_detail_growth_history">Historial de crecimiento</string>
     <string name="plant_detail_growth_empty_title">Aún no hay fotos de crecimiento</string>
-    <string name="plant_detail_growth_empty_body">Añade la primera foto para ver cómo evoluciona tu planta con el tiempo.</string>
+    <string name="plant_detail_growth_empty_body">Añada la primera foto para ver cómo evoluciona su planta con el tiempo.</string>
 
     <!-- LIA Persona Emotions, Proactive & Recovery Plans -->
     <string name="lia_state_curious_cd">LIA tiene curiosidad y sugiere observar más de cerca</string>
@@ -511,19 +511,19 @@
     <string name="settings_lia_notif_growth">Observación de nuevo brote</string>
     <string name="settings_lia_notif_post_action">Revisión tras acción</string>
     <string name="settings_lia_notif_quiet_hours">Horas de silencio (22:00 – 08:00)</string>
-    <string name="lia_greeting_due">¡Hola! Hoy toca revisar con calma el sustrato de %1$s. ¿Cómo la ves hoy?</string>
-    <string name="lia_greeting_watered_recent">Todo va tranquilo con %1$s — regada hace %2$d días. ¿Quieres revisar algo sobre luz u hojas?</string>
-    <string name="lia_greeting_calm">Tengo presente la ficha de %1$s. ¿Qué notas hoy en sus hojas o en el sustrato?</string>
+    <string name="lia_greeting_due">¡Hola! Hoy toca revisar con calma el sustrato de %1$s. ¿Cómo la ve hoy?</string>
+    <string name="lia_greeting_watered_recent">Todo va tranquilo con %1$s — regada hace %2$d días. ¿Quiere revisar algo sobre luz u hojas?</string>
+    <string name="lia_greeting_calm">Tengo presente la ficha de %1$s. ¿Qué nota hoy en sus hojas o en el sustrato?</string>
     <string name="lia_thinking_plant">Revisando el historial de %1$s…</string>
     <string name="lia_space_new_chat">Nueva conversación</string>
     <string name="lia_space_chats">Conversaciones</string>
-    <string name="lia_space_empty">Aquí aparecerán tus conversaciones con LIA.</string>
+    <string name="lia_space_empty">Aquí aparecerán sus conversaciones con LIA.</string>
     <string name="lia_space_back">Volver a las conversaciones</string>
     <string name="lia_space_add_context">Añadir contexto</string>
     <string name="lia_space_remove_context">Quitar contexto</string>
     <string name="lia_space_choose_context">¿Qué conversación debe usar LIA?</string>
     <string name="lia_space_empty_source">Esta conversación ya no tiene mensajes disponibles.</string>
-    <string name="lia_jade_caption">Tu espacio para hablar de plantas</string>
+    <string name="lia_jade_caption">Su espacio para hablar de plantas</string>
     <string name="lia_jade_pause">Pausar el movimiento</string>
     <string name="lia_jade_resume">Reanudar el movimiento</string>
     <string name="lia_jade_touch">Tocar a LIA</string>
@@ -589,7 +589,7 @@
     <string name="moment_saved">Guardado en el diario.</string>
     <string name="moment_saved_view">Ver</string>
     <string name="plant_detail_event_moment_subtitle">Momento • %1$s</string>
-    <string name="moment_save_failed">No se pudo guardar. Inténtalo de nuevo.</string>
+    <string name="moment_save_failed">No se pudo guardar. Inténtelo de nuevo.</string>
     <string name="moment_clear_chat_note">Los momentos guardados permanecen en el historial de cuidados.</string>
     <string name="dossier_title">Notas de Lia (%1$d)</string>
     <string name="dossier_meta">peso %1$d · %2$s</string>
@@ -598,8 +598,8 @@
     <string name="dossier_edit">Editar nota</string>
     <string name="dossier_save">Guardar</string>
     <string name="dossier_cancel">Cancelar</string>
-    <string name="topic_damage">El %1$s anotaste: «%2$s». ¿Cómo está ahora?</string>
-    <string name="topic_new_leaf">El %1$s anotaste: «%2$s». ¿Me enseñas cómo se ve ahora?</string>
+    <string name="topic_damage">El %1$s anotó: «%2$s». ¿Cómo está ahora?</string>
+    <string name="topic_new_leaf">El %1$s anotó: «%2$s». ¿Me enseña cómo se ve ahora?</string>
     <string name="topic_stale_photo">El plan «%1$s» sigue en marcha y hace más de 10 días que no hay foto. ¿Hacemos una para comparar?</string>
     <string name="topic_anniversary">Hace un año apareció esta nota: «%1$s».</string>
     <string name="topic_view">Ver</string>
@@ -607,7 +607,7 @@
     <string name="topic_stop">No recordar</string>
     <string name="topic_discuss_draft">Sobre la nota «%1$s»: </string>
     <string name="topic_follow_yes">Sí, recuérdamelo en una semana</string>
-    <string name="topic_follow_notification_title">%1$s: pediste un recordatorio</string>
+    <string name="topic_follow_notification_title">%1$s: pidió un recordatorio</string>
     <string name="topic_follow_notification_text">«%1$s». ¿Cómo está ahora?</string>
     <string name="topic_step_notification_title">%1$s: paso del plan</string>
     <string name="style_offer_shorter">¿Responder siempre más breve?</string>
@@ -615,9 +615,9 @@
     <string name="style_offer_stop_reminders">¿No volver a temas sobre %1$s?</string>
     <string name="style_offer_yes">Sí</string>
     <string name="style_offer_no">No</string>
-    <string name="style_saved">Hecho. Puedes cambiarlo en los ajustes de Lia (el engranaje en la pestaña LIA).</string>
+    <string name="style_saved">Hecho. Puede cambiarlo en los ajustes de Lia (el engranaje en la pestaña LIA).</string>
     <string name="settings_lia_style_title">Cómo responde Lia</string>
-    <string name="settings_lia_style_body">Solo cambia cuando lo pides en el chat, y aquí puedes desactivarlo.</string>
+    <string name="settings_lia_style_body">Solo cambia cuando lo pide en el chat, y aquí puede desactivarlo.</string>
     <string name="settings_lia_style_short">Respuestas más cortas</string>
     <string name="settings_lia_style_no_jokes">Sin bromas</string>
     <string name="settings_lia_style_reminders">Recuperar los recordatorios de Lia</string>
@@ -627,7 +627,7 @@
     <string name="lia_plan_step_expected">Esperamos:</string>
     <string name="lia_plan_step_review">Lo revisaremos si:</string>
     <string name="lia_photo_question">¿Qué le pasa a la planta de la foto?</string>
-    <string name="lia_photo_failed">No se pudo preparar la foto. Prueba con otra.</string>
+    <string name="lia_photo_failed">No se pudo preparar la foto. Pruebe con otra.</string>
     <string name="lia_settings_title">Ajustes de Lia</string>
     <string name="lia_settings_notif_off">Las notificaciones están desactivadas. Actívalas en los ajustes de la aplicación.</string>
     <string name="lia_settings_open_app">Abrir ajustes de la aplicación</string>
@@ -642,10 +642,10 @@
     <string name="garden_card_step_title">%1$s: hoy toca un paso del plan</string>
     <string name="garden_card_soil_title">Toca revisar la tierra</string>
     <string name="garden_card_calm_title">Hoy todo va según el plan</string>
-    <string name="garden_card_calm_body">¿Quieres preguntar algo?</string>
-    <string name="garden_card_empty_title">Enséñame tu primera planta</string>
-    <string name="garden_card_empty_body">Te ayudaré a identificarla y recordaré su historia.</string>
-    <string name="garden_ask_hint">Pregunta a LIA…</string>
+    <string name="garden_card_calm_body">¿Quiere preguntar algo?</string>
+    <string name="garden_card_empty_title">Enséñeme su primera planta</string>
+    <string name="garden_card_empty_body">Le ayudaré a identificarla y recordaré su historia.</string>
+    <string name="garden_ask_hint">Pregunte a LIA…</string>
     <string name="garden_camera">Cámara</string>
     <string name="garden_ask_about_photo">Preguntar sobre una foto</string>
     <string name="garden_profile">Perfil</string>
@@ -655,28 +655,28 @@
     <string name="poison_button">¿Una mascota o un niño ha comido una planta?</string>
     <string name="poison_menu">Intoxicación: qué hacer</string>
     <string name="poison_title">Intoxicación</string>
-    <string name="poison_call">Llama enseguida a un veterinario o a un médico. No esperes a que aparezcan síntomas.</string>
-    <string name="poison_emergency">Si cuesta respirar, hay convulsiones o pérdida del conocimiento, llama a emergencias.</string>
-    <string name="poison_keep">Retira los restos de la planta. Guarda su nombre y una foto para enseñárselos al médico.</string>
-    <string name="poison_which">Tus plantas, para enseñárselas al médico</string>
-    <string name="poison_unknown">Desconocido. Considérala peligrosa hasta que un especialista diga lo contrario.</string>
+    <string name="poison_call">Llame enseguida a un veterinario o a un médico. No espere a que aparezcan síntomas.</string>
+    <string name="poison_emergency">Si cuesta respirar, hay convulsiones o pérdida del conocimiento, llame a emergencias.</string>
+    <string name="poison_keep">Retire los restos de la planta. Guarde su nombre y una foto para enseñárselos al médico.</string>
+    <string name="poison_which">Sus plantas, para enseñárselas al médico</string>
+    <string name="poison_unknown">Desconocido. Considérela peligrosa hasta que un especialista diga lo contrario.</string>
     <string name="poison_ask_lia">Contárselo a LIA</string>
     <string name="intro_hello">Hola, soy LIA</string>
-    <string name="intro_body">Soy tu ayudante personal para cuidar las plantas de casa. Recordaré todas tus plantas y su historia. Pídeme consejo o cuéntame cómo crece tu planta.</string>
-    <string name="intro_show">Enséñame la app</string>
+    <string name="intro_body">Soy su ayudante personal para cuidar las plantas de casa. Recordaré todas sus plantas y su historia. Pídame consejo o cuénteme cómo crece su planta.</string>
+    <string name="intro_show">Enséñeme la app</string>
     <string name="intro_skip">Omitir</string>
     <string name="intro_next">Siguiente</string>
     <string name="intro_done">Entendido</string>
     <string name="intro_counter">%1$d de %2$d, jardín de ejemplo</string>
-    <string name="tip_lia">Aquí te digo en qué fijarte hoy. Toca la tarjeta para hablar conmigo.</string>
+    <string name="tip_lia">Aquí te digo en qué fijarse hoy. Toque la tarjeta para hablar conmigo.</string>
     <string name="tip_today">Aquí están las tareas pendientes, por ejemplo revisar la tierra.</string>
-    <string name="tip_plants">Estas son tus plantas. Toca una para ver su foto y su historia.</string>
-    <string name="tip_ask">Pregúntame aquí cualquier cosa sobre plantas o enséñame una foto.</string>
-    <string name="tip_profile">Este es tu perfil: ajustes, todas las conversaciones y copia de seguridad.</string>
-    <string name="tip_poison">Si una mascota o un niño ha comido una planta, toca aquí.</string>
-    <string name="intro_first_title">¿Añadimos tu primera planta?</string>
+    <string name="tip_plants">Estas son sus plantas. Toque una para ver su foto y su historia.</string>
+    <string name="tip_ask">Pregúnteme aquí cualquier cosa sobre plantas o enséñeme una foto.</string>
+    <string name="tip_profile">Este es su perfil: ajustes, todas las conversaciones y copia de seguridad.</string>
+    <string name="tip_poison">Si una mascota o un niño ha comido una planta, toque aquí.</string>
+    <string name="intro_first_title">¿Añadimos su primera planta?</string>
     <string name="intro_later">Más tarde</string>
-    <string name="intro_hint">Ahora todo está en un mismo sitio. LIA está aquí y tus plantas, debajo.</string>
+    <string name="intro_hint">Ahora todo está en un mismo sitio. LIA está aquí y sus plantas, debajo.</string>
     <string name="intro_hint_show">Ver cómo funciona</string>
     <string name="profile_how">Cómo funciona todo</string>
     <string name="sample_plant_a">Monstera del salón</string>

@@ -93,8 +93,12 @@ class FlowersRepositoryImpl(
     }
 
     /** Довідка з карток для названих рослин; порожня, якщо жодної не впізнано чи картки не прочитались. */
-    fun liaReference(primary: List<String>, language: String, earlier: List<String> = emptyList()): String =
-        runCatching { liaPlantCards?.reference(primary, language, earlier) }.getOrNull().orEmpty()
+    fun liaReference(
+        primary: List<String>,
+        language: String,
+        earlier: List<String> = emptyList(),
+        garden: List<Pair<String, String>> = emptyList()
+    ): String = runCatching { liaPlantCards?.reference(primary, language, earlier, garden) }.getOrNull().orEmpty()
 
     override val userPreferences: UserPreferences by lazy { UserPreferences(context) }
     private val cachedSymptomTrees = java.util.concurrent.ConcurrentHashMap<String, SymptomTreeRoot>()

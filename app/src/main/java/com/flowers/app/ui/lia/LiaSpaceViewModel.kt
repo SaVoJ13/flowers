@@ -161,6 +161,8 @@ internal class LiaSpaceViewModel(
                     source.value = null
                     return@launch
                 }
+                val gardenNames = application.database.plantDao().getAllActivePlants().firstOrNull().orEmpty()
+                    .map { it.customName to listOfNotNull(it.speciesName, it.botanicalName).joinToString(" / ") }
                 val poisonChat = runCatching { id in application.repository.userPreferences.poisonChats }.getOrDefault(false)
                 var prompt = LiaConversationContext.build(
                     question, language, current, selected?.title, imported, garden = gardenMemory(),
@@ -176,7 +178,8 @@ internal class LiaSpaceViewModel(
                             // Назву рослини кажуть один раз, а питають про неї ще кілька реплік.
                             earlier = com.flowers.app.domain.lia.LiaPlantCards.earlierQuestions(
                                 current.filter { it.role == MessageRole.USER }.map { it.text }
-                            )
+                            ),
+                            garden = gardenNames
                         )
                     }
                 )

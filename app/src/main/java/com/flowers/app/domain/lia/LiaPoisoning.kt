@@ -311,24 +311,24 @@ object LiaPoisoning {
     fun emergency(language: String, audience: Audience = Audience.UNKNOWN): String {
         val texts = when (LiaResponseValidator.normalizeLanguage(language)) {
             "uk" -> Triple(
-                "Це може бути небезпечно. Негайно звернися по допомогу: для людини — до лікаря чи місцевої екстреної служби, для тварини — до ветеринара. Візьми із собою рослину або її фото.",
-                "Це може бути небезпечно. Негайно звернися до лікаря чи місцевої екстреної служби. Візьми із собою рослину або її фото.",
-                "Це може бути небезпечно. Негайно звернися до ветеринара. Візьми із собою рослину або її фото."
+                "Це може бути небезпечно. Негайно зверніться по допомогу: для людини — до лікаря чи місцевої екстреної служби, для тварини — до ветеринара. Візьміть із собою рослину або її фото.",
+                "Це може бути небезпечно. Негайно зверніться до лікаря чи місцевої екстреної служби. Візьміть із собою рослину або її фото.",
+                "Це може бути небезпечно. Негайно зверніться до ветеринара. Візьміть із собою рослину або її фото."
             )
             "ru" -> Triple(
-                "Это может быть опасно. Немедленно обратись за помощью: для человека — к врачу или в местную экстренную службу, для животного — к ветеринару. Возьми с собой растение или его фото.",
-                "Это может быть опасно. Немедленно обратись к врачу или в местную экстренную службу. Возьми с собой растение или его фото.",
-                "Это может быть опасно. Немедленно обратись к ветеринару. Возьми с собой растение или его фото."
+                "Это может быть опасно. Немедленно обратитесь за помощью: для человека — к врачу или в местную экстренную службу, для животного — к ветеринару. Возьмите с собой растение или его фото.",
+                "Это может быть опасно. Немедленно обратитесь к врачу или в местную экстренную службу. Возьмите с собой растение или его фото.",
+                "Это может быть опасно. Немедленно обратитесь к ветеринару. Возьмите с собой растение или его фото."
             )
             "de" -> Triple(
-                "Das kann gefährlich sein. Wende dich sofort an Fachleute: bei einem Menschen an einen Arzt oder den örtlichen Notdienst, bei einem Tier an eine Tierarztpraxis. Nimm die Pflanze oder ein Foto mit.",
-                "Das kann gefährlich sein. Wende dich sofort an einen Arzt oder den örtlichen Notdienst. Nimm die Pflanze oder ein Foto mit.",
-                "Das kann gefährlich sein. Wende dich sofort an eine Tierarztpraxis. Nimm die Pflanze oder ein Foto mit."
+                "Das kann gefährlich sein. Wenden Sie sich sofort an Fachleute: bei einem Menschen an einen Arzt oder den örtlichen Notdienst, bei einem Tier an eine Tierarztpraxis. Nehmen Sie die Pflanze oder ein Foto mit.",
+                "Das kann gefährlich sein. Wenden Sie sich sofort an einen Arzt oder den örtlichen Notdienst. Nehmen Sie die Pflanze oder ein Foto mit.",
+                "Das kann gefährlich sein. Wenden Sie sich sofort an eine Tierarztpraxis. Nehmen Sie die Pflanze oder ein Foto mit."
             )
             "es" -> Triple(
-                "Puede ser peligroso. Acude de inmediato a pedir ayuda: para una persona, a un médico o al servicio de emergencias local, y para un animal, al veterinario. Lleva la planta o una foto.",
-                "Puede ser peligroso. Acude de inmediato a un médico o al servicio de emergencias local. Lleva la planta o una foto.",
-                "Puede ser peligroso. Acude de inmediato al veterinario. Lleva la planta o una foto."
+                "Puede ser peligroso. Acuda de inmediato a pedir ayuda: para una persona, a un médico o al servicio de emergencias local, y para un animal, al veterinario. Lleve la planta o una foto.",
+                "Puede ser peligroso. Acuda de inmediato a un médico o al servicio de emergencias local. Lleve la planta o una foto.",
+                "Puede ser peligroso. Acuda de inmediato al veterinario. Lleve la planta o una foto."
             )
             else -> Triple(
                 "This could be dangerous. Get help right away: for a person, call a doctor or the local emergency service, for an animal, call a vet. Take the plant or a photo with you.",

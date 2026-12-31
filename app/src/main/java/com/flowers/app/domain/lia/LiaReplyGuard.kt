@@ -23,17 +23,17 @@ internal object LiaReplyGuard {
         """$NOT_YOU$B(?:прибрала|видалила|записала|занотувала|зберегла|позначила|запланувала|внесла|записую|запишую|запишу|занотую|прибираю|приберу|видаляю|видалю|зберігаю|збережу|позначаю|позначу|запам['’]ятала|запам['’]ятаю|убрала|удалила|сохранила|отметила|запланировала|записываю|убираю|уберу|удаляю|удалю|сохраняю|сохраню|отмечаю|отмечу|запомнила|запомню)$E$NOT_WOULD""",
         """$NOT_YOU$B(?:додала|додаю|додам|створила|створю|встановила|встановлю|поставила|поставлю|оновила|перенесла|добавила|добавляю|добавлю|создала|создам|установила|обновила)$E$NOT_WOULD[^.!?\n]{0,30}$B$UA_DATA""",
         """$B$UA_DATA\p{L}* (?:я )?(?:додала|поставила|встановила|добавила)$E""",
-        """(?<!не )$B(?:я )?(?:нагадаю|напомню)(?: тобі| тебе)? (?:завтра|через|о|у|в)$E""",
+        """(?<!не )$B(?:я )?(?:нагадаю|напомню)(?: тобі| тебе| вам| вас)? (?:завтра|через|о|у|в)$E""",
         """$B(?:полив|запис|запись|нагадування|напоминание|перевірку|проверку|рослину|растение)\p{L}* (?:вже |уже )?(?:записано|записан[а]?|додано|добавлено|видалено|удалено|прибрано|убрано|створено|создано|збережено|сохранено|позначено|відмічено|отмечен[оа]?)$E""",
         // en
         """${B}I(?: have|['’]ve| will|['’]ll| am|['’]m)?(?: now| just| already)? (?:removed|deleted|recorded|logged|saved|added|marked|scheduled|noted|set|removing|deleting|recording|logging|saving|adding|marking|scheduling|remove|delete|record|log|save|add|mark|schedule|note)$E[^.!?\n]{0,30}$B(?:$EN_DATA|it(?=[.!]|$)|that(?=[.!]|$))""",
         """${B}I(?: will|['’]ll) (?:remember|remind you (?:tomorrow|in|on|at))$E""",
         """$B(?:watering|reminder|entry) (?:has been )?(?:logged|recorded|added|saved|set)$E""",
         // de
-        """${B}ich (?:habe (?:[^.!?\n]{0,30} )?(?:entfernt|gelöscht|notiert|gespeichert|eingetragen|hinzugefügt)|(?:notiere|entferne|lösche|speichere) (?:das|die|den|es|sie|ihn)|erinnere dich (?:morgen|in|am|um))$E""",
+        """${B}ich (?:habe (?:[^.!?\n]{0,30} )?(?:entfernt|gelöscht|notiert|gespeichert|eingetragen|hinzugefügt)|(?:notiere|entferne|lösche|speichere) (?:das|die|den|es|sie|ihn)|erinnere (?:dich|Sie) (?:morgen|in|am|um))$E""",
         """$B(?:ist|wurde) (?:notiert|gespeichert|eingetragen|gelöscht|entfernt)$E""",
         // es
-        """$B(?:he (?:eliminado|borrado|anotado|registrado|guardado|añadido)|(?:lo|la) (?:anoto|registro|elimino|borro)|te (?:lo )?(?:recordaré|recuerdo) (?:mañana|en|el|a las))$E""",
+        """$B(?:he (?:eliminado|borrado|anotado|registrado|guardado|añadido)|(?:lo|la) (?:anoto|registro|elimino|borro)|(?:te|le) (?:lo )?(?:recordaré|recuerdo) (?:mañana|en|el|a las))$E""",
         """$B(?:riego|recordatorio) (?:anotado|registrado|guardado|añadido)$E"""
     ).map { Regex(it, options) }
 

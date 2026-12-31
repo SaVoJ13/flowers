@@ -26,7 +26,7 @@
     <string name="chat_retry">Wiederholen</string>
     <string name="chat_photo_missing">Foto nicht verfügbar (Datei nicht im Backup enthalten)</string>
     <string name="chat_plant_deleted_title">Pflanze wurde gelöscht</string>
-    <string name="chat_plant_deleted_message">Diese Pflanze wurde gelöscht. Geh bitte zurück zur Pflanzenliste.</string>
+    <string name="chat_plant_deleted_message">Diese Pflanze wurde gelöscht. Gehen Sie bitte zurück zur Pflanzenliste.</string>
     <string name="chat_return_to_plants">Zur Pflanzenliste</string>
     <string name="chat_status_sending">Wird gesendet…</string>
     <string name="chat_status_error">Fehler beim Senden</string>
@@ -427,7 +427,7 @@
     <string name="calm_today_action_subtitle_all_calm">Die nächste Prüfung folgt wie geplant</string>
     <string name="calm_today_action_btn_open_plant">Pflanze öffnen</string>
     <string name="calm_today_empty_title">Erste Pflanze hinzufügen</string>
-    <string name="calm_today_empty_subtitle">Mache ein Foto und LIA erstellt einen ruhigen Pflegeplan</string>
+    <string name="calm_today_empty_subtitle">Machen Sie ein Foto und LIA erstellt einen ruhigen Pflegeplan</string>
 
     <!-- LIA Avatar & Screen -->
     <string name="lia_state_idle_cd">LIA ist ruhig und hilfsbereit</string>
@@ -477,7 +477,7 @@
     <string name="plant_detail_stat_humidity_comfort">Angenehm</string>
     <string name="plant_detail_lia_insight_title">LIAs ruhiger Überblick</string>
     <string name="plant_detail_lia_insight_stable">Wachstum stabil. Keine Pflegeänderung nötig.</string>
-    <string name="plant_detail_lia_insight_due">Bitte prüfe vor dem Gießen vorsichtig die obere Erdschicht.</string>
+    <string name="plant_detail_lia_insight_due">Bitte prüfen Sie vor dem Gießen vorsichtig die obere Erdschicht.</string>
     <string name="plant_detail_growth_history">Wachstumsverlauf</string>
     <string name="plant_detail_growth_empty_title">Noch keine Wachstumsfotos</string>
     <string name="plant_detail_growth_empty_body">Fügen Sie das erste Foto hinzu, um die Entwicklung Ihrer Pflanze zu verfolgen.</string>
@@ -626,7 +626,7 @@
     <string name="lia_photo_question">Was ist mit der Pflanze auf dem Foto?</string>
     <string name="lia_photo_failed">Das Foto konnte nicht vorbereitet werden. Versuchen Sie ein anderes.</string>
     <string name="lia_settings_title">Lias Einstellungen</string>
-    <string name="lia_settings_notif_off">Benachrichtigungen sind aus. Schalte sie in den App-Einstellungen ein.</string>
+    <string name="lia_settings_notif_off">Benachrichtigungen sind aus. Schalten Sie sie in den App-Einstellungen ein.</string>
     <string name="lia_settings_open_app">App-Einstellungen öffnen</string>
     <string name="garden_title">Mein Garten</string>
     <string name="garden_today">Heute</string>

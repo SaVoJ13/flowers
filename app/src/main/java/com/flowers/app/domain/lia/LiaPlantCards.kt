@@ -44,7 +44,7 @@ class LiaPlantCards(batches: List<String>) {
         earlier: List<String> = emptyList(),
         garden: List<Pair<String, String>> = emptyList()
     ): String {
-        val nicknames = garden.map { (name, species) -> words(name) to species }.filter { it.first.isNotEmpty() }
+        val nicknames = garden.map { (name, species) -> words(name) to species }.filter { (name, _) -> name.sumOf { it.length } >= MIN_NAME_CHARS && !(name.size == 1 && name[0] in NOT_NAMES) }
         // Вид рослини, названої кличкою, стає поруч із текстом, де її згадано.
         fun named(texts: List<String>) = texts.flatMap { text ->
             val asked = words(text)

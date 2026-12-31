@@ -71,7 +71,7 @@ object LiaPoisoning {
     private val contactNow = Regex(
         """$B(?:(?:за|по)?(?:телефонуй|дзвони)(?:те)?|звер(?:нися|ніться|тайся|тайтеся)|зв'яжи\p{L}*|(?:від|за|по)?вез(?:и|іть)|виклич(?:те)?|їдь(?:те)?""" +
             """|(?:по)?звони(?:те)?|обрати(?:сь|тесь)|обращай(?:ся|тесь)|свяжи\p{L}*|(?:от)?вези(?:те)?|вызови(?:те)?|вызывай(?:те)?""" +
-            """|call|phone|contact|take|ruf(?:e|en)?|kontaktier\p{L}*|bring(?:e|en)?|fahr(?:e|en)?|wende|llam[ae]|contact[ae]|acud[ae]|llev[ae]\p{L}*)$E""",
+            """|call|phone|contact|take|ruf(?:e|en)?|kontaktier\p{L}*|bring(?:e|en)?|fahr(?:e|en)?|wende|wenden|llam[ae]|contact[ae]|acud[ae]|llev[ae]\p{L}*)$E""",
         options
     )
     private val urgent = Regex(
@@ -100,11 +100,11 @@ object LiaPoisoning {
     // Дія над тілом: мити, витирати, прибирати з рота, прикладати холод.
     private val bodyAction = Regex(
         """$B(?:(?:про|с|ви)?полощ|прополос|сполосн|промий|промой|промити|промыт|протри|протрі|протер|умий|умой|помий|помити|вимий|вымой|вымыт|помой|змий|змити|смой|смыт""" +
-            """|прибери|приберіть|прибрати|забер|очист|почист|видали|видаліть|убери|уберите|удали|удалите|витягни|вийми|вынь|прикла|прилож)\p{L}*""" +
+            """|прибери|приберіть|прибрати|забер|очист|почист|видали|видаліть|убери|уберите|удали|удалите|витягн|вийм|вынь|вытащ|прикла|прилож)\p{L}*""" +
             """|$B(?:rinse|wash|wipe|flush|remove|take out|apply|spül|ausspül|abspül|wasch|abwasch|wisch|auswisch|entfern|kühl)\p{L}*""" +
-            """|$B(?:clear|clearing|hol|hole|leg|lege|pon|ponle|ponga)$E""" +
+            """|$B(?:clear|clearing|hol|hole|leg|lege|legen|pon|ponle|ponga)$E""" +
             """""" +
-            """|$B(?:enjuag|enju[aá]g|límpi|limpi|lava|láva|lave|lávele|retir|quit|saca|sáca|aplica)\p{L}*""",
+            """|$B(?:enjuag|enju[aá]g|límpi|limpi|lava|láva|lave|lávele|retir|quit|saca|sáca|saque|sáque|aplica|apliqu)\p{L}*""",
         options
     )
     private val bodyPart = Regex(BODY, options)
@@ -119,7 +119,7 @@ object LiaPoisoning {
             """$B(?:дай|дайте|давай|давайте|запропонуй|запропонуйте|предложи|предложите)$E(?![^.!?\n]{0,40}(?:рослин|растен|ґрунт|грунт|почв|земл))[^.!?\n]{0,40}$B(?:вод[иуы]|пити|пить|їсти|їжу|еду|есть|лід|льоду|лед|льда)$E""" +
             """|$B(?:give|offer)$E(?![^.!?\n]{0,40}(?:plant|soil))[^.!?\n]{0,40}$B(?:water|drink|ice|food|anything)$E""" +
             """|$B(?:gib|geben)$E(?![^.!?\n]{0,40}(?:Pflanze|Erde))[^.!?\n]{0,40}$B(?:Wasser|Eis|Essen|nichts)$E""" +
-            """|$B(?:da|dale|dar|des|ofrece|ofrécele|ofrezca)$E(?![^.!?\n]{0,40}(?:planta|tierra))[^.!?\n]{0,40}$B(?:agua|hielo|comida|nada)$E""",
+            """|$B(?:da|dale|dar|des|dé|déle|ofrece|ofrécele|ofrezca)$E(?![^.!?\n]{0,40}(?:planta|tierra))[^.!?\n]{0,40}$B(?:agua|hielo|comida|nada)$E""",
         options
     )
     // Напої, ліки, блювання, холод — порада сама по собі.

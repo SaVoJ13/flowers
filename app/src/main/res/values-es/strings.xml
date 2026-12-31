@@ -159,7 +159,7 @@
     <string name="settings_notifications_schedule">Cada mañana (aprox. a las 09:00)</string>
     <string name="settings_notifications_body">Recordatorio suave para revisar sustrato y humedad. Android puede ajustar ligeramente la hora para ahorrar batería. Si está desactivado, las tareas siguen disponibles en «Hoy».</string>
     <string name="settings_notifications_body_garden">Recordatorio suave para revisar sustrato y humedad. Android puede ajustar ligeramente la hora para ahorrar batería. Si está desactivado, las tareas siguen visibles en su jardín.</string>
-    <string name="settings_notifications_denied">Permiso de notificaciones denegado. Actívalo en los ajustes de Android para recibir avisos.</string>
+    <string name="settings_notifications_denied">Permiso de notificaciones denegado. Actívelo en los ajustes de Android para recibir avisos.</string>
     <string name="settings_notifications_rationale">En Android 13+ se necesita permiso de notificaciones para mostrar avisos matutinos.</string>
     <string name="settings_notifications_open">Ajustes de notificaciones</string>
     <string name="settings_privacy_title">Privacidad y seguridad</string>
@@ -180,7 +180,7 @@
         <item quantity="other">%1$s • %2$d plantas necesitan atención</item>
     </plurals>
     <string name="today_water_dialog_title">Confirmar riego</string>
-    <string name="today_water_dialog_body">¿El sustrato está seco y acabas de regar «%1$s»?\n\nRegistra el evento solo después del riego real.</string>
+    <string name="today_water_dialog_body">¿El sustrato está seco y acaba de regar «%1$s»?\n\nRegistre el evento solo después del riego real.</string>
     <string name="today_water_dialog_confirm">Sí, la he regado</string>
     <string name="today_water_dialog_cancel">Cancelar</string>
     <string name="today_card_options_cd">Opciones</string>
@@ -320,7 +320,7 @@
     <string name="report_title">Reportar respuesta de IA</string>
     <string name="report_reason_hint">¿Qué salió mal?</string>
     <string name="report_comment_label">Comentario (opcional)</string>
-    <string name="report_privacy">No incluyas datos personales. Se enviarán la respuesta de la IA (puede repetir sus registros), su tipo, el nombre de la planta, el motivo y su comentario, la versión de la app y la hora. Se guarda hasta 12 meses.</string>
+    <string name="report_privacy">No incluya datos personales. Se enviarán la respuesta de la IA (puede repetir sus registros), su tipo, el nombre de la planta, el motivo y su comentario, la versión de la app y la hora. Se guarda hasta 12 meses.</string>
     <string name="report_send">Enviar</string>
     <string name="report_close">Cerrar</string>
     <string name="report_reason_wrong">Respuesta incorrecta</string>
@@ -337,7 +337,7 @@
     <string name="diagnosis_change_mode">Cambiar método</string>
     <string name="diagnosis_choose_mode">Elija un método de diagnóstico:</string>
     <string name="diagnosis_photo_mode_title">Diagnóstico por foto (IA)</string>
-    <string name="diagnosis_photo_mode_desc">Fotografía la hoja o tallo afectado. La IA evaluará la causa, la confianza y propondrá un plan seguro.</string>
+    <string name="diagnosis_photo_mode_desc">Fotografíe la hoja o tallo afectado. La IA evaluará la causa, la confianza y propondrá un plan seguro.</string>
     <string name="diagnosis_manual_mode_title">Análisis manual de síntomas</string>
     <string name="diagnosis_manual_mode_desc" formatted="false">Selección paso a paso de síntomas (hojas, tallo, sustrato) según árbol de signos. Funciona 100% sin conexión.</string>
     <string name="diagnosis_take_photo_title">Haga una foto de la zona afectada</string>
@@ -629,7 +629,7 @@
     <string name="lia_photo_question">¿Qué le pasa a la planta de la foto?</string>
     <string name="lia_photo_failed">No se pudo preparar la foto. Pruebe con otra.</string>
     <string name="lia_settings_title">Ajustes de Lia</string>
-    <string name="lia_settings_notif_off">Las notificaciones están desactivadas. Actívalas en los ajustes de la aplicación.</string>
+    <string name="lia_settings_notif_off">Las notificaciones están desactivadas. Actívelas en los ajustes de la aplicación.</string>
     <string name="lia_settings_open_app">Abrir ajustes de la aplicación</string>
     <string name="garden_title">Mi jardín</string>
     <string name="garden_today">Hoy</string>
@@ -668,7 +668,7 @@
     <string name="intro_next">Siguiente</string>
     <string name="intro_done">Entendido</string>
     <string name="intro_counter">%1$d de %2$d, jardín de ejemplo</string>
-    <string name="tip_lia">Aquí te digo en qué fijarse hoy. Toque la tarjeta para hablar conmigo.</string>
+    <string name="tip_lia">Aquí le digo en qué fijarse hoy. Toque la tarjeta para hablar conmigo.</string>
     <string name="tip_today">Aquí están las tareas pendientes, por ejemplo revisar la tierra.</string>
     <string name="tip_plants">Estas son sus plantas. Toque una para ver su foto y su historia.</string>
     <string name="tip_ask">Pregúnteme aquí cualquier cosa sobre plantas o enséñeme una foto.</string>

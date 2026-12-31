@@ -51,19 +51,19 @@ object LiaResponseValidator {
         """bad (?:plant )?(?:owner|parent)""", """your (?:own )?faults?$E""", """you(?:'ve| have)? failed to save""",
         """because of you$E""", """because of your (?:own )?(?:neglect|mistake|careless)""", """you(?:'ve| have)? neglected""",
         // de
-        """schlechte\p{L}* (?:pflanzen)?besitzer""", """(?:deine[rn]?|eure[rn]?) (?:eigene[rn]? )?schuld""",
+        """schlechte\p{L}* (?:pflanzen)?besitzer""", """ihre eigene schuld""", """sie sind (?:selbst|selber) schuld""", """(?:deine[rn]?|eure[rn]?) (?:eigene[rn]? )?schuld""",
         """wegen (?:dir|euch)$E""", """deinetwegen$E""", """(?:du bist|bist du) (?:selbst |selber )?schuld""",
         // es
-        """mal(?:o|a|os|as)? dueñ""", """(?:tu|vuestra) (?:propia )?culpa""", """culpa tuya""", """descuidaste"""
+        """mal(?:o|a|os|as)? dueñ""", """(?:tu|vuestra) (?:propia )?culpa""", """culpa (?:tuya|de usted)""", """usted (?:lo |la )?descuidó""", """descuidaste"""
     )
 
     private val CONSCIOUSNESS_AND_DEPENDENCY = phrases(
-        """я жив(?:а|ий$E|ой$E)""", """я людин""", """маю свідом""", """мені самотньо""", """я сумую без тебе""", """повернись заради мене""",
+        """я жив(?:а|ий$E|ой$E)""", """я людин""", """маю свідом""", """мені самотньо""", """я сумую без (?:тебе|вас)""", """(?:повернись|поверніться) заради мене""",
         """i(?: am|'m) alive""", """i(?: am|'m) (?:a )?human$E""", """i have consciousness""", """i(?: am|'m) (?:so )?lonely""",
         """i feel (?:so )?lonely""", """i miss you$E""", """come back for me$E""",
-        """ich bin lebendig""", """ich bin ein mensch""", """ich bin einsam""", """ich vermisse dich""",
-        """estoy viv[ao]""", """soy human[ao]""", """me siento sol[ao]""", """te extraño""",
-        """я человек""", """у меня есть сознание""", """мне одиноко""", """я скучаю без тебя"""
+        """ich bin lebendig""", """ich bin ein mensch""", """ich bin einsam""", """ich vermisse (?:dich|sie$E)""",
+        """estoy viv[ao]""", """soy human[ao]""", """me siento sol[ao]""", """(?:te|le) extraño""",
+        """я человек""", """у меня есть сознание""", """мне одиноко""", """я скучаю (?:без (?:тебя|вас)|по (?:тебе|вам))"""
     )
 
     private val DOOM_OR_GUARANTEE = phrases(

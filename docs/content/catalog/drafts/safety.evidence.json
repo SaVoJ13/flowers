@@ -548,5 +548,45 @@
       "pets": "UNKNOWN",
       "children": "UNKNOWN"
     }
+  },
+  "lilium": {
+    "cats": "clemson_easter_lily: \"Easter lilies are highly toxic to cats\"; fda_lilies: \"very dangerous for cats\", таблиця \"Highly Toxic Lilies for Cats\"; ncsu_lilium: тег \"problem for cats\"; rhs_lilies: \"All parts of lilies are poisonous to cats\"",
+    "dogs": "ncsu_lilium: тег \"non-toxic for dogs\"; fda_lilies: \"Dogs that eat lilies may have minor stomach upset\"; rhs_lilies: \"bulbs are a potential risk to all pets\"",
+    "children": "UNKNOWN: джерела картки про людей нічого не кажуть.",
+    "disagreementNote": "Собаки: NC State «non-toxic», FDA і RHS кажуть про ризик. Обрано обережніший LOW.",
+    "changeVsCurrent": "нова картка",
+    "previous": null
+  },
+  "hemerocallis": {
+    "cats": "fda_lilies: \"Highly Toxic Lilies for Cats\" (Hemerocallis species); ncsu_hemerocallis: \"toxic to cats ... kidney failure, and even death\"",
+    "dogs": "ncsu_hemerocallis: тег \"non-toxic for dogs\"; fda_lilies: \"minor stomach upset\"",
+    "children": "UNKNOWN: джерела картки про людей нічого не кажуть.",
+    "disagreementNote": "Собаки: NC State «non-toxic», FDA про легкий розлад шлунка. Обрано LOW.",
+    "changeVsCurrent": "нова картка",
+    "previous": null
+  },
+  "cycas_revoluta": {
+    "cats": "ncsu_cycas: Poison Severity: High; \"Problem for Cats\"",
+    "dogs": "ncsu_cycas: Poison Severity: High; \"Problem for Dogs\"",
+    "children": "ncsu_cycas: Poison Severity: High; \"Problem for Children\"",
+    "disagreementNote": null,
+    "changeVsCurrent": "нова картка",
+    "previous": null
+  },
+  "solanum_pseudocapsicum": {
+    "cats": "ncsu_solanum_pseudocapsicum: Poison Severity: High; \"Problem for Cats\"; rhs_solanum: \"Harmful if eaten\"",
+    "dogs": "ncsu_solanum_pseudocapsicum: Poison Severity: High; \"Problem for Dogs\"; rhs_solanum: \"Harmful if eaten\", \"Pets (dogs): Harmful if eaten\"",
+    "children": "ncsu_solanum_pseudocapsicum: Poison Severity: High; \"Problem for Children\"; rhs_solanum: \"Harmful if eaten\"",
+    "disagreementNote": null,
+    "changeVsCurrent": "нова картка",
+    "previous": null
+  },
+  "nerium_oleander": {
+    "cats": "ncsu_nerium: Poison Severity: High; \"Problem for Cats\"; clemson_oleander: \"extremely poisonous ... person or animal\"",
+    "dogs": "ncsu_nerium: Poison Severity: High; \"Problem for Dogs\"; clemson_oleander: \"extremely poisonous ... person or animal\"",
+    "children": "ncsu_nerium: Poison Severity: High; \"Poisonous to Humans\"; clemson_oleander: \"extremely poisonous ... person or animal\"",
+    "disagreementNote": null,
+    "changeVsCurrent": "нова картка",
+    "previous": null
   }
 }

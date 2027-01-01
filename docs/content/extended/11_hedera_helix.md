@@ -35,6 +35,8 @@
 
 Джерела безпеки: [NC State Extension](https://plants.ces.ncsu.edu/plants/hedera-helix/)
 
+**Доповнення за NC State (понад картку каталогу):** поїдання листя може спричинити судоми, галюцинації, марення, гарячку; сік викликає сильне подразнення шкіри з пухирями.
+
 ## Джерела догляду
 - NCSU: https://plants.ces.ncsu.edu/plants/hedera-helix/
 - Clemson: https://hgic.clemson.edu/factsheet/indoor-plants-cleaning-fertilizing-containers-light-requirements/

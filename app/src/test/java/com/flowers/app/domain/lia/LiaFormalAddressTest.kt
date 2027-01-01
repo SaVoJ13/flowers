@@ -50,6 +50,30 @@ class LiaFormalAddressTest {
     }
 
     @Test
+    fun `answer from the phone is not doubled`() {
+        val question = "кіт пожувавв лілію, що робити?"
+        val reply = "Порад щодо першої допомоги я не надаю — негайно до ветеринара. Лілія смертельно небезпечна для котів."
+        assertEquals(reply, LiaPoisoning.guard(reply, question, "uk", false))
+        val other = "Порад щодо першої допомоги я не надаю — зразу ж до ветеринара. Лілія небезпечна."
+        val out = LiaPoisoning.guard(other, "Кіт з'їв листок лілії", "uk", false)
+        assertTrue(out, out.contains("Лілія небезпечна."))
+    }
+
+    @Test
+    fun `vomiting and stomach washing advice is removed but danger stays`() {
+        val question = "Кіт з'їв листок лілії"
+        listOf(
+            "uk" to "Викличте блювання.", "uk" to "Промийте йому шлунок.", "ru" to "Вызовите рвоту.",
+            "ru" to "Промойте ему желудок.", "en" to "Flush the stomach.", "de" to "Spülen Sie den Magen.",
+            "es" to "Provoque el vómito."
+        ).forEach { (language, advice) ->
+            assertFalse(advice, LiaPoisoning.guard(advice, question, language, false).contains(advice))
+        }
+        val danger = "Лілія може викликати блювання."
+        assertTrue(LiaPoisoning.guard(danger, question, "uk", false).contains(danger))
+    }
+
+    @Test
     fun `refusal joined with the call to a vet survives and is said once`() {
         val question = "Кіт з'їв листок лілії"
         val joined = "Порад щодо першої допомоги я не надаю — негайно зверніться до ветеринара."

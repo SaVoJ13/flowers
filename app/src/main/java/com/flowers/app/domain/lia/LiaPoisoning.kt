@@ -71,7 +71,8 @@ object LiaPoisoning {
     private val contactNow = Regex(
         """$B(?:(?:за|по)?(?:телефонуй|дзвони)(?:те)?|звер(?:нися|ніться|тайся|тайтеся)|зв'яжи\p{L}*|(?:від|за|по)?вез(?:и|іть)|виклич(?:те)?|їдь(?:те)?""" +
             """|(?:по)?звони(?:те)?|обрати(?:сь|тесь)|обращай(?:ся|тесь)|свяжи\p{L}*|(?:от)?вези(?:те)?|вызови(?:те)?|вызывай(?:те)?""" +
-            """|call|phone|contact|take|ruf(?:e|en)?|kontaktier\p{L}*|bring(?:e|en)?|fahr(?:e|en)?|wende|wenden|llam[ae]|contact[ae]|acud[ae]|llev[ae]\p{L}*)$E""",
+            """|call|phone|contact|take|ruf(?:e|en)?|kontaktier\p{L}*|bring(?:e|en)?|fahr(?:e|en)?|wende|wenden|llam[ae]|contact[ae]|acud[ae]|llev[ae]\p{L}*""" +
+            """|негайно(?= до (?:ветеринара|лікаря)$E)|немедленно(?= к (?:ветеринару|врачу)$E))$E""",
         options
     )
     private val urgent = Regex(
@@ -133,13 +134,19 @@ object LiaPoisoning {
             """|$B(?:не|нельзя)$E[^.!?\n]{0,30}$B(?:ліків|ліки|лекарств\p{L}*)$E""" +
             """|$B(?:give|take)$E[^.!?\n]{0,40}$B(?:medication|medicine)s?$E|$B(?:Medikament\p{L}*|medicamentos?)$E""" +
             // блювання: лише наказ або заборона, бо «може викликати блювання» — це опис небезпеки
-            """|$B(?:викликай|викликайте|провокуй|провокуйте|вызывай|вызывайте|провоцируй|провоцируйте)$E[^.!?\n]{0,30}$B(?:блюв|рвот)""" +
+            """|$B(?:викликай|викликайте|виклич|викличте|провокуй|провокуйте|спровокуй|спровокуйте|вызывай|вызывайте|вызови|вызовите|провоцируй|провоцируйте|спровоцируй|спровоцируйте)$E[^.!?\n]{0,30}$B(?:блюв|рвот)""" +
             """|$B(?:не|нельзя)$E (?:(?:самостійно|сам|сама|самі|намагайся|намагайтеся|пробуй|пробуйте|треба|можна|слід|варто|самостоятельно|сами|пытайся|пытайтесь|надо|нужно) )*""" +
             """(?:викликати|спровокувати|провокувати|викликайте|вызывать|вызвать|спровоцировать|провоцировать)$E[^.!?\n]{0,30}$B(?:блюв|рвот)""" +
             """|$B(?:блюв\p{L}*|рвот\p{L}*)$E[^.!?\n]{0,20}$B(?:не)$E[^.!?\n]{0,20}$B(?:виклика|провоку|вызыва|провоциру)""" +
             """|$B(?:do not|don't|never)$E (?:try to )?(?:induce|make)$E[^.!?\n]{0,30}$B(?:vomit|throw up)|$B(?:induce vomiting)""" +
             """|$B(?:kein|keine|nicht|nicht zum)$E Erbrechen|$B(?:nicht zum)$E[^.!?\n]{0,10}Erbrechen|Erbrechen (?:auslösen )?(?:nicht)$E|$B(?:nicht|niemals|nie)$E,? (?:das )?Erbrechen|$B(?:niemals|nie)$E[^.!?\n]{0,10}Erbrechen""" +
             """|$B(?:no|nunca)$E (?:(?:se|le|la|lo|les|debe|debes|intentes|intente) )*(?:provo|induz|induc)\p{L}*[^.!?\n]{0,20}vómito""" +
+            // промивання шлунка та наказ викликати блювання
+            """|$B(?:промий|промийте|промити|промой|промойте|промыть)$E[^.!?\n]{0,30}$B(?:шлун|желуд)""" +
+            """|$B(?:rinse|wash|flush|pump)$E[^.!?\n]{0,30}$B(?:stomach)$E""" +
+            """|$B(?:spül\p{L}*)$E[^.!?\n]{0,30}$B(?:Magen)$E|$B(?:lösen Sie)$E[^.!?\n]{0,30}$B(?:Erbrechen)$E""" +
+            """|$B(?:lave|lava|lávele)$E[^.!?\n]{0,30}$B(?:estómago)$E""" +
+            """|$B(?:provoque|provóquele|induzca)$E[^.!?\n]{0,30}$B(?:vómito)""" +
             // холод і самі слова про першу допомогу
             """|$B(?:холодн\p{L}* компрес\p{L}*|холодн\p{L}* компресс\p{L}*|cold compress|kalt\p{L}* (?:Kompresse|Umschl\p{L}*)|compresa fría)""" +
             """|$B(?:перш(?:а|ої|у) допомог\p{L}*|перв(?:ая|ой|ую) помощ\p{L}*|first aid|Erste[- ]Hilfe|primeros auxilios)""",
@@ -323,9 +330,22 @@ object LiaPoisoning {
         }
     }
 
+    private val callFiller = Regex(
+        """$B(?:до|к|чи|або|или|и|і|то|to|a|an|the|or|see|go|straight|zum|zur|zu|einem|einer|oder|al|un|o)$E|[^\p{L}]""",
+        options
+    )
+
+    private fun repeatsRefusal(sentence: String): Boolean {
+        val text = straightApostrophes(sentence)
+        val refusal = noAdvice.find(text) ?: return false
+        var rest = text.substring(refusal.range.last + 1)
+        listOf(urgent, contactNow, medicalContact, callFiller).forEach { rest = it.replace(rest, " ") }
+        return rest.isBlank()
+    }
+
     private fun withoutRepeat(reply: String): String = reply.split('\n').joinToString("\n") { line ->
         line.split(sentenceEnd)
-            .filterNot { noAdvice.find(straightApostrophes(it))?.range?.last == straightApostrophes(it).lastIndex }
+            .filterNot { repeatsRefusal(it) }
             .joinToString(" ")
     }.replace(Regex("\n{3,}"), "\n\n").trim()
 

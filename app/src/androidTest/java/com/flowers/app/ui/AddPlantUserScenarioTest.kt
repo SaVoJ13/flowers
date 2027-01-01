@@ -19,6 +19,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -233,7 +234,10 @@ class AddPlantUserScenarioTest {
         val viewModel = PlantsViewModel(repository, imageProcessorProvider = { processor })
 
         viewModel.onPhotoSelected(Uri.fromFile(sourceFile), context)
-        val confirmation = viewModel.addPlantUiState.first { it is AddPlantUiState.Confirmation } as AddPlantUiState.Confirmation
+        // Без обмеження збій тут зависав на всі 30 хвилин CI: тепер видно, на якому стані.
+        val confirmation = (withTimeoutOrNull(60_000) {
+            viewModel.addPlantUiState.first { it is AddPlantUiState.Confirmation }
+        } ?: error("Немає Confirmation за 60 с, стан: ${viewModel.addPlantUiState.value}")) as AddPlantUiState.Confirmation
         assertTrue("Нове фото мало бути створене в testOutputDir", confirmation.photoFile!!.exists())
         assertFalse("Нове фото не повинно перезаписувати контрольний файл", confirmation.photoFile!!.absolutePath == preExistingPhoto.absolutePath)
 

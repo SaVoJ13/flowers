@@ -69,8 +69,8 @@ internal object LiaPlanCompletion {
     fun message(plan: RecoveryPlan, language: String): String {
         val labels = when (PlantChatContextBuilder.normalizeLanguageCode(language)) {
             "en" -> Triple("Here’s what you marked complete:", "No steps are marked complete yet.", "Would you like to finish this plan?")
-            "de" -> Triple("Diese Schritte hast du als erledigt markiert:", "Noch kein Schritt ist als erledigt markiert.", "Möchtest du den Plan beenden?")
-            "es" -> Triple("Estos son los pasos que marcaste como completados:", "Aún no has marcado ningún paso como completado.", "¿Quieres finalizar el plan?")
+            "de" -> Triple("Diese Schritte haben Sie als erledigt markiert:", "Noch kein Schritt ist als erledigt markiert.", "Möchten Sie den Plan beenden?")
+            "es" -> Triple("Estos son los pasos que marcó como completados:", "Aún no ha marcado ningún paso como completado.", "¿Quiere finalizar el plan?")
             "ru" -> Triple("Вот что отмечено как выполненное:", "В плане пока нет выполненных шагов.", "Завершим план?")
             else -> Triple("Ось що в картці позначено як виконане:", "У картці ще немає кроків, позначених як виконані.", "Завершуємо план?")
         }

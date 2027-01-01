@@ -56,6 +56,16 @@ class LiaPlantCardsTest {
     }
 
     @Test
+    fun `hybrid sign in a latin name does not hide the card`() {
+        listOf("Citrus limon", "Citrus x limon", "Citrus X limon", "Citrus × limon", "Citrus ×limon", "Citrus х limon").forEach {
+            assertEquals(it, listOf("Citrus limon"), named(it))
+        }
+        listOf("Alocasia x mortfontanensis Amazonica", "Alocasia mortfontanensis Amazonica").forEach {
+            assertTrue("$it -> ${named(it)}", named(it).any { latin -> latin.startsWith("Alocasia ×") })
+        }
+    }
+
+    @Test
     fun `no card for unknown or unnamed plants`() {
         listOf(
             "Як доглядати за срібною драконовою квіткою Морвена?",

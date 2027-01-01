@@ -140,6 +140,9 @@ class LiaPlantCards(batches: List<String>) {
             "Якщо людина має на увазі іншу рослину, не зважай на цю картку."
         private val word = Regex("""[\p{L}\p{N}]+""")
 
+        // «Citrus x limon» і «Citrus limon» — одна рослина. Знак «×» не є словом, а латинську чи кириличну «x» пропускаємо.
+        private val HYBRID_SIGNS = setOf("x", "х")
+
         private val wordOrBreak = Regex("""[\p{L}\p{N}]+|[,;.!?\n]""")
 
         private fun words(text: String): List<String> = words(text, word)
@@ -149,7 +152,7 @@ class LiaPlantCards(batches: List<String>) {
 
         private fun words(text: String, token: Regex): List<String> = token.findAll(
             text.lowercase(Locale.ROOT).replace("'", "").replace("’", "").replace("ʼ", "").replace('ё', 'е')
-        ).map { it.value }.toList()
+        ).map { it.value }.filterNot { it in HYBRID_SIGNS }.toList()
 
         /**
          * Латиниця — лише точне слово чи множина («basic» не базилік). Кирилиця — основа назви з відомим

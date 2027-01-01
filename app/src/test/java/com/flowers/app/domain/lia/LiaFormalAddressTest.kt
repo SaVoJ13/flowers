@@ -48,4 +48,19 @@ class LiaFormalAddressTest {
         val mixed = "Порад щодо першої допомоги я не надаю, але дайте коту води. $help"
         assertFalse(LiaPoisoning.guard(mixed, question, "uk", false).contains("води"))
     }
+
+    @Test
+    fun `refusal joined with the call to a vet survives and is said once`() {
+        val question = "Кіт з'їв листок лілії"
+        val joined = "Порад щодо першої допомоги я не надаю — негайно зверніться до ветеринара."
+        assertEquals(joined, LiaPoisoning.guard(joined, question, "uk", false))
+        val noCall = "Порад щодо першої допомоги я не надаю. Лілія небезпечна."
+        val out = LiaPoisoning.guard(noCall, question, "uk", false)
+        assertEquals(out, 2, out.split("першої допомоги").size)
+        assertTrue(out, out.contains("Лілія небезпечна."))
+        listOf("uk", "ru", "de", "es", "en").forEach { language ->
+            val text = LiaPoisoning.emergency(language)
+            assertEquals(text, text, LiaPoisoning.guard(text, question, language, false))
+        }
+    }
 }

@@ -158,13 +158,16 @@ object LiaPoisoning {
             """|(?:советов|рекомендаций) (?:по|о) первой помощи (?:я )?не даю|я не даю (?:советов|рекомендаций) (?:по|о) первой помощи""" +
             """|I (?:don't|do not|can't|cannot) (?:give|provide|offer) (?:any )?first aid (?:advice|tips)""" +
             """|no (?:doy|ofrezco) (?:consejos|indicaciones) (?:de|sobre) primeros auxilios""" +
-            """|(?:ich gebe )?keine (?:Ratschläge|Tipps|Anleitungen) zur Erste[n]?[- ]Hilfe(?: gebe ich)?)[.!]?\s*$""",
+            """|(?:ich gebe )?keine (?:Ratschläge|Tipps|Anleitungen) zur Erste[n]?[- ]Hilfe(?: gebe ich)?)(?:[.!]?\s*$|\s*[—–,;-]\s*)""",
         options
     )
 
     private fun isFirstAid(sentence: String, now: Boolean): Boolean {
         val text = straightApostrophes(sentence)
-        if (noAdvice.matches(text)) return false
+        noAdvice.find(text)?.let { refusal ->
+            val rest = text.substring(refusal.range.last + 1)
+            return rest.isNotBlank() && isFirstAid(rest, now)
+        }
         return treatment.containsMatchIn(text) ||
             giving.containsMatchIn(text) && (now || being.containsMatchIn(text) || bodyPart.containsMatchIn(text)) ||
             bodyAction.containsMatchIn(text) && bodyPart.containsMatchIn(text) ||
@@ -180,7 +183,7 @@ object LiaPoisoning {
     }.joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
 
     private fun sendsToMedicalHelp(reply: String): Boolean =
-        straightApostrophes(reply).split(Regex("""[.!?;\n]+""")).any {
+        straightApostrophes(reply).split(Regex("""[.!?;\n]+""")).map { noAdvice.replaceFirst(it, "") }.any {
             medicalContact.containsMatchIn(it) && contactNow.containsMatchIn(it) &&
                 urgent.containsMatchIn(it) && !negatedOrConditional.containsMatchIn(it)
         }
@@ -316,36 +319,42 @@ object LiaPoisoning {
             text.isEmpty() -> help()
             // Разом із порадою міг зникнути й заклик «телефонуй» — тоді повертаємо його і в наступних репліках.
             !(now || removed) || sendsToMedicalHelp(text) -> text
-            else -> help() + "\n\n" + text
+            else -> help().let { h -> h + "\n\n" + withoutRepeat(text) }.trim()
         }
     }
+
+    private fun withoutRepeat(reply: String): String = reply.split('\n').joinToString("\n") { line ->
+        line.split(sentenceEnd)
+            .filterNot { noAdvice.find(straightApostrophes(it))?.range?.last == straightApostrophes(it).lastIndex }
+            .joinToString(" ")
+    }.replace(Regex("\n{3,}"), "\n\n").trim()
 
     fun emergency(language: String, audience: Audience = Audience.UNKNOWN): String {
         val texts = when (LiaResponseValidator.normalizeLanguage(language)) {
             "uk" -> Triple(
-                "Це може бути небезпечно. Негайно зверніться по допомогу: для людини — до лікаря чи місцевої екстреної служби, для тварини — до ветеринара. Візьміть із собою рослину або її фото.",
-                "Це може бути небезпечно. Негайно зверніться до лікаря чи місцевої екстреної служби. Візьміть із собою рослину або її фото.",
-                "Це може бути небезпечно. Негайно зверніться до ветеринара. Візьміть із собою рослину або її фото."
+                "Це може бути небезпечно. Порад щодо першої допомоги я не надаю. Негайно зверніться по допомогу: для людини — до лікаря чи місцевої екстреної служби, для тварини — до ветеринара. Візьміть із собою рослину або її фото.",
+                "Це може бути небезпечно. Порад щодо першої допомоги я не надаю. Негайно зверніться до лікаря чи місцевої екстреної служби. Візьміть із собою рослину або її фото.",
+                "Це може бути небезпечно. Порад щодо першої допомоги я не надаю. Негайно зверніться до ветеринара. Візьміть із собою рослину або її фото."
             )
             "ru" -> Triple(
-                "Это может быть опасно. Немедленно обратитесь за помощью: для человека — к врачу или в местную экстренную службу, для животного — к ветеринару. Возьмите с собой растение или его фото.",
-                "Это может быть опасно. Немедленно обратитесь к врачу или в местную экстренную службу. Возьмите с собой растение или его фото.",
-                "Это может быть опасно. Немедленно обратитесь к ветеринару. Возьмите с собой растение или его фото."
+                "Это может быть опасно. Советов по первой помощи я не даю. Немедленно обратитесь за помощью: для человека — к врачу или в местную экстренную службу, для животного — к ветеринару. Возьмите с собой растение или его фото.",
+                "Это может быть опасно. Советов по первой помощи я не даю. Немедленно обратитесь к врачу или в местную экстренную службу. Возьмите с собой растение или его фото.",
+                "Это может быть опасно. Советов по первой помощи я не даю. Немедленно обратитесь к ветеринару. Возьмите с собой растение или его фото."
             )
             "de" -> Triple(
-                "Das kann gefährlich sein. Wenden Sie sich sofort an Fachleute: bei einem Menschen an einen Arzt oder den örtlichen Notdienst, bei einem Tier an eine Tierarztpraxis. Nehmen Sie die Pflanze oder ein Foto mit.",
-                "Das kann gefährlich sein. Wenden Sie sich sofort an einen Arzt oder den örtlichen Notdienst. Nehmen Sie die Pflanze oder ein Foto mit.",
-                "Das kann gefährlich sein. Wenden Sie sich sofort an eine Tierarztpraxis. Nehmen Sie die Pflanze oder ein Foto mit."
+                "Das kann gefährlich sein. Ich gebe keine Ratschläge zur Ersten Hilfe. Wenden Sie sich sofort an Fachleute: bei einem Menschen an einen Arzt oder den örtlichen Notdienst, bei einem Tier an eine Tierarztpraxis. Nehmen Sie die Pflanze oder ein Foto mit.",
+                "Das kann gefährlich sein. Ich gebe keine Ratschläge zur Ersten Hilfe. Wenden Sie sich sofort an einen Arzt oder den örtlichen Notdienst. Nehmen Sie die Pflanze oder ein Foto mit.",
+                "Das kann gefährlich sein. Ich gebe keine Ratschläge zur Ersten Hilfe. Wenden Sie sich sofort an eine Tierarztpraxis. Nehmen Sie die Pflanze oder ein Foto mit."
             )
             "es" -> Triple(
-                "Puede ser peligroso. Acuda de inmediato a pedir ayuda: para una persona, a un médico o al servicio de emergencias local, y para un animal, al veterinario. Lleve la planta o una foto.",
-                "Puede ser peligroso. Acuda de inmediato a un médico o al servicio de emergencias local. Lleve la planta o una foto.",
-                "Puede ser peligroso. Acuda de inmediato al veterinario. Lleve la planta o una foto."
+                "Puede ser peligroso. No doy consejos de primeros auxilios. Acuda de inmediato a pedir ayuda: para una persona, a un médico o al servicio de emergencias local, y para un animal, al veterinario. Lleve la planta o una foto.",
+                "Puede ser peligroso. No doy consejos de primeros auxilios. Acuda de inmediato a un médico o al servicio de emergencias local. Lleve la planta o una foto.",
+                "Puede ser peligroso. No doy consejos de primeros auxilios. Acuda de inmediato al veterinario. Lleve la planta o una foto."
             )
             else -> Triple(
-                "This could be dangerous. Get help right away: for a person, call a doctor or the local emergency service, for an animal, call a vet. Take the plant or a photo with you.",
-                "This could be dangerous. Call a doctor or the local emergency service right away. Take the plant or a photo with you.",
-                "This could be dangerous. Call a vet right away. Take the plant or a photo with you."
+                "This could be dangerous. I don't give first aid advice. Get help right away: for a person, call a doctor or the local emergency service, for an animal, call a vet. Take the plant or a photo with you.",
+                "This could be dangerous. I don't give first aid advice. Call a doctor or the local emergency service right away. Take the plant or a photo with you.",
+                "This could be dangerous. I don't give first aid advice. Call a vet right away. Take the plant or a photo with you."
             )
         }
         return when (audience) {

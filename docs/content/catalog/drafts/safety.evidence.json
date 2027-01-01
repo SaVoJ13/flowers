@@ -275,13 +275,14 @@
     }
   },
   "citrus_limon": {
-    "cats": null,
-    "dogs": null,
-    "children": null,
+    "cats": "ncsu_citrus_limon: «This plant has low severity poison characteristics»; Poison Severity: Low; «Vomiting, diarrhea, depression; potential dermatitis. The fruit is edible, skins and plant material can cause problems.»; Problem for Cats.",
+    "dogs": "ncsu_citrus_limon: «This plant has low severity poison characteristics»; Poison Severity: Low; «Vomiting, diarrhea, depression; potential dermatitis. The fruit is edible, skins and plant material can cause problems.»; Problem for Dogs.",
+    "children": "ncsu_citrus_limon: «This plant has low severity poison characteristics»; Poison Severity: Low; «Vomiting, diarrhea, depression; potential dermatitis. The fruit is edible, skins and plant material can cause problems.»; Problems: Poisonous to Humans (дітей окремо не названо).",
     "disagreementNote": null,
-    "changeVsCurrent": "Без змін: усе UNKNOWN. Ні Wisconsin, ні NC State (Meyer) не містять полів чи тегів токсичності; є лише тег #edible fruits, що не є оцінкою безпеки для тварин.",
+    "changeVsCurrent": "2027-01-01: було все UNKNOWN (спиралося на сторінку сорту Meyer без тегів токсичності), стало LOW для трьох груп за видовою сторінкою NC State. Wisconsin і сторінка Meyer про токсичність не пишуть, це не суперечність. Окремого поля отруйної частини немає (лише «skins and plant material»), тому UNSPECIFIED.",
     "previous": {
-      "pets": "UNKNOWN",
+      "cats": "UNKNOWN",
+      "dogs": "UNKNOWN",
       "children": "UNKNOWN"
     }
   },

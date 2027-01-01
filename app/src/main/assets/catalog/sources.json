@@ -227,6 +227,12 @@
     "url": "https://plants.ces.ncsu.edu/plants/citrus-x-limon-meyer",
     "kind": "extension"
   },
+  "ncsu_citrus_limon": {
+    "title": "Citrus x limon (Plant Toolbox)",
+    "publisher": "NC State Extension",
+    "url": "https://plants.ces.ncsu.edu/plants/citrus-x-limon/",
+    "kind": "extension"
+  },
   "ncsu_cyperus_alternifolius": {
     "title": "NC State Extension Plant Toolbox: Cyperus alternifolius (umbrella sedge)",
     "publisher": "NC State Extension",

@@ -982,3 +982,4 @@
 - `citrus_limon`: cats/dogs/children UNKNOWN → LOW за видовою сторінкою NC State Citrus x limon (нове джерело `ncsu_citrus_limon`), `toxicParts` UNSPECIFIED, пояснення 4 мовами, `contentVersion` 5 → 6.
 - `testDebugUnitTest` + `lintDebug` (JDK 21): 699 тестів, 0 помилок.
 - Далі: незалежна QA іншою моделлю, потім перевірка Власником на телефоні. До цього не зливати.
+- 2027-01-01, PR 217: перша незалежна QA (Claude Opus) — QA Failed (uk «зелені частини» звужувало небезпеку); виправлено разом із дрібними зауваженнями. Важливо: екран каталогу бере 20 рослин з `content/PLANT_CATALOG.json`, тому на телефоні лимон перевіряти запитанням Лії.

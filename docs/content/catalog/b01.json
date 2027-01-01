@@ -22,10 +22,10 @@
       ],
       "sourcesDisagree": false,
       "explanation": {
-        "uk": "За NC State лимон слабкотоксичний для котів, собак і дітей (низька тяжкість): блювання, діарея, пригнічення, можливий дерматит. М’якоть їстівна, а шкірка й зелені частини можуть зашкодити. Є колючки.",
-        "en": "NC State rates lemon low-severity toxic for cats, dogs and children: vomiting, diarrhea, depression, possible dermatitis. The fruit is edible, but peel and plant parts can cause trouble. Twigs have thorns.",
-        "ru": "По NC State лимон слаботоксичен для кошек, собак и детей (низкая тяжесть): рвота, диарея, угнетённость, возможен дерматит. Мякоть съедобна, а кожура и части растения могут навредить. Есть колючки.",
-        "pl": "Według NC State cytryna jest słabo toksyczna dla kotów, psów i dzieci: wymioty, biegunka, osowiałość, możliwe zapalenie skóry. Owoc jest jadalny, lecz skórka i części rośliny mogą szkodzić. Ma kolce."
+        "uk": "За NC State лимон слабкотоксичний для котів, собак і дітей (низька тяжкість): блювання, діарея, пригнічений стан, можливий дерматит. Плід їстівний, а шкірка та інші частини рослини можуть зашкодити. Зазвичай є колючки.",
+        "en": "NC State rates lemon low-severity toxic for cats, dogs and children: vomiting, diarrhea, depression, possible dermatitis. The fruit is edible, but peel and other plant parts can cause trouble. Twigs usually have thorns.",
+        "ru": "По данным NC State лимон слаботоксичен для кошек, собак и детей (низкая тяжесть): рвота, диарея, угнетённость, возможен дерматит. Плод съедобен, а кожура и другие части растения могут навредить. Обычно есть колючки.",
+        "pl": "Według NC State cytryna jest słabo toksyczna dla kotów, psów i dzieci: wymioty, biegunka, osowiałość, możliwe zapalenie skóry. Owoc jest jadalny, lecz skórka i części rośliny mogą szkodzić. Zwykle ma kolce."
       },
       "sourceIds": [
         "ncsu_citrus_limon"
@@ -86,7 +86,7 @@
     ],
     "review": {
       "authoredBy": "agent-sonnet",
-      "factChecked": "2026-11-20",
+      "factChecked": "2027-01-01",
       "ownerSampled": false,
       "nativeReviewed": {
         "uk": false,

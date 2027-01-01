@@ -652,5 +652,89 @@
     "publisher": "University of Wisconsin Extension Horticulture",
     "url": "https://hort.extension.wisc.edu/articles/spider-plant-chlorophytum-comosum/",
     "kind": "extension"
+  },
+  "ncsu_lilium": {
+    "title": "Lilium (Lily)",
+    "publisher": "NC State Extension",
+    "url": "https://plants.ces.ncsu.edu/plants/lilium/",
+    "kind": "extension"
+  },
+  "ncsu_hemerocallis": {
+    "title": "Hemerocallis (Daylily)",
+    "publisher": "NC State Extension",
+    "url": "https://plants.ces.ncsu.edu/plants/hemerocallis/",
+    "kind": "extension"
+  },
+  "ncsu_cycas": {
+    "title": "Cycas revoluta (Sago Palm)",
+    "publisher": "NC State Extension",
+    "url": "https://plants.ces.ncsu.edu/plants/cycas-revoluta/",
+    "kind": "extension"
+  },
+  "ncsu_solanum_pseudocapsicum": {
+    "title": "Solanum pseudocapsicum (Jerusalem Cherry)",
+    "publisher": "NC State Extension",
+    "url": "https://plants.ces.ncsu.edu/plants/solanum-pseudocapsicum/",
+    "kind": "extension"
+  },
+  "ncsu_nerium": {
+    "title": "Nerium oleander (Oleander)",
+    "publisher": "NC State Extension",
+    "url": "https://plants.ces.ncsu.edu/plants/nerium-oleander/",
+    "kind": "extension"
+  },
+  "fda_lilies": {
+    "title": "Lovely Lilies and Curious Cats: A Dangerous Combination",
+    "publisher": "U.S. Food and Drug Administration",
+    "url": "https://www.fda.gov/animalveterinary/resourcesforyou/animalhealthliteracy/ucm206751.htm",
+    "kind": "other"
+  },
+  "rhs_lilies": {
+    "title": "How to grow lilies",
+    "publisher": "Royal Horticultural Society",
+    "url": "https://www.rhs.org.uk/plants/lilies/how-to-grow-lilies",
+    "kind": "society"
+  },
+  "rhs_solanum": {
+    "title": "Solanum pseudocapsicum",
+    "publisher": "Royal Horticultural Society",
+    "url": "https://www.rhs.org.uk/plants/66889/solanum-pseudocapsicum/details",
+    "kind": "society"
+  },
+  "clemson_easter_lily": {
+    "title": "Easter Lily",
+    "publisher": "Clemson HGIC",
+    "url": "https://hgic.clemson.edu/factsheet/easter-lily/",
+    "kind": "extension"
+  },
+  "clemson_daylily": {
+    "title": "Daylily",
+    "publisher": "Clemson HGIC",
+    "url": "https://hgic.clemson.edu/factsheet/daylily/",
+    "kind": "extension"
+  },
+  "clemson_palms_cycads": {
+    "title": "Palms & Cycads",
+    "publisher": "Clemson HGIC",
+    "url": "https://hgic.clemson.edu/factsheet/palms-cycads/",
+    "kind": "extension"
+  },
+  "clemson_oleander": {
+    "title": "Oleander",
+    "publisher": "Clemson HGIC",
+    "url": "https://hgic.clemson.edu/factsheet/oleander/",
+    "kind": "extension"
+  },
+  "wisc_cycads": {
+    "title": "Cycads",
+    "publisher": "University of Wisconsin Extension Horticulture",
+    "url": "https://hort.extension.wisc.edu/articles/cycads/",
+    "kind": "extension"
+  },
+  "ufl_oleander": {
+    "title": "Oleander",
+    "publisher": "UF/IFAS Gardening Solutions",
+    "url": "https://gardeningsolutions.ifas.ufl.edu/plants/trees-and-shrubs/shrubs/oleander/",
+    "kind": "extension"
   }
 }

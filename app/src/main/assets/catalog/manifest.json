@@ -1,8 +1,9 @@
 {
-  "contentVersion": 4,
+  "contentVersion": 5,
   "schema": 2,
   "batches": [
     "b00",
-    "b01"
+    "b01",
+    "b08"
   ]
 }

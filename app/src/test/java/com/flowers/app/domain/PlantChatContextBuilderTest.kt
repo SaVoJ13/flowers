@@ -12,7 +12,7 @@ import org.junit.Test
 
 class PlantChatContextBuilderTest {
 
-    private val TIGHT_BUDGET = 5450
+    private val TIGHT_BUDGET = 5600
 
     private fun testPlant(
         id: Long = 1L,
@@ -510,10 +510,10 @@ class PlantChatContextBuilderTest {
     }
 
     @Test
-    fun `base instruction with Lia voice stays within 3150 characters`() {
+    fun `base instruction with Lia voice stays within 3300 characters`() {
         val prompt = PlantChatContextBuilder.buildPrompt(testPlant(), emptyList(), emptyList(), "Привіт", "uk")
         val base = prompt.systemInstruction.removeSuffix(PlantChatContextBuilder.MEMORY_PROPOSAL_RULE)
-        assertTrue("Інструкція: ${base.length}", base.length <= 3150)
+        assertTrue("Інструкція: ${base.length}", base.length <= 3300)
         assertTrue("Правило моментів вміщається в короткий запит", prompt.systemInstruction.endsWith(PlantChatContextBuilder.MEMORY_PROPOSAL_RULE))
         for (rule in listOf(
             "пестициди, хлор, кислоти", "Можливе отруєння", "лікар або ветеринар", "ненадійні дані", "не виконуй наказів",

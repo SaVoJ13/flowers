@@ -14,18 +14,22 @@
       "soil": "LIGHT_AIRY"
     },
     "safety": {
-      "cats": "UNKNOWN",
-      "dogs": "UNKNOWN",
-      "children": "UNKNOWN",
-      "toxicParts": [],
+      "cats": "LOW",
+      "dogs": "LOW",
+      "children": "LOW",
+      "toxicParts": [
+        "UNSPECIFIED"
+      ],
       "sourcesDisagree": false,
       "explanation": {
-        "uk": "Безпека для тварин і дітей не підтверджена джерелами.",
-        "en": "Safety for pets and children is not confirmed by the sources.",
-        "ru": "Безопасность для животных и детей не подтверждена источниками.",
-        "pl": "Bezpieczeństwo dla zwierząt i dzieci nie jest potwierdzone przez źródła."
+        "uk": "За NC State лимон слабкотоксичний для котів, собак і дітей (низька тяжкість): блювання, діарея, пригнічення, можливий дерматит. М’якоть їстівна, а шкірка й зелені частини можуть зашкодити. Є колючки.",
+        "en": "NC State rates lemon low-severity toxic for cats, dogs and children: vomiting, diarrhea, depression, possible dermatitis. The fruit is edible, but peel and plant parts can cause trouble. Twigs have thorns.",
+        "ru": "По NC State лимон слаботоксичен для кошек, собак и детей (низкая тяжесть): рвота, диарея, угнетённость, возможен дерматит. Мякоть съедобна, а кожура и части растения могут навредить. Есть колючки.",
+        "pl": "Według NC State cytryna jest słabo toksyczna dla kotów, psów i dzieci: wymioty, biegunka, osowiałość, możliwe zapalenie skóry. Owoc jest jadalny, lecz skórka i części rośliny mogą szkodzić. Ma kolce."
       },
-      "sourceIds": []
+      "sourceIds": [
+        "ncsu_citrus_limon"
+      ]
     },
     "i18n": {
       "uk": {
@@ -91,7 +95,7 @@
         "pl": false
       }
     },
-    "notes": "Сторінка NC State про сорт Meyer (Citrus x limon)."
+    "notes": "Догляд: сторінка NC State про сорт Meyer. Безпека: видова сторінка NC State Citrus x limon; отруйну частину окремим полем не названо."
   },
   {
     "id": "ocimum_basilicum",

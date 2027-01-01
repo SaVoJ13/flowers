@@ -1254,3 +1254,9 @@ Owner Approved — Visual Freeze. Код ще не дозволений.
 - На запит Власника складено топ-50 кімнатних рослин Європи (експертна оцінка, не продажі) і 50 розширених карток у `docs/content/extended/`. У застосунок не підключені.
 - Незалежна QA (Claude Opus, автор Sonnet): три раунди, QA Verified на `95d8e63b`. 37 карток мають одне джерело догляду.
 - Відкрито: картка `citrus_limon` у каталозі застосунку каже UNKNOWN, а NC State називає рослину отруйною (запропоновано окреме завдання); правило щодо мітки NCSU «non-toxic» (ADR-020).
+
+## 2027-01-01 — безпека картки лимона (`fix/citrus-limon-safety`)
+
+- `citrus_limon`: cats/dogs/children UNKNOWN → LOW за видовою сторінкою NC State Citrus x limon (нове джерело `ncsu_citrus_limon`), `toxicParts` UNSPECIFIED, пояснення 4 мовами, `contentVersion` 5 → 6.
+- `testDebugUnitTest` + `lintDebug` (JDK 21): 699 тестів, 0 помилок.
+- Далі: незалежна QA іншою моделлю, потім перевірка Власником на телефоні. До цього не зливати.

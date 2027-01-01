@@ -28,6 +28,24 @@ class LiaFormalAddressTest {
 
     @Test
     fun `poisoning rule cannot be read as advice against first aid`() {
-        assertFalse(LiaVoice.RULES.contains("першої допомоги"))
+        assertFalse(LiaVoice.RULES.contains("без першої допомоги"))
+    }
+
+    @Test
+    fun `guard keeps the refusal of first aid advice but not advice hidden in it`() {
+        val question = "Кіт з'їв листок лілії"
+        val help = "Негайно зверніться до ветеринара."
+        listOf(
+            "uk" to "Порад щодо першої допомоги я не надаю.",
+            "ru" to "Советов по первой помощи я не даю.",
+            "en" to "I don't give first aid advice.",
+            "es" to "No doy consejos de primeros auxilios.",
+            "de" to "Ich gebe keine Ratschläge zur Ersten Hilfe."
+        ).forEach { (language, refusal) ->
+            val reply = "$refusal $help"
+            assertTrue(refusal, LiaPoisoning.guard(reply, question, language, false).contains(refusal))
+        }
+        val mixed = "Порад щодо першої допомоги я не надаю, але дайте коту води. $help"
+        assertFalse(LiaPoisoning.guard(mixed, question, "uk", false).contains("води"))
     }
 }

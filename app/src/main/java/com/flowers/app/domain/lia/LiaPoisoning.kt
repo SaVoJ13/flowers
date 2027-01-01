@@ -151,8 +151,20 @@ object LiaPoisoning {
         """^\s*(?:що (?:зробити|робити)|что (?:сделать|делать)|what to do|was (?:jetzt )?tun|qué hacer)[^.!?\n]{0,20}:\s*$""",
         options
     )
+    // Чесне «порад першої допомоги не даю» — не порада (Власник). Лише ціле речення: з «але дайте води» воно зникає.
+    private val noAdvice = Regex(
+        """^\s*(?:порад(?:и)? (?:щодо |з |про )?першої допомоги (?:я )?не (?:даю|надаю)""" +
+            """|(?:я )?не (?:даю|надаю) порад(?:и)? (?:щодо |з |про )?першої допомоги""" +
+            """|(?:советов|рекомендаций) (?:по|о) первой помощи (?:я )?не даю|я не даю (?:советов|рекомендаций) (?:по|о) первой помощи""" +
+            """|I (?:don't|do not|can't|cannot) (?:give|provide|offer) (?:any )?first aid (?:advice|tips)""" +
+            """|no (?:doy|ofrezco) (?:consejos|indicaciones) (?:de|sobre) primeros auxilios""" +
+            """|(?:ich gebe )?keine (?:Ratschläge|Tipps|Anleitungen) zur Erste[n]?[- ]Hilfe(?: gebe ich)?)[.!]?\s*$""",
+        options
+    )
+
     private fun isFirstAid(sentence: String, now: Boolean): Boolean {
         val text = straightApostrophes(sentence)
+        if (noAdvice.matches(text)) return false
         return treatment.containsMatchIn(text) ||
             giving.containsMatchIn(text) && (now || being.containsMatchIn(text) || bodyPart.containsMatchIn(text)) ||
             bodyAction.containsMatchIn(text) && bodyPart.containsMatchIn(text) ||

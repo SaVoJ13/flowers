@@ -613,6 +613,7 @@
     <string name="style_offer_yes">Ja</string>
     <string name="style_offer_no">Nein</string>
     <string name="style_saved">Erledigt. Ändern können Sie das in Lias Einstellungen (Zahnrad im LIA-Tab).</string>
+    <string name="style_saved_garden">Erledigt. Ändern können Sie das im Profil unter Lias Einstellungen.</string>
     <string name="settings_lia_style_title">Wie Lia antwortet</string>
     <string name="settings_lia_style_body">Ändert sich nur, wenn Sie es im Chat verlangen, und Sie können es hier ausschalten.</string>
     <string name="settings_lia_style_short">Kürzere Antworten</string>

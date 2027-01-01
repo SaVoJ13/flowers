@@ -616,6 +616,7 @@
     <string name="style_offer_yes">Sí</string>
     <string name="style_offer_no">No</string>
     <string name="style_saved">Hecho. Puede cambiarlo en los ajustes de Lia (el engranaje en la pestaña LIA).</string>
+    <string name="style_saved_garden">Hecho. Puede cambiarlo en el Perfil, en los ajustes de Lia.</string>
     <string name="settings_lia_style_title">Cómo responde Lia</string>
     <string name="settings_lia_style_body">Solo cambia cuando lo pide en el chat, y aquí puede desactivarlo.</string>
     <string name="settings_lia_style_short">Respuestas más cortas</string>

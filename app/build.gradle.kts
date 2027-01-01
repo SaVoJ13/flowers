@@ -27,21 +27,22 @@ android {
     namespace = "com.flowers.app"
     compileSdk = 36
 
-    // CR-006: образ Лії (№16) потрапляє лише у збірки з -PnewNav=true, доки права на нього не перевірені.
-    if (providers.gradleProperty("newNav").orNull == "true") {
+    // CR-006: нова навігація типова (рішення Власника 2026-12-31); стара лише з -PnewNav=false.
+    // Образ Лії (№16) входить у збірки з новою навігацією; права на нього ще треба перевірити.
+    if (providers.gradleProperty("newNav").orNull != "false") {
         sourceSets.getByName("main").assets.srcDir("src/newNav/assets")
     }
 
     defaultConfig {
         // TASK-062: чат Лії через наш сервер. Увімкнути лише після розгортання функції й політики приватності.
         buildConfigField("boolean", "LIA_SERVER", "false")
-        // CR-006: нова навігація. Увімкнути для перевірки: -PnewNav=true. Типово вимкнено.
-        buildConfigField("boolean", "NEW_NAV", (providers.gradleProperty("newNav").orNull == "true").toString())
+        // CR-006: нова навігація. Типово увімкнена; -PnewNav=false повертає стару.
+        buildConfigField("boolean", "NEW_NAV", (providers.gradleProperty("newNav").orNull != "false").toString())
         applicationId = "com.savoj.flowers"
         minSdk = 26
         targetSdk = 36
-        versionCode = 93
-        versionName = "1.0.89"
+        versionCode = 99
+        versionName = "1.0.95"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

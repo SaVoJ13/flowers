@@ -627,6 +627,7 @@
     <string name="style_offer_yes">Так</string>
     <string name="style_offer_no">Ні</string>
     <string name="style_saved">Готово. Змінити можна в налаштуваннях Лії (шестерня на вкладці Лії).</string>
+    <string name="style_saved_garden">Готово. Змінити можна в Профілі, у налаштуваннях Лії.</string>
     <string name="settings_lia_style_title">Як відповідає Лія</string>
     <string name="settings_lia_style_body">Змінюється лише за вашим проханням у чаті, і ви можете вимкнути тут.</string>
     <string name="settings_lia_style_short">Коротші відповіді</string>
